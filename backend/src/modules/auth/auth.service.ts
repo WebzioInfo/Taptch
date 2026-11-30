@@ -3,6 +3,7 @@ import { DatabaseService } from '../../database/database.service';
 import { RedisService } from '../../database/redis.service';
 import * as schema from '../../database/schema';
 import { eq, and, gt, sql } from 'drizzle-orm';
+import { resolveUserAccountType } from './account-type';
 import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
 
@@ -13,7 +14,7 @@ export class AuthService {
   constructor(
     private dbService: DatabaseService,
     private redisService: RedisService,
-  ) {}
+  ) { }
 
   /**
    * Generates a secure, 60-second single-use exchange ticket.
@@ -225,13 +226,16 @@ export class AuthService {
       })
       .returning();
 
+    const resolvedAccountType = await resolveUserAccountType(this.dbService.db, user);
+
     return {
       user: {
         id: user.id,
         email: user.email,
         name: user.name,
         systemRole: user.systemRole,
-        accountType: user.accountType || null,
+        accountType: resolvedAccountType,
+        business: user.business || null,
       },
       session: {
         token,
@@ -248,7 +252,7 @@ export class AuthService {
       throw new BadRequestException('Password must be at least 8 characters.');
     }
 
-    let resolvedAccountType: 'personal' | 'business' | null = null;
+    let resolvedAccountType: 'personal' | 'business' = 'personal';
     if (accountType !== undefined && accountType !== null && accountType !== '') {
       if (accountType !== 'personal' && accountType !== 'business') {
         throw new BadRequestException('Invalid account type. Must be "personal" or "business".');
@@ -425,6 +429,8 @@ export class AuthService {
       return null;
     }
 
+    const resolvedAccountType = await resolveUserAccountType(this.dbService.db, user);
+
     return {
       session,
       user: {
@@ -432,7 +438,8 @@ export class AuthService {
         name: user.name,
         email: user.email,
         systemRole: user.systemRole,
-        accountType: user.accountType || null,
+        accountType: resolvedAccountType,
+        business: user.business || null,
       },
     };
   }
@@ -569,6 +576,7 @@ export class AuthService {
         emailVerified: true,
         image: googleUser.picture || null,
         systemRole: 'user',
+        accountType: 'personal',
         status: 'active',
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -625,13 +633,18 @@ export class AuthService {
       updatedAt: new Date(),
     });
 
+    const resolvedAccountType = existingUser
+      ? await resolveUserAccountType(this.dbService.db, existingUser)
+      : 'personal';
+
     return {
       user: {
         id: userId,
         email: normalizedEmail,
         name: googleUser.name || normalizedEmail,
         systemRole,
-        accountType: existingUser?.accountType || null,
+        accountType: resolvedAccountType,
+        business: existingUser?.business || null,
       },
       session: {
         token,

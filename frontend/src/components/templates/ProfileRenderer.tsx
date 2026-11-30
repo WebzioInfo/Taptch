@@ -25,6 +25,8 @@ import { CreativeAgencyTemplate } from './layouts/CreativeAgencyTemplate';
 import { NfcPreviewStudio } from './layouts/NfcPreviewStudio';
 import { CinematicProfileTemplate } from './layouts/CinematicProfileTemplate';
 import { DarkPremiumTemplate } from './layouts/DarkPremiumTemplate';
+import { CustomHtmlTemplateRenderer } from './CustomHtmlTemplateRenderer';
+import type { CompiledTemplatePackage } from '@/lib/custom-template-renderer';
 import { getTemplateDefaultThemeConfig } from '../../modules/templates/constants';
 
 const LEGACY_PERSONAL_TEMPLATE_IDS = new Set([
@@ -131,6 +133,13 @@ export interface ProfileRenderData {
   fetchStatus?: string;
   customFields?: Record<string, unknown> | null;
   themeConfig?: Record<string, unknown> | null;
+  customTemplate?: {
+    id: string;
+    slug?: string;
+    name?: string;
+    version?: number;
+    compiledPackage: CompiledTemplatePackage;
+  } | null;
 }
 
 export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
@@ -299,6 +308,19 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
   };
 
   const renderLayout = () => {
+    if (profile.customTemplate?.compiledPackage) {
+      return (
+        <CustomHtmlTemplateRenderer
+          key={`custom-${profile.customTemplate.id}-${profile.customTemplate.version || 1}`}
+          compiledPackage={profile.customTemplate.compiledPackage}
+          profile={{
+            ...profile,
+            catalogueItems: profile.catalogue,
+          }}
+        />
+      );
+    }
+
     switch (resolvedTemplateId) {
       case 'preview-studio':
       case 'nfc-preview-studio':

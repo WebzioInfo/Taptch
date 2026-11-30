@@ -54,8 +54,10 @@ describe('Taptch Digital Profiles Engine — ProfilesService', () => {
 
   describe('create profile', () => {
     it('creates profile draft with complete contact coordinates, location, and entities', async () => {
-      // Mock slug uniqueness check: no existing profile with this slug
-      mockDbService.db.limit.mockResolvedValueOnce([]);
+      // Mock user accountType lookup (business) + slug uniqueness checks
+      mockDbService.db.limit
+        .mockResolvedValueOnce([{ id: 'user_1', accountType: 'business' }])
+        .mockResolvedValueOnce([]);
 
       const result = await service.create(mockActor, {
         displayName: 'Vikramaditya Singhania',
@@ -185,8 +187,10 @@ describe('Taptch Digital Profiles Engine — ProfilesService', () => {
         status: 'DRAFT',
       } as any);
 
-      // Mock slug uniqueness check (if slug is changed)
-      mockDbService.db.limit.mockResolvedValueOnce([]);
+      // Mock user accountType (business) + slug uniqueness check
+      mockDbService.db.limit
+        .mockResolvedValueOnce([{ id: 'user_1', accountType: 'business' }])
+        .mockResolvedValueOnce([]);
 
       mockDbService.db.returning.mockResolvedValueOnce([
         {
@@ -608,13 +612,13 @@ describe('Taptch Digital Profiles Engine — ProfilesService', () => {
             },
           },
         ])
-      .mockResolvedValueOnce([{ status: 'active' }]);
+        .mockResolvedValueOnce([{ status: 'active' }]);
 
-    const snapA = await service.findBySlug('user-a');
-    const snapB = await service.findBySlug('user-b');
-    expect(snapA.templateId).toBe('cinematic-noir');
-    expect(snapB.templateId).toBe('corporate-business');
-    expect(snapB.templateId).not.toBe('cinematic-noir');
+      const snapA = await service.findBySlug('user-a');
+      const snapB = await service.findBySlug('user-b');
+      expect(snapA.templateId).toBe('cinematic-noir');
+      expect(snapB.templateId).toBe('corporate-business');
+      expect(snapB.templateId).not.toBe('cinematic-noir');
+    });
   });
-});
 });

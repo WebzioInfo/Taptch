@@ -12,6 +12,12 @@ import * as schema from '../../database/schema';
 import { eq, and, desc, asc, or, sql } from 'drizzle-orm';
 import type { ActorContext } from '../../common/types';
 import * as crypto from 'crypto';
+import {
+  assertValidInrPaise,
+  createRazorpayClient,
+  getRazorpayConfig,
+  verifyRazorpayCheckoutSignature,
+} from './razorpay.client';
 
 export interface CreateOrderDto {
   designId?: string;
@@ -514,9 +520,23 @@ export class OrdersService {
 
       // 8. Payment Record Creation
       let gatewayOrderId = '';
+      let razorpayKeyId: string | undefined;
+      let amountInPaise: number | undefined;
       if (paymentMethod === 'razorpay') {
-        // Razorpay test order generation
-        gatewayOrderId = `order_${crypto.randomBytes(8).toString('hex')}`;
+        const cfg = getRazorpayConfig();
+        const rzp = createRazorpayClient();
+        amountInPaise = assertValidInrPaise(totalAmount);
+        const rzpOrder = await rzp.orders.create({
+          amount: amountInPaise,
+          currency: 'INR',
+          receipt: orderNumber,
+          notes: {
+            taptchOrderId: orderId,
+            userId: actor.userId,
+          },
+        });
+        gatewayOrderId = rzpOrder.id;
+        razorpayKeyId = cfg.keyId;
       } else if (paymentMethod === 'upi') {
         gatewayOrderId = `upi_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
       }
@@ -546,11 +566,326 @@ export class OrdersService {
       return {
         ...newOrder,
         gatewayOrderId,
+        razorpayOrderId: paymentMethod === 'razorpay' ? gatewayOrderId : undefined,
+        keyId: razorpayKeyId,
+        amountInPaise,
         currency: 'INR',
         amount: totalAmount,
         isDuplicate: false,
       };
     });
+  }
+
+  async allocateCardsForOrder(tx: any, order: any) {
+    const items = await tx
+      .select()
+      .from(schema.orderItems)
+      .where(eq(schema.orderItems.orderId, order.id));
+    if (Array.isArray(items)) {
+      for (const it of items) {
+        await this.allocatePurchasedCards(tx, order, it);
+      }
+    }
+  }
+
+  async getAuthoritativePaymentStatus(orderId: string, actor: ActorContext) {
+    const [order] = await this.dbService.db
+      .select()
+      .from(schema.orders)
+      .where(eq(schema.orders.id, orderId))
+      .limit(1);
+
+    if (!order) {
+      throw new NotFoundException(`Order ${orderId} not found.`);
+    }
+    if (order.userId !== actor.userId && actor.role !== 'admin' && actor.role !== 'super_admin') {
+      throw new ForbiddenException('Unauthorized access to order payment status.');
+    }
+
+    const [paymentRow] = await this.dbService.db
+      .select()
+      .from(schema.payments)
+      .where(eq(schema.payments.orderId, orderId))
+      .limit(1);
+
+    if (order.paymentMethod === 'cod') {
+      return {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        paymentMethod: 'cod',
+        paymentStatus: order.paymentStatus,
+        orderStatus: order.orderStatus,
+        authoritativeState:
+          order.paymentStatus === 'COD_COLLECTED' || order.paymentStatus === 'PAID'
+            ? 'CAPTURED'
+            : 'COD_PENDING',
+      };
+    }
+
+    if (order.paymentStatus === 'PAID') {
+      return {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        paymentMethod: order.paymentMethod,
+        paymentStatus: order.paymentStatus,
+        orderStatus: order.orderStatus,
+        razorpayOrderId: paymentRow?.gatewayOrderId || null,
+        razorpayPaymentId: paymentRow?.gatewayPaymentId || order.paymentReference || null,
+        authoritativeState: 'CAPTURED' as const,
+      };
+    }
+
+    if (order.paymentStatus === 'REFUNDED') {
+      return {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        paymentMethod: order.paymentMethod,
+        paymentStatus: order.paymentStatus,
+        orderStatus: order.orderStatus,
+        authoritativeState: 'REFUNDED' as const,
+      };
+    }
+
+    // Active reconciliation against Razorpay API when uncertain / pending
+    if (order.paymentMethod === 'razorpay' && paymentRow?.gatewayOrderId) {
+      try {
+        const rzp = createRazorpayClient();
+        const rzpPaymentsResp = await rzp.orders.fetchPayments(paymentRow.gatewayOrderId);
+        const rzpPayments: any[] = Array.isArray(rzpPaymentsResp?.items)
+          ? rzpPaymentsResp.items
+          : [];
+
+        const captured = rzpPayments.find((p) => p.status === 'captured');
+        if (captured) {
+          const reconciled = await this.dbService.db.transaction(async (tx: any) => {
+            const [lockedOrder] = await tx
+              .select()
+              .from(schema.orders)
+              .where(eq(schema.orders.id, orderId))
+              .for('update')
+              .limit(1);
+            if (!lockedOrder) return order;
+            if (lockedOrder.paymentStatus === 'PAID') return lockedOrder;
+
+            const nextOrderStatus =
+              lockedOrder.orderStatus === 'ORDER_PLACED' ||
+              lockedOrder.orderStatus === 'PAYMENT_PENDING'
+                ? 'ORDER_CONFIRMED'
+                : lockedOrder.orderStatus;
+
+            const [updatedOrder] = await tx
+              .update(schema.orders)
+              .set({
+                paymentStatus: 'PAID',
+                orderStatus: nextOrderStatus,
+                paymentReference: captured.id,
+                updatedAt: new Date(),
+              })
+              .where(eq(schema.orders.id, orderId))
+              .returning();
+
+            await tx
+              .update(schema.payments)
+              .set({
+                status: 'PAID',
+                gatewayPaymentId: captured.id,
+                updatedAt: new Date(),
+              })
+              .where(eq(schema.payments.orderId, orderId));
+
+            await tx.insert(schema.orderStatusHistory).values({
+              id: crypto.randomUUID(),
+              orderId,
+              status: nextOrderStatus,
+              title: 'Payment Confirmed (Razorpay Reconciled)',
+              description: `Payment ${captured.id} confirmed via Razorpay reconciliation.`,
+              updatedBy: 'system:razorpay_reconcile',
+            });
+
+            await this.allocateCardsForOrder(tx, updatedOrder);
+            return updatedOrder;
+          });
+
+          return {
+            orderId: reconciled.id,
+            orderNumber: reconciled.orderNumber,
+            paymentMethod: reconciled.paymentMethod,
+            paymentStatus: reconciled.paymentStatus,
+            orderStatus: reconciled.orderStatus,
+            razorpayOrderId: paymentRow.gatewayOrderId,
+            razorpayPaymentId: captured.id,
+            authoritativeState: 'CAPTURED' as const,
+          };
+        }
+
+        const inProgress = rzpPayments.find(
+          (p) => p.status === 'authorized' || p.status === 'created',
+        );
+        if (inProgress) {
+          return {
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            paymentMethod: order.paymentMethod,
+            paymentStatus: order.paymentStatus,
+            orderStatus: order.orderStatus,
+            razorpayOrderId: paymentRow.gatewayOrderId,
+            authoritativeState: 'PROCESSING' as const,
+          };
+        }
+
+        const failed = rzpPayments.find((p) => p.status === 'failed');
+        if (failed) {
+          if (order.paymentStatus !== 'FAILED') {
+            await this.dbService.db
+              .update(schema.orders)
+              .set({ paymentStatus: 'FAILED', updatedAt: new Date() })
+              .where(eq(schema.orders.id, orderId));
+            await this.dbService.db
+              .update(schema.payments)
+              .set({
+                status: 'FAILED',
+                gatewayPaymentId: failed.id,
+                errorMessage: failed.error_description || 'Payment failed',
+                updatedAt: new Date(),
+              })
+              .where(eq(schema.payments.orderId, orderId));
+          }
+          return {
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            paymentMethod: order.paymentMethod,
+            paymentStatus: 'FAILED',
+            orderStatus: order.orderStatus,
+            razorpayOrderId: paymentRow.gatewayOrderId,
+            failureReason: failed.error_description || 'Payment failed.',
+            authoritativeState: 'FAILED' as const,
+          };
+        }
+
+        // No payment attempts recorded yet on this Razorpay order
+        return {
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          paymentMethod: order.paymentMethod,
+          paymentStatus: order.paymentStatus,
+          orderStatus: order.orderStatus,
+          razorpayOrderId: paymentRow.gatewayOrderId,
+          authoritativeState: 'ABANDONED' as const,
+        };
+      } catch {
+        // Temporary Razorpay API or network failure: do NOT mark failed
+        return {
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          paymentMethod: order.paymentMethod,
+          paymentStatus: order.paymentStatus,
+          orderStatus: order.orderStatus,
+          razorpayOrderId: paymentRow.gatewayOrderId,
+          authoritativeState:
+            order.paymentStatus === 'FAILED' ? ('FAILED' as const) : ('PROCESSING' as const),
+        };
+      }
+    }
+
+    return {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      paymentMethod: order.paymentMethod,
+      paymentStatus: order.paymentStatus,
+      orderStatus: order.orderStatus,
+      authoritativeState:
+        order.paymentStatus === 'FAILED' ? ('FAILED' as const) : ('PROCESSING' as const),
+    };
+  }
+
+  async retryRazorpayOrder(orderId: string, actor: ActorContext) {
+    const statusCheck = await this.getAuthoritativePaymentStatus(orderId, actor);
+    if (statusCheck.authoritativeState === 'CAPTURED') {
+      return {
+        alreadyPaid: true,
+        ...statusCheck,
+      };
+    }
+
+    const [order] = await this.dbService.db
+      .select()
+      .from(schema.orders)
+      .where(eq(schema.orders.id, orderId))
+      .limit(1);
+
+    if (!order) {
+      throw new NotFoundException(`Order ${orderId} not found.`);
+    }
+    if (order.orderStatus === 'CANCELLED') {
+      throw new BadRequestException('Cancelled orders cannot be retried.');
+    }
+    if (order.paymentMethod === 'cod') {
+      throw new BadRequestException('Cash on Delivery orders do not use Razorpay checkout.');
+    }
+
+    const cfg = getRazorpayConfig();
+    const rzp = createRazorpayClient();
+    const amountInPaise = assertValidInrPaise(order.totalAmount);
+
+    const [paymentRow] = await this.dbService.db
+      .select()
+      .from(schema.payments)
+      .where(eq(schema.payments.orderId, orderId))
+      .limit(1);
+
+    let reusableOrderId: string | null = null;
+    if (paymentRow?.gatewayOrderId) {
+      try {
+        const existingRzpOrder = await rzp.orders.fetch(paymentRow.gatewayOrderId);
+        if (
+          existingRzpOrder &&
+          (existingRzpOrder.status === 'created' || existingRzpOrder.status === 'attempted') &&
+          Number(existingRzpOrder.amount) === amountInPaise
+        ) {
+          reusableOrderId = existingRzpOrder.id;
+        }
+      } catch {
+        reusableOrderId = null;
+      }
+    }
+
+    const razorpayOrderId =
+      reusableOrderId ||
+      (
+        await rzp.orders.create({
+          amount: amountInPaise,
+          currency: 'INR',
+          receipt: order.orderNumber,
+          notes: { taptchOrderId: order.id, userId: actor.userId, retry: 'true' },
+        })
+      ).id;
+
+    if (paymentRow) {
+      await this.dbService.db
+        .update(schema.payments)
+        .set({
+          gatewayOrderId: razorpayOrderId,
+          status: 'PENDING',
+          errorMessage: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.payments.id, paymentRow.id));
+    }
+
+    await this.dbService.db
+      .update(schema.orders)
+      .set({ paymentStatus: 'PENDING', updatedAt: new Date() })
+      .where(eq(schema.orders.id, order.id));
+
+    return {
+      alreadyPaid: false,
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      razorpayOrderId,
+      amountInPaise,
+      currency: 'INR',
+      keyId: cfg.keyId,
+    };
   }
 
   private generateCardCode(): string {
@@ -700,165 +1035,173 @@ export class OrdersService {
           );
         }
 
-        const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
-        if (!keySecret) {
-          throw new ServiceUnavailableException(
-            'Razorpay payment verification is not configured on the server.',
-          );
-        }
+          const { keySecret } = getRazorpayConfig();
 
-        const expectedSig = crypto
-          .createHmac('sha256', keySecret)
-          .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-          .digest('hex');
-
-        const expectedBuf = Buffer.from(expectedSig, 'utf8');
-        const actualBuf = Buffer.from(razorpay_signature, 'utf8');
-        if (
-          expectedBuf.length !== actualBuf.length ||
-          !crypto.timingSafeEqual(expectedBuf, actualBuf)
-        ) {
-          throw new BadRequestException('Invalid Razorpay payment signature.');
-        }
-
-        // Update Order to Confirmed and Paid
-        const [updatedOrder] = await tx
-          .update(schema.orders)
-          .set({
-            paymentStatus: 'PAID',
-            orderStatus: 'ORDER_CONFIRMED',
-            paymentReference: razorpay_payment_id,
-            updatedAt: new Date(),
-          })
-          .where(eq(schema.orders.id, orderId))
-          .returning();
-
-        // Update existing Payment Record (prevent duplicate payment rows)
-        await tx
-          .update(schema.payments)
-          .set({
-            status: 'PAID',
-            gatewayOrderId: razorpay_order_id,
-            gatewayPaymentId: razorpay_payment_id,
-            gatewaySignature: razorpay_signature,
-            updatedAt: new Date(),
-          })
-          .where(eq(schema.payments.orderId, orderId));
-
-        // Add to Timeline History
-        await tx.insert(schema.orderStatusHistory).values({
-          id: crypto.randomUUID(),
-          orderId,
-          status: 'ORDER_CONFIRMED',
-          title: 'Payment Confirmed (Razorpay)',
-          description: `Payment of ₹${order.totalAmount} verified via Razorpay ID: ${razorpay_payment_id}. Order sent to production preparation.`,
-          updatedBy: 'system:razorpay',
-        });
-
-        const items = await tx
-          .select()
-          .from(schema.orderItems)
-          .where(eq(schema.orderItems.orderId, orderId));
-        if (Array.isArray(items)) {
-          for (const it of items) {
-            await this.allocatePurchasedCards(tx, updatedOrder, it);
-          }
-        }
-
-        return updatedOrder;
-      }
-
-      if (isUpi) {
-        const isDevSimulatorAllowed =
-          process.env.NODE_ENV !== 'production' &&
-          process.env.ALLOW_UPI_TEST_SIMULATOR === 'true';
-
-        if (!isDevSimulatorAllowed) {
-          throw new BadRequestException(
-            'UPI test payment verification is disabled in this environment.',
-          );
-        }
-
-        const isSuccess = data.simulationStatus === 'SUCCESS';
-        const upiRef = data.upiRef || `UPI-${Date.now()}`;
-
-        if (isSuccess) {
-          const [updatedOrder] = await tx
-            .update(schema.orders)
-            .set({
-              paymentStatus: 'PAID',
-              orderStatus: 'ORDER_CONFIRMED',
-              paymentReference: upiRef,
-              updatedAt: new Date(),
-            })
-            .where(eq(schema.orders.id, orderId))
-            .returning();
-
-          await tx
-            .update(schema.payments)
-            .set({
-              status: 'PAID',
-              gatewayPaymentId: upiRef,
-              updatedAt: new Date(),
-            })
-            .where(eq(schema.payments.orderId, orderId));
-
-          await tx.insert(schema.orderStatusHistory).values({
-            id: crypto.randomUUID(),
-            orderId,
-            status: 'ORDER_CONFIRMED',
-            title: 'Payment Confirmed (UPI Simulator)',
-            description: `UPI Test Payment ₹${order.totalAmount} approved. Reference: ${upiRef}.`,
-            updatedBy: 'system:upi_simulator',
-          });
-
-          const items = await tx
+          const [existingPayment] = await tx
             .select()
-            .from(schema.orderItems)
-            .where(eq(schema.orderItems.orderId, orderId));
-          if (Array.isArray(items)) {
-            for (const it of items) {
-              await this.allocatePurchasedCards(tx, updatedOrder, it);
+            .from(schema.payments)
+            .where(eq(schema.payments.orderId, orderId))
+            .limit(1);
+
+          const storedOrderId = existingPayment?.gatewayOrderId || razorpay_order_id;
+          if (existingPayment?.gatewayOrderId && existingPayment.gatewayOrderId !== razorpay_order_id) {
+            throw new BadRequestException('Razorpay order ID does not match the stored order.');
+          }
+
+            if (!verifyRazorpayCheckoutSignature(storedOrderId, razorpay_payment_id, razorpay_signature, keySecret)) {
+              throw new BadRequestException('Invalid Razorpay payment signature.');
+            }
+
+            // Verify captured status directly with Razorpay API
+            const rzp = createRazorpayClient();
+            const rzpPayment = await rzp.payments.fetch(razorpay_payment_id);
+            if (rzpPayment.order_id && rzpPayment.order_id !== storedOrderId) {
+              throw new BadRequestException('Razorpay payment does not belong to this order.');
+            }
+            if (rzpPayment.status !== 'captured') {
+              throw new BadRequestException(
+                `Payment is in "${rzpPayment.status}" state and has not been captured yet.`,
+              );
+            }
+
+            // Update Order to Confirmed and Paid
+            const [updatedOrder] = await tx
+              .update(schema.orders)
+              .set({
+                paymentStatus: 'PAID',
+                orderStatus: 'ORDER_CONFIRMED',
+                paymentReference: razorpay_payment_id,
+                updatedAt: new Date(),
+              })
+              .where(eq(schema.orders.id, orderId))
+              .returning();
+
+            // Update existing Payment Record (prevent duplicate payment rows)
+            await tx
+              .update(schema.payments)
+              .set({
+                status: 'PAID',
+                gatewayOrderId: razorpay_order_id,
+                gatewayPaymentId: razorpay_payment_id,
+                gatewaySignature: razorpay_signature,
+                updatedAt: new Date(),
+              })
+              .where(eq(schema.payments.orderId, orderId));
+
+            // Add to Timeline History
+            await tx.insert(schema.orderStatusHistory).values({
+              id: crypto.randomUUID(),
+              orderId,
+              status: 'ORDER_CONFIRMED',
+              title: 'Payment Confirmed (Razorpay)',
+              description: `Payment of ₹${order.totalAmount} verified via Razorpay ID: ${razorpay_payment_id}. Order sent to production preparation.`,
+              updatedBy: 'system:razorpay',
+            });
+
+            const items = await tx
+              .select()
+              .from(schema.orderItems)
+              .where(eq(schema.orderItems.orderId, orderId));
+            if (Array.isArray(items)) {
+              for (const it of items) {
+                await this.allocatePurchasedCards(tx, updatedOrder, it);
+              }
+            }
+
+            return updatedOrder;
+          }
+
+          if (isUpi) {
+            const isDevSimulatorAllowed =
+              process.env.NODE_ENV !== 'production' &&
+              process.env.ALLOW_UPI_TEST_SIMULATOR === 'true';
+
+            if (!isDevSimulatorAllowed) {
+              throw new BadRequestException(
+                'UPI test payment verification is disabled in this environment.',
+              );
+            }
+
+            const isSuccess = data.simulationStatus === 'SUCCESS';
+            const upiRef = data.upiRef || `UPI-${Date.now()}`;
+
+            if (isSuccess) {
+              const [updatedOrder] = await tx
+                .update(schema.orders)
+                .set({
+                  paymentStatus: 'PAID',
+                  orderStatus: 'ORDER_CONFIRMED',
+                  paymentReference: upiRef,
+                  updatedAt: new Date(),
+                })
+                .where(eq(schema.orders.id, orderId))
+                .returning();
+
+              await tx
+                .update(schema.payments)
+                .set({
+                  status: 'PAID',
+                  gatewayPaymentId: upiRef,
+                  updatedAt: new Date(),
+                })
+                .where(eq(schema.payments.orderId, orderId));
+
+              await tx.insert(schema.orderStatusHistory).values({
+                id: crypto.randomUUID(),
+                orderId,
+                status: 'ORDER_CONFIRMED',
+                title: 'Payment Confirmed (UPI Simulator)',
+                description: `UPI Test Payment ₹${order.totalAmount} approved. Reference: ${upiRef}.`,
+                updatedBy: 'system:upi_simulator',
+              });
+
+              const items = await tx
+                .select()
+                .from(schema.orderItems)
+                .where(eq(schema.orderItems.orderId, orderId));
+              if (Array.isArray(items)) {
+                for (const it of items) {
+                  await this.allocatePurchasedCards(tx, updatedOrder, it);
+                }
+              }
+
+              return updatedOrder;
+            } else {
+              // Failed or Cancelled Simulation
+              const [updatedOrder] = await tx
+                .update(schema.orders)
+                .set({
+                  paymentStatus: 'FAILED',
+                  orderStatus: 'PAYMENT_PENDING',
+                  updatedAt: new Date(),
+                })
+                .where(eq(schema.orders.id, orderId))
+                .returning();
+
+              await tx
+                .update(schema.payments)
+                .set({
+                  status: 'FAILED',
+                  errorMessage: `UPI simulation ended with status ${data.simulationStatus}`,
+                  updatedAt: new Date(),
+                })
+                .where(eq(schema.payments.orderId, orderId));
+
+              await tx.insert(schema.orderStatusHistory).values({
+                id: crypto.randomUUID(),
+                orderId,
+                status: 'PAYMENT_PENDING',
+                title: 'Payment Failed (UPI)',
+                description: `Payment authorization attempt failed or cancelled. Customer may retry checkout.`,
+                updatedBy: 'system:upi_simulator',
+              });
+
+              return updatedOrder;
             }
           }
 
-          return updatedOrder;
-        } else {
-          // Failed or Cancelled Simulation
-          const [updatedOrder] = await tx
-            .update(schema.orders)
-            .set({
-              paymentStatus: 'FAILED',
-              orderStatus: 'PAYMENT_PENDING',
-              updatedAt: new Date(),
-            })
-            .where(eq(schema.orders.id, orderId))
-            .returning();
-
-          await tx
-            .update(schema.payments)
-            .set({
-              status: 'FAILED',
-              errorMessage: `UPI simulation ended with status ${data.simulationStatus}`,
-              updatedAt: new Date(),
-            })
-            .where(eq(schema.payments.orderId, orderId));
-
-          await tx.insert(schema.orderStatusHistory).values({
-            id: crypto.randomUUID(),
-            orderId,
-            status: 'PAYMENT_PENDING',
-            title: 'Payment Failed (UPI)',
-            description: `Payment authorization attempt failed or cancelled. Customer may retry checkout.`,
-            updatedBy: 'system:upi_simulator',
-          });
-
-          return updatedOrder;
-        }
-      }
-
-      throw new BadRequestException('Unsupported payment method for verification.');
-    });
+          throw new BadRequestException('Unsupported payment method for verification.');
+        });
   }
 
   /**

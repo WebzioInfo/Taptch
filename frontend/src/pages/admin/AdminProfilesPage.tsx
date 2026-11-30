@@ -42,6 +42,7 @@ interface AdminProfileRow {
   ownerName: string | null;
   ownerEmail: string | null;
   ownerPhone: string | null;
+  ownerAccountType?: 'personal' | 'business' | null;
   plan: string;
   attachedCards: AttachedCardSummary[];
   views: number;
@@ -167,7 +168,19 @@ export function AdminProfilesPage() {
       header: 'Owner',
       render: (p) => (
         <div>
-          <div className="font-medium text-[var(--ink)]">{p.ownerName || '—'}</div>
+          <div className="font-medium text-[var(--ink)] flex items-center gap-1.5">
+            <span>{p.ownerName || '—'}</span>
+            {p.ownerAccountType && (
+              <span
+                className={`px-1.5 py-0.2 rounded text-[9px] font-semibold uppercase tracking-wider border ${p.ownerAccountType === 'business'
+                    ? 'bg-blue-50 text-blue-700 border-blue-200'
+                    : 'bg-[#FFF3E9] text-[#FF6A00] border-[#FF6A00]/25'
+                  }`}
+              >
+                {p.ownerAccountType === 'business' ? 'BUSINESS' : 'PERSONAL'}
+              </span>
+            )}
+          </div>
           <div className="text-[11px] text-[var(--ink-muted)]">
             {p.ownerEmail}
             {p.ownerPhone ? ` · ${p.ownerPhone}` : ''}
@@ -359,195 +372,195 @@ export function AdminProfilesPage() {
         emptyDescription="Try adjusting your search query or profile filters."
       />
 
-                    {/* Profile Detail Modal (lg) */}
+      {/* Profile Detail Modal (lg) */}
       <Modal
-                    open={Boolean(selectedProfile)}
-                    onClose={() => setSelectedProfile(null)}
-                    title={selectedProfile?.displayName || 'Profile'}
-                    subtitle={selectedProfile ? `/${selectedProfile.slug}` : undefined}
-                    headerBadge={selectedProfile ? <StatusBadge status={selectedProfile.status} /> : undefined}
-                    size="lg"
-                    footer={
-                      <div className="flex justify-end w-full">
-                        <Button variant="secondary" size="sm" onClick={() => setSelectedProfile(null)}>
-                          Close
-                        </Button>
-                      </div>
+        open={Boolean(selectedProfile)}
+        onClose={() => setSelectedProfile(null)}
+        title={selectedProfile?.displayName || 'Profile'}
+        subtitle={selectedProfile ? `/${selectedProfile.slug}` : undefined}
+        headerBadge={selectedProfile ? <StatusBadge status={selectedProfile.status} /> : undefined}
+        size="lg"
+        footer={
+          <div className="flex justify-end w-full">
+            <Button variant="secondary" size="sm" onClick={() => setSelectedProfile(null)}>
+              Close
+            </Button>
+          </div>
+        }
+      >
+        {selectedProfile && (
+          <div className="space-y-5 text-xs">
+            {/* Status & Quick Actions */}
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-[12px] bg-[var(--bg-raised)] border border-[var(--border)]">
+              <StatusBadge status={selectedProfile.status} />
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={`/${selectedProfile.slug}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink)] font-semibold hover:bg-[var(--bg-raised)]"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Open Public Page</span>
+                </a>
+                {selectedProfile.status !== 'SUSPENDED' ? (
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    disabled={statusMutation.isPending}
+                    onClick={() =>
+                      statusMutation.mutate({ id: selectedProfile.id, status: 'SUSPENDED' })
                     }
                   >
-                    {selectedProfile && (
-                      <div className="space-y-5 text-xs">
-                        {/* Status & Quick Actions */}
-                        <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-[12px] bg-[var(--bg-raised)] border border-[var(--border)]">
-                          <StatusBadge status={selectedProfile.status} />
-                          <div className="flex flex-wrap items-center gap-2">
-                            <a
-                              href={`/${selectedProfile.slug}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink)] font-semibold hover:bg-[var(--bg-raised)]"
-                            >
-                              <ExternalLink className="w-3.5 h-3.5" />
-                              <span>Open Public Page</span>
-                            </a>
-                            {selectedProfile.status !== 'SUSPENDED' ? (
-                              <Button
-                                variant="destructive"
-                                size="sm"
-                                disabled={statusMutation.isPending}
-                                onClick={() =>
-                                  statusMutation.mutate({ id: selectedProfile.id, status: 'SUSPENDED' })
-                                }
-                              >
-                            Suspend
-                          </Button>
-                          ) : (
-                          <Button
-                            variant="accent"
-                            size="sm"
-                            disabled={statusMutation.isPending}
-                            onClick={() =>
-                      statusMutation.mutate({id: selectedProfile.id, status: 'PUBLISHED' })
+                    Suspend
+                  </Button>
+                ) : (
+                  <Button
+                    variant="accent"
+                    size="sm"
+                    disabled={statusMutation.isPending}
+                    onClick={() =>
+                      statusMutation.mutate({ id: selectedProfile.id, status: 'PUBLISHED' })
                     }
                   >
-                          Restore
-                        </Button>
-                    )}
+                    Restore
+                  </Button>
+                )}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={statusMutation.isPending}
+                  onClick={() =>
+                    statusMutation.mutate({
+                      id: selectedProfile.id,
+                      status: selectedProfile.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED',
+                    })
+                  }
+                >
+                  {selectedProfile.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'}
+                </Button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Owner Details */}
+              <div className="p-4 rounded-[12px] border border-[var(--border)] space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-[var(--ink)] flex items-center gap-1.5">
+                    <User className="w-4 h-4 text-[var(--accent-text)]" />
+                    Owner Details
+                  </span>
+                  {selectedProfile.ownerEmail && (
                     <Button
                       variant="secondary"
                       size="sm"
-                      disabled={statusMutation.isPending}
-                      onClick={() =>
-                        statusMutation.mutate({
-                          id: selectedProfile.id,
-                          status: selectedProfile.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED',
-                        })
-                      }
+                      onClick={() => {
+                        const email = selectedProfile.ownerEmail;
+                        setSelectedProfile(null);
+                        navigate(`/admin/users?q=${encodeURIComponent(email || '')}`);
+                      }}
                     >
-                      {selectedProfile.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'}
+                      Jump to Owner
                     </Button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Owner Details */}
-                <div className="p-4 rounded-[12px] border border-[var(--border)] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-[var(--ink)] flex items-center gap-1.5">
-                      <User className="w-4 h-4 text-[var(--accent-text)]" />
-                      Owner Details
-                    </span>
-                    {selectedProfile.ownerEmail && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => {
-                          const email = selectedProfile.ownerEmail;
-                          setSelectedProfile(null);
-                          navigate(`/admin/users?q=${encodeURIComponent(email || '')}`);
-                        }}
-                      >
-                        Jump to Owner
-                      </Button>
-                    )}
-                  </div>
-                  <div className="text-[var(--ink-muted)]">
-                    <div>{selectedProfile.ownerName || '—'}</div>
-                    <div>{selectedProfile.ownerEmail || '—'}</div>
-                    {selectedProfile.ownerPhone && <div>{selectedProfile.ownerPhone}</div>}
-                  </div>
-                </div>
-
-                {/* Attached Cards & Orders */}
-                <div className="p-4 rounded-[12px] border border-[var(--border)] space-y-3">
-                  <div className="font-bold text-[var(--ink)] flex items-center gap-1.5">
-                    <CreditCard className="w-4 h-4 text-[var(--accent-text)]" />
-                    Attached NFC Cards ({(selectedProfile.attachedCards ?? []).length})
-                  </div>
-
-                  {(selectedProfile.attachedCards ?? []).length === 0 ? (
-                    <p className="text-[var(--ink-muted)]">No physical NFC cards attached.</p>
-                  ) : (
-                    <div className="space-y-2">
-                      {selectedProfile.attachedCards.map((c) => {
-                        const st = normalizeCardStatus(c.status);
-                        return (
-                          <div
-                            key={c.id}
-                            className="p-2.5 rounded-[8px] bg-[var(--bg-raised)] border border-[var(--border)] flex items-center justify-between gap-2"
-                          >
-                            <div>
-                              <div className="font-mono font-semibold text-[var(--ink)]">
-                                {c.cardCode || c.id}
-                              </div>
-                              <div className="flex items-center gap-2 mt-1">
-                                <StatusBadge status={st} label={CARD_STATUS_LABELS[st]} />
-                                {(c.orderNumber || c.orderId) && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      const ord = c.orderNumber || c.orderId || '';
-                                      setSelectedProfile(null);
-                                      navigate(`/admin/orders?q=${encodeURIComponent(ord)}`);
-                                    }}
-                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent-text)] hover:underline"
-                                  >
-                                    <Package className="w-3 h-3" />
-                                    #{c.orderNumber || c.orderId}
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              disabled={attachCardMutation.isPending}
-                              onClick={() =>
-                                attachCardMutation.mutate({ cardId: c.id, profileId: null })
-                              }
-                            >
-                              <Unlink className="w-3.5 h-3.5 mr-1" />
-                              Detach
-                            </Button>
-                          </div>
-                        );
-                      })}
-                    </div>
                   )}
-
-                  <div className="pt-2 border-t border-[var(--border)] flex gap-2">
-                    <select
-                      value={attachCardId}
-                      onChange={(e) => setAttachCardId(e.target.value)}
-                      className="flex-1 min-h-[38px] px-2.5 py-1.5 bg-[var(--bg-surface)] text-[var(--ink)] border border-[var(--border-strong)] rounded-[8px]"
-                    >
-                      <option value="">Select unassigned card...</option>
-                      {(unassignedCardsQuery.data?.items ?? []).map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.cardCode || c.id} — {c.productName || 'NFC Card'}
-                        </option>
-                      ))}
-                    </select>
-                    <Button
-                      variant="accent"
-                      size="sm"
-                      disabled={!attachCardId || attachCardMutation.isPending}
-                      onClick={() =>
-                        attachCardMutation.mutate({
-                          cardId: attachCardId,
-                          profileId: selectedProfile.id,
-                        })
-                      }
-                    >
-                      <Link2 className="w-3.5 h-3.5 mr-1" />
-                      Attach
-                    </Button>
-                  </div>
+                </div>
+                <div className="text-[var(--ink-muted)]">
+                  <div>{selectedProfile.ownerName || '—'}</div>
+                  <div>{selectedProfile.ownerEmail || '—'}</div>
+                  {selectedProfile.ownerPhone && <div>{selectedProfile.ownerPhone}</div>}
                 </div>
               </div>
-    </div>
-  )
-}
+
+              {/* Attached Cards & Orders */}
+              <div className="p-4 rounded-[12px] border border-[var(--border)] space-y-3">
+                <div className="font-bold text-[var(--ink)] flex items-center gap-1.5">
+                  <CreditCard className="w-4 h-4 text-[var(--accent-text)]" />
+                  Attached NFC Cards ({(selectedProfile.attachedCards ?? []).length})
+                </div>
+
+                {(selectedProfile.attachedCards ?? []).length === 0 ? (
+                  <p className="text-[var(--ink-muted)]">No physical NFC cards attached.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {selectedProfile.attachedCards.map((c) => {
+                      const st = normalizeCardStatus(c.status);
+                      return (
+                        <div
+                          key={c.id}
+                          className="p-2.5 rounded-[8px] bg-[var(--bg-raised)] border border-[var(--border)] flex items-center justify-between gap-2"
+                        >
+                          <div>
+                            <div className="font-mono font-semibold text-[var(--ink)]">
+                              {c.cardCode || c.id}
+                            </div>
+                            <div className="flex items-center gap-2 mt-1">
+                              <StatusBadge status={st} label={CARD_STATUS_LABELS[st]} />
+                              {(c.orderNumber || c.orderId) && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const ord = c.orderNumber || c.orderId || '';
+                                    setSelectedProfile(null);
+                                    navigate(`/admin/orders?q=${encodeURIComponent(ord)}`);
+                                  }}
+                                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent-text)] hover:underline"
+                                >
+                                  <Package className="w-3 h-3" />
+                                  #{c.orderNumber || c.orderId}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            disabled={attachCardMutation.isPending}
+                            onClick={() =>
+                              attachCardMutation.mutate({ cardId: c.id, profileId: null })
+                            }
+                          >
+                            <Unlink className="w-3.5 h-3.5 mr-1" />
+                            Detach
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="pt-2 border-t border-[var(--border)] flex gap-2">
+                  <select
+                    value={attachCardId}
+                    onChange={(e) => setAttachCardId(e.target.value)}
+                    className="flex-1 min-h-[38px] px-2.5 py-1.5 bg-[var(--bg-surface)] text-[var(--ink)] border border-[var(--border-strong)] rounded-[8px]"
+                  >
+                    <option value="">Select unassigned card...</option>
+                    {(unassignedCardsQuery.data?.items ?? []).map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.cardCode || c.id} — {c.productName || 'NFC Card'}
+                      </option>
+                    ))}
+                  </select>
+                  <Button
+                    variant="accent"
+                    size="sm"
+                    disabled={!attachCardId || attachCardMutation.isPending}
+                    onClick={() =>
+                      attachCardMutation.mutate({
+                        cardId: attachCardId,
+                        profileId: selectedProfile.id,
+                      })
+                    }
+                  >
+                    <Link2 className="w-3.5 h-3.5 mr-1" />
+                    Attach
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+        }
       </Modal >
     </div >
   );

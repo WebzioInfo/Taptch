@@ -162,6 +162,20 @@ export function BuilderPage() {
     queryFn: () => ApiClient.get<any[]>('/api/v1/profiles'),
   });
 
+  // Fetch dynamic published templates compatible with the active profileType
+  const { data: fetchedTemplates } = useQuery<any[]>({
+    queryKey: ['studio-templates', profileType],
+    queryFn: () => ApiClient.get<any[]>(`/api/v1/templates?accountType=${profileType}`),
+    staleTime: 60_000,
+  });
+
+  const availableTemplates = React.useMemo(() => {
+    if (Array.isArray(fetchedTemplates) && fetchedTemplates.length > 0) {
+      return fetchedTemplates;
+    }
+    return STANDARD_TEMPLATES;
+  }, [fetchedTemplates]);
+
   // Fetch existing profile if editing
   const {
     data: profile,
@@ -282,7 +296,13 @@ export function BuilderPage() {
         );
       }
     } else if (isNew && session?.user?.accountType) {
-      setProfileType(session.user.accountType === 'business' ? 'business' : 'personal');
+      const nextType = session.user.accountType === 'business' ? 'business' : 'personal';
+      setProfileType(nextType);
+      if (nextType === 'business' && templateId === 'cinematic-noir') {
+        const defaultBizTpl = 'dark-premium';
+        setTemplateId(defaultBizTpl);
+        setThemeColors(getTemplateDefaultThemeConfig(defaultBizTpl) as any);
+      }
     }
   }, [profile, isNew, session?.user?.accountType]);
 
@@ -401,6 +421,25 @@ export function BuilderPage() {
   const defaultDisplayName =
     session?.user?.name || (profileType === 'business' ? 'Business Profile' : 'Professional Profile');
 
+  const activeCustomTemplate = React.useMemo(() => {
+    const match = availableTemplates.find(
+      (t: any) =>
+        (t.id === templateId || t.slug === templateId) &&
+        t.templateSource === 'custom_html' &&
+        t.compiledPackage,
+    );
+    if (match) {
+      return {
+        id: match.id,
+        slug: match.slug,
+        name: match.name,
+        version: match.version,
+        compiledPackage: match.compiledPackage,
+      };
+    }
+    return null;
+  }, [availableTemplates, templateId]);
+
   // Construct Live Profile preview snapshot (strictly synced with form state, zero fake fallbacks)
   const livePreviewData: any = {
     id: id || 'preview-id',
@@ -417,6 +456,7 @@ export function BuilderPage() {
     address: address.trim() || undefined,
     location: address.trim() || undefined,
     templateId,
+    customTemplate: activeCustomTemplate,
     profileType,
     themeConfig: themeColors,
     customFields: {
@@ -865,73 +905,84 @@ export function BuilderPage() {
 
                   {/* Theme Card Grid with 2px orange border when selected (Filtered by Account Profile Type) */}
                   <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
-                    {STANDARD_TEMPLATES.filter((tpl) => {
-                      const requiredType = profileType.toUpperCase();
-                      return (
-                        tpl.templateType === requiredType ||
-                        (tpl.supportedProfileTypes && tpl.supportedProfileTypes.includes(profileType))
-                      );
-                    }).map((tpl) => {
-                      const canonical = canonicalTemplateId(tpl.id);
-                      const isSelected = templateId === canonical || templateId === canonicalTemplateId(tpl.slug);
-                      const defaults = getTemplateDefaultThemeConfig(canonical);
-                      const rawCustom = isSelected ? themeColors : (themeCustomizations[canonical] || {});
-                      const cardColors: any = { ...defaults, ...rawCustom };
+                      {
+                        availableTemplates.filter((tpl: any) => {
+                          const requiredType = profileType.toUpperCase();
+                          return (
+                            tpl.templateType === 'BOTH' ||
+                            tpl.templateType === requiredType ||
+                            (tpl.supportedProfileTypes && tpl.supportedProfileTypes.includes(profileType))
+                          );
+                        }).map((tpl: any) => {
+                          const canonical = canonicalTemplateId(tpl.id);
+                          const isSelected = templateId === canonical || templateId === canonicalTemplateId(tpl.slug) || templateId === tpl.id;
+                          const defaults = getTemplateDefaultThemeConfig(canonical);
+                          const rawCustom = isSelected ? themeColors : (themeCustomizations[canonical] || {});
+                          const cardColors: any = { ...defaults, ...rawCustom };
 
-                      return (
-                        <div
-                          key={tpl.id}
-                          onClick={() => handleSelectTheme(tpl.id)}
-                          className={`group relative cursor-pointer rounded-[var(--radius-md)] overflow-hidden transition-all duration-150 flex flex-col ${isSelected
-                            ? 'bg-[var(--bg-surface)] border-2 border-[var(--accent)] ring-1 ring-[var(--accent)]/20 shadow-xs'
-                            : 'bg-[var(--bg-surface)] border border-[var(--border)] hover:border-[var(--border-strong)]'
-                            }`}
-                        >
-                          {/* Miniature Theme Preview Frame (Responsive mobile height) */}
-                          <div className="relative w-full h-16 xs:h-20 sm:h-24 overflow-hidden bg-black/50 border-b border-[var(--border)] shrink-0">
-                            <MiniatureThemeCardPreview
-                              templateId={tpl.id}
-                              colors={cardColors}
-                              displayName={displayName || defaultDisplayName}
-                              headline={headline}
-                              avatarUrl={avatarUrl}
-                            />
+                          return (
+                            <div
+                              key={tpl.id}
+                              onClick={() => handleSelectTheme(tpl.id)}
+                              className={`group relative cursor-pointer rounded-[var(--radius-md)] overflow-hidden transition-all duration-150 flex flex-col ${isSelected
+                                ? 'bg-[var(--bg-surface)] border-2 border-[var(--accent)] ring-1 ring-[var(--accent)]/20 shadow-xs'
+                                : 'bg-[var(--bg-surface)] border border-[var(--border)] hover:border-[var(--border-strong)]'
+                                }`}
+                            >
+                              {/* Miniature Theme Preview Frame (Responsive mobile height) */}
+                              <div className="relative w-full h-16 xs:h-20 sm:h-24 overflow-hidden bg-black/50 border-b border-[var(--border)] shrink-0">
+                                {tpl.templateSource === 'custom_html' && tpl.thumbnailUrl ? (
+                                  <img
+                                    src={tpl.thumbnailUrl}
+                                    alt={tpl.name}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <MiniatureThemeCardPreview
+                                    templateId={tpl.id}
+                                    colors={cardColors}
+                                    displayName={displayName || defaultDisplayName}
+                                    headline={headline}
+                                    avatarUrl={avatarUrl}
+                                  />
+                                )}
 
-                            {/* Selected Badge Overlay */}
-                            {isSelected && (
-                              <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-1 px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--accent)] text-[var(--accent-ink)] font-mono text-[9px] font-medium uppercase">
-                                <Check className="w-2.5 h-2.5 stroke-[3]" />
-                                <span className="hidden xs:inline">Active</span>
+                                {/* Selected Badge Overlay */}
+                                {isSelected && (
+                                  <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-1 px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--accent)] text-[var(--accent-ink)] font-mono text-[9px] font-medium uppercase">
+                                    <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                    <span className="hidden xs:inline">Active</span>
+                                  </div>
+                                )}
                               </div>
-                            )}
-                          </div>
 
-                          {/* Theme Card Metadata (Compact for mobile) */}
-                          <div className="p-2 sm:p-3 flex-1 flex flex-col justify-between">
-                            <div>
-                              <div className="flex items-center justify-between gap-1 mb-0.5 sm:mb-1">
-                                <h4 className="font-head text-xs font-semibold text-[var(--ink)] truncate">
-                                  {tpl.name}
-                                </h4>
-                                <span className="font-mono text-[8px] sm:text-[9px] text-[var(--accent-text)] bg-[var(--accent)]/15 border border-[var(--accent)]/30 px-1 py-0.2 rounded-[var(--radius-sm)] font-medium uppercase tracking-[0.04em] shrink-0">
-                                  {(tpl.requiredPlanId || 'Free').toUpperCase()}
-                                </span>
+                              {/* Theme Card Metadata (Compact for mobile) */}
+                              <div className="p-2 sm:p-3 flex-1 flex flex-col justify-between">
+                                <div>
+                                  <div className="flex items-center justify-between gap-1 mb-0.5 sm:mb-1">
+                                    <h4 className="font-head text-xs font-semibold text-[var(--ink)] truncate">
+                                      {tpl.name}
+                                    </h4>
+                                    <span className="font-mono text-[8px] sm:text-[9px] text-[var(--accent-text)] bg-[var(--accent)]/15 border border-[var(--accent)]/30 px-1 py-0.2 rounded-[var(--radius-sm)] font-medium uppercase tracking-[0.04em] shrink-0">
+                                      {(tpl.requiredPlanId || 'Free').toUpperCase()}
+                                    </span>
+                                  </div>
+                                  <p className="font-body text-[10px] sm:text-[11px] text-[var(--ink-muted)] line-clamp-1 leading-tight">
+                                    {tpl.description}
+                                  </p>
+                                </div>
+
+                                <div className="mt-1.5 sm:mt-2.5 pt-1.5 border-t border-[var(--border)] flex items-center justify-between font-mono text-[9px] sm:text-[10px] text-[var(--ink-muted)]">
+                                  <span className="capitalize flex items-center gap-1 truncate">
+                                    <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full shrink-0" style={{ backgroundColor: cardColors.primary }} />
+                                    <span className="truncate">{tpl.category}</span>
+                                  </span>
+                                </div>
                               </div>
-                              <p className="font-body text-[10px] sm:text-[11px] text-[var(--ink-muted)] line-clamp-1 leading-tight">
-                                {tpl.description}
-                              </p>
                             </div>
-
-                            <div className="mt-1.5 sm:mt-2.5 pt-1.5 border-t border-[var(--border)] flex items-center justify-between font-mono text-[9px] sm:text-[10px] text-[var(--ink-muted)]">
-                              <span className="capitalize flex items-center gap-1 truncate">
-                                <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full shrink-0" style={{ backgroundColor: cardColors.primary }} />
-                                <span className="truncate">{tpl.category}</span>
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
+                          );
+                        })
+                      }
                   </div>
                 </div>
 
@@ -945,11 +996,17 @@ export function BuilderPage() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {[
-                      { label: 'Cinematic Intro Curtain', checked: showIntroOverlay, setter: setShowIntroOverlay },
+                      ...(profileType === 'personal'
+                        ? [{ label: 'Cinematic Intro Curtain', checked: showIntroOverlay, setter: setShowIntroOverlay }]
+                        : []),
                       { label: 'Ventures', checked: showVentures, setter: setShowVentures },
-                      { label: 'Education Line', checked: showEducation, setter: setShowEducation },
+                      ...(profileType === 'personal'
+                        ? [{ label: 'Education Line', checked: showEducation, setter: setShowEducation }]
+                        : []),
                       { label: 'UPI Payment Card', checked: showUpi, setter: setShowUpi },
-                      { label: 'Production Slate Footer', checked: showFooterSlate, setter: setShowFooterSlate },
+                      ...(profileType === 'personal'
+                        ? [{ label: 'Production Slate Footer', checked: showFooterSlate, setter: setShowFooterSlate }]
+                        : []),
                     ].map((toggle) => (
                       <label
                         key={toggle.label}
@@ -974,7 +1031,9 @@ export function BuilderPage() {
               <div className="space-y-4 max-w-2xl">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Label className="text-xs text-[var(--ink)] font-medium">Full Display Name *</Label>
+                    <Label className="text-xs text-[var(--ink)] font-medium">
+                      {profileType === 'business' ? 'Business / Company Name *' : 'Full Display Name *'}
+                    </Label>
                     <Input
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
@@ -996,16 +1055,20 @@ export function BuilderPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Label className="text-xs text-[var(--ink)] font-medium">Professional Headline / Role</Label>
+                    <Label className="text-xs text-[var(--ink)] font-medium">
+                      {profileType === 'business' ? 'Business Tagline / Industry' : 'Professional Headline / Role'}
+                    </Label>
                     <Input
                       value={headline}
                       onChange={(e) => setHeadline(e.target.value)}
-                      placeholder="Managing Director • Nova Technologies"
+                      placeholder={profileType === 'business' ? 'Enterprise Technology Solutions' : 'Managing Director • Nova Technologies'}
                       className="mt-1 h-9"
                     />
                   </div>
                   <div>
-                    <Label className="text-xs text-[var(--ink)] font-medium">Location</Label>
+                    <Label className="text-xs text-[var(--ink)] font-medium">
+                      {profileType === 'business' ? 'Business Address / Location' : 'Location'}
+                    </Label>
                     <Input
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
@@ -1016,7 +1079,7 @@ export function BuilderPage() {
                 </div>
 
                 <ImageUploadField
-                  label="Profile Photo / Avatar"
+                  label={profileType === 'business' ? 'Business Logo / Brand Photo' : 'Profile Photo / Avatar'}
                   value={avatarUrl}
                   onChange={setAvatarUrl}
                   category="avatar"
@@ -1024,12 +1087,18 @@ export function BuilderPage() {
                 />
 
                 <div>
-                  <Label className="text-xs text-[var(--ink)] font-medium">Bio / About Profile</Label>
+                  <Label className="text-xs text-[var(--ink)] font-medium">
+                    {profileType === 'business' ? 'Business Description / About' : 'Bio / About Profile'}
+                  </Label>
                   <Textarea
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
                     rows={2}
-                    placeholder="Short intro about your work, expertise, or brand..."
+                    placeholder={
+                      profileType === 'business'
+                        ? 'Describe your company, products, services, and value proposition...'
+                        : 'Short intro about your work, expertise, or brand...'
+                    }
                     className="mt-1 bg-[var(--bg-raised)] border border-[var(--border)] text-xs text-[var(--ink)] rounded-[var(--radius-sm)] resize-none"
                   />
                 </div>
@@ -1070,9 +1139,11 @@ export function BuilderPage() {
                         className="mt-1 h-9"
                       />
                     </div>
-                    {templateId !== 'cinematic-noir' && (
+                    {(profileType === 'business' || templateId !== 'cinematic-noir') && (
                       <div>
-                        <Label className="text-xs text-[var(--ink)] font-medium">Website</Label>
+                        <Label className="text-xs text-[var(--ink)] font-medium">
+                          {profileType === 'business' ? 'Business Website' : 'Website'}
+                        </Label>
                         <Input
                           type="url"
                           value={website}
@@ -1084,15 +1155,17 @@ export function BuilderPage() {
                     )}
                   </div>
 
-                  <div>
-                    <Label className="text-xs text-[var(--ink)] font-medium">Education (Optional)</Label>
-                    <Input
-                      value={education}
-                      onChange={(e) => setEducation(e.target.value)}
-                      placeholder="e.g. Business Administration"
-                      className="mt-1 h-9"
-                    />
-                  </div>
+                  {profileType === 'personal' && (
+                    <div>
+                      <Label className="text-xs text-[var(--ink)] font-medium">Education (Optional)</Label>
+                      <Input
+                        value={education}
+                        onChange={(e) => setEducation(e.target.value)}
+                        placeholder="e.g. Business Administration"
+                        className="mt-1 h-9"
+                      />
+                    </div>
+                  )}
 
                   <div className="p-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--bg-surface)] space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
@@ -1342,113 +1415,126 @@ export function BuilderPage() {
                         </div>
                       </div>
 
-                      {/* Row 1 — Primary details: Name (~42%), Role (~35%), Company Logo (Remaining ~23%) */}
+                      {/* Row 1 — Primary details: Name + Role */}
                       <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
-                        <div className="md:col-span-5 min-w-0">
+                        <div className="md:col-span-7 min-w-0">
                           <Label className="text-[11px] text-[var(--ink)]">Venture / Company Name *</Label>
                           <Input
                             value={biz.companyName || biz.name || ''}
                             onChange={(e) => {
-                              const updated = [...businesses];
-                              updated[idx] = {
-                                ...updated[idx],
-                                companyName: e.target.value,
-                                name: e.target.value,
-                              };
-                              setBusinesses(updated);
+                              const nextName = e.target.value;
+                              setBusinesses((prev) =>
+                                prev.map((item, itemIdx) =>
+                                  itemIdx === idx
+                                    ? { ...item, companyName: nextName, name: nextName }
+                                    : item,
+                                ),
+                              );
                             }}
                             placeholder="e.g. Nova Technologies"
                             className="mt-0.5 h-8 text-xs w-full"
                           />
                         </div>
 
-                        <div className="md:col-span-4 min-w-0">
+                        <div className="md:col-span-5 min-w-0">
                           <Label className="text-[11px] text-[var(--ink)]">Role / Designation</Label>
                           <Input
                             value={biz.jobTitle || biz.tagline || ''}
                             onChange={(e) => {
-                              const updated = [...businesses];
-                              updated[idx] = {
-                                ...updated[idx],
-                                jobTitle: e.target.value,
-                                tagline: e.target.value,
-                              };
-                              setBusinesses(updated);
+                              const nextRole = e.target.value;
+                              setBusinesses((prev) =>
+                                prev.map((item, itemIdx) =>
+                                  itemIdx === idx
+                                    ? { ...item, jobTitle: nextRole, tagline: nextRole }
+                                    : item,
+                                ),
+                              );
                             }}
                             placeholder="e.g. Founder & CEO"
                             className="mt-0.5 h-8 text-xs w-full"
                           />
                         </div>
-
-                        <div className="md:col-span-3 min-w-0 overflow-hidden">
-                          <ImageUploadField
-                            label="Company Logo"
-                            value={biz.logoUrl || ''}
-                            onChange={(nextUrl) => {
-                              setBusinesses((prev) =>
-                                prev.map((item, itemIdx) =>
-                                  itemIdx === idx ? { ...item, logoUrl: nextUrl } : item,
-                                ),
-                              );
-                            }}
-                            category="logo"
-                            placeholder="https://..."
-                            compact
-                          />
-                        </div>
                       </div>
 
-                      {/* Row 2 — Secondary details: Short Description (~42%), Website URL (~29%), Location (~29%) */}
+                      {/* Row 2 — Full-width Company Logo & Image Link */}
+                      <div className="pt-1">
+                        <ImageUploadField
+                          label="Company Logo"
+                          value={biz.logoUrl || ''}
+                          onChange={(nextUrl) => {
+                            setBusinesses((prev) =>
+                              prev.map((item, itemIdx) =>
+                                itemIdx === idx ? { ...item, logoUrl: nextUrl } : item,
+                              ),
+                            );
+                          }}
+                          category="logo"
+                          placeholder="https://example.com/logo.png"
+                          compact
+                        />
+                      </div>
+
+                      {/* Row 3 — Secondary details: Short Description, Website URL, Location */}
                       <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
                         <div className="md:col-span-5 min-w-0">
                           <Label className="text-[11px] text-[var(--ink)]">Short Description (Optional)</Label>
                           <Input
                             value={biz.description || ''}
                             onChange={(e) => {
-                              const updated = [...businesses];
-                              updated[idx] = {
-                                ...updated[idx],
-                                description: e.target.value,
-                              };
-                              setBusinesses(updated);
+                              const nextDesc = e.target.value;
+                              setBusinesses((prev) =>
+                                prev.map((item, itemIdx) =>
+                                  itemIdx === idx ? { ...item, description: nextDesc } : item,
+                                ),
+                              );
                             }}
                             placeholder="Brief summary of venture"
                             className="mt-0.5 h-8 text-xs w-full"
                           />
                         </div>
 
-                        <div className="md:col-span-3.5 md:col-span-4 min-w-0">
+                        <div className="md:col-span-4 min-w-0">
                           <Label className="text-[11px] text-[var(--ink)]">Website URL</Label>
                           <Input
                             type="url"
                             value={biz.websiteUrl || biz.businessWebsite || biz.website || ''}
                             onChange={(e) => {
-                              const updated = [...businesses];
-                              updated[idx] = {
-                                ...updated[idx],
-                                websiteUrl: e.target.value,
-                                businessWebsite: e.target.value,
-                                website: e.target.value,
-                              };
-                              setBusinesses(updated);
+                              const nextWeb = e.target.value;
+                              setBusinesses((prev) =>
+                                prev.map((item, itemIdx) =>
+                                  itemIdx === idx
+                                    ? {
+                                      ...item,
+                                      websiteUrl: nextWeb,
+                                      businessWebsite: nextWeb,
+                                      website: nextWeb,
+                                    }
+                                    : item,
+                                ),
+                              );
                             }}
                             placeholder="https://example.com"
                             className="mt-0.5 h-8 font-mono text-xs w-full"
                           />
                         </div>
 
-                        <div className="md:col-span-3.5 md:col-span-3 min-w-0">
+                        <div className="md:col-span-3 min-w-0">
                           <Label className="text-[11px] text-[var(--ink)]">Location (Optional)</Label>
                           <Input
                             value={biz.address || biz.businessAddress || ''}
                             onChange={(e) => {
-                              const updated = [...businesses];
-                              updated[idx] = {
-                                ...updated[idx],
-                                address: e.target.value,
-                                businessAddress: e.target.value,
-                              };
-                              setBusinesses(updated);
+                              const nextLoc = e.target.value;
+                              setBusinesses((prev) =>
+                                prev.map((item, itemIdx) =>
+                                  itemIdx === idx
+                                    ? {
+                                      ...item,
+                                      address: nextLoc,
+                                      businessAddress: nextLoc,
+                                    }
+                                    : item,
+                                ),
+                              );
                             }}
                             placeholder="e.g. Kozhikode, Kerala"
                             className="mt-0.5 h-8 text-xs w-full"
@@ -1630,7 +1716,7 @@ export function BuilderPage() {
         </div>
 
         {/* Right Side: Realistic Viewport-Fit Smartphone Simulator (Desktop >= lg) */}
-        <div
+        < div
           className="hidden lg:flex lg:w-[42%] xl:w-[41%] bg-[var(--bg-page)] flex-col items-center justify-center p-3 xl:p-4 overflow-hidden shrink-0"
         >
           <div className="text-center mb-2 shrink-0">

@@ -3,6 +3,7 @@ import { AppModule } from './app.module';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
+import { validateRazorpayStartupConfig } from './modules/orders/razorpay.client';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { json, urlencoded } from 'express';
 import * as dotenv from 'dotenv';
@@ -17,7 +18,14 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
   // Large payload middleware for canvas studio vector JSON and high-res previews
-  app.use(json({ limit: '25mb' }));
+  app.use(
+    json({
+      limit: '25mb',
+      verify: (req: any, _res, buf) => {
+        req.rawBody = buf;
+      },
+    }),
+  );
   app.use(urlencoded({ limit: '25mb', extended: true }));
 
   // Cookie parsing middleware

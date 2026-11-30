@@ -10,6 +10,7 @@ export interface UserSession {
     name: string;
     systemRole: string;
     accountType?: 'personal' | 'business' | null;
+    business?: string | null;
   } | null;
   session: {
     token: string;

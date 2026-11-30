@@ -1,9 +1,18 @@
 import { pgTable, text, timestamp, jsonb, varchar, integer, boolean, index } from 'drizzle-orm/pg-core';
 import { organizations, users } from './auth';
 
+export interface CompiledTemplatePackage {
+  sanitizedHtml: string;
+  scopedCss: string;
+  rawCss: string;
+  detectedBindings: string[];
+  warnings: string[];
+  compiledAt: string;
+}
+
 /**
  * Visual Template Registry Table
- * Stores metadata and configuration for profile templates in the marketplace.
+ * Stores metadata, HTML/CSS source, compiled package, and lifecycle state for profile templates.
  */
 export const templates = pgTable('templates', {
   id: varchar('id', { length: 64 }).primaryKey(),
@@ -15,11 +24,42 @@ export const templates = pgTable('templates', {
   supportedProfileTypes: jsonb('supported_profile_types').$type<string[]>().notNull().default(['personal', 'business']),
   requiredPlanId: varchar('required_plan_id', { length: 32 }).notNull().default('nano'),
   defaultThemeConfig: jsonb('default_theme_config').$type<Record<string, unknown>>().notNull().default({}),
+  status: varchar('status', { length: 32 }).notNull().default('PUBLISHED'), // 'DRAFT' | 'PUBLISHED' | 'INACTIVE'
+  templateSource: varchar('template_source', { length: 32 }).notNull().default('custom_html'), // 'builtin' | 'custom_html'
+  templateType: varchar('template_type', { length: 32 }).notNull().default('PERSONAL'), // 'PERSONAL' | 'BUSINESS' | 'BOTH'
+  tags: jsonb('tags').$type<string[]>().notNull().default([]),
+  htmlContent: text('html_content'),
+  cssContent: text('css_content'),
+  compiledPackage: jsonb('compiled_package').$type<CompiledTemplatePackage | null>(),
+  currentVersion: integer('current_version').notNull().default(1),
+  publishedVersion: integer('published_version'),
+  createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+  updatedBy: text('updated_by').references(() => users.id, { onDelete: 'set null' }),
   isFeatured: boolean('is_featured').notNull().default(false),
   isActive: boolean('is_active').notNull().default(true),
   displayOrder: integer('display_order').notNull().default(0),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});
+
+/**
+ * Profile Template Versions Table
+ * Preserves immutable draft and published versions for safe editing and rollback.
+ */
+export const templateVersions = pgTable('template_versions', {
+  id: varchar('id', { length: 64 }).primaryKey(),
+  templateId: varchar('template_id', { length: 64 })
+    .notNull()
+    .references(() => templates.id, { onDelete: 'cascade' }),
+  versionNumber: integer('version_number').notNull(),
+  status: varchar('status', { length: 32 }).notNull().default('DRAFT'), // 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
+  htmlContent: text('html_content').notNull(),
+  cssContent: text('css_content').notNull(),
+  compiledPackage: jsonb('compiled_package').$type<CompiledTemplatePackage>().notNull(),
+  changeNotes: text('change_notes'),
+  createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+  publishedAt: timestamp('published_at'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 
 /**

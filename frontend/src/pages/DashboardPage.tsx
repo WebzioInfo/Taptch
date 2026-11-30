@@ -2,13 +2,16 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiClient } from '../services/api';
+import { useSession } from '../lib/auth/client';
 import { Button } from '../components/ui/button';
 import { Modal } from '../components/ui/modal';
 import { Plus, ExternalLink, CreditCard, Edit3, AlertCircle, RefreshCw, Trash2, Loader2, Sparkles } from 'lucide-react';
 
 export function DashboardPage() {
   const queryClient = useQueryClient();
+  const { data: session } = useSession();
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const accountType = session?.user?.accountType === 'business' ? 'business' : 'personal';
 
   const { data: rawProfiles, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['profiles', 'my'],
@@ -43,17 +46,29 @@ export function DashboardPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--border)]">
         <div>
-          <h1 className="font-head text-2xl font-medium tracking-tight text-[var(--ink)]">
-            Digital Profiles
-          </h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="font-head text-2xl font-medium tracking-tight text-[var(--ink)]">
+              {accountType === 'business' ? 'Business Profiles' : 'Digital Profiles'}
+            </h1>
+            <span
+              className={`px-2 py-0.5 rounded-[var(--radius-sm)] font-mono text-[10px] font-semibold uppercase tracking-wider border ${accountType === 'business'
+                  ? 'bg-blue-50 text-blue-700 border-blue-200'
+                  : 'bg-[#FFF3E9] text-[#FF6A00] border-[#FF6A00]/25'
+                }`}
+            >
+              {accountType === 'business' ? 'Business Account' : 'Personal Account'}
+            </span>
+          </div>
           <p className="font-body text-sm text-[var(--ink-muted)] mt-1">
-            Manage your personal and business contactless cards
+            {accountType === 'business'
+              ? 'Manage your company, branch, and executive contactless business profiles'
+              : 'Manage your personal contactless digital identity card'}
           </p>
         </div>
         <Link to="/builder/new">
           <Button variant="accent" className="rounded-[var(--radius-sm)] text-xs font-medium gap-1.5 shadow-none">
             <Plus className="w-4 h-4" />
-            <span>Create New Profile</span>
+            <span>{accountType === 'business' ? 'Create New Business Profile' : 'Create New Profile'}</span>
           </Button>
         </Link>
       </div>

@@ -340,6 +340,24 @@
   margin: 2px 0 0 0;
 }
 
+.tpl-dark-premium .venture-desc {
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--dp-color-text-main);
+  opacity: 0.85;
+  margin: 4px 0 0 0;
+  word-break: break-word;
+}
+
+.tpl-dark-premium .venture-location {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.6875rem;
+  color: var(--dp-color-text-muted);
+  margin: 4px 0 0 0;
+}
+
 .tpl-dark-premium .venture-status {
   font-size: 0.6875rem;
   font-weight: 600;

@@ -240,6 +240,14 @@ describe('Phase 3A: Admin Orders & Fulfillment Real PGlite Integration Tests', (
       adminService.updateOrderStatus('ord_unpaid_online', 'ORDER_CONFIRMED', adminActor),
     ).rejects.toThrow(BadRequestException);
 
+    // Skipping ORDER_PLACED -> CARD_PRODUCTION is rejected
+    await expect(
+      adminService.updateOrderStatus('ord_cod_pending', 'CARD_PRODUCTION', adminActor),
+    ).rejects.toThrow(BadRequestException);
+
+    const codConfirmed = await adminService.updateOrderStatus('ord_cod_pending', 'ORDER_CONFIRMED', adminActor);
+    expect(codConfirmed.orderStatus).toBe('ORDER_CONFIRMED');
+
     const codUpdated = await adminService.updateOrderStatus('ord_cod_pending', 'CARD_PRODUCTION', adminActor);
     expect(codUpdated.orderStatus).toBe('CARD_PRODUCTION');
     expect(codUpdated.paymentStatus).toBe('COD_PENDING');

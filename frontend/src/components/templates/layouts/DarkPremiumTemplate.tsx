@@ -221,6 +221,12 @@ export function DarkPremiumTemplate({ profile, onDownloadVCard }: TemplateLayout
                     subtitleParts.push(taglinePart);
                   }
                   const subtitle = subtitleParts.filter(Boolean).join(' · ');
+                  const bizDescription = biz.description?.trim() || '';
+                  const bizLocation = (
+                    biz.address ||
+                    (biz as { businessAddress?: string | null }).businessAddress ||
+                    ''
+                  ).trim();
                   const statusLabel = biz.status?.trim() || '';
                   const cardContent = (
                     <>
@@ -234,6 +240,13 @@ export function DarkPremiumTemplate({ profile, onDownloadVCard }: TemplateLayout
                       <div className="venture-details">
                         <h3 className="venture-name">{bizName}</h3>
                         {subtitle && <p className="venture-sub">{subtitle}</p>}
+                        {bizDescription && <p className="venture-desc">{bizDescription}</p>}
+                        {bizLocation && (
+                          <p className="venture-location">
+                            <MapPin className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <span>{bizLocation}</span>
+                          </p>
+                        )}
                       </div>
                       {statusLabel ? (
                         <span className="venture-status">{statusLabel}</span>

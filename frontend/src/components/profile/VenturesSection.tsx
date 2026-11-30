@@ -30,18 +30,18 @@ export interface VenturesSectionProps {
     mutedColor?: string;
   };
   variant?:
-    | 'obsidian'
-    | 'corporate'
-    | 'dark'
-    | 'soft'
-    | 'editorial'
-    | 'industrial'
-    | 'modern'
-    | 'ivory'
-    | 'retail'
-    | 'restaurant'
-    | 'creative'
-    | 'apex';
+  | 'obsidian'
+  | 'corporate'
+  | 'dark'
+  | 'soft'
+  | 'editorial'
+  | 'industrial'
+  | 'modern'
+  | 'ivory'
+  | 'retail'
+  | 'restaurant'
+  | 'creative'
+  | 'apex';
 }
 
 export function VenturesSection({
@@ -108,6 +108,11 @@ export function VenturesSection({
                     {biz.roleTitle && (
                       <p className="text-xs text-neutral-700 mt-0.5 font-medium break-words">
                         {biz.roleTitle}
+                      </p>
+                    )}
+                    {biz.description && (
+                      <p className="text-[11px] text-neutral-600 mt-1 leading-relaxed break-words">
+                        {biz.description}
                       </p>
                     )}
                   </div>
@@ -178,10 +183,14 @@ export function VenturesSection({
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3 min-w-0 flex-1">
                   <div
-                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border mt-0.5"
+                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border mt-0.5 overflow-hidden"
                     style={{ borderColor: border, backgroundColor: `${accent}15`, color: accent }}
                   >
-                    <Building2 className="w-4 h-4" />
+                    {biz.logoUrl ? (
+                      <img src={biz.logoUrl} alt={biz.companyName} className="w-full h-full object-cover" />
+                    ) : (
+                      <Building2 className="w-4 h-4" />
+                    )}
                   </div>
                   <div className="min-w-0 flex-1">
                     <h4 className="text-sm font-bold leading-snug break-words" style={{ color: heading }}>

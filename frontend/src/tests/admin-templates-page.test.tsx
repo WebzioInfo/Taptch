@@ -1,0 +1,188 @@
+// @vitest-environment jsdom
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AdminTemplatesPage } from '../pages/admin/AdminTemplatesPage';
+import { AdminTemplatePreviewModal } from '../components/admin/AdminTemplatePreviewModal';
+import { CustomHtmlTemplateRenderer } from '../components/templates/CustomHtmlTemplateRenderer';
+import { ApiClient } from '../services/api';
+
+let container: HTMLDivElement;
+let root: ReturnType<typeof createRoot>;
+
+function renderWithQuery(ui: React.ReactElement) {
+  const qc = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  act(() => {
+    root.render(
+      <MemoryRouter>
+        <QueryClientProvider client={qc}>{ui}</QueryClientProvider>
+      </MemoryRouter>,
+    );
+  });
+}
+
+async function flush() {
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 20));
+  });
+}
+
+describe('Admin Template Management Dashboard & CustomHtmlTemplateRenderer', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  it('renders dashboard stats, template table, and opens Create New Template modal', async () => {
+    vi.spyOn(ApiClient, 'get').mockResolvedValueOnce({
+      items: [
+        {
+          id: 'tpl-exec-1',
+          name: 'Executive Noir HTML',
+          slug: 'executive-noir-html',
+          description: 'Custom HTML+CSS executive layout',
+          category: 'luxury',
+          templateType: 'BUSINESS',
+          supportedProfileTypes: ['business'],
+          thumbnailUrl: '',
+          status: 'PUBLISHED',
+          isActive: true,
+          templateSource: 'custom_html',
+          currentVersion: 2,
+          publishedVersion: 2,
+          usageCount: 3,
+          createdAt: '2026-11-29T10:00:00.000Z',
+          updatedAt: '2026-11-30T10:00:00.000Z',
+        },
+      ],
+      total: 1,
+      page: 1,
+      pageSize: 20,
+      stats: {
+        total: 3,
+        active: 2,
+        inactive: 0,
+        draft: 1,
+        personal: 2,
+        business: 2,
+      },
+    });
+
+    renderWithQuery(<AdminTemplatesPage />);
+    await flush();
+
+    expect(container.textContent).toContain('Profile Templates');
+    expect(container.textContent).toContain('Total Templates');
+    expect(container.textContent).toContain('Executive Noir HTML');
+    expect(container.textContent).toContain('v2');
+    expect(container.textContent).toContain('3 profiles');
+
+    const createBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Create New Template'),
+    );
+    expect(createBtn).toBeTruthy();
+
+    act(() => {
+      createBtn!.click();
+    });
+    await flush();
+
+    const dialog = document.body.querySelector('[role="dialog"]');
+    expect(dialog).toBeTruthy();
+    expect(dialog?.textContent).toContain('Create New Profile Template');
+    expect(dialog?.textContent).toContain('Upload .html');
+    expect(dialog?.textContent).toContain('Upload .css');
+  });
+
+  it('renders CustomHtmlTemplateRenderer with real profile data and escapes XSS safely', () => {
+    act(() => {
+      root.render(
+        <CustomHtmlTemplateRenderer
+          compiledPackage={{
+            sanitizedHtml:
+              '<div class="card"><h1>{{displayName}}</h1>{{#each ventures}}<span>{{companyName}}</span>{{/each}}</div>',
+            scopedCss: '.taptch-tpl-root .card { color: #fff; }',
+            rawCss: '.card { color: #fff; }',
+            detectedBindings: ['displayName', 'ventures'],
+            warnings: [],
+            compiledAt: '2026-11-30T10:00:00.000Z',
+          }}
+          profile={{
+            displayName: 'Aarav <script>alert(1)</script>',
+            businesses: [{ companyName: 'Essar Ventures' }],
+          }}
+        />,
+      );
+    });
+
+    const host = container.querySelector('[data-custom-template]');
+    expect(host).toBeTruthy();
+    const content = host?.shadowRoot ? host.shadowRoot.innerHTML : host?.innerHTML || '';
+    expect(content).toContain('Aarav &lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(content).toContain('Essar Ventures');
+    expect(content).not.toContain('<script>alert(1)</script>');
+  });
+
+  it('keeps Desktop Preview mobile-sized (390px) and centered instead of stretching full width', async () => {
+    act(() => {
+      root.render(
+        <AdminTemplatePreviewModal
+          open={true}
+          onClose={() => {}}
+          template={{
+            id: 'tpl-1',
+            name: 'Mobile Card',
+            slug: 'mobile-card',
+            description: 'Desc',
+            category: 'luxury',
+            templateType: 'PERSONAL',
+            supportedProfileTypes: ['personal'],
+            thumbnailUrl: '',
+            status: 'PUBLISHED',
+            isActive: true,
+            templateSource: 'custom_html',
+            compiledPackage: {
+              sanitizedHtml: '<div class="card">{{displayName}}</div>',
+              scopedCss: '.taptch-tpl-root .card { color: #fff; }',
+              rawCss: '.card { color: #fff; }',
+              detectedBindings: ['displayName'],
+              warnings: [],
+              compiledAt: '2026-11-30T10:00:00.000Z',
+            },
+          }}
+        />,
+      );
+    });
+    await flush();
+
+    const dialog = document.body.querySelector('[role="dialog"]');
+    expect(dialog).toBeTruthy();
+
+    const desktopBtn = Array.from(dialog!.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Desktop'),
+    );
+    expect(desktopBtn).toBeTruthy();
+    act(() => {
+      desktopBtn!.click();
+    });
+    await flush();
+
+    const iframe = dialog!.querySelector('iframe');
+    expect(iframe).toBeTruthy();
+    expect(iframe?.className).toContain('w-[390px]');
+    expect(iframe?.className).not.toContain('w-full');
+  });
+});

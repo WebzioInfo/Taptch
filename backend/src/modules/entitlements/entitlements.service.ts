@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.service';
 import * as schema from '../../database/schema';
 import { eq } from 'drizzle-orm';
+import { resolveUserAccountType } from '../auth/account-type';
 import type { ActorContext, PlanTier } from '../../common/types';
 
 export interface PlanEntitlements {
@@ -56,7 +57,7 @@ export const TIER_LIMITS: Record<PlanTier, PlanEntitlements> = {
 
 @Injectable()
 export class EntitlementsService {
-  constructor(private dbService: DatabaseService) {}
+  constructor(private dbService: DatabaseService) { }
 
   async getActorEntitlements(actor: ActorContext): Promise<PlanEntitlements> {
     if (actor.isAdmin) {
@@ -66,7 +67,11 @@ export class EntitlementsService {
     // Check user's accountType and assigned subscription
     const [userRows, subRows] = await Promise.all([
       this.dbService.db
-        .select({ accountType: schema.users.accountType })
+        .select({
+          id: schema.users.id,
+          accountType: schema.users.accountType,
+          business: schema.users.business,
+        })
         .from(schema.users)
         .where(eq(schema.users.id, actor.userId))
         .limit(1),
@@ -77,7 +82,9 @@ export class EntitlementsService {
         .limit(1),
     ]);
 
-    const accountType = (userRows[0]?.accountType as 'personal' | 'business' | null) || null;
+    const accountType = userRows[0]
+      ? await resolveUserAccountType(this.dbService.db, userRows[0])
+      : 'personal';
     const explicitPlanTier = subRows[0]?.planId as PlanTier | undefined;
 
     if (explicitPlanTier && TIER_LIMITS[explicitPlanTier]) {

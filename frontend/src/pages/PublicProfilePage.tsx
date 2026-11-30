@@ -79,6 +79,7 @@ export function PublicProfilePage() {
       profileType: profile.profileType || 'personal',
       socialLinks: profile.socialLinks || [],
       templateId: canonicalTemplateId(profile.templateId || profile.themeId, profile.profileType),
+      customTemplate: profile.customTemplate || null,
       themeConfig: profile.customThemeColors || profile.themeConfig || {},
       customFields: profile.customFields || {},
       renderSource: isFromNfc ? ('nfc_redirect' as const) : ('public_url' as const),

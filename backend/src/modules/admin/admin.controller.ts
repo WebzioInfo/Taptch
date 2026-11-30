@@ -68,6 +68,7 @@ const updateOrderFulfillmentSchema = z.object({
       'CANCELLED',
     ])
     .optional(),
+  expectedCurrentStatus: z.string().max(40).optional(),
   courierName: z.string().max(120).optional(),
   trackingNumber: z.string().max(120).optional(),
   trackingUrl: z
@@ -89,6 +90,12 @@ const updateOrderFulfillmentSchema = z.object({
   internalNotes: z.string().max(2000).optional(),
   title: z.string().max(255).optional(),
   description: z.string().max(1000).optional(),
+});
+
+const cancelOrderSchema = z.object({
+  reason: z.string().trim().min(3, 'Cancellation reason must be at least 3 characters.').max(500),
+  confirmDispatchedReturn: z.boolean().optional(),
+  expectedCurrentStatus: z.string().max(40).optional(),
 });
 
 const updateProfileAssistanceSchema = z.object({
@@ -240,12 +247,14 @@ export class AdminController {
     @Query('q') query?: string,
     @Query('role') role?: string,
     @Query('status') status?: string,
+    @Query('accountType') accountType?: string,
     @Query('fromDate') fromDate?: string,
     @Query('toDate') toDate?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
   ) {
     return this.adminService.getAllUsers(query, role, status, {
+      accountType,
       fromDate,
       toDate,
       page: page ? Number(page) : 1,
@@ -339,6 +348,7 @@ export class AdminController {
     @Body()
     body: {
       orderStatus?: string;
+      expectedCurrentStatus?: string;
       courierName?: string;
       trackingNumber?: string;
       trackingUrl?: string;
@@ -350,6 +360,31 @@ export class AdminController {
   ) {
     const validated = parseWithZod(updateOrderFulfillmentSchema, body, 'Order fulfillment');
     return this.adminService.updateOrderFulfillment(id, validated, actor);
+  }
+
+  @Post('orders/:id/cancel')
+  @RequirePermissions('orders.manage')
+  @ApiOperation({ summary: 'Cancel an order with required reason and return verification' })
+  async cancelOrder(
+    @Param('id') id: string,
+    @Body()
+    body: {
+      reason: string;
+      confirmDispatchedReturn?: boolean;
+      expectedCurrentStatus?: string;
+    },
+    @CurrentActor() actor: ActorContext,
+  ) {
+    const validated = parseWithZod(cancelOrderSchema, body, 'Order cancellation');
+    return this.adminService.cancelOrderByAdmin(
+      id,
+      {
+        reason: validated.reason ?? '',
+        confirmDispatchedReturn: validated.confirmDispatchedReturn,
+        expectedCurrentStatus: validated.expectedCurrentStatus,
+      },
+      actor,
+    );
   }
 
   @Patch('orders/:id/profile-assistance')
@@ -723,24 +758,84 @@ export class AdminController {
 
   @Get('templates')
   @RequirePermissions('products.view')
-  @ApiOperation({ summary: 'List card design templates' })
+  @ApiOperation({ summary: 'List profile templates with stats, search, and filters' })
   async getTemplates(
     @Query('q') q?: string,
     @Query('category') category?: string,
+    @Query('accountType') accountType?: string,
+    @Query('status') status?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
   ) {
     return this.adminService.getTemplates({
       q,
       category,
+      accountType,
+      status,
       page: page ? Number(page) : 1,
       pageSize: pageSize ? Number(pageSize) : 20,
     });
   }
 
+  @Post('templates/preview')
+  @RequirePermissions('products.manage')
+  @ApiOperation({ summary: 'Compile and validate HTML + CSS template preview without saving' })
+  async previewTemplate(@Body() body: { html: string; css?: string }) {
+    const schema = z.object({
+      html: z.string().min(1).max(524288),
+      css: z.string().max(524288).optional(),
+    });
+    const validated = parseWithZod(schema, body, 'Template preview');
+    return this.adminService.previewTemplateCompilation({
+      html: validated.html ?? '',
+      css: validated.css ?? '',
+    });
+  }
+
+  @Get('templates/:id')
+  @RequirePermissions('products.view')
+  @ApiOperation({ summary: 'Get full profile template details and version history' })
+  async getTemplateById(@Param('id') id: string) {
+    return this.adminService.getTemplateById(id);
+  }
+
+  @Post('templates')
+  @RequirePermissions('products.manage')
+  @ApiOperation({ summary: 'Create a new HTML+CSS profile template' })
+  async createTemplate(@Body() body: any, @CurrentActor() actor: ActorContext) {
+    const schema = z.object({
+      name: z.string().trim().min(1, 'Template name is required.').max(128),
+      description: z.string().max(1000).optional(),
+      category: z.string().trim().min(1).max(64).default('luxury'),
+      templateType: z.enum(['PERSONAL', 'BUSINESS', 'BOTH']).default('PERSONAL'),
+      thumbnailUrl: z.string().max(1000).optional(),
+      tags: z.array(z.string().max(48)).max(15).optional(),
+      requiredPlanId: z.enum(['nano', 'micro', 'mini', 'max']).optional(),
+      htmlContent: z.string().min(1, 'HTML template content is required.').max(524288),
+      cssContent: z.string().max(524288).optional(),
+      publishImmediately: z.boolean().optional(),
+    });
+    const validated = parseWithZod(schema, body, 'Template creation');
+    return this.adminService.createTemplate(
+      {
+        name: validated.name ?? '',
+        description: validated.description,
+        category: validated.category ?? 'luxury',
+        templateType: validated.templateType ?? 'PERSONAL',
+        thumbnailUrl: validated.thumbnailUrl,
+        tags: validated.tags,
+        requiredPlanId: validated.requiredPlanId,
+        htmlContent: validated.htmlContent ?? '',
+        cssContent: validated.cssContent,
+        publishImmediately: validated.publishImmediately,
+      },
+      actor,
+    );
+  }
+
   @Patch('templates/:id')
   @RequirePermissions('products.manage')
-  @ApiOperation({ summary: 'Update template visibility or metadata' })
+  @ApiOperation({ summary: 'Update template metadata, toggle availability, or save a new draft version' })
   async updateTemplate(
     @Param('id') id: string,
     @Body() body: any,
@@ -748,11 +843,48 @@ export class AdminController {
   ) {
     const schema = z.object({
       isGlobal: z.boolean().optional(),
+      isActive: z.boolean().optional(),
       name: z.string().trim().min(1).max(128).optional(),
+      description: z.string().max(1000).optional(),
       category: z.string().trim().min(1).max(64).optional(),
+      templateType: z.enum(['PERSONAL', 'BUSINESS', 'BOTH']).optional(),
+      thumbnailUrl: z.string().max(1000).optional(),
+      tags: z.array(z.string().max(48)).max(15).optional(),
+      htmlContent: z.string().max(524288).optional(),
+      cssContent: z.string().max(524288).optional(),
+      changeNotes: z.string().max(300).optional(),
     });
     const validated = parseWithZod(schema, body, 'Template update');
     return this.adminService.updateTemplate(id, validated, actor);
+  }
+
+  @Post('templates/:id/publish')
+  @RequirePermissions('products.manage')
+  @ApiOperation({ summary: 'Validate and publish a profile template version' })
+  async publishTemplate(
+    @Param('id') id: string,
+    @Body() body: { versionNumber?: number },
+    @CurrentActor() actor: ActorContext,
+  ) {
+    const schema = z.object({
+      versionNumber: z.number().int().positive().optional(),
+    });
+    const validated = parseWithZod(schema, body || {}, 'Template publish');
+    return this.adminService.publishTemplate(id, validated.versionNumber, actor);
+  }
+
+  @Post('templates/:id/duplicate')
+  @RequirePermissions('products.manage')
+  @ApiOperation({ summary: 'Duplicate a profile template with an independent version history' })
+  async duplicateTemplate(@Param('id') id: string, @CurrentActor() actor: ActorContext) {
+    return this.adminService.duplicateTemplate(id, actor);
+  }
+
+  @Delete('templates/:id')
+  @RequirePermissions('products.manage')
+  @ApiOperation({ summary: 'Delete a profile template if no active profiles depend on it' })
+  async deleteTemplate(@Param('id') id: string, @CurrentActor() actor: ActorContext) {
+    return this.adminService.deleteTemplate(id, actor);
   }
 
   @Get('tickets')

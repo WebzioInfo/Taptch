@@ -29,40 +29,54 @@ export class OrdersController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create card order request' })
   async createOrder(@CurrentActor() actor: ActorContext, @Body() body: CreateOrderDto) {
-      return this.ordersService.createOrder(actor, body);
-    }
-
-    @Post(':id/verify-payment')
-    @ApiBearerAuth()
-    @ApiOperation({ summary: 'Verify payment authorization (Razorpay / UPI test simulation)' })
-    async verifyPayment(
-      @Param('id') id: string,
-      @CurrentActor() actor: ActorContext,
-      @Body() body: VerifyPaymentDto,
-    ) {
-      return this.ordersService.verifyPayment(id, actor, body);
-    }
-
-    @Post(':id/simulate-payment')
-    @ApiBearerAuth()
-    @ApiOperation({ summary: 'Simulate payment outcome in development/test mode' })
-    async simulatePayment(
-      @Param('id') id: string,
-      @CurrentActor() actor: ActorContext,
-      @Body() body: { outcome: 'success' | 'failed' | 'cancelled' | 'pending' },
-    ) {
-      return this.ordersService.simulatePayment(id, actor, body?.outcome || 'success');
-    }
-
-    @Post(':id/cancel')
-    @ApiBearerAuth()
-    @ApiOperation({ summary: 'Cancel pending or confirmed card order' })
-    async cancelOrder(
-      @Param('id') id: string,
-      @CurrentActor() actor: ActorContext,
-      @Body() body: { reason?: string },
-    ) {
-      return this.ordersService.cancelOrder(id, actor, body?.reason);
-    }
+    return this.ordersService.createOrder(actor, body);
   }
+
+  @Get(':id/payment-status')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get authoritative payment status (with Razorpay reconciliation)' })
+  async getPaymentStatus(@Param('id') id: string, @CurrentActor() actor: ActorContext) {
+    return this.ordersService.getAuthoritativePaymentStatus(id, actor);
+  }
+
+  @Post(':id/retry-razorpay')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Safely retry Razorpay payment on an existing pending order' })
+  async retryRazorpay(@Param('id') id: string, @CurrentActor() actor: ActorContext) {
+    return this.ordersService.retryRazorpayOrder(id, actor);
+  }
+
+  @Post(':id/verify-payment')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Verify payment authorization (Razorpay / UPI test simulation)' })
+  async verifyPayment(
+    @Param('id') id: string,
+    @CurrentActor() actor: ActorContext,
+    @Body() body: VerifyPaymentDto,
+  ) {
+    return this.ordersService.verifyPayment(id, actor, body);
+  }
+
+  @Post(':id/simulate-payment')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Simulate payment outcome in development/test mode' })
+  async simulatePayment(
+    @Param('id') id: string,
+    @CurrentActor() actor: ActorContext,
+    @Body() body: { outcome: 'success' | 'failed' | 'cancelled' | 'pending' },
+  ) {
+    return this.ordersService.simulatePayment(id, actor, body?.outcome || 'success');
+  }
+
+  @Post(':id/cancel')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Cancel pending or confirmed card order' })
+  async cancelOrder(
+    @Param('id') id: string,
+    @CurrentActor() actor: ActorContext,
+    @Body() body: { reason?: string },
+  ) {
+    return this.ordersService.cancelOrder(id, actor, body?.reason);
+  }
+}
 
