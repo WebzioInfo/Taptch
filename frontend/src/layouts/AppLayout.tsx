@@ -26,6 +26,7 @@ import {
   Bell,
   Ticket,
   Truck,
+  Receipt,
 } from 'lucide-react';
 import { PwaInstallPrompt } from '../components/pwa/PwaInstallPrompt';
 
@@ -88,6 +89,12 @@ export const ADMIN_NAV_ITEMS: SidebarItem[] = [
     to: '/admin/shipping',
     label: 'Shipping & Delivery',
     icon: Truck,
+    allowedRoles: ['super_admin', 'admin', 'support_admin'],
+  },
+  {
+    to: '/admin/tax',
+    label: 'Tax & GST Settings',
+    icon: Receipt,
     allowedRoles: ['super_admin', 'admin', 'support_admin'],
   },
   {

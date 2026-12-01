@@ -122,6 +122,9 @@ export interface OrderDetailsData {
   couponCode?: string | null;
   shippingCost?: number;
   taxAmount?: number;
+  taxRate?: number | null;
+  taxMethod?: string | null;
+  taxLabel?: string | null;
   totalAmount: number;
   currency: string;
   orderStatus: string;
@@ -829,7 +832,12 @@ export function OrderDetailsModal({
                     </span>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <span className="text-[var(--ink-muted)]">Tax / GST</span>
+                    <span className="text-[var(--ink-muted)]">
+                      {order.taxLabel || 'Tax / GST'}
+                      {order.taxRate != null && order.taxRate > 0
+                        ? ` (${order.taxRate}%${order.taxMethod === 'inclusive' ? ' incl.' : ''})`
+                        : ''}
+                    </span>
                     <span className="text-[var(--ink)] tabular-nums">{formatINR(taxAmount)}</span>
                   </div>
                   <div className="pt-2 border-t border-[var(--border)] flex justify-between gap-2 text-xs font-bold text-[var(--ink)]">

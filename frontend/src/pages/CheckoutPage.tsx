@@ -272,14 +272,13 @@ export function CheckoutPage() {
     return selectedCatalogProduct.variants.find((v: any) => v.id === queryVariantId) || null;
   }, [selectedCatalogProduct, queryVariantId]);
 
-  const unitPrice = useMemo(() => {
-    if (matchedCatalogVariant?.price) return Number(matchedCatalogVariant.price);
-    if (selectedCatalogProduct?.material === cardMaterial) {
-      if (selectedCatalogProduct.discountPrice != null) return Number(selectedCatalogProduct.discountPrice);
-      if (selectedCatalogProduct.basePrice != null) return Number(selectedCatalogProduct.basePrice);
-    }
-    return pricingBreakdown.combinedPrice;
-  }, [matchedCatalogVariant, selectedCatalogProduct, cardMaterial, pricingBreakdown.combinedPrice]);
+  const unitPrice = useMemo<number | null>(() => {
+    if (isProductLoading || isProductError || !selectedCatalogProduct) return null;
+    if (matchedCatalogVariant?.price != null) return Number(matchedCatalogVariant.price);
+    if (selectedCatalogProduct.discountPrice != null) return Number(selectedCatalogProduct.discountPrice);
+    if (selectedCatalogProduct.basePrice != null) return Number(selectedCatalogProduct.basePrice);
+    return null;
+  }, [isProductLoading, isProductError, matchedCatalogVariant, selectedCatalogProduct]);
 
   const [couponInput, setCouponInput] = useState<string>('');
   const [appliedCoupon, setAppliedCoupon] = useState<{
@@ -292,39 +291,85 @@ export function CheckoutPage() {
   const [couponError, setCouponError] = useState<string | null>(null);
   const [isValidatingCoupon, setIsValidatingCoupon] = useState<boolean>(false);
 
-  const { data: shippingSettings } = useQuery<{
-    shippingEnabled: boolean;
-    defaultShippingCharge: number;
-    freeShippingEnabled: boolean;
-    freeShippingThreshold: number;
-    minOrderAmount: number | null;
-    maxOrderAmount: number | null;
-    minShippingCharge: number;
-    maxShippingCharge: number;
-  }>({
-    queryKey: ['shipping-settings'],
-    queryFn: () => ApiClient.get('/api/v1/shipping/settings'),
-    staleTime: 60_000,
-  });
+    const {
+      data: shippingSettings,
+      isLoading: isShippingLoading,
+      isError: isShippingError,
+      refetch: refetchShipping,
+    } = useQuery<{
+      shippingEnabled: boolean;
+      defaultShippingCharge: number;
+      freeShippingEnabled: boolean;
+      freeShippingThreshold: number;
+      minOrderAmount: number | null;
+      maxOrderAmount: number | null;
+      minShippingCharge: number;
+      maxShippingCharge: number;
+    }>({
+      queryKey: ['shipping-settings'],
+      queryFn: () => ApiClient.get('/api/v1/shipping/settings'),
+      staleTime: 60_000,
+      retry: false,
+    });
 
-  const subtotal = unitPrice * quantity;
-  const baseShippingCost = useMemo(() => {
-    const s = shippingSettings;
-    if (!s || !s.shippingEnabled) return 0;
-    if (s.freeShippingEnabled && subtotal >= Number(s.freeShippingThreshold || 0)) return 0;
-    let charge = Math.max(0, Number(s.defaultShippingCharge || 0));
-    const minC = Math.max(0, Number(s.minShippingCharge || 0));
-    const maxC = Math.max(0, Number(s.maxShippingCharge || 0));
-    if (minC > 0) charge = Math.max(charge, minC);
-    if (maxC > 0) charge = Math.min(charge, maxC);
-    return Math.round(charge);
-  }, [shippingSettings, subtotal]);
+    const {
+      data: taxSettings,
+      isLoading: isTaxLoading,
+      isError: isTaxError,
+      refetch: refetchTax,
+    } = useQuery<{
+      gstEnabled: boolean;
+      gstRate: number;
+      taxMethod: 'exclusive' | 'inclusive';
+      taxLabel: string;
+    }>({
+      queryKey: ['tax-settings'],
+      queryFn: () => ApiClient.get('/api/v1/tax/settings'),
+      staleTime: 60_000,
+      retry: false,
+    });
+
+    const isPricingError = isProductError || isShippingError || isTaxError;
+    const isPricingLoading = !isPricingError && (isProductLoading || isShippingLoading || isTaxLoading || unitPrice === null);
+    const isPricingReady = !isPricingLoading && !isPricingError && unitPrice !== null;
+
+    const subtotal = unitPrice !== null ? unitPrice * quantity : 0;
+    const baseShippingCost = useMemo(() => {
+      if (!isPricingReady || !shippingSettings) return 0;
+      const s = shippingSettings;
+      if (!s.shippingEnabled) return 0;
+      if (s.freeShippingEnabled && subtotal >= Number(s.freeShippingThreshold || 0)) return 0;
+      let charge = Math.max(0, Number(s.defaultShippingCharge || 0));
+      const minC = Math.max(0, Number(s.minShippingCharge || 0));
+      const maxC = Math.max(0, Number(s.maxShippingCharge || 0));
+      if (minC > 0) charge = Math.max(charge, minC);
+      if (maxC > 0) charge = Math.min(charge, maxC);
+      return Math.round(charge);
+  }, [isPricingReady, shippingSettings, subtotal]);
   const discountAmount = appliedCoupon ? appliedCoupon.discountAmount : 0;
   const discountedSubtotal = Math.max(0, subtotal - discountAmount);
   const shippingCost = discountedSubtotal === 0 && discountAmount >= subtotal ? 0 : baseShippingCost;
-  const taxAmount = Math.round(discountedSubtotal * 0.18); // 18% GST on discounted taxable value
-  const totalAmount = Math.max(0, discountedSubtotal + shippingCost + taxAmount);
+
+  const gstEnabled = Boolean(taxSettings?.gstEnabled && Number(taxSettings?.gstRate || 0) > 0);
+  const gstRate = gstEnabled ? Number(taxSettings?.gstRate || 0) : 0;
+  const taxMethod = taxSettings?.taxMethod === 'inclusive' ? 'inclusive' : 'exclusive';
+  const taxLabel = taxSettings?.taxLabel || 'GST';
+  const taxAmount = useMemo(() => {
+    if (!isPricingReady || !gstEnabled || discountedSubtotal <= 0) return 0;
+    if (taxMethod === 'inclusive') {
+      return Math.round((discountedSubtotal * gstRate) / (100 + gstRate));
+    }
+    return Math.round((discountedSubtotal * gstRate) / 100);
+  }, [isPricingReady, gstEnabled, discountedSubtotal, taxMethod, gstRate]);
+  const taxAddedToTotal = taxMethod === 'exclusive' ? taxAmount : 0;
+  const totalAmount = isPricingReady ? Math.max(0, discountedSubtotal + shippingCost + taxAddedToTotal) : 0;
   const formattedTotal = totalAmount.toLocaleString('en-IN');
+
+  const retryPricing = () => {
+    void refetchProduct();
+    void refetchShipping();
+    void refetchTax();
+  };
 
   const handleApplyCoupon = async (overrideCode?: string) => {
     const codeToTest = (overrideCode ?? couponInput).trim().toUpperCase();
@@ -1316,9 +1361,15 @@ export function CheckoutPage() {
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <span className="text-base font-medium text-[#000000] tabular-nums">
-                        ₹{unitPrice.toLocaleString('en-IN')}
-                      </span>
+                      {isPricingLoading ? (
+                        <span className="inline-block h-5 w-16 rounded bg-[#e7e8e9] animate-pulse align-middle" aria-label="Loading price" />
+                      ) : isPricingError || unitPrice === null ? (
+                        <span className="text-xs font-medium text-[#ba1a1a]">Unavailable</span>
+                      ) : (
+                        <span className="text-base font-medium text-[#000000] tabular-nums">
+                          ₹{unitPrice.toLocaleString('en-IN')}
+                        </span>
+                      )}
                       <span className="block text-[11px] text-[#5f5e61]">per card</span>
                     </div>
                   </div>
@@ -1842,12 +1893,24 @@ export function CheckoutPage() {
                         {getProductName(cardMaterial)}
                       </p>
                       <p className="text-[11px] text-[#5f5e61] mt-0.5">
-                        ₹{unitPrice.toLocaleString('en-IN')} per card
+                        {isPricingLoading ? (
+                          <span className="inline-block h-3 w-14 rounded bg-[#e7e8e9] animate-pulse align-middle" />
+                        ) : isPricingError || unitPrice === null ? (
+                          <span className="text-[#ba1a1a]">Price unavailable</span>
+                        ) : (
+                          <>₹{unitPrice.toLocaleString('en-IN')} per card</>
+                        )}
                       </p>
                     </div>
                   </div>
                   <span className="font-medium text-[#000000] tabular-nums shrink-0">
-                    ₹{subtotal.toLocaleString('en-IN')}
+                    {isPricingLoading ? (
+                      <span className="inline-block h-4 w-14 rounded bg-[#e7e8e9] animate-pulse align-middle" />
+                    ) : isPricingError ? (
+                      '—'
+                    ) : (
+                      `₹${subtotal.toLocaleString('en-IN')}`
+                    )}
                   </span>
                 </div>
 
@@ -1939,100 +2002,137 @@ export function CheckoutPage() {
                 )}
               </div>
 
+              {isPricingError && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700 flex items-center justify-between gap-2">
+                  <span>Unable to load authoritative pricing.</span>
+                  <button
+                    type="button"
+                    onClick={retryPricing}
+                    className="font-semibold underline shrink-0 cursor-pointer"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+
               <div className="space-y-2.5 text-xs text-[#5f5e61]">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
                   <span className="text-[#000000] font-medium tabular-nums">
-                    ₹{subtotal.toLocaleString('en-IN')}
+                    {isPricingLoading ? (
+                      <span className="inline-block h-4 w-14 rounded bg-[#e7e8e9] animate-pulse align-middle" />
+                    ) : isPricingError ? (
+                      '—'
+                    ) : (
+                      `₹${subtotal.toLocaleString('en-IN')}`
+                    )}
                   </span>
                 </div>
-                {appliedCoupon && discountAmount > 0 && (
-                  <div className="flex justify-between text-[#1F7A4D]">
-                    <span>
-                      Discount ({appliedCoupon.code}
-                      {appliedCoupon.discountType === 'PERCENTAGE'
-                        ? ` · ${appliedCoupon.discountValue}%`
-                        : ''}
-                      )
+                  { appliedCoupon && discountAmount > 0 && isPricingReady && (
+                    <div className="flex justify-between text-[#1F7A4D]">
+                      <span>
+                        Discount ({appliedCoupon.code}
+                        {appliedCoupon.discountType === 'PERCENTAGE'
+                          ? ` · ${appliedCoupon.discountValue}%`
+                          : ''}
+                        )
+                      </span>
+                      <span className="font-medium tabular-nums">
+                        -₹{discountAmount.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  )}
+                <div className="flex justify-between items-center">
+                  <span className="flex items-center gap-1.5">
+                    <span>Shipping &amp; Delivery</span>
+                      { isPricingReady && shippingCost === 0 && (
+                        <span className="text-[10px] font-medium text-[#1F7A4D]">FREE DELIVERY</span>
+                      )}
+                  </span>
+                    <span className={isPricingReady && shippingCost === 0 ? 'text-[#1F7A4D] font-medium tabular-nums' : 'text-[#000000] font-medium tabular-nums'}>
+                      {isPricingLoading ? (
+                        <span className="inline-block h-4 w-14 rounded bg-[#e7e8e9] animate-pulse align-middle" />
+                      ) : isPricingError ? (
+                        '—'
+                      ) : shippingCost === 0 ? (
+                        'FREE (₹0)'
+                      ) : (
+                        `₹${shippingCost.toLocaleString('en-IN')}`
+                      )}
                     </span>
-                    <span className="font-medium tabular-nums">
-                      -₹{discountAmount.toLocaleString('en-IN')}
+                </div>
+                {gstEnabled && (
+                  <div className="flex justify-between">
+                    <span>
+                      {taxLabel} ({gstRate}%{taxMethod === 'inclusive' ? ' incl.' : ''})
+                    </span>
+                    <span className="text-[#000000] font-medium tabular-nums">
+                      {isPricingLoading ? (
+                        <span className="inline-block h-4 w-12 rounded bg-[#e7e8e9] animate-pulse align-middle" />
+                      ) : isPricingError ? (
+                        '—'
+                      ) : (
+                        `₹${taxAmount.toLocaleString('en-IN')}`
+                      )}
                     </span>
                   </div>
                 )}
-                    <div className="flex justify-between items-center">
-                      <span className="flex items-center gap-1.5">
-                        <span>Shipping &amp; Delivery</span>
-                        {shippingCost === 0 && (
-                          <span className="text-[10px] font-medium text-[#1F7A4D]">FREE DELIVERY</span>
-                        )}
-                      </span>
-                      <span className={shippingCost === 0 ? 'text-[#1F7A4D] font-medium tabular-nums' : 'text-[#000000] font-medium tabular-nums'}>
-                        {shippingCost === 0 ? 'FREE (₹0)' : `₹${shippingCost.toLocaleString('en-IN')}`}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>GST (18%)</span>
-                      <span className="text-[#000000] font-medium tabular-nums">
-                        ₹{taxAmount.toLocaleString('en-IN')}
-                      </span>
-                    </div>
-                    <div className="pt-3 border-t border-[#e1e3e4] flex justify-between items-baseline text-sm font-medium text-[#000000]">
-                      <span>Total Payable</span>
-                      <span className="text-xl font-medium text-[#000000] tabular-nums">
-                        ₹{totalAmount.toLocaleString('en-IN')}
-                      </span>
-                    </div>
+                <div className="pt-3 border-t border-[#e1e3e4] flex justify-between items-baseline text-sm font-medium text-[#000000]">
+                  <span>Total Payable</span>
+                  <span className="text-xl font-medium text-[#000000] tabular-nums">
+                    ₹{totalAmount.toLocaleString('en-IN')}
+                  </span>
                 </div>
+              </div>
 
-                <div className="pt-2 flex flex-col gap-2.5">
-                  {currentStep < 3 ? (
-                    <button
-                      type="button"
-                      onClick={handleNextStep}
-                      className="w-full min-h-[48px] py-3 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <span>{`Proceed to ${STEPS[currentStep].label}`}</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handlePlaceOrder}
-                      disabled={isSubmittingOrder}
-                      className="w-full min-h-[48px] py-3 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
-                    >
-                      {isSubmittingOrder ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Processing Order...</span>
-                        </>
-                      ) : (
-                        <>
-                          <ShieldCheck className="w-4 h-4" />
-                          <span>
-                            {paymentMethod === 'cod'
-                              ? `Place Order · ₹${formattedTotal}`
-                              : `Pay ₹${formattedTotal}`}
-                          </span>
-                        </>
-                      )}
-                    </button>
-                  )}
+              <div className="pt-2 flex flex-col gap-2.5">
+                {currentStep < 3 ? (
+                  <button
+                    type="button"
+                    onClick={handleNextStep}
+                    className="w-full min-h-[48px] py-3 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>{`Proceed to ${STEPS[currentStep].label}`}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handlePlaceOrder}
+                    disabled={isSubmittingOrder}
+                    className="w-full min-h-[48px] py-3 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                  >
+                    {isSubmittingOrder ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Processing Order...</span>
+                      </>
+                    ) : (
+                      <>
+                        <ShieldCheck className="w-4 h-4" />
+                        <span>
+                          {paymentMethod === 'cod'
+                            ? `Place Order · ₹${formattedTotal}`
+                            : `Pay ₹${formattedTotal}`}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                )}
 
-                  {currentStep > 1 && (
-                    <button
-                      type="button"
-                      onClick={handlePrevStep}
-                      className="w-full min-h-[44px] py-2.5 px-4 rounded-full font-medium text-xs text-[#000000] bg-[#e7e8e9] hover:bg-[#e1e3e4] transition-colors cursor-pointer"
-                    >
-                      Back to {STEPS[currentStep - 2].label}
-                    </button>
-                  )}
-                </div>
+                {currentStep > 1 && (
+                  <button
+                    type="button"
+                    onClick={handlePrevStep}
+                    className="w-full min-h-[44px] py-2.5 px-4 rounded-full font-medium text-xs text-[#000000] bg-[#e7e8e9] hover:bg-[#e1e3e4] transition-colors cursor-pointer"
+                  >
+                    Back to {STEPS[currentStep - 2].label}
+                  </button>
+                )}
               </div>
             </div>
           </div>
+        </div>
       </main>
 
       {/* Mobile Sticky Bottom Total Bar + Expandable Sheet */}
@@ -2112,188 +2212,200 @@ export function CheckoutPage() {
                 <span className="font-medium tabular-nums">-₹{discountAmount.toLocaleString('en-IN')}</span>
               </div>
             )}
-                <div className="flex justify-between items-center">
-                  <span className="flex items-center gap-1.5">
-                    <span>Shipping &amp; Delivery</span>
-                    {shippingCost === 0 && (
-                      <span className="text-[10px] font-medium text-[#1F7A4D]">FREE DELIVERY</span>
-                    )}
-                  </span>
-                  <span className={shippingCost === 0 ? 'text-[#1F7A4D] font-medium tabular-nums' : 'text-[#000000] tabular-nums'}>
-                    {shippingCost === 0 ? 'FREE (₹0)' : `₹${shippingCost.toLocaleString('en-IN')}`}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span>GST (18%)</span>
-                  <span className="text-[#000000] tabular-nums">₹{taxAmount.toLocaleString('en-IN')}</span>
-                </div>
+            <div className="flex justify-between items-center">
+              <span className="flex items-center gap-1.5">
+                <span>Shipping &amp; Delivery</span>
+                  { isPricingReady && shippingCost === 0 && (
+                    <span className="text-[10px] font-medium text-[#1F7A4D]">FREE DELIVERY</span>
+                  )}
+              </span>
+                <span className={isPricingReady && shippingCost === 0 ? 'text-[#1F7A4D] font-medium tabular-nums' : 'text-[#000000] tabular-nums'}>
+                  {isPricingLoading ? (
+                    <span className="inline-block h-4 w-14 rounded bg-[#e7e8e9] animate-pulse align-middle" />
+                  ) : isPricingError ? (
+                    '—'
+                  ) : shippingCost === 0 ? (
+                    'FREE (₹0)'
+                  ) : (
+                    `₹${shippingCost.toLocaleString('en-IN')}`
+                  )}
+                </span>
             </div>
+            {gstEnabled && (
+              <div className="flex justify-between">
+                <span>{taxLabel} ({gstRate}%)</span>
+                <span className="text-[#000000] tabular-nums">
+                  {isPricingLoading ? '...' : isPricingError ? '—' : `₹${taxAmount.toLocaleString('en-IN')}`}
+                </span>
+              </div>
+            )}
+          </div>
         )}
 
-            <div className="px-[clamp(16px,4vw,32px)] py-3 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setIsMobileSummaryOpen(!isMobileSummaryOpen)}
-                  className="flex items-center gap-1 text-[11px] text-[#5f5e61] font-medium hover:text-[#000000] cursor-pointer"
-                >
-                  <span>Total Payable</span>
-                  {isMobileSummaryOpen ? (
-                    <ChevronDown className="w-3.5 h-3.5" />
-                  ) : (
-                    <ChevronUp className="w-3.5 h-3.5" />
-                  )}
-                </button>
-                <div className="flex items-baseline gap-1.5 flex-wrap">
-                  <span className="text-lg font-medium text-[#000000] tabular-nums">
-                    ₹{totalAmount.toLocaleString('en-IN')}
-                  </span>
-                  <span className="text-[10px] text-[#5f5e61]">
-                    {shippingCost === 0 ? '(Free ship + GST)' : '(Incl. ship + GST)'}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                {currentStep > 1 && (
-                  <button
-                    type="button"
-                    onClick={handlePrevStep}
-                    className="w-11 h-11 rounded-full bg-[#e7e8e9] text-[#000000] hover:bg-[#e1e3e4] flex items-center justify-center transition-colors cursor-pointer"
-                    aria-label="Previous step"
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </button>
-                )}
-
-                {currentStep < 3 ? (
-                  <button
-                    type="button"
-                    onClick={handleNextStep}
-                    className="min-h-[44px] py-2.5 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span>Next</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handlePlaceOrder}
-                    disabled={isSubmittingOrder}
-                    className="min-h-[44px] py-2.5 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
-                  >
-                    {isSubmittingOrder ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <span>
-                        {paymentMethod === 'cod'
-                          ? `Place Order · ₹${formattedTotal}`
-                          : `Pay ₹${formattedTotal}`}
-                      </span>
-                    )}
-                  </button>
-                )}
-              </div>
+        <div className="px-[clamp(16px,4vw,32px)] py-3 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <button
+              type="button"
+              onClick={() => setIsMobileSummaryOpen(!isMobileSummaryOpen)}
+              className="flex items-center gap-1 text-[11px] text-[#5f5e61] font-medium hover:text-[#000000] cursor-pointer"
+            >
+              <span>Total Payable</span>
+              {isMobileSummaryOpen ? (
+                <ChevronDown className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronUp className="w-3.5 h-3.5" />
+              )}
+            </button>
+            <div className="flex items-baseline gap-1.5 flex-wrap">
+              <span className="text-lg font-medium text-[#000000] tabular-nums">
+                ₹{totalAmount.toLocaleString('en-IN')}
+              </span>
+              <span className="text-[10px] text-[#5f5e61]">
+                {shippingCost === 0 ? '(Free ship + GST)' : '(Incl. ship + GST)'}
+              </span>
             </div>
           </div>
 
-      {/* Choose Address Modal / Mobile Bottom Sheet */}
-        <UserModal
-          open={showAddressPicker}
-          onClose={() => setShowAddressPicker(false)}
-          title="Choose address"
-          subtitle="Select delivery destination for this shipment"
-        >
-          <SavedAddressesList
-            addresses={savedAddresses}
-            selectedId={selectedAddressId}
-            onSelect={(addr) => {
-              setSelectedAddressId(addr.id);
-              setShowAddressPicker(false);
-            }}
-            onAddNew={() => {
-              setAddressForm({
-                fullName: sessionData?.user?.name || '',
-                phone: '',
-                email: sessionData?.user?.email || '',
-                whatsappNumber: '',
-                addressLine1: '',
-                addressLine2: '',
-                city: '',
-                stateName: '',
-                postalCode: '',
-                country: 'India',
-                deliveryInstructions: '',
-                label: 'Home',
-                customLabel: '',
-                isDefault: false,
-                saveForLater: true,
-              });
-              setEditingAddress(null);
-              setIsAddingNewAddress(true);
-              setShowAddressPicker(false);
-            }}
-            onEdit={(addr) => handleStartEditAddress(addr)}
-            onDelete={(id) => handleDeleteAddress(id)}
-            onSetDefault={(id) => handleSetDefaultAddress(id)}
-          />
-        </UserModal>
+          <div className="flex items-center gap-2 shrink-0">
+            {currentStep > 1 && (
+              <button
+                type="button"
+                onClick={handlePrevStep}
+                className="w-11 h-11 rounded-full bg-[#e7e8e9] text-[#000000] hover:bg-[#e1e3e4] flex items-center justify-center transition-colors cursor-pointer"
+                aria-label="Previous step"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+            )}
 
-        {/* Authentication Required Modal / Bottom Sheet */}
-        <UserModal
-          open={showAuthModal}
-          onClose={() => setShowAuthModal(false)}
-          title="Sign in to complete your order"
-          subtitle="Your customized card design and delivery address are preserved."
-        >
-          <div className="flex flex-col gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => {
-                const redirect = encodeURIComponent(window.location.pathname + window.location.search);
-                navigate(`/login?redirect=${redirect}`);
-              }}
-              className="w-full min-h-[48px] py-3 px-6 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] font-medium text-sm transition-colors cursor-pointer"
-            >
-              Sign in to my account
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const redirect = encodeURIComponent(window.location.pathname + window.location.search);
-                navigate(`/register?redirect=${redirect}`);
-              }}
-              className="w-full min-h-[44px] py-2.5 px-6 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-[#000000] font-medium text-sm transition-colors cursor-pointer"
-            >
-              Create a new account
-            </button>
+            {currentStep < 3 ? (
+              <button
+                type="button"
+                onClick={handleNextStep}
+                className="min-h-[44px] py-2.5 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handlePlaceOrder}
+                disabled={isSubmittingOrder}
+                className="min-h-[44px] py-2.5 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              >
+                {isSubmittingOrder ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <span>
+                    {paymentMethod === 'cod'
+                      ? `Place Order · ₹${formattedTotal}`
+                      : `Pay ₹${formattedTotal}`}
+                  </span>
+                )}
+              </button>
+            )}
           </div>
-        </UserModal>
-
-        <PaymentProcessingOverlay
-          state={paymentUiState}
-          orderNumber={pendingOrderMeta?.orderNumber}
-          amountInr={pendingOrderMeta?.amountInr}
-          errorMessage={paymentOverlayError}
-          onRetryPayment={() => void handleRetryPayment()}
-          onCheckStatus={() => {
-            if (pendingOrderMeta?.orderId) {
-              setPaymentUiState('VERIFYING_PAYMENT');
-              void checkAuthoritativeStatus(pendingOrderMeta.orderId).then((st) => {
-                if (st === 'PROCESSING' || st === 'ERROR') {
-                  startPaymentPolling(pendingOrderMeta.orderId);
-                }
-              });
-            }
-          }}
-          onReturnToCheckout={() => {
-            stopPaymentPolling();
-            clearPendingPayment();
-            setPaymentUiState('IDLE');
-            setPaymentOverlayError(null);
-            setIsSubmittingOrder(false);
-          }}
-        />
+        </div>
       </div>
-      );
+
+      {/* Choose Address Modal / Mobile Bottom Sheet */}
+      <UserModal
+        open={showAddressPicker}
+        onClose={() => setShowAddressPicker(false)}
+        title="Choose address"
+        subtitle="Select delivery destination for this shipment"
+      >
+        <SavedAddressesList
+          addresses={savedAddresses}
+          selectedId={selectedAddressId}
+          onSelect={(addr) => {
+            setSelectedAddressId(addr.id);
+            setShowAddressPicker(false);
+          }}
+          onAddNew={() => {
+            setAddressForm({
+              fullName: sessionData?.user?.name || '',
+              phone: '',
+              email: sessionData?.user?.email || '',
+              whatsappNumber: '',
+              addressLine1: '',
+              addressLine2: '',
+              city: '',
+              stateName: '',
+              postalCode: '',
+              country: 'India',
+              deliveryInstructions: '',
+              label: 'Home',
+              customLabel: '',
+              isDefault: false,
+              saveForLater: true,
+            });
+            setEditingAddress(null);
+            setIsAddingNewAddress(true);
+            setShowAddressPicker(false);
+          }}
+          onEdit={(addr) => handleStartEditAddress(addr)}
+          onDelete={(id) => handleDeleteAddress(id)}
+          onSetDefault={(id) => handleSetDefaultAddress(id)}
+        />
+      </UserModal>
+
+      {/* Authentication Required Modal / Bottom Sheet */}
+      <UserModal
+        open={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        title="Sign in to complete your order"
+        subtitle="Your customized card design and delivery address are preserved."
+      >
+        <div className="flex flex-col gap-3 pt-1">
+          <button
+            type="button"
+            onClick={() => {
+              const redirect = encodeURIComponent(window.location.pathname + window.location.search);
+              navigate(`/login?redirect=${redirect}`);
+            }}
+            className="w-full min-h-[48px] py-3 px-6 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] font-medium text-sm transition-colors cursor-pointer"
+          >
+            Sign in to my account
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const redirect = encodeURIComponent(window.location.pathname + window.location.search);
+              navigate(`/register?redirect=${redirect}`);
+            }}
+            className="w-full min-h-[44px] py-2.5 px-6 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-[#000000] font-medium text-sm transition-colors cursor-pointer"
+          >
+            Create a new account
+          </button>
+        </div>
+      </UserModal>
+
+      <PaymentProcessingOverlay
+        state={paymentUiState}
+        orderNumber={pendingOrderMeta?.orderNumber}
+        amountInr={pendingOrderMeta?.amountInr}
+        errorMessage={paymentOverlayError}
+        onRetryPayment={() => void handleRetryPayment()}
+        onCheckStatus={() => {
+          if (pendingOrderMeta?.orderId) {
+            setPaymentUiState('VERIFYING_PAYMENT');
+            void checkAuthoritativeStatus(pendingOrderMeta.orderId).then((st) => {
+              if (st === 'PROCESSING' || st === 'ERROR') {
+                startPaymentPolling(pendingOrderMeta.orderId);
+              }
+            });
+          }
+        }}
+        onReturnToCheckout={() => {
+          stopPaymentPolling();
+          clearPendingPayment();
+          setPaymentUiState('IDLE');
+          setPaymentOverlayError(null);
+          setIsSubmittingOrder(false);
+        }}
+      />
+    </div>
+  );
 }

@@ -25,6 +25,7 @@ import { AddressesModule } from './modules/addresses/addresses.module';
 import { JourneyModule } from './modules/journey/journey.module';
 import { CouponsModule } from './modules/coupons/coupons.module';
 import { ShippingModule } from './modules/shipping/shipping.module';
+import { TaxModule } from './modules/tax/tax.module';
 
 const envSchema = z
   .object({
@@ -88,6 +89,7 @@ function validateEnv(config: Record<string, unknown>) {
     JourneyModule,
     CouponsModule,
     ShippingModule,
+    TaxModule,
   ],
   providers: [
     {

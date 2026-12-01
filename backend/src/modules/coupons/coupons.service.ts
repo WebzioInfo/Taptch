@@ -16,6 +16,13 @@ import {
   ShippingService,
   type ShippingSettingsData,
 } from '../shipping/shipping.service';
+import {
+  calculateTaxBreakdown,
+  DEFAULT_TAX_SETTINGS,
+  TaxService,
+  type TaxMethod,
+  type TaxSettingsData,
+} from '../tax/tax.service';
 
 export type CouponDiscountType = 'PERCENTAGE' | 'FIXED_AMOUNT';
 export type CouponUsageType = 'SINGLE_USE' | 'MULTIPLE_USE';
@@ -52,6 +59,10 @@ export interface PricingWithCoupon {
   discountedSubtotal: number;
   shippingCost: number;
   taxAmount: number;
+  taxRate: number;
+  taxMethod: TaxMethod;
+  taxLabel: string;
+  gstEnabled: boolean;
   totalAmount: number;
   originalTotalAmount: number;
 }
@@ -105,11 +116,15 @@ export function calculateDiscountedOrderPricing(
     | 'maxShippingCharge'
   > = DEFAULT_SHIPPING_SETTINGS,
   options?: { enforceOrderBounds?: boolean },
+  taxSettings: Pick<
+    TaxSettingsData,
+    'gstEnabled' | 'gstRate' | 'taxMethod' | 'taxLabel'
+  > = DEFAULT_TAX_SETTINGS,
 ): PricingWithCoupon {
   const safeSubtotal = Math.max(0, Math.round(subtotal));
   const shippingCost = calculateShippingCost(safeSubtotal, shippingSettings, options);
-  const originalTaxAmount = Math.round(safeSubtotal * 0.18);
-  const originalTotalAmount = safeSubtotal + shippingCost + originalTaxAmount;
+  const originalTax = calculateTaxBreakdown(safeSubtotal, taxSettings);
+  const originalTotalAmount = safeSubtotal + shippingCost + originalTax.addedToTotal;
 
   if (!coupon) {
     return {
@@ -117,7 +132,11 @@ export function calculateDiscountedOrderPricing(
       discountAmount: 0,
       discountedSubtotal: safeSubtotal,
       shippingCost,
-      taxAmount: originalTaxAmount,
+      taxAmount: originalTax.taxAmount,
+      taxRate: originalTax.taxRate,
+      taxMethod: originalTax.taxMethod,
+      taxLabel: originalTax.taxLabel,
+      gstEnabled: originalTax.gstEnabled,
       totalAmount: originalTotalAmount,
       originalTotalAmount,
     };
@@ -136,16 +155,20 @@ export function calculateDiscountedOrderPricing(
 
   const discountAmount = Math.max(0, Math.min(rawDiscount, safeSubtotal));
   const discountedSubtotal = Math.max(0, safeSubtotal - discountAmount);
-  const taxAmount = Math.round(discountedSubtotal * 0.18);
+  const discountedTax = calculateTaxBreakdown(discountedSubtotal, taxSettings);
   const effectiveShipping = discountedSubtotal === 0 && discountAmount >= safeSubtotal ? 0 : shippingCost;
-  const totalAmount = Math.max(0, discountedSubtotal + effectiveShipping + taxAmount);
+  const totalAmount = Math.max(0, discountedSubtotal + effectiveShipping + discountedTax.addedToTotal);
 
   return {
     subtotal: safeSubtotal,
     discountAmount,
     discountedSubtotal,
     shippingCost: effectiveShipping,
-    taxAmount,
+    taxAmount: discountedTax.taxAmount,
+    taxRate: discountedTax.taxRate,
+    taxMethod: discountedTax.taxMethod,
+    taxLabel: discountedTax.taxLabel,
+    gstEnabled: discountedTax.gstEnabled,
     totalAmount,
     originalTotalAmount,
   };
@@ -156,6 +179,7 @@ export class CouponsService {
   constructor(
     private readonly dbService: DatabaseService,
     @Optional() private readonly shippingService?: ShippingService,
+    @Optional() private readonly taxService?: TaxService,
   ) {}
 
   async listCouponsForAdmin(query: {
@@ -526,7 +550,16 @@ export class CouponsService {
     const activeShippingSettings = this.shippingService
       ? await this.shippingService.getSettings(txOrDb)
       : DEFAULT_SHIPPING_SETTINGS;
-    const pricing = calculateDiscountedOrderPricing(subtotal, coupon, activeShippingSettings);
+    const activeTaxSettings = this.taxService
+      ? await this.taxService.getSettings(txOrDb)
+      : DEFAULT_TAX_SETTINGS;
+    const pricing = calculateDiscountedOrderPricing(
+      subtotal,
+      coupon,
+      activeShippingSettings,
+      undefined,
+      activeTaxSettings,
+    );
 
     return {
       valid: true,

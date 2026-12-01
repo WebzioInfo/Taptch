@@ -11,6 +11,7 @@ import { DatabaseService } from '../../database/database.service';
 import { buildCardUrl, serializePurchasedCardForUser } from '../cards/card-serializer';
 import { CouponsService, calculateDiscountedOrderPricing } from '../coupons/coupons.service';
 import { DEFAULT_SHIPPING_SETTINGS, ShippingService } from '../shipping/shipping.service';
+import { DEFAULT_TAX_SETTINGS, TaxService } from '../tax/tax.service';
 import * as schema from '../../database/schema';
 import { eq, and, desc, asc, or, sql } from 'drizzle-orm';
 import type { ActorContext } from '../../common/types';
@@ -64,6 +65,7 @@ export class OrdersService {
     private dbService: DatabaseService,
     @Optional() private couponsService?: CouponsService,
     @Optional() private shippingService?: ShippingService,
+    @Optional() private taxService?: TaxService,
   ) { }
 
   /**
@@ -376,15 +378,22 @@ export class OrdersService {
       const activeShippingSettings = this.shippingService
         ? await this.shippingService.getSettings(tx)
         : DEFAULT_SHIPPING_SETTINGS;
+      const activeTaxSettings = this.taxService
+        ? await this.taxService.getSettings(tx)
+        : DEFAULT_TAX_SETTINGS;
       const pricing = calculateDiscountedOrderPricing(
         subtotal,
         validatedCoupon,
         activeShippingSettings,
         { enforceOrderBounds: true },
+        activeTaxSettings,
       );
       const discountAmount = pricing.discountAmount;
       const shippingCost = pricing.shippingCost;
       const taxAmount = pricing.taxAmount;
+      const taxRate = pricing.taxRate;
+      const taxMethod = pricing.taxMethod;
+      const taxLabel = pricing.taxLabel;
       const totalAmount = pricing.totalAmount;
       const originalTotalAmount = pricing.originalTotalAmount;
 
@@ -444,6 +453,9 @@ export class OrdersService {
           originalTotalAmount,
           shippingCost,
           taxAmount,
+          taxRate,
+          taxMethod,
+          taxLabel,
           totalAmount,
           currency: 'INR',
           notes: data.notes || null,

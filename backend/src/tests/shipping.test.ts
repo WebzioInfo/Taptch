@@ -204,8 +204,8 @@ describe('Shipping Settings & Order Pricing Integration', () => {
     expect(pricing.shippingCost).toBe(0);
     expect(pricing.discountAmount).toBe(300);
     expect(pricing.discountedSubtotal).toBe(1199);
-    expect(pricing.taxAmount).toBe(Math.round(1199 * 0.18));
-    expect(pricing.totalAmount).toBe(1199 + Math.round(1199 * 0.18));
+    expect(pricing.taxAmount).toBe(0);
+    expect(pricing.totalAmount).toBe(1199);
     expect(assertValidInrPaise(pricing.totalAmount)).toBe(pricing.totalAmount * 100);
 
     // Create COD order under ₹0 shipping

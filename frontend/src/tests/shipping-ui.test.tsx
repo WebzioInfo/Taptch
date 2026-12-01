@@ -56,7 +56,7 @@ describe('Shipping Admin & Checkout UI', () => {
     expect(html).toContain('Reset to Defaults');
   });
 
-  it('renders CheckoutPage with FREE (₹0) Shipping & Delivery summary', () => {
+  it('renders CheckoutPage with Shipping & Delivery row and loading skeleton before pricing loads', () => {
     const html = renderToString(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={['/checkout?productId=prod_pvc_black']}>
@@ -66,7 +66,6 @@ describe('Shipping Admin & Checkout UI', () => {
     );
 
     expect(html).toContain('Shipping &amp; Delivery');
-    expect(html).toContain('FREE DELIVERY');
-    expect(html).toContain('FREE (₹0)');
+    expect(html).toContain('animate-pulse');
   });
 });

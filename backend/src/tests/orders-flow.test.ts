@@ -105,8 +105,8 @@ describe('OrdersService — Complete Ordering, Preservation & Payment Verificati
       expect(result).toBeDefined();
       expect(result.subtotal).toBe(1499);
       expect(result.shippingCost).toBe(0); // Default FREE shipping (₹0)
-      expect(result.taxAmount).toBe(Math.round(1499 * 0.18)); // 270
-      expect(result.totalAmount).toBe(1499 + 0 + 270); // 1769
+      expect(result.taxAmount).toBe(0); // Default GST OFF (0%)
+      expect(result.totalAmount).toBe(1499);
       expect(result.currency).toBe('INR');
       expect(result.orderNumber).toMatch(/^TAP-\d{4}-\d{4}$/);
     });
@@ -157,8 +157,8 @@ describe('OrdersService — Complete Ordering, Preservation & Payment Verificati
       expect(result).toBeDefined();
       expect(result.subtotal).toBe(2499);
       expect(result.shippingCost).toBe(0); // Free Shipping
-      expect(result.taxAmount).toBe(Math.round(2499 * 0.18)); // 450
-      expect(result.totalAmount).toBe(2499 + 0 + 450); // 2949
+      expect(result.taxAmount).toBe(0); // Default GST OFF (0%)
+      expect(result.totalAmount).toBe(2499);
     });
 
     it('enforces idempotency check and returns existing order on duplicate requests', async () => {

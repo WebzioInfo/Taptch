@@ -17,3 +17,4 @@ export * from './addresses';
 export * from './operations';
 export * from './coupons';
 export * from './shipping';
+export * from './tax';
