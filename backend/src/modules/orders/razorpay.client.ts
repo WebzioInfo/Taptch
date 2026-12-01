@@ -15,45 +15,54 @@ export interface RazorpayConfig {
 }
 
 export function getRazorpayMode(): RazorpayMode {
+  const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
   const rawMode = (process.env.RAZORPAY_MODE || '').trim().toLowerCase();
-  if (!rawMode) {
+
+  if (keyId.startsWith('rzp_live_')) {
+    if (rawMode && rawMode !== 'live') {
+      throw new InternalServerErrorException(
+        `RAZORPAY_MODE assertion "${rawMode}" disagrees with RAZORPAY_KEY_ID prefix "rzp_live_".`,
+      );
+    }
+    return 'live';
+  }
+  if (keyId.startsWith('rzp_test_')) {
+    if (rawMode && rawMode !== 'test') {
+      throw new InternalServerErrorException(
+        `RAZORPAY_MODE assertion "${rawMode}" disagrees with RAZORPAY_KEY_ID prefix "rzp_test_".`,
+      );
+    }
     return 'test';
   }
+
   if (rawMode === 'test' || rawMode === 'live') {
     return rawMode;
   }
-  throw new InternalServerErrorException(
-    `Invalid RAZORPAY_MODE "${rawMode}". Supported modes are "test" and "live".`,
-  );
+  return 'test';
 }
 
 export function getRazorpayConfig(): RazorpayConfig {
-  const mode = getRazorpayMode();
   const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
   const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
   const webhookSecret = (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
 
   if (!keyId || !keySecret) {
     throw new InternalServerErrorException(
-      `Razorpay ${mode.toUpperCase()} credentials (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET) are not configured.`,
+      'Razorpay credentials (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET) are not configured.',
     );
   }
 
-  if (mode === 'test' && !keyId.startsWith('rzp_test_')) {
+  if (!keyId.startsWith('rzp_live_') && !keyId.startsWith('rzp_test_')) {
     throw new InternalServerErrorException(
-      'RAZORPAY_MODE is "test" but RAZORPAY_KEY_ID does not start with "rzp_test_". Refusing to fall back.',
+      'RAZORPAY_KEY_ID must start with "rzp_live_" or "rzp_test_".',
     );
   }
 
-  if (mode === 'live' && !keyId.startsWith('rzp_live_')) {
-    throw new InternalServerErrorException(
-      'RAZORPAY_MODE is "live" but RAZORPAY_KEY_ID does not start with "rzp_live_". Refusing to fall back.',
-    );
-  }
+  const mode = getRazorpayMode();
 
   if (mode === 'live' && !webhookSecret) {
     throw new InternalServerErrorException(
-      'RAZORPAY_WEBHOOK_SECRET is required when RAZORPAY_MODE is "live".',
+      'RAZORPAY_WEBHOOK_SECRET is required when Razorpay is in live mode.',
     );
   }
 
@@ -61,14 +70,19 @@ export function getRazorpayConfig(): RazorpayConfig {
 }
 
 export function validateRazorpayStartupConfig(): void {
+  const rawMode = (process.env.RAZORPAY_MODE || '').trim().toLowerCase();
+  const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
+  if (rawMode && keyId) {
+    // Fail fast at startup if RAZORPAY_MODE assertion disagrees with key prefix
+    getRazorpayMode();
+  }
   try {
     const cfg = getRazorpayConfig();
+    logger.log(`Razorpay mode=${cfg.mode} keyPrefix=${cfg.keyId.slice(0, 8)}`);
     if (!cfg.webhookSecret) {
       logger.warn(
-        `RAZORPAY_WEBHOOK_SECRET is not set (${cfg.mode.toUpperCase()} mode); Razorpay webhooks will be rejected.`,
+        `RAZORPAY_WEBHOOK_SECRET is not set (${cfg.mode} mode); Razorpay webhooks will be rejected.`,
       );
-    } else {
-      logger.log(`Razorpay ${cfg.mode.toUpperCase()} MODE configured (${cfg.keyId.slice(0, 14)}...).`);
     }
   } catch (err) {
     logger.warn((err as Error).message);

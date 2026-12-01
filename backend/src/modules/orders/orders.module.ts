@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { OrdersController } from './orders.controller';
+import { OrdersController, PaymentsConfigController } from './orders.controller';
 import { OrdersService } from './orders.service';
 import { RazorpayWebhookController } from './razorpay-webhook.controller';
 import { CouponsModule } from '../coupons/coupons.module';
@@ -8,7 +8,7 @@ import { TaxModule } from '../tax/tax.module';
 
 @Module({
   imports: [CouponsModule, ShippingModule, TaxModule],
-  controllers: [OrdersController, RazorpayWebhookController],
+  controllers: [OrdersController, PaymentsConfigController, RazorpayWebhookController],
   providers: [OrdersService],
   exports: [OrdersService],
 })

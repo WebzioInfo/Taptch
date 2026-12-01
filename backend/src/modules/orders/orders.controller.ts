@@ -1,9 +1,23 @@
 import { Controller, Get, Post, Param, Body, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthGuard } from '../../common/guards/auth.guard';
+import { Public } from '../../common/decorators/public.decorator';
 import { CurrentActor } from '../../common/decorators/current-user.decorator';
 import { OrdersService, CreateOrderDto, VerifyPaymentDto } from './orders.service';
+import { getRazorpayConfig } from './razorpay.client';
 import type { ActorContext } from '../../common/types';
+
+@ApiTags('Payments')
+@Controller('api/v1/payments')
+export class PaymentsConfigController {
+  @Public()
+  @Get('config')
+  @ApiOperation({ summary: 'Get active Razorpay mode and public keyId' })
+  getPaymentConfig() {
+    const { mode, keyId } = getRazorpayConfig();
+    return { mode, keyId };
+  }
+}
 
 @ApiTags('Orders')
 @Controller('api/v1/orders')
