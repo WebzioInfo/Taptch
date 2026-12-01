@@ -16,8 +16,8 @@ export class DatabaseService implements OnModuleDestroy {
 
   constructor(private configService: ConfigService) {
     const connectionString =
-      this.configService.get<string>('DATABASE_URL_DIRECT') ||
       this.configService.get<string>('DATABASE_URL') ||
+      this.configService.get<string>('DATABASE_URL_DIRECT') ||
       process.env.DATABASE_URL;
 
     if (!connectionString) {

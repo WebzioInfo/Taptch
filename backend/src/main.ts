@@ -3,6 +3,7 @@ import { AppModule } from './app.module';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
+import { TimingInterceptor } from './common/interceptors/timing.interceptor';
 import { validateRazorpayStartupConfig } from './modules/orders/razorpay.client';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { json, urlencoded } from 'express';
@@ -49,9 +50,9 @@ async function bootstrap() {
     next();
   });
 
-  // Global exception filter and response envelope
+  // Global exception filter, timing, and response envelope
   app.useGlobalFilters(new AllExceptionsFilter());
-  app.useGlobalInterceptors(new TransformInterceptor());
+  app.useGlobalInterceptors(new TimingInterceptor(), new TransformInterceptor());
 
   // Input validation pipe
   app.useGlobalPipes(
