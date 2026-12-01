@@ -164,8 +164,8 @@ describe('Coupon Management & Atomic Single-Use Redemption System', () => {
     expect(res.pricing.discountAmount).toBe(300); // 20% of 1499 rounded
     expect(res.pricing.discountedSubtotal).toBe(1199);
     expect(res.pricing.taxAmount).toBe(Math.round(1199 * 0.18));
-    expect(res.pricing.shippingCost).toBe(99);
-    expect(res.pricing.totalAmount).toBe(1199 + 99 + Math.round(1199 * 0.18));
+    expect(res.pricing.shippingCost).toBe(0);
+    expect(res.pricing.totalAmount).toBe(1199 + 0 + Math.round(1199 * 0.18));
   });
 
   it('enforces exact error messages for invalid, expired, disabled, minOrder, and usageLimit', async () => {

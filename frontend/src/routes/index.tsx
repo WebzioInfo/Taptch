@@ -55,6 +55,11 @@ const AdminCouponsPage = lazy(() =>
     default: m.AdminCouponsPage,
   })),
 );
+const AdminShippingPage = lazy(() =>
+  import('../pages/admin/AdminShippingPage').then((m) => ({
+    default: m.AdminShippingPage,
+  })),
+);
 const AdminUsersPage = lazy(() =>
   import('../pages/admin/AdminUsersPage').then((m) => ({
     default: m.AdminUsersPage,
@@ -221,6 +226,7 @@ export const router = createBrowserRouter([
               { path: '/admin/orders', element: <AdminOrdersPage /> },
               { path: '/admin/products', element: <AdminProductsPage /> },
               { path: '/admin/coupons', element: <AdminCouponsPage /> },
+              { path: '/admin/shipping', element: <AdminShippingPage /> },
               { path: '/admin/users', element: <AdminUsersPage /> },
               { path: '/admin/plans', element: <AdminPlansPage /> },
               { path: '/admin/templates', element: <AdminTemplatesPage /> },

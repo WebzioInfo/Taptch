@@ -1,13 +1,21 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException, Optional } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.service';
 import * as schema from '../../database/schema';
 import { eq, and, desc } from 'drizzle-orm';
 import type { ActorContext } from '../../common/types';
 import * as crypto from 'crypto';
+import {
+  calculateShippingCost,
+  DEFAULT_SHIPPING_SETTINGS,
+  ShippingService,
+} from '../shipping/shipping.service';
 
 @Injectable()
 export class CartService {
-  constructor(private dbService: DatabaseService) { }
+  constructor(
+    private dbService: DatabaseService,
+    @Optional() private shippingService?: ShippingService,
+  ) { }
 
   async getCart(actor: ActorContext) {
     return this.dbService.withActor(actor, async (tx) => {
@@ -57,7 +65,10 @@ export class CartService {
         });
       }
 
-      const shippingCost = subtotal > 2000 ? 0 : 99;
+      const activeShipping = this.shippingService
+        ? await this.shippingService.getSettings(tx)
+        : DEFAULT_SHIPPING_SETTINGS;
+      const shippingCost = calculateShippingCost(subtotal, activeShipping);
       const total = subtotal + shippingCost;
 
       return {

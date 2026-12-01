@@ -3,12 +3,19 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { and, desc, eq, ilike, or } from 'drizzle-orm';
 import * as crypto from 'crypto';
 import { DatabaseService } from '../../database/database.service';
 import * as schema from '../../database/schema';
 import type { ActorContext } from '../../common/types';
+import {
+  calculateShippingCost,
+  DEFAULT_SHIPPING_SETTINGS,
+  ShippingService,
+  type ShippingSettingsData,
+} from '../shipping/shipping.service';
 
 export type CouponDiscountType = 'PERCENTAGE' | 'FIXED_AMOUNT';
 export type CouponUsageType = 'SINGLE_USE' | 'MULTIPLE_USE';
@@ -86,9 +93,21 @@ export function calculateDiscountedOrderPricing(
     discountValue: number;
     maxDiscountAmount?: number | null;
   } | null,
+  shippingSettings: Pick<
+    ShippingSettingsData,
+    | 'shippingEnabled'
+    | 'defaultShippingCharge'
+    | 'freeShippingEnabled'
+    | 'freeShippingThreshold'
+    | 'minOrderAmount'
+    | 'maxOrderAmount'
+    | 'minShippingCharge'
+    | 'maxShippingCharge'
+  > = DEFAULT_SHIPPING_SETTINGS,
+  options?: { enforceOrderBounds?: boolean },
 ): PricingWithCoupon {
   const safeSubtotal = Math.max(0, Math.round(subtotal));
-  const shippingCost = safeSubtotal >= 2000 ? 0 : 99;
+  const shippingCost = calculateShippingCost(safeSubtotal, shippingSettings, options);
   const originalTaxAmount = Math.round(safeSubtotal * 0.18);
   const originalTotalAmount = safeSubtotal + shippingCost + originalTaxAmount;
 
@@ -134,7 +153,10 @@ export function calculateDiscountedOrderPricing(
 
 @Injectable()
 export class CouponsService {
-  constructor(private readonly dbService: DatabaseService) {}
+  constructor(
+    private readonly dbService: DatabaseService,
+    @Optional() private readonly shippingService?: ShippingService,
+  ) {}
 
   async listCouponsForAdmin(query: {
     q?: string;
@@ -501,7 +523,10 @@ export class CouponsService {
       throw new BadRequestException('Invalid coupon code.');
     }
 
-    const pricing = calculateDiscountedOrderPricing(subtotal, coupon);
+    const activeShippingSettings = this.shippingService
+      ? await this.shippingService.getSettings(txOrDb)
+      : DEFAULT_SHIPPING_SETTINGS;
+    const pricing = calculateDiscountedOrderPricing(subtotal, coupon, activeShippingSettings);
 
     return {
       valid: true,

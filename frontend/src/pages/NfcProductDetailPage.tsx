@@ -237,152 +237,150 @@ export function NfcProductDetailPage() {
 
   const relatedProducts = useMemo(() => {
     if (!product) return [];
-  const pool = allProducts.filter((p) => p.id !== product.id);
-  return (!isAvailable ? pool.filter((p) => p.inStock !== false) : pool).slice(0, 3);
-}, [allProducts, product, isAvailable]);
+    const pool = allProducts.filter((p) => p.id !== product.id);
+    return (!isAvailable ? pool.filter((p) => p.inStock !== false) : pool).slice(0, 3);
+  }, [allProducts, product, isAvailable]);
 
-const handleDesignYourCard = () => {
-  if (!product || !isAvailable) return;
-  savePendingPurchaseIntent({
-    selectedProductId: product.id,
-    selectedVariantId: activeVariant?.id || null,
-    selectedCardTemplateId: previewTemplate?.id || null,
-    quantity,
-    source: 'product_detail',
-  });
+  const handleDesignYourCard = () => {
+    if (!product || !isAvailable) return;
+    savePendingPurchaseIntent({
+      selectedProductId: product.id,
+      selectedVariantId: activeVariant?.id || null,
+      selectedCardTemplateId: previewTemplate?.id || null,
+      quantity,
+      source: 'product_detail',
+    });
 
-  const params = new URLSearchParams();
-  if (activeVariant?.id) params.set('variantId', activeVariant.id);
-  if (quantity > 1) params.set('qty', String(quantity));
-  const qs = params.toString();
-  navigate(`/studio/${encodeURIComponent(product.id)}${qs ? `?${qs}` : ''}`);
-};
+    const params = new URLSearchParams();
+    if (activeVariant?.id) params.set('variantId', activeVariant.id);
+    if (quantity > 1) params.set('qty', String(quantity));
+    const qs = params.toString();
+    navigate(`/studio/${encodeURIComponent(product.id)}${qs ? `?${qs}` : ''}`);
+  };
 
-const handlePrevSlide = () => {
-  setActiveSlideIndex((prev) => (prev === 0 ? GALLERY_SLIDES.length - 1 : prev - 1));
-};
+  const handlePrevSlide = () => {
+    setActiveSlideIndex((prev) => (prev === 0 ? GALLERY_SLIDES.length - 1 : prev - 1));
+  };
 
-const handleNextSlide = () => {
-  setActiveSlideIndex((prev) => (prev === GALLERY_SLIDES.length - 1 ? 0 : prev + 1));
-};
+  const handleNextSlide = () => {
+    setActiveSlideIndex((prev) => (prev === GALLERY_SLIDES.length - 1 ? 0 : prev + 1));
+  };
 
-if (isLoading) {
-  return <ProductDetailLoadingSkeleton />;
-}
-
-if (isError || !product) {
-  return (
-          <div className="min-h-[70dvh] flex items-center justify-center bg-[#f3f4f5] px-[clamp(16px,4vw,32px)] py-20">
-            <div className="max-w-md w-full text-center space-y-4">
-              <div className="w-12 h-12 rounded-full bg-[#e7e8e9] text-[#000000] flex items-center justify-center mx-auto">
-                <CreditCard className="w-5 h-5" />
-              </div>
-                <h1 className="text-2xl font-medium tracking-[-0.02em] text-[#000000]">
-                  NFC product not found
-                </h1>
-                  <p className="text-sm text-[#5f5e61] leading-relaxed">
-                    The NFC card you are looking for does not exist or is no longer available in our catalog.
-                  </p>
-                  <div className="pt-2">
-                      <Link
-                        to="/nfc-cards"
-                        className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] transition-colors"
-                      >
-                        <ArrowLeft className="w-4 h-4" />
-                        <span>Browse all NFC cards</span>
-                      </Link>
-                  </div>
-                </div>
-            </div>
-            );
+  if (isLoading) {
+    return <ProductDetailLoadingSkeleton />;
   }
 
-            const activeSlide = GALLERY_SLIDES[activeSlideIndex];
-            const materialLabel = (product.material || 'PVC').toUpperCase();
-            const colorLabel = activeVariant?.name || 'Standard';
+  if (isError || !product) {
+    return (
+      <div className="min-h-[70dvh] flex items-center justify-center bg-[#f3f4f5] px-[clamp(16px,4vw,32px)] py-20">
+        <div className="max-w-md w-full text-center space-y-4">
+          <div className="w-12 h-12 rounded-full bg-[#e7e8e9] text-[#000000] flex items-center justify-center mx-auto">
+            <CreditCard className="w-5 h-5" />
+          </div>
+          <h1 className="text-2xl font-medium tracking-[-0.02em] text-[#000000]">
+            NFC product not found
+          </h1>
+          <p className="text-sm text-[#5f5e61] leading-relaxed">
+            The NFC card you are looking for does not exist or is no longer available in our catalog.
+          </p>
+          <div className="pt-2">
+            <Link
+              to="/nfc-cards"
+              className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Browse all NFC cards</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
-            const featuresList =
+  const activeSlide = GALLERY_SLIDES[activeSlideIndex];
+  const materialLabel = (product.material || 'PVC').toUpperCase();
+  const colorLabel = activeVariant?.name || 'Standard';
+
+  const featuresList =
     product.features && product.features.length > 0
-            ? product.features
-            : [
-            'Instant NFC contactless sharing (NTAG213)',
-            'Dynamic QR code backup on card',
-            'Compatible with iOS and Android, no app required',
-            'Customizable front and back custom print',
-            'Water-resistant, durable ISO CR80 card body',
-            ];
+      ? product.features
+      : [
+        'Instant NFC contactless sharing (NTAG213)',
+        'Dynamic QR code backup on card',
+        'Compatible with iOS and Android, no app required',
+        'Customizable front and back custom print',
+        'Water-resistant, durable ISO CR80 card body',
+      ];
 
-            const specRows: Array<{ label: string; value: string }> = [
-            {label: 'Dimensions', value: product.specifications?.dimensions || '85.6 × 53.98 mm (ISO/IEC 7810 ID-1)' },
-            {
-            label: 'Canvas resolution',
-            value:
-            product.specifications?.canvasResolution ||
-            `${product.canvasWidth || 1050} × ${product.canvasHeight || 600} px`,
+  const specRows: Array<{ label: string; value: string }> = [
+    { label: 'Dimensions', value: product.specifications?.dimensions || '85.6 × 53.98 mm (ISO/IEC 7810 ID-1)' },
+    {
+      label: 'Canvas resolution',
+      value:
+        product.specifications?.canvasResolution ||
+        `${product.canvasWidth || 1050} × ${product.canvasHeight || 600} px`,
     },
-            {label: 'Print coverage', value: product.specifications?.printSides || 'Front & back custom print' },
-            {label: 'NFC microchip', value: product.specifications?.nfcChip || 'NXP NTAG213 (13.56 MHz)' },
-            {
-              label: 'Compatibility',
-            value: product.specifications?.compatibility || 'iPhone (XS and newer) & NFC Android',
+    { label: 'Print coverage', value: product.specifications?.printSides || 'Front & back custom print' },
+    { label: 'NFC microchip', value: product.specifications?.nfcChip || 'NXP NTAG213 (13.56 MHz)' },
+    {
+      label: 'Compatibility',
+      value: product.specifications?.compatibility || 'iPhone (XS and newer) & NFC Android',
     },
-            {
-            label: 'Material & finish',
-            value: activeVariant
-            ? `${materialLabel} — ${activeVariant.name} (${activeVariant.finish})`
-            : materialLabel,
+    {
+      label: 'Material & finish',
+      value: activeVariant
+        ? `${materialLabel} — ${activeVariant.name} (${activeVariant.finish})`
+        : materialLabel,
     },
-            ];
+  ];
 
   const renderSlideVisual = (slide: GallerySlide, enlarged = false) => {
     const theme = activeVariant?.themeConfig || {
-            background: activeVariant?.color || '#111113',
-            primaryText:
-            (activeVariant?.color || '').toUpperCase() === '#FFFFFF' ||
-            (activeVariant?.color || '').toUpperCase() === '#FAF8F5' ||
-            (activeVariant?.color || '').toUpperCase() === '#C0C0C0' ||
-            (activeVariant?.color || '').toUpperCase() === '#D4AF37'
-            ? '#0C0C0D'
-            : '#FFFFFF',
-            secondaryText: '#71717A',
-            accent: '#D4AF37',
-            borderColor: '#27272A',
-            qrColor: '#0C0C0D',
+      background: activeVariant?.color || '#111113',
+      primaryText:
+        (activeVariant?.color || '').toUpperCase() === '#FFFFFF' ||
+          (activeVariant?.color || '').toUpperCase() === '#FAF8F5' ||
+          (activeVariant?.color || '').toUpperCase() === '#C0C0C0' ||
+          (activeVariant?.color || '').toUpperCase() === '#D4AF37'
+          ? '#0C0C0D'
+          : '#FFFFFF',
+      secondaryText: '#71717A',
+      accent: '#D4AF37',
+      borderColor: '#27272A',
+      qrColor: '#0C0C0D',
     };
-            const variantImage = activeVariant?.imageUrl || product.imageUrl;
+    const variantImage = activeVariant?.imageUrl || product.imageUrl;
 
-            if (slide.type === 'front' && variantImage) {
+    if (slide.type === 'front' && variantImage) {
       return (
-            <div
-              className={`w-full aspect-[1.586/1] rounded-[14px] overflow-hidden shadow-[0_20px_40px_-15px_rgba(12,12,13,0.14),0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-300 ${
-                enlarged ? 'max-w-2xl mx-auto' : ''
-              }`}
-              style={{ backgroundColor: theme.background }}
-            >
+        <div
+          className={`w-full aspect-[1.586/1] rounded-[14px] overflow-hidden shadow-[0_20px_40px_-15px_rgba(12,12,13,0.14),0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-300 ${enlarged ? 'max-w-2xl mx-auto' : ''
+            }`}
+          style={{ backgroundColor: theme.background }}
+        >
           <img
             src={variantImage}
             alt={`${product.name} — ${colorLabel}`}
             className="w-full h-full object-cover"
           />
-          </div>
-          );
+        </div>
+      );
     }
 
     if (slide.type === 'hardware') {
       const isLight =
-          theme.background.toUpperCase() === '#FFFFFF' ||
-          theme.background.toUpperCase() === '#FAF8F5' ||
-          theme.background.toUpperCase() === '#C0C0C0';
-          return (
-          <div
-            className={`w-full aspect-[1.586/1] rounded-[14px] p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden shadow-[0_20px_40px_-15px_rgba(12,12,13,0.14),0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-300 ${
-              enlarged ? 'max-w-2xl mx-auto' : ''
+        theme.background.toUpperCase() === '#FFFFFF' ||
+        theme.background.toUpperCase() === '#FAF8F5' ||
+        theme.background.toUpperCase() === '#C0C0C0';
+      return (
+        <div
+          className={`w-full aspect-[1.586/1] rounded-[14px] p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden shadow-[0_20px_40px_-15px_rgba(12,12,13,0.14),0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-300 ${enlarged ? 'max-w-2xl mx-auto' : ''
             }`}
-            style={{
-              backgroundColor: theme.background,
-              color: isLight ? '#0C0C0D' : '#FFFFFF',
-            }}
-          >
+          style={{
+            backgroundColor: theme.background,
+            color: isLight ? '#0C0C0D' : '#FFFFFF',
+          }}
+        >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-7 rounded-[4px] bg-black/10 flex items-center justify-center">
@@ -415,260 +413,260 @@ if (isError || !product) {
     }
 
     return (
-        <div className={enlarged ? 'max-w-2xl mx-auto w-full' : 'w-full'}>
-          <CardPreview
-            frontJson={previewTemplate?.frontJson}
-            backJson={previewTemplate?.backJson}
-            side={slide.type === 'back' ? 'back' : 'front'}
-            className="w-full rounded-[14px] shadow-[0_20px_40px_-15px_rgba(12,12,13,0.14),0_1px_3px_rgba(0,0,0,0.04)]"
-          />
-        </div>
-        );
+      <div className={enlarged ? 'max-w-2xl mx-auto w-full' : 'w-full'}>
+        <CardPreview
+          frontJson={previewTemplate?.frontJson}
+          backJson={previewTemplate?.backJson}
+          side={slide.type === 'back' ? 'back' : 'front'}
+          className="w-full rounded-[14px] shadow-[0_20px_40px_-15px_rgba(12,12,13,0.14),0_1px_3px_rgba(0,0,0,0.04)]"
+        />
+      </div>
+    );
   };
 
-        return (
-            <div className="bg-[#f3f4f5] text-[#191c1d]">
-              <div className="max-w-[1440px] mx-auto px-[clamp(16px,4vw,32px)] lg:px-20 pb-24">
-                {/* Breadcrumb */}
-                  <nav aria-label="Breadcrumb" className="py-6 sm:py-8">
-                    <ol className="flex flex-wrap items-center gap-2 text-sm text-[#5f5e61]">
-                      <li>
-                        <Link to="/nfc-cards" className="hover:text-[#000000] transition-colors">
-                          NFC Cards
-                        </Link>
-                      </li>
-                      <li aria-hidden="true" className="text-[#c7c6ca] select-none">
-                        /
-                      </li>
-                      <li aria-current="page" className="text-[#191c1d] font-medium wrap-anywhere">
-                        {product.name}
-                      </li>
-                    </ol>
-                  </nav>
+  return (
+    <div className="bg-[#f3f4f5] text-[#191c1d]">
+      <div className="max-w-[1440px] mx-auto px-[clamp(16px,4vw,32px)] lg:px-20 pb-24">
+        {/* Breadcrumb */}
+        <nav aria-label="Breadcrumb" className="py-6 sm:py-8">
+          <ol className="flex flex-wrap items-center gap-2 text-sm text-[#5f5e61]">
+            <li>
+              <Link to="/nfc-cards" className="hover:text-[#000000] transition-colors">
+                NFC Cards
+              </Link>
+            </li>
+            <li aria-hidden="true" className="text-[#c7c6ca] select-none">
+              /
+            </li>
+            <li aria-current="page" className="text-[#191c1d] font-medium wrap-anywhere">
+              {product.name}
+            </li>
+          </ol>
+        </nav>
 
-                        {/* Two-Column Product Hero (Flat, Borderless) */}
-                        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start pb-16">
-                          {/* Left Column: Card Visualizer */}
-                          <div className="lg:col-span-7 min-w-0 flex flex-col items-center lg:items-start pt-1">
-                            <div className="relative w-full max-w-[540px] flex items-center justify-center">
-                              <button
-                                type="button"
-                                onClick={handlePrevSlide}
-                                aria-label="Previous card view"
-                                className="absolute left-2 sm:left-3 z-20 w-10 h-10 rounded-full bg-[#edeeef]/90 hover:bg-[#e1e3e4] flex items-center justify-center text-[#191c1d] transition-transform active:scale-95 shadow-sm cursor-pointer"
-                              >
-                                <ChevronLeft className="w-4 h-4" />
-                              </button>
+        {/* Two-Column Product Hero (Flat, Borderless) */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start pb-16">
+          {/* Left Column: Card Visualizer */}
+          <div className="lg:col-span-7 min-w-0 flex flex-col items-center lg:items-start pt-1">
+            <div className="relative w-full max-w-[540px] flex items-center justify-center">
+              <button
+                type="button"
+                onClick={handlePrevSlide}
+                aria-label="Previous card view"
+                className="absolute left-2 sm:left-3 z-20 w-10 h-10 rounded-full bg-[#edeeef]/90 hover:bg-[#e1e3e4] flex items-center justify-center text-[#191c1d] transition-transform active:scale-95 shadow-sm cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
 
-                                <div className="w-full">{renderSlideVisual(activeSlide)}</div>
+              <div className="w-full">{renderSlideVisual(activeSlide)}</div>
 
-                              <button
-                                type="button"
-                                onClick={handleNextSlide}
-                                aria-label="Next card view"
-                                className="absolute right-2 sm:right-3 z-20 w-10 h-10 rounded-full bg-[#edeeef]/90 hover:bg-[#e1e3e4] flex items-center justify-center text-[#191c1d] transition-transform active:scale-95 shadow-sm cursor-pointer"
-                              >
-                                <ChevronRight className="w-4 h-4" />
-                              </button>
+              <button
+                type="button"
+                onClick={handleNextSlide}
+                aria-label="Next card view"
+                className="absolute right-2 sm:right-3 z-20 w-10 h-10 rounded-full bg-[#edeeef]/90 hover:bg-[#e1e3e4] flex items-center justify-center text-[#191c1d] transition-transform active:scale-95 shadow-sm cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
 
-                              <button
-                                type="button"
-                                onClick={() => setIsZoomOpen(true)}
-                                aria-label="Zoom card preview"
-                                className="absolute bottom-3 right-3 z-20 w-10 h-10 rounded-full bg-[#ffffff]/90 hover:bg-[#ffffff] flex items-center justify-center text-[#000000] shadow-sm transition-colors cursor-pointer"
-                              >
-                                <Maximize2 className="w-4 h-4" />
-                              </button>
-                            </div>
+              <button
+                type="button"
+                onClick={() => setIsZoomOpen(true)}
+                aria-label="Zoom card preview"
+                className="absolute bottom-3 right-3 z-20 w-10 h-10 rounded-full bg-[#ffffff]/90 hover:bg-[#ffffff] flex items-center justify-center text-[#000000] shadow-sm transition-colors cursor-pointer"
+              >
+                <Maximize2 className="w-4 h-4" />
+              </button>
+            </div>
 
-                              {/* Slide Switcher Tabs */}
-                              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 mt-5">
-                                {GALLERY_SLIDES.map((slide, idx) => {
-                                  const isActive = idx === activeSlideIndex;
-                                  return (
-                                    <button
-                                      key={slide.id}
-                                      type="button"
-                                      onClick={() => setActiveSlideIndex(idx)}
-                                      className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${isActive
-                                          ? 'bg-[#000000] text-[#ffffff]'
-                                          : 'bg-[#e7e8e9] text-[#5f5e61] hover:text-[#000000]'
-                                        }`}
-                                    >
-                                      {slide.label}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            </div>
+            {/* Slide Switcher Tabs */}
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 mt-5">
+              {GALLERY_SLIDES.map((slide, idx) => {
+                const isActive = idx === activeSlideIndex;
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    onClick={() => setActiveSlideIndex(idx)}
+                    className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${isActive
+                      ? 'bg-[#000000] text-[#ffffff]'
+                      : 'bg-[#e7e8e9] text-[#5f5e61] hover:text-[#000000]'
+                      }`}
+                  >
+                    {slide.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-                                {/* Right Column: Typographic & Order Assembly */}
-                                <div className="lg:col-span-5 min-w-0 flex flex-col">
-                                  <div className="flex items-center justify-between gap-3 mb-3">
-                                    <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#5f5e61] font-medium">
-                                      {product.category || `${materialLabel} NFC Cards`}
-                                    </span>
-                                    <StatusDot
-                                      tone={isAvailable ? 'green' : 'red'}
-                                      label={isAvailable ? 'In stock' : 'Out of stock'}
-                                    />
-                                  </div>
+          {/* Right Column: Typographic & Order Assembly */}
+          <div className="lg:col-span-5 min-w-0 flex flex-col">
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#5f5e61] font-medium">
+                {product.category || `${materialLabel} NFC Cards`}
+              </span>
+              <StatusDot
+                tone={isAvailable ? 'green' : 'red'}
+                label={isAvailable ? 'In stock' : 'Out of stock'}
+              />
+            </div>
 
-                                        <h1 className="text-[32px] sm:text-[42px] font-medium tracking-[-0.025em] leading-[1.12] text-[#000000] mb-4 wrap-anywhere">
-                                          {product.name}
-                                        </h1>
+            <h1 className="text-[32px] sm:text-[42px] font-medium tracking-[-0.025em] leading-[1.12] text-[#000000] mb-4 wrap-anywhere">
+              {product.name}
+            </h1>
 
-                                        <p className="text-base text-[#5f5e61] leading-relaxed mb-6 wrap-anywhere">
-                                          {product.description}
-                                        </p>
+            <p className="text-base text-[#5f5e61] leading-relaxed mb-6 wrap-anywhere">
+              {product.description}
+            </p>
 
-                                        {/* Price Cluster */}
-                                        <div className="mb-6">
-                                          <div className="flex flex-wrap items-baseline gap-3">
-                                            <span className="text-[32px] font-medium tracking-[-0.02em] text-[#000000] tabular-nums">
-                                              {formatInr(currentPrice)}
-                                            </span>
-                                            {originalPrice && (
-                                                <span className="text-base text-[#858384] line-through tabular-nums">
-                                                  {formatInr(originalPrice)}
-                                                </span>
+            {/* Price Cluster */}
+            <div className="mb-6">
+              <div className="flex flex-wrap items-baseline gap-3">
+                <span className="text-[32px] font-medium tracking-[-0.02em] text-[#000000] tabular-nums">
+                  {formatInr(currentPrice)}
+                </span>
+                {originalPrice && (
+                  <span className="text-base text-[#858384] line-through tabular-nums">
+                    {formatInr(originalPrice)}
+                  </span>
                 )}
-                                                {discountPercentage && (
+                {discountPercentage && (
                   <span className="text-xs font-medium text-[#1F7A4D]">
                     Save {discountPercentage}%
                   </span>
                 )}
               </div>
               <p className="text-xs text-[#5f5e61] mt-1">
-                18% GST at checkout &middot; Free shipping on orders ₹2,000+ (₹99 standard)
+                18% GST at checkout &middot; Free delivery
               </p>
             </div>
 
-                                                  {/* Material & Variant Selection */}
-                                                  <div className="mb-6 space-y-3">
-                                                    <p className="text-xs text-[#5f5e61]">
-                                                      Material: <span className="text-[#000000] font-medium">{materialLabel}</span>
-                                                      <span className="mx-2 text-[#c7c6ca]">&middot;</span>
-                                                      Color: <span className="text-[#000000] font-medium">{colorLabel}</span>
-                                                    </p>
+            {/* Material & Variant Selection */}
+            <div className="mb-6 space-y-3">
+              <p className="text-xs text-[#5f5e61]">
+                Material: <span className="text-[#000000] font-medium">{materialLabel}</span>
+                <span className="mx-2 text-[#c7c6ca]">&middot;</span>
+                Color: <span className="text-[#000000] font-medium">{colorLabel}</span>
+              </p>
 
-                                                    {variants.length > 0 && (
-                                                      <div className="flex flex-wrap items-center gap-2">
-                                                        {variants.map((variant) => {
-                                                          const selected = variant.id === activeVariant?.id;
-                                                          return (
-                                                            <button
-                                                              key={variant.id}
-                                                              type="button"
-                                                              onClick={() => setSelectedVariantId(variant.id)}
-                                                              className={`min-h-[44px] inline-flex items-center gap-2.5 px-4 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${selected
-                                                                  ? 'bg-[#000000] text-[#ffffff]'
-                                                                  : 'bg-[#e7e8e9] text-[#191c1d] hover:bg-[#e1e3e4]'
-                                                                }`}
-                                                            >
-                                                              <span
-                                                                className="w-3.5 h-3.5 rounded-full shrink-0 ring-1 ring-black/15"
-                                                                style={{ backgroundColor: variant.color || '#111113' }}
-                                                              />
-                                                              <span>{variant.name}</span>
-                                                            </button>
-                                                          );
-                                                        })}
-                                                      </div>
-                                                    )}
-                                                  </div>
+              {variants.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {variants.map((variant) => {
+                    const selected = variant.id === activeVariant?.id;
+                    return (
+                      <button
+                        key={variant.id}
+                        type="button"
+                        onClick={() => setSelectedVariantId(variant.id)}
+                        className={`min-h-[44px] inline-flex items-center gap-2.5 px-4 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${selected
+                          ? 'bg-[#000000] text-[#ffffff]'
+                          : 'bg-[#e7e8e9] text-[#191c1d] hover:bg-[#e1e3e4]'
+                          }`}
+                      >
+                        <span
+                          className="w-3.5 h-3.5 rounded-full shrink-0 ring-1 ring-black/15"
+                          style={{ backgroundColor: variant.color || '#111113' }}
+                        />
+                        <span>{variant.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
 
-                                                      {/* Action Area: In Stock vs Out of Stock */}
-                                                      {isAvailable ? (
-                                                        <div className="mb-8 space-y-3">
-                                                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                                                            <Stepper
-                                                              value={quantity}
-                                                              min={1}
-                                                              max={50}
-                                                              onChange={setQuantity}
-                                                              ariaLabel="Card quantity"
-                                                            />
-                                                            <button
-                                                              type="button"
-                                                              onClick={handleDesignYourCard}
-                                                              className="min-h-[48px] flex-1 inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] active:scale-[0.99] transition-all cursor-pointer"
-                                                            >
-                                                              <span>Design this card</span>
-                                                              <ArrowRight className="w-4 h-4" />
-                                                            </button>
-                                                          </div>
-                                                          <p className="text-xs text-[#5f5e61]">
-                                                            No account needed to design. Sign in only when you&apos;re ready to order.
-                                                          </p>
-                                                        </div>
-                                                    ) : (
-                                                    <div className="mb-8 space-y-3 pt-2">
-                                                      <p className="text-sm text-[#5f5e61]">
-                                                        Currently out of stock. Join the restock alert list or choose an in-stock card below.
-                                                      </p>
-                                                      {notifyConfirmed ? (
-                                                        <p className="text-sm font-medium text-[#1F7A4D] flex items-center gap-2">
-                                                          <Check className="w-4 h-4 shrink-0" />
-                                                          <span>Priority placement confirmed. We&apos;ll notify you when restocked.</span>
-                                                        </p>
-                                                      ) : (
-                                                        <div className="flex flex-wrap items-center gap-3">
-                                                          <button
-                                                            type="button"
-                                                            disabled
-                                                            className="min-h-[44px] px-6 py-2.5 rounded-full bg-[#e1e3e4] text-[#5f5e61] text-sm font-medium cursor-not-allowed"
-                                                          >
-                                                            Out of stock
-                                                          </button>
-                                                          <button
-                                                            type="button"
-                                                            onClick={() => setNotifyConfirmed(true)}
-                                                            className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] transition-colors cursor-pointer"
-                                                          >
-                                                            <span>Notify me</span>
-                                                            <ArrowRight className="w-4 h-4" />
-                                                          </button>
-                                                        </div>
-                                                      )}
-                                                    </div>
+            {/* Action Area: In Stock vs Out of Stock */}
+            {isAvailable ? (
+              <div className="mb-8 space-y-3">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                  <Stepper
+                    value={quantity}
+                    min={1}
+                    max={50}
+                    onChange={setQuantity}
+                    ariaLabel="Card quantity"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleDesignYourCard}
+                    className="min-h-[48px] flex-1 inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] active:scale-[0.99] transition-all cursor-pointer"
+                  >
+                    <span>Design this card</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+                <p className="text-xs text-[#5f5e61]">
+                  No account needed to design. Sign in only when you&apos;re ready to order.
+                </p>
+              </div>
+            ) : (
+              <div className="mb-8 space-y-3 pt-2">
+                <p className="text-sm text-[#5f5e61]">
+                  Currently out of stock. Join the restock alert list or choose an in-stock card below.
+                </p>
+                {notifyConfirmed ? (
+                  <p className="text-sm font-medium text-[#1F7A4D] flex items-center gap-2">
+                    <Check className="w-4 h-4 shrink-0" />
+                    <span>Priority placement confirmed. We&apos;ll notify you when restocked.</span>
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      disabled
+                      className="min-h-[44px] px-6 py-2.5 rounded-full bg-[#e1e3e4] text-[#5f5e61] text-sm font-medium cursor-not-allowed"
+                    >
+                      Out of stock
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNotifyConfirmed(true)}
+                      className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] transition-colors cursor-pointer"
+                    >
+                      <span>Notify me</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
 
-                                                        {/* Key Features (Hairline, Borderless) */}
-                                                        <div className="pt-6 border-t border-[#e1e3e4]">
-                                                          <h2 className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#5f5e61] font-medium mb-4">
-                                                            Key features
-                                                          </h2>
-                                                                <ul className="space-y-3">
-                                                                  {featuresList.map((feat, idx) => (
-                                                                    <li key={idx} className="flex items-start gap-3 text-sm text-[#191c1d]">
-                                                                      <Check className="w-4 h-4 text-[#000000] shrink-0 mt-0.5" strokeWidth={2} />
-                                                                      <span className="wrap-anywhere">{feat}</span>
-                                                                    </li>
-                                                                  ))}
-                                                                </ul>
-                                                              </div>
+            {/* Key Features (Hairline, Borderless) */}
+            <div className="pt-6 border-t border-[#e1e3e4]">
+              <h2 className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#5f5e61] font-medium mb-4">
+                Key features
+              </h2>
+              <ul className="space-y-3">
+                {featuresList.map((feat, idx) => (
+                  <li key={idx} className="flex items-start gap-3 text-sm text-[#191c1d]">
+                    <Check className="w-4 h-4 text-[#000000] shrink-0 mt-0.5" strokeWidth={2} />
+                    <span className="wrap-anywhere">{feat}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-                                                                {/* Tactile Fact Triplets */}
-                                                                <div className="grid grid-cols-3 gap-4 mt-8 pt-6 border-t border-[#e1e3e4]">
-                                                                  <div className="min-w-0">
-                                                                    <Smartphone className="w-5 h-5 text-[#000000] mb-2" strokeWidth={1.6} />
-                                                                    <p className="text-xs font-medium text-[#000000]">No app needed</p>
-                                                                    <p className="text-[11px] text-[#5f5e61] mt-0.5">iOS &amp; Android</p>
-                                                                  </div>
-                                                                    <div className="min-w-0">
-                                                                      <Truck className="w-5 h-5 text-[#000000] mb-2" strokeWidth={1.6} />
-                                                                      <p className="text-xs font-medium text-[#000000]">Pan-India delivery</p>
-                                                                      <p className="text-[11px] text-[#5f5e61] mt-0.5">2–4 business days</p>
-                                                                    </div>
-                                                                      <div className="min-w-0">
-                                                                        <QrCode className="w-5 h-5 text-[#000000] mb-2" strokeWidth={1.6} />
-                                                                        <p className="text-xs font-medium text-[#000000]">QR backup</p>
-                                                                        <p className="text-[11px] text-[#5f5e61] mt-0.5">Always readable</p>
-                                                                      </div>
-                                                                    </div>
-                                                                  </div>
-                                                              </section>
+            {/* Tactile Fact Triplets */}
+            <div className="grid grid-cols-3 gap-4 mt-8 pt-6 border-t border-[#e1e3e4]">
+              <div className="min-w-0">
+                <Smartphone className="w-5 h-5 text-[#000000] mb-2" strokeWidth={1.6} />
+                <p className="text-xs font-medium text-[#000000]">No app needed</p>
+                <p className="text-[11px] text-[#5f5e61] mt-0.5">iOS &amp; Android</p>
+              </div>
+              <div className="min-w-0">
+                <Truck className="w-5 h-5 text-[#000000] mb-2" strokeWidth={1.6} />
+                <p className="text-xs font-medium text-[#000000]">Pan-India delivery</p>
+                <p className="text-[11px] text-[#5f5e61] mt-0.5">2–4 business days</p>
+              </div>
+              <div className="min-w-0">
+                <QrCode className="w-5 h-5 text-[#000000] mb-2" strokeWidth={1.6} />
+                <p className="text-xs font-medium text-[#000000]">QR backup</p>
+                <p className="text-[11px] text-[#5f5e61] mt-0.5">Always readable</p>
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* Technical Specifications Matrix (Borderless Hairline Rows) */}
         <section className="py-16 border-t border-[#e1e3e4] grid grid-cols-1 lg:grid-cols-12 gap-8">

@@ -292,8 +292,33 @@ export function CheckoutPage() {
   const [couponError, setCouponError] = useState<string | null>(null);
   const [isValidatingCoupon, setIsValidatingCoupon] = useState<boolean>(false);
 
+  const { data: shippingSettings } = useQuery<{
+    shippingEnabled: boolean;
+    defaultShippingCharge: number;
+    freeShippingEnabled: boolean;
+    freeShippingThreshold: number;
+    minOrderAmount: number | null;
+    maxOrderAmount: number | null;
+    minShippingCharge: number;
+    maxShippingCharge: number;
+  }>({
+    queryKey: ['shipping-settings'],
+    queryFn: () => ApiClient.get('/api/v1/shipping/settings'),
+    staleTime: 60_000,
+  });
+
   const subtotal = unitPrice * quantity;
-  const baseShippingCost = subtotal >= 2000 ? 0 : 99; // Free above ₹2,000
+  const baseShippingCost = useMemo(() => {
+    const s = shippingSettings;
+    if (!s || !s.shippingEnabled) return 0;
+    if (s.freeShippingEnabled && subtotal >= Number(s.freeShippingThreshold || 0)) return 0;
+    let charge = Math.max(0, Number(s.defaultShippingCharge || 0));
+    const minC = Math.max(0, Number(s.minShippingCharge || 0));
+    const maxC = Math.max(0, Number(s.maxShippingCharge || 0));
+    if (minC > 0) charge = Math.max(charge, minC);
+    if (maxC > 0) charge = Math.min(charge, maxC);
+    return Math.round(charge);
+  }, [shippingSettings, subtotal]);
   const discountAmount = appliedCoupon ? appliedCoupon.discountAmount : 0;
   const discountedSubtotal = Math.max(0, subtotal - discountAmount);
   const shippingCost = discountedSubtotal === 0 && discountAmount >= subtotal ? 0 : baseShippingCost;
@@ -1935,74 +1960,79 @@ export function CheckoutPage() {
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between">
-                  <span>Express Shipping</span>
-                  <span className={shippingCost === 0 ? 'text-[#1F7A4D] font-medium' : 'text-[#000000] font-medium'}>
-                    {shippingCost === 0 ? 'FREE' : `₹${shippingCost}`}
-                  </span>
+                    <div className="flex justify-between items-center">
+                      <span className="flex items-center gap-1.5">
+                        <span>Shipping &amp; Delivery</span>
+                        {shippingCost === 0 && (
+                          <span className="text-[10px] font-medium text-[#1F7A4D]">FREE DELIVERY</span>
+                        )}
+                      </span>
+                      <span className={shippingCost === 0 ? 'text-[#1F7A4D] font-medium tabular-nums' : 'text-[#000000] font-medium tabular-nums'}>
+                        {shippingCost === 0 ? 'FREE (₹0)' : `₹${shippingCost.toLocaleString('en-IN')}`}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>GST (18%)</span>
+                      <span className="text-[#000000] font-medium tabular-nums">
+                        ₹{taxAmount.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                    <div className="pt-3 border-t border-[#e1e3e4] flex justify-between items-baseline text-sm font-medium text-[#000000]">
+                      <span>Total Payable</span>
+                      <span className="text-xl font-medium text-[#000000] tabular-nums">
+                        ₹{totalAmount.toLocaleString('en-IN')}
+                      </span>
+                    </div>
                 </div>
-                <div className="flex justify-between">
-                  <span>GST (18%)</span>
-                  <span className="text-[#000000] font-medium tabular-nums">
-                    ₹{taxAmount.toLocaleString('en-IN')}
-                  </span>
-                </div>
-                <div className="pt-3 border-t border-[#e1e3e4] flex justify-between items-baseline text-sm font-medium text-[#000000]">
-                  <span>Total Payable</span>
-                  <span className="text-xl font-medium text-[#000000] tabular-nums">
-                    ₹{totalAmount.toLocaleString('en-IN')}
-                  </span>
-                </div>
-              </div>
 
-              <div className="pt-2 flex flex-col gap-2.5">
-                {currentStep < 3 ? (
-                  <button
-                    type="button"
-                    onClick={handleNextStep}
-                    className="w-full min-h-[48px] py-3 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <span>{`Proceed to ${STEPS[currentStep].label}`}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handlePlaceOrder}
-                    disabled={isSubmittingOrder}
-                    className="w-full min-h-[48px] py-3 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
-                  >
-                    {isSubmittingOrder ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Processing Order...</span>
-                      </>
-                    ) : (
-                      <>
-                        <ShieldCheck className="w-4 h-4" />
-                        <span>
-                          {paymentMethod === 'cod'
-                            ? `Place Order · ₹${formattedTotal}`
-                            : `Pay ₹${formattedTotal}`}
-                        </span>
-                      </>
-                    )}
-                  </button>
-                )}
+                <div className="pt-2 flex flex-col gap-2.5">
+                  {currentStep < 3 ? (
+                    <button
+                      type="button"
+                      onClick={handleNextStep}
+                      className="w-full min-h-[48px] py-3 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <span>{`Proceed to ${STEPS[currentStep].label}`}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handlePlaceOrder}
+                      disabled={isSubmittingOrder}
+                      className="w-full min-h-[48px] py-3 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                    >
+                      {isSubmittingOrder ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span>Processing Order...</span>
+                        </>
+                      ) : (
+                        <>
+                          <ShieldCheck className="w-4 h-4" />
+                          <span>
+                            {paymentMethod === 'cod'
+                              ? `Place Order · ₹${formattedTotal}`
+                              : `Pay ₹${formattedTotal}`}
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  )}
 
-                {currentStep > 1 && (
-                  <button
-                    type="button"
-                    onClick={handlePrevStep}
-                    className="w-full min-h-[44px] py-2.5 px-4 rounded-full font-medium text-xs text-[#000000] bg-[#e7e8e9] hover:bg-[#e1e3e4] transition-colors cursor-pointer"
-                  >
-                    Back to {STEPS[currentStep - 2].label}
-                  </button>
-                )}
+                  {currentStep > 1 && (
+                    <button
+                      type="button"
+                      onClick={handlePrevStep}
+                      className="w-full min-h-[44px] py-2.5 px-4 rounded-full font-medium text-xs text-[#000000] bg-[#e7e8e9] hover:bg-[#e1e3e4] transition-colors cursor-pointer"
+                    >
+                      Back to {STEPS[currentStep - 2].label}
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>
-        </div>
       </main>
 
       {/* Mobile Sticky Bottom Total Bar + Expandable Sheet */}
@@ -2082,183 +2112,188 @@ export function CheckoutPage() {
                 <span className="font-medium tabular-nums">-₹{discountAmount.toLocaleString('en-IN')}</span>
               </div>
             )}
-            <div className="flex justify-between">
-              <span>Express Shipping</span>
-              <span className={shippingCost === 0 ? 'text-[#1F7A4D] font-medium' : 'text-[#000000]'}>
-                {shippingCost === 0 ? 'FREE' : `₹${shippingCost}`}
-              </span>
+                <div className="flex justify-between items-center">
+                  <span className="flex items-center gap-1.5">
+                    <span>Shipping &amp; Delivery</span>
+                    {shippingCost === 0 && (
+                      <span className="text-[10px] font-medium text-[#1F7A4D]">FREE DELIVERY</span>
+                    )}
+                  </span>
+                  <span className={shippingCost === 0 ? 'text-[#1F7A4D] font-medium tabular-nums' : 'text-[#000000] tabular-nums'}>
+                    {shippingCost === 0 ? 'FREE (₹0)' : `₹${shippingCost.toLocaleString('en-IN')}`}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>GST (18%)</span>
+                  <span className="text-[#000000] tabular-nums">₹{taxAmount.toLocaleString('en-IN')}</span>
+                </div>
             </div>
-            <div className="flex justify-between">
-              <span>GST (18%)</span>
-              <span className="text-[#000000] tabular-nums">₹{taxAmount.toLocaleString('en-IN')}</span>
-            </div>
-          </div>
         )}
 
-        <div className="px-[clamp(16px,4vw,32px)] py-3 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <button
-              type="button"
-              onClick={() => setIsMobileSummaryOpen(!isMobileSummaryOpen)}
-              className="flex items-center gap-1 text-[11px] text-[#5f5e61] font-medium hover:text-[#000000] cursor-pointer"
-            >
-              <span>Total Payable</span>
-              {isMobileSummaryOpen ? (
-                <ChevronDown className="w-3.5 h-3.5" />
-              ) : (
-                <ChevronUp className="w-3.5 h-3.5" />
-              )}
-            </button>
-            <div className="flex items-baseline gap-1.5 flex-wrap">
-              <span className="text-lg font-medium text-[#000000] tabular-nums">
-                ₹{totalAmount.toLocaleString('en-IN')}
-              </span>
-              <span className="text-[10px] text-[#5f5e61]">
-                {shippingCost === 0 ? '(Free ship + GST)' : '(Incl. ship + GST)'}
-              </span>
+            <div className="px-[clamp(16px,4vw,32px)] py-3 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setIsMobileSummaryOpen(!isMobileSummaryOpen)}
+                  className="flex items-center gap-1 text-[11px] text-[#5f5e61] font-medium hover:text-[#000000] cursor-pointer"
+                >
+                  <span>Total Payable</span>
+                  {isMobileSummaryOpen ? (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  )}
+                </button>
+                <div className="flex items-baseline gap-1.5 flex-wrap">
+                  <span className="text-lg font-medium text-[#000000] tabular-nums">
+                    ₹{totalAmount.toLocaleString('en-IN')}
+                  </span>
+                  <span className="text-[10px] text-[#5f5e61]">
+                    {shippingCost === 0 ? '(Free ship + GST)' : '(Incl. ship + GST)'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {currentStep > 1 && (
+                  <button
+                    type="button"
+                    onClick={handlePrevStep}
+                    className="w-11 h-11 rounded-full bg-[#e7e8e9] text-[#000000] hover:bg-[#e1e3e4] flex items-center justify-center transition-colors cursor-pointer"
+                    aria-label="Previous step"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                )}
+
+                {currentStep < 3 ? (
+                  <button
+                    type="button"
+                    onClick={handleNextStep}
+                    className="min-h-[44px] py-2.5 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handlePlaceOrder}
+                    disabled={isSubmittingOrder}
+                    className="min-h-[44px] py-2.5 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                  >
+                    {isSubmittingOrder ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <span>
+                        {paymentMethod === 'cod'
+                          ? `Place Order · ₹${formattedTotal}`
+                          : `Pay ₹${formattedTotal}`}
+                      </span>
+                    )}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {currentStep > 1 && (
-              <button
-                type="button"
-                onClick={handlePrevStep}
-                className="w-11 h-11 rounded-full bg-[#e7e8e9] text-[#000000] hover:bg-[#e1e3e4] flex items-center justify-center transition-colors cursor-pointer"
-                aria-label="Previous step"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-            )}
-
-            {currentStep < 3 ? (
-              <button
-                type="button"
-                onClick={handleNextStep}
-                className="min-h-[44px] py-2.5 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center gap-1.5 cursor-pointer"
-              >
-                <span>Next</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handlePlaceOrder}
-                disabled={isSubmittingOrder}
-                className="min-h-[44px] py-2.5 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
-              >
-                {isSubmittingOrder ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <span>
-                    {paymentMethod === 'cod'
-                      ? `Place Order · ₹${formattedTotal}`
-                      : `Pay ₹${formattedTotal}`}
-                  </span>
-                )}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
       {/* Choose Address Modal / Mobile Bottom Sheet */}
-      <UserModal
-        open={showAddressPicker}
-        onClose={() => setShowAddressPicker(false)}
-        title="Choose address"
-        subtitle="Select delivery destination for this shipment"
-      >
-        <SavedAddressesList
-          addresses={savedAddresses}
-          selectedId={selectedAddressId}
-          onSelect={(addr) => {
-            setSelectedAddressId(addr.id);
-            setShowAddressPicker(false);
+        <UserModal
+          open={showAddressPicker}
+          onClose={() => setShowAddressPicker(false)}
+          title="Choose address"
+          subtitle="Select delivery destination for this shipment"
+        >
+          <SavedAddressesList
+            addresses={savedAddresses}
+            selectedId={selectedAddressId}
+            onSelect={(addr) => {
+              setSelectedAddressId(addr.id);
+              setShowAddressPicker(false);
+            }}
+            onAddNew={() => {
+              setAddressForm({
+                fullName: sessionData?.user?.name || '',
+                phone: '',
+                email: sessionData?.user?.email || '',
+                whatsappNumber: '',
+                addressLine1: '',
+                addressLine2: '',
+                city: '',
+                stateName: '',
+                postalCode: '',
+                country: 'India',
+                deliveryInstructions: '',
+                label: 'Home',
+                customLabel: '',
+                isDefault: false,
+                saveForLater: true,
+              });
+              setEditingAddress(null);
+              setIsAddingNewAddress(true);
+              setShowAddressPicker(false);
+            }}
+            onEdit={(addr) => handleStartEditAddress(addr)}
+            onDelete={(id) => handleDeleteAddress(id)}
+            onSetDefault={(id) => handleSetDefaultAddress(id)}
+          />
+        </UserModal>
+
+        {/* Authentication Required Modal / Bottom Sheet */}
+        <UserModal
+          open={showAuthModal}
+          onClose={() => setShowAuthModal(false)}
+          title="Sign in to complete your order"
+          subtitle="Your customized card design and delivery address are preserved."
+        >
+          <div className="flex flex-col gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                const redirect = encodeURIComponent(window.location.pathname + window.location.search);
+                navigate(`/login?redirect=${redirect}`);
+              }}
+              className="w-full min-h-[48px] py-3 px-6 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] font-medium text-sm transition-colors cursor-pointer"
+            >
+              Sign in to my account
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const redirect = encodeURIComponent(window.location.pathname + window.location.search);
+                navigate(`/register?redirect=${redirect}`);
+              }}
+              className="w-full min-h-[44px] py-2.5 px-6 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-[#000000] font-medium text-sm transition-colors cursor-pointer"
+            >
+              Create a new account
+            </button>
+          </div>
+        </UserModal>
+
+        <PaymentProcessingOverlay
+          state={paymentUiState}
+          orderNumber={pendingOrderMeta?.orderNumber}
+          amountInr={pendingOrderMeta?.amountInr}
+          errorMessage={paymentOverlayError}
+          onRetryPayment={() => void handleRetryPayment()}
+          onCheckStatus={() => {
+            if (pendingOrderMeta?.orderId) {
+              setPaymentUiState('VERIFYING_PAYMENT');
+              void checkAuthoritativeStatus(pendingOrderMeta.orderId).then((st) => {
+                if (st === 'PROCESSING' || st === 'ERROR') {
+                  startPaymentPolling(pendingOrderMeta.orderId);
+                }
+              });
+            }
           }}
-          onAddNew={() => {
-            setAddressForm({
-              fullName: sessionData?.user?.name || '',
-              phone: '',
-              email: sessionData?.user?.email || '',
-              whatsappNumber: '',
-              addressLine1: '',
-              addressLine2: '',
-              city: '',
-              stateName: '',
-              postalCode: '',
-              country: 'India',
-              deliveryInstructions: '',
-              label: 'Home',
-              customLabel: '',
-              isDefault: false,
-              saveForLater: true,
-            });
-            setEditingAddress(null);
-            setIsAddingNewAddress(true);
-            setShowAddressPicker(false);
+          onReturnToCheckout={() => {
+            stopPaymentPolling();
+            clearPendingPayment();
+            setPaymentUiState('IDLE');
+            setPaymentOverlayError(null);
+            setIsSubmittingOrder(false);
           }}
-          onEdit={(addr) => handleStartEditAddress(addr)}
-          onDelete={(id) => handleDeleteAddress(id)}
-          onSetDefault={(id) => handleSetDefaultAddress(id)}
         />
-      </UserModal>
-
-      {/* Authentication Required Modal / Bottom Sheet */}
-      <UserModal
-        open={showAuthModal}
-        onClose={() => setShowAuthModal(false)}
-        title="Sign in to complete your order"
-        subtitle="Your customized card design and delivery address are preserved."
-      >
-        <div className="flex flex-col gap-3 pt-1">
-          <button
-            type="button"
-            onClick={() => {
-              const redirect = encodeURIComponent(window.location.pathname + window.location.search);
-              navigate(`/login?redirect=${redirect}`);
-            }}
-            className="w-full min-h-[48px] py-3 px-6 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] font-medium text-sm transition-colors cursor-pointer"
-          >
-            Sign in to my account
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              const redirect = encodeURIComponent(window.location.pathname + window.location.search);
-              navigate(`/register?redirect=${redirect}`);
-            }}
-            className="w-full min-h-[44px] py-2.5 px-6 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-[#000000] font-medium text-sm transition-colors cursor-pointer"
-          >
-            Create a new account
-          </button>
-        </div>
-      </UserModal>
-
-      <PaymentProcessingOverlay
-        state={paymentUiState}
-        orderNumber={pendingOrderMeta?.orderNumber}
-        amountInr={pendingOrderMeta?.amountInr}
-        errorMessage={paymentOverlayError}
-        onRetryPayment={() => void handleRetryPayment()}
-        onCheckStatus={() => {
-          if (pendingOrderMeta?.orderId) {
-            setPaymentUiState('VERIFYING_PAYMENT');
-            void checkAuthoritativeStatus(pendingOrderMeta.orderId).then((st) => {
-              if (st === 'PROCESSING' || st === 'ERROR') {
-                startPaymentPolling(pendingOrderMeta.orderId);
-              }
-            });
-          }
-        }}
-        onReturnToCheckout={() => {
-          stopPaymentPolling();
-          clearPendingPayment();
-          setPaymentUiState('IDLE');
-          setPaymentOverlayError(null);
-          setIsSubmittingOrder(false);
-        }}
-      />
-    </div>
-  );
+      </div>
+      );
 }

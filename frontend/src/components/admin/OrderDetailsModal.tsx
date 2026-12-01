@@ -119,6 +119,7 @@ export interface OrderDetailsData {
   quantity: number;
   subtotal?: number;
   discountAmount?: number;
+  couponCode?: string | null;
   shippingCost?: number;
   taxAmount?: number;
   totalAmount: number;
@@ -815,14 +816,16 @@ export function OrderDetailsModal({
                   </div>
                   {discountAmount > 0 && (
                     <div className="flex justify-between gap-2">
-                      <span className="text-[var(--ink-muted)]">Discount</span>
+                      <span className="text-[var(--ink-muted)]">
+                        Discount{order.couponCode ? ` (${order.couponCode})` : ''}
+                      </span>
                       <span className="text-emerald-500 tabular-nums">-{formatINR(discountAmount)}</span>
                     </div>
                   )}
                   <div className="flex justify-between gap-2">
                     <span className="text-[var(--ink-muted)]">Shipping</span>
                     <span className="text-[var(--ink)] tabular-nums">
-                      {shippingCost > 0 ? formatINR(shippingCost) : 'Free'}
+                      {shippingCost > 0 ? formatINR(shippingCost) : 'FREE (₹0)'}
                     </span>
                   </div>
                   <div className="flex justify-between gap-2">

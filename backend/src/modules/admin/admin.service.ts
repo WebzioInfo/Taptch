@@ -1008,12 +1008,14 @@ export class AdminService {
 
     const itemsSum = items.reduce((sum, it) => sum + Number(it.total || 0), 0);
     const subtotalNum = Number(order.subtotal || itemsSum || 0);
-    const discountAmount = itemsSum > subtotalNum ? Number((itemsSum - subtotalNum).toFixed(2)) : 0;
+    const legacyDiscount = itemsSum > subtotalNum ? Number((itemsSum - subtotalNum).toFixed(2)) : 0;
+    const discountAmount = Number(order.discountAmount || 0) || legacyDiscount;
 
     return {
       ...order,
       subtotal: subtotalNum,
       discountAmount,
+      couponCode: order.couponCode || null,
       shippingCost: Number(order.shippingCost || 0),
       taxAmount: Number(order.taxAmount || 0),
       totalAmount: Number(order.totalAmount || 0),

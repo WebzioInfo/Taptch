@@ -184,8 +184,7 @@ export function OrderTrackingPage() {
     (order.cardMaterial === 'metal' ? 2499 : order.cardMaterial === 'wood' ? 1999 : 1499);
   const quantity = orderItem?.quantity || order.quantity || 1;
   const subtotal = unitPrice * quantity;
-  const shippingCost =
-    order.shippingCost !== undefined ? order.shippingCost : subtotal >= 2000 ? 0 : 99;
+  const shippingCost = order.shippingCost !== undefined ? order.shippingCost : 0;
   const taxAmount =
     order.taxAmount !== undefined ? order.taxAmount : Math.round(subtotal * 0.18);
   const totalAmount = order.totalAmount || subtotal + shippingCost + taxAmount;
@@ -247,258 +246,258 @@ export function OrderTrackingPage() {
             </div>
 
             <div className="py-4 sm:py-6 flex items-center justify-center">
-                <div className="w-full max-w-[380px]">
-                  {orderDesign ? (
-                    <NfcCardArtwork
-                      side={cardSide}
-                      design={orderDesign}
-                      size="full"
-                      allowFlip={true}
-                      showFlipHint={true}
-                      onFlip={setCardSide}
-                    />
-                  ) : (
-                    <CardPreview
-                      frontUrl={frontUrl}
-                      backUrl={backUrl}
-                      frontJson={frontJson}
-                      backJson={backJson}
-                      side={cardSide}
-                      className="w-full shadow-[0_24px_48px_-16px_rgba(12,12,13,0.22)]"
-                    />
+              <div className="w-full max-w-[380px]">
+                {orderDesign ? (
+                  <NfcCardArtwork
+                    side={cardSide}
+                    design={orderDesign}
+                    size="full"
+                    allowFlip={true}
+                    showFlipHint={true}
+                    onFlip={setCardSide}
+                  />
+                ) : (
+                  <CardPreview
+                    frontUrl={frontUrl}
+                    backUrl={backUrl}
+                    frontJson={frontJson}
+                    backJson={backJson}
+                    side={cardSide}
+                    className="w-full shadow-[0_24px_48px_-16px_rgba(12,12,13,0.22)]"
+                  />
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 mt-4 text-xs text-[#5f5e61]">
+              <span className="wrap-anywhere min-w-0">
+                {productName} &middot; {variantLabel}
+              </span>
+              <DesignAssistanceButton
+                message={buildOrderDesignAssistanceMessage({
+                  orderId: orderNum,
+                  productName,
+                  variantName: variantLabel,
+                })}
+              />
+            </div>
+          </div>
+
+          {/* Order Status Timeline */}
+          <div>
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-lg font-medium text-[#000000]">Order status</h2>
+              <span className="text-xs text-[#5f5e61] tabular-nums">
+                Step {Math.min(4, currentTimelineIndex + 1)} of 4
+              </span>
+            </div>
+
+            <div className="space-y-6">
+              {TIMELINE_STEPS.map((step, idx) => {
+                const isDone = idx <= currentTimelineIndex && !fulfillment.isCancelled;
+                const stepDate = findStageDate(idx);
+                return (
+                  <div key={step.key} className="flex items-start gap-4">
+                    <div className="flex flex-col items-center pt-1">
+                      <span
+                        className={`w-3 h-3 rounded-full shrink-0 ${isDone ? 'bg-[#000000]' : 'bg-[#d9dadb]'
+                          }`}
+                      />
+                      {idx < TIMELINE_STEPS.length - 1 && (
+                        <span
+                          className={`w-[1.5px] h-10 mt-1.5 ${idx < currentTimelineIndex ? 'bg-[#000000]' : 'bg-[#e1e3e4]'
+                            }`}
+                        />
+                      )}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <p
+                          className={`text-sm font-medium ${isDone ? 'text-[#000000]' : 'text-[#5f5e61]'
+                            }`}
+                        >
+                          {step.label}
+                        </p>
+                        {stepDate && (
+                          <span className="text-xs text-[#5f5e61] tabular-nums">
+                            {formatStepDate(stepDate)}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-[#5f5e61] mt-0.5">{step.desc}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Courier Waybill if shipped */}
+            {order.trackingNumber && (
+              <div className="mt-8 pt-6 border-t border-[#e1e3e4] flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p className="font-label-caps text-[10px] uppercase tracking-[0.12em] text-[#5f5e61]">
+                    Tracking number
+                  </p>
+                  <p className="text-sm font-mono text-[#000000] mt-0.5">
+                    {order.trackingNumber}
+                    {order.courierName ? ` · ${order.courierName}` : ''}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyWaybill}
+                    className="min-h-[40px] px-4 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] text-xs font-medium text-[#000000] inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy</span>
+                  </button>
+                  {order.trackingUrl && (
+                    <a
+                      href={order.trackingUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="min-h-[40px] px-4 rounded-full bg-[#000000] text-[#ffffff] text-xs font-medium inline-flex items-center gap-1.5"
+                    >
+                      <span>Track courier</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
                   )}
                 </div>
               </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 mt-4 text-xs text-[#5f5e61]">
-                <span className="wrap-anywhere min-w-0">
-                  {productName} &middot; {variantLabel}
-                </span>
-                <DesignAssistanceButton
-                  message={buildOrderDesignAssistanceMessage({
-                    orderId: orderNum,
-                    productName,
-                    variantName: variantLabel,
-                  })}
-                />
-              </div>
-            </div>
-
-            {/* Order Status Timeline */}
-            <div>
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-medium text-[#000000]">Order status</h2>
-                <span className="text-xs text-[#5f5e61] tabular-nums">
-                  Step {Math.min(4, currentTimelineIndex + 1)} of 4
-                </span>
-              </div>
-
-              <div className="space-y-6">
-                {TIMELINE_STEPS.map((step, idx) => {
-                  const isDone = idx <= currentTimelineIndex && !fulfillment.isCancelled;
-                  const stepDate = findStageDate(idx);
-                  return (
-                    <div key={step.key} className="flex items-start gap-4">
-                      <div className="flex flex-col items-center pt-1">
-                        <span
-                          className={`w-3 h-3 rounded-full shrink-0 ${isDone ? 'bg-[#000000]' : 'bg-[#d9dadb]'
-                            }`}
-                        />
-                        {idx < TIMELINE_STEPS.length - 1 && (
-                          <span
-                            className={`w-[1.5px] h-10 mt-1.5 ${idx < currentTimelineIndex ? 'bg-[#000000]' : 'bg-[#e1e3e4]'
-                              }`}
-                          />
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <p
-                            className={`text-sm font-medium ${isDone ? 'text-[#000000]' : 'text-[#5f5e61]'
-                              }`}
-                          >
-                            {step.label}
-                          </p>
-                          {stepDate && (
-                            <span className="text-xs text-[#5f5e61] tabular-nums">
-                              {formatStepDate(stepDate)}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-[#5f5e61] mt-0.5">{step.desc}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Courier Waybill if shipped */}
-              {order.trackingNumber && (
-                <div className="mt-8 pt-6 border-t border-[#e1e3e4] flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <p className="font-label-caps text-[10px] uppercase tracking-[0.12em] text-[#5f5e61]">
-                      Tracking number
-                    </p>
-                    <p className="text-sm font-mono text-[#000000] mt-0.5">
-                      {order.trackingNumber}
-                      {order.courierName ? ` · ${order.courierName}` : ''}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleCopyWaybill}
-                      className="min-h-[40px] px-4 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] text-xs font-medium text-[#000000] inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Copy</span>
-                    </button>
-                    {order.trackingUrl && (
-                      <a
-                        href={order.trackingUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="min-h-[40px] px-4 rounded-full bg-[#000000] text-[#ffffff] text-xs font-medium inline-flex items-center gap-1.5"
-                      >
-                        <span>Track courier</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Right: Price & Payment, Delivery Address, Digital Profile, Invoice */}
-          <div className="lg:col-span-5 space-y-10">
-            {/* Price & Payment */}
-            <div>
-              <h2 className="text-base font-medium text-[#000000] mb-4">Price &amp; payment</h2>
-              <dl className="space-y-3 text-sm">
-                <div className="flex justify-between gap-4">
-                  <dt className="text-[#5f5e61]">Product</dt>
-                  <dd className="text-[#000000] font-medium text-right">{productName}</dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-[#5f5e61]">Finish</dt>
-                  <dd className="text-[#000000] text-right">{variantLabel}</dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-[#5f5e61]">Quantity</dt>
-                  <dd className="text-[#000000] tabular-nums">{quantity}</dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-[#5f5e61]">Unit price</dt>
-                  <dd className="text-[#000000] tabular-nums">{formatInr(unitPrice)}</dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-[#5f5e61]">Shipping</dt>
-                  <dd className="text-[#000000] tabular-nums">
-                    {shippingCost === 0 ? 'Free' : formatInr(shippingCost)}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-[#5f5e61]">GST (18%)</dt>
-                  <dd className="text-[#000000] tabular-nums">{formatInr(taxAmount)}</dd>
-                </div>
-
-                <div className="pt-3 border-t border-[#e1e3e4] flex justify-between items-baseline gap-4">
-                  <dt className="text-base font-medium text-[#000000]">Total</dt>
-                  <dd className="text-xl font-semibold text-[#000000] tabular-nums">
-                    {formatInr(totalAmount)}
-                  </dd>
-                </div>
-
-                <div className="flex justify-between gap-4 pt-2">
-                  <dt className="text-[#5f5e61]">Payment mode</dt>
-                  <dd className="text-[#000000] uppercase text-xs font-medium">
-                    {order.paymentMethod || 'Online'}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-4 items-center">
-                  <dt className="text-[#5f5e61]">Payment status</dt>
-                  <dd>
-                    <StatusDot tone={payment.tone} label={payment.label} />
-                  </dd>
-                </div>
-              </dl>
-
-              {payment.isPendingOnline && (
-                <div className="mt-5">
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/checkout?orderId=${encodeURIComponent(order.id)}`)}
-                    className="w-full min-h-[44px] py-3 px-6 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <CreditCard className="w-4 h-4" />
-                    <span>Pay now &middot; {formatInr(totalAmount)}</span>
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Delivery Address */}
-            <div className="pt-6 border-t border-[#e1e3e4]">
-              <h2 className="text-base font-medium text-[#000000] mb-3">Delivery address</h2>
-              <div className="text-sm text-[#46464a] space-y-1">
-                <p className="font-medium text-[#000000]">{shipping.fullName || 'Customer'}</p>
-                {shipping.phone && <p>{shipping.phone}</p>}
-                <p>
-                  {[shipping.addressLine1, shipping.addressLine2].filter(Boolean).join(', ')}
-                </p>
-                <p>
-                  {[shipping.city, shipping.state, shipping.pincode].filter(Boolean).join(', ')}
-                </p>
-              </div>
-            </div>
-
-            {/* Digital Profile */}
-            <div className="pt-6 border-t border-[#e1e3e4] flex items-center justify-between gap-4">
-              <div>
-                <h2 className="text-base font-medium text-[#000000]">Digital profile</h2>
-                <p className="text-xs text-[#5f5e61] mt-0.5">
-                  {order.profile?.displayName
-                    ? `${order.profile.displayName} (/${order.profile.slug})`
-                    : 'No profile attached yet.'}
-                </p>
-              </div>
-              <Link
-                to="/dashboard/my-nfc-cards"
-                className="min-h-[40px] px-5 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] text-xs font-medium text-[#000000] inline-flex items-center"
-              >
-                {order.profile ? 'Manage card' : 'Attach profile'}
-              </Link>
-            </div>
-
-            {/* Invoice */}
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] text-xs font-medium text-[#000000] inline-flex items-center gap-2 cursor-pointer"
-              >
-                <Receipt className="w-4 h-4" />
-                <span>View tax invoice</span>
-              </button>
-            </div>
+            )}
           </div>
         </div>
 
-        {/* Mobile Sticky Bottom Action Bar */}
-        {payment.isPendingOnline && (
-          <div className="md:hidden fixed bottom-16 left-0 right-0 z-40 bg-[#f8f9fa]/95 backdrop-blur-md border-t border-[#e1e3e4] px-5 py-3">
+        {/* Right: Price & Payment, Delivery Address, Digital Profile, Invoice */}
+        <div className="lg:col-span-5 space-y-10">
+          {/* Price & Payment */}
+          <div>
+            <h2 className="text-base font-medium text-[#000000] mb-4">Price &amp; payment</h2>
+            <dl className="space-y-3 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-[#5f5e61]">Product</dt>
+                <dd className="text-[#000000] font-medium text-right">{productName}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-[#5f5e61]">Finish</dt>
+                <dd className="text-[#000000] text-right">{variantLabel}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-[#5f5e61]">Quantity</dt>
+                <dd className="text-[#000000] tabular-nums">{quantity}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-[#5f5e61]">Unit price</dt>
+                <dd className="text-[#000000] tabular-nums">{formatInr(unitPrice)}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-[#5f5e61]">Shipping</dt>
+                <dd className="text-[#000000] tabular-nums">
+                  {shippingCost === 0 ? 'Free' : formatInr(shippingCost)}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-[#5f5e61]">GST (18%)</dt>
+                <dd className="text-[#000000] tabular-nums">{formatInr(taxAmount)}</dd>
+              </div>
+
+              <div className="pt-3 border-t border-[#e1e3e4] flex justify-between items-baseline gap-4">
+                <dt className="text-base font-medium text-[#000000]">Total</dt>
+                <dd className="text-xl font-semibold text-[#000000] tabular-nums">
+                  {formatInr(totalAmount)}
+                </dd>
+              </div>
+
+              <div className="flex justify-between gap-4 pt-2">
+                <dt className="text-[#5f5e61]">Payment mode</dt>
+                <dd className="text-[#000000] uppercase text-xs font-medium">
+                  {order.paymentMethod || 'Online'}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4 items-center">
+                <dt className="text-[#5f5e61]">Payment status</dt>
+                <dd>
+                  <StatusDot tone={payment.tone} label={payment.label} />
+                </dd>
+              </div>
+            </dl>
+
+            {payment.isPendingOnline && (
+              <div className="mt-5">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/checkout?orderId=${encodeURIComponent(order.id)}`)}
+                  className="w-full min-h-[44px] py-3 px-6 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <CreditCard className="w-4 h-4" />
+                  <span>Pay now &middot; {formatInr(totalAmount)}</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Delivery Address */}
+          <div className="pt-6 border-t border-[#e1e3e4]">
+            <h2 className="text-base font-medium text-[#000000] mb-3">Delivery address</h2>
+            <div className="text-sm text-[#46464a] space-y-1">
+              <p className="font-medium text-[#000000]">{shipping.fullName || 'Customer'}</p>
+              {shipping.phone && <p>{shipping.phone}</p>}
+              <p>
+                {[shipping.addressLine1, shipping.addressLine2].filter(Boolean).join(', ')}
+              </p>
+              <p>
+                {[shipping.city, shipping.state, shipping.pincode].filter(Boolean).join(', ')}
+              </p>
+            </div>
+          </div>
+
+          {/* Digital Profile */}
+          <div className="pt-6 border-t border-[#e1e3e4] flex items-center justify-between gap-4">
+            <div>
+              <h2 className="text-base font-medium text-[#000000]">Digital profile</h2>
+              <p className="text-xs text-[#5f5e61] mt-0.5">
+                {order.profile?.displayName
+                  ? `${order.profile.displayName} (/${order.profile.slug})`
+                  : 'No profile attached yet.'}
+              </p>
+            </div>
+            <Link
+              to="/dashboard/my-nfc-cards"
+              className="min-h-[40px] px-5 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] text-xs font-medium text-[#000000] inline-flex items-center"
+            >
+              {order.profile ? 'Manage card' : 'Attach profile'}
+            </Link>
+          </div>
+
+          {/* Invoice */}
+          <div className="pt-2">
             <button
               type="button"
-              onClick={() => navigate(`/checkout?orderId=${encodeURIComponent(order.id)}`)}
-              className="w-full min-h-[44px] rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium"
+              onClick={() => window.print()}
+              className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] text-xs font-medium text-[#000000] inline-flex items-center gap-2 cursor-pointer"
             >
-              Pay now &middot; {formatInr(totalAmount)}
+              <Receipt className="w-4 h-4" />
+              <span>View tax invoice</span>
             </button>
           </div>
-        )}
+        </div>
+      </div>
 
-        <InlineToast visible={copiedWaybill} message="Tracking number copied" />
-      </div >
-      );
+      {/* Mobile Sticky Bottom Action Bar */}
+      {payment.isPendingOnline && (
+        <div className="md:hidden fixed bottom-16 left-0 right-0 z-40 bg-[#f8f9fa]/95 backdrop-blur-md border-t border-[#e1e3e4] px-5 py-3">
+          <button
+            type="button"
+            onClick={() => navigate(`/checkout?orderId=${encodeURIComponent(order.id)}`)}
+            className="w-full min-h-[44px] rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium"
+          >
+            Pay now &middot; {formatInr(totalAmount)}
+          </button>
+        </div>
+      )}
+
+      <InlineToast visible={copiedWaybill} message="Tracking number copied" />
+    </div >
+  );
 }

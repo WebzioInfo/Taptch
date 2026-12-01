@@ -25,6 +25,7 @@ import {
   IdCard,
   Bell,
   Ticket,
+  Truck,
 } from 'lucide-react';
 import { PwaInstallPrompt } from '../components/pwa/PwaInstallPrompt';
 
@@ -81,6 +82,12 @@ export const ADMIN_NAV_ITEMS: SidebarItem[] = [
     to: '/admin/coupons',
     label: 'Coupons',
     icon: Ticket,
+    allowedRoles: ['super_admin', 'admin', 'support_admin'],
+  },
+  {
+    to: '/admin/shipping',
+    label: 'Shipping & Delivery',
+    icon: Truck,
     allowedRoles: ['super_admin', 'admin', 'support_admin'],
   },
   {

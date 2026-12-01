@@ -10,6 +10,7 @@ import {
 import { DatabaseService } from '../../database/database.service';
 import { buildCardUrl, serializePurchasedCardForUser } from '../cards/card-serializer';
 import { CouponsService, calculateDiscountedOrderPricing } from '../coupons/coupons.service';
+import { DEFAULT_SHIPPING_SETTINGS, ShippingService } from '../shipping/shipping.service';
 import * as schema from '../../database/schema';
 import { eq, and, desc, asc, or, sql } from 'drizzle-orm';
 import type { ActorContext } from '../../common/types';
@@ -62,6 +63,7 @@ export class OrdersService {
   constructor(
     private dbService: DatabaseService,
     @Optional() private couponsService?: CouponsService,
+    @Optional() private shippingService?: ShippingService,
   ) { }
 
   /**
@@ -371,7 +373,15 @@ export class OrdersService {
         validatedCoupon = validation.coupon;
       }
 
-      const pricing = calculateDiscountedOrderPricing(subtotal, validatedCoupon);
+      const activeShippingSettings = this.shippingService
+        ? await this.shippingService.getSettings(tx)
+        : DEFAULT_SHIPPING_SETTINGS;
+      const pricing = calculateDiscountedOrderPricing(
+        subtotal,
+        validatedCoupon,
+        activeShippingSettings,
+        { enforceOrderBounds: true },
+      );
       const discountAmount = pricing.discountAmount;
       const shippingCost = pricing.shippingCost;
       const taxAmount = pricing.taxAmount;

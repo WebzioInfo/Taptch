@@ -3,6 +3,32 @@ import * as crypto from 'crypto';
 import { OrdersService, type CreateOrderDto } from '../modules/orders/orders.service';
 import type { ActorContext } from '../common/types';
 
+vi.mock('../modules/orders/razorpay.client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../modules/orders/razorpay.client')>();
+  return {
+    ...actual,
+    createRazorpayClient: () => ({
+      orders: {
+        create: vi.fn(async (opts: any) => ({
+          id: `order_mock_${Date.now()}`,
+          amount: opts.amount,
+          currency: opts.currency || 'INR',
+          status: 'created',
+        })),
+      },
+      payments: {
+        fetch: vi.fn(async (paymentId: string) => ({
+          id: paymentId,
+          order_id: 'order_test_123',
+          status: 'captured',
+          amount: 186800,
+          currency: 'INR',
+        })),
+      },
+    }),
+  };
+});
+
 describe('OrdersService — Complete Ordering, Preservation & Payment Verification Flow', () => {
   let mockDbService: any;
   let ordersService: OrdersService;
@@ -27,6 +53,9 @@ describe('OrdersService — Complete Ordering, Preservation & Payment Verificati
 
   beforeEach(() => {
     vi.clearAllMocks();
+    process.env.RAZORPAY_MODE = 'test';
+    process.env.RAZORPAY_KEY_ID = 'rzp_test_orders_flow';
+    process.env.RAZORPAY_KEY_SECRET = 'orders_flow_secret';
   });
 
   describe('Order Creation & Pricing Logic', () => {
@@ -75,9 +104,9 @@ describe('OrdersService — Complete Ordering, Preservation & Payment Verificati
 
       expect(result).toBeDefined();
       expect(result.subtotal).toBe(1499);
-      expect(result.shippingCost).toBe(99); // Subtotal < 2000 -> ₹99
+      expect(result.shippingCost).toBe(0); // Default FREE shipping (₹0)
       expect(result.taxAmount).toBe(Math.round(1499 * 0.18)); // 270
-      expect(result.totalAmount).toBe(1499 + 99 + 270); // 1868
+      expect(result.totalAmount).toBe(1499 + 0 + 270); // 1769
       expect(result.currency).toBe('INR');
       expect(result.orderNumber).toMatch(/^TAP-\d{4}-\d{4}$/);
     });
