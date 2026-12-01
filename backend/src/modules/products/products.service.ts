@@ -316,7 +316,16 @@ export const SEEDED_CARD_PRODUCTS: SeededCardProduct[] = [
 
 @Injectable()
 export class ProductsService {
+  private allProductsCache: { data: any[]; expiresAt: number } | null = null;
+  private productByIdCache = new Map<string, { data: any; expiresAt: number }>();
+  private readonly CACHE_TTL_MS = 60_000;
+
   constructor(private dbService: DatabaseService) { }
+
+  invalidateCache() {
+    this.allProductsCache = null;
+    this.productByIdCache.clear();
+  }
 
   private enrichProduct<T extends Record<string, any>>(product: T, variants: any[] = []) {
     const slugOrId = `${product.slug || ''} ${product.id || ''} ${product.name || ''}`.toLowerCase();
@@ -368,6 +377,10 @@ export class ProductsService {
   }
 
   async findAll() {
+    const now = Date.now();
+    if (this.allProductsCache && this.allProductsCache.expiresAt > now) {
+      return this.allProductsCache.data;
+    }
     try {
       const rows = await this.dbService.db
         .select()
@@ -382,12 +395,14 @@ export class ProductsService {
           allVariants = [];
         }
 
-        return rows.map((p) =>
+        const result = rows.map((p) =>
           this.enrichProduct(
             p,
             allVariants.filter((v) => v.productId === p.id),
           ),
         );
+        this.allProductsCache = { data: result, expiresAt: now + this.CACHE_TTL_MS };
+        return result;
       }
     } catch {
       // Return seeded products if DB is unavailable
@@ -396,6 +411,11 @@ export class ProductsService {
   }
 
   async findOne(idOrSlug: string) {
+    const now = Date.now();
+    const cached = this.productByIdCache.get(idOrSlug);
+    if (cached && cached.expiresAt > now) {
+      return cached.data;
+    }
     let hasDbCatalog = false;
     try {
       const [product] = await this.dbService.db
@@ -415,7 +435,9 @@ export class ProductsService {
           .from(schema.cardProductVariants)
           .where(eq(schema.cardProductVariants.productId, product.id));
 
-        return this.enrichProduct(product, variants);
+        const enriched = this.enrichProduct(product, variants);
+        this.productByIdCache.set(idOrSlug, { data: enriched, expiresAt: now + this.CACHE_TTL_MS });
+        return enriched;
       }
 
       const anyRows = await this.dbService.db

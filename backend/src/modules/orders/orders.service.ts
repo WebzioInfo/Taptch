@@ -289,30 +289,75 @@ export class OrdersService {
       const profileAssistanceStatus = 'NOT_REQUIRED';
 
       // 3. Resolve Product & Pricing on Backend (Never trust client-side prices)
-      const productId = data.productId || 'prod_pvc_black';
+      if (!data.productId) {
+        throw new BadRequestException('Product ID is required.');
+      }
+      const productId = data.productId;
+      const isDevDiagnostic = process.env.NODE_ENV !== 'production';
       let product: any = null;
+      let productResolutionSource: 'database' | 'seeded' | 'none' = 'none';
+      let hasDbCatalog = false;
       let matchedVariant: any = null;
       try {
         const [p] = await tx
           .select()
           .from(schema.cardProducts)
-          .where(eq(schema.cardProducts.id, productId))
+          .where(or(eq(schema.cardProducts.id, productId), eq(schema.cardProducts.slug, productId)))
           .limit(1);
-        product = p;
-      } catch (e) { }
+        if (p) {
+          product = p;
+          productResolutionSource = 'database';
+          hasDbCatalog = true;
+        } else {
+          const anyRows = await tx
+            .select({ id: schema.cardProducts.id })
+            .from(schema.cardProducts)
+            .limit(1);
+          hasDbCatalog = anyRows.length > 0;
+        }
+      } catch (e) {
+        hasDbCatalog = false;
+      }
 
       if (data.productId && !product) {
         const { SEEDED_CARD_PRODUCTS } = await import('../products/products.service');
-        const seededMatch = SEEDED_CARD_PRODUCTS.find((p) => p.id === data.productId || p.slug === data.productId);
+        const seededMatch = !hasDbCatalog
+          ? SEEDED_CARD_PRODUCTS.find((p) => p.id === data.productId || p.slug === data.productId)
+          : null;
         if (seededMatch) {
           product = seededMatch;
+          productResolutionSource = 'seeded';
         } else {
+          if (isDevDiagnostic) {
+            console.debug('[OrdersService Diagnostic] Product resolution failed', {
+              receivedProductId: data.productId,
+              receivedVariantId: data.variantId ?? null,
+              productResolutionSource,
+              hasDbCatalog,
+              failureReason: hasDbCatalog
+                ? 'Product not found in authoritative database catalog'
+                : 'Product not found in database or seeded catalog',
+            });
+          }
           throw new BadRequestException(`Selected NFC card product "${data.productId}" was not found.`);
         }
       }
 
-      if (product && product.isActive === false) {
-        throw new BadRequestException('The selected NFC card product is currently unavailable.');
+      if (product && (product.isActive === false || product.stockStatus === 'OUT_OF_STOCK')) {
+        if (isDevDiagnostic) {
+          console.debug('[OrdersService Diagnostic] Product unavailable', {
+            receivedProductId: data.productId,
+            receivedVariantId: data.variantId ?? null,
+            productResolutionSource,
+            resolvedProductId: product.id,
+            failureReason: product.stockStatus === 'OUT_OF_STOCK' ? 'Product is out of stock' : 'Product is inactive',
+          });
+        }
+        throw new BadRequestException(
+          product.stockStatus === 'OUT_OF_STOCK'
+            ? 'The selected NFC card product is currently out of stock.'
+            : 'The selected NFC card product is currently unavailable.',
+        );
       }
 
       if (product && data.variantId) {
@@ -327,10 +372,63 @@ export class OrdersService {
               ),
             )
             .limit(1);
-          if (!v) {
+          const seededVariant =
+            !v && Array.isArray(product.variants)
+              ? product.variants.find((sv: any) => sv.id === data.variantId)
+              : null;
+          const resolvedVariant = v || seededVariant;
+          if (!resolvedVariant) {
+            if (isDevDiagnostic) {
+              const [anyVariant] = await tx
+                .select({
+                  id: schema.cardProductVariants.id,
+                  productId: schema.cardProductVariants.productId,
+                })
+                .from(schema.cardProductVariants)
+                .where(eq(schema.cardProductVariants.id, data.variantId))
+                .limit(1);
+              console.debug('[OrdersService Diagnostic] Variant validation failed', {
+                receivedProductId: data.productId,
+                receivedVariantId: data.variantId,
+                productResolutionSource,
+                resolvedProductId: product.id,
+                resolvedVariantId: anyVariant?.id ?? null,
+                resolvedVariantParentProductId: anyVariant?.productId ?? null,
+                variantActive: null,
+                failureReason: anyVariant
+                  ? `Variant "${anyVariant.id}" belongs to "${anyVariant.productId}", not "${product.id}"`
+                  : `Variant "${data.variantId}" does not exist for product "${product.id}"`,
+              });
+            }
             throw new BadRequestException('Selected variant does not belong to the chosen product.');
           }
-          matchedVariant = v;
+          if (resolvedVariant.isActive === false) {
+            if (isDevDiagnostic) {
+              console.debug('[OrdersService Diagnostic] Variant inactive', {
+                receivedProductId: data.productId,
+                receivedVariantId: data.variantId,
+                productResolutionSource,
+                resolvedProductId: product.id,
+                resolvedVariantId: resolvedVariant.id,
+                resolvedVariantParentProductId: resolvedVariant.productId ?? product.id,
+                variantActive: false,
+                failureReason: 'Variant is inactive',
+              });
+            }
+            throw new BadRequestException('The selected variant is currently unavailable.');
+          }
+          if (isDevDiagnostic) {
+            console.debug('[OrdersService Diagnostic] Product & variant resolved', {
+              receivedProductId: data.productId,
+              receivedVariantId: data.variantId,
+              productResolutionSource,
+              resolvedProductId: product.id,
+              resolvedVariantId: resolvedVariant.id,
+              resolvedVariantParentProductId: resolvedVariant.productId ?? product.id,
+              variantActive: resolvedVariant.isActive !== false,
+            });
+          }
+          matchedVariant = resolvedVariant;
         } catch (err) {
           if (err instanceof BadRequestException) throw err;
         }
@@ -396,6 +494,9 @@ export class OrdersService {
       const taxLabel = pricing.taxLabel;
       const totalAmount = pricing.totalAmount;
       const originalTotalAmount = pricing.originalTotalAmount;
+      if (totalAmount < 1 && !validatedCoupon) {
+        throw new BadRequestException('Order total must be at least ₹1.');
+      }
 
       // 4. Generate Unique Order ID and User-Facing Order Number
       const orderId = crypto.randomUUID();
@@ -517,7 +618,7 @@ export class OrdersService {
         .values({
           id: crypto.randomUUID(),
           orderId,
-          productId,
+          productId: product?.id || productId,
           productName: product?.name || 'Custom Contactless NFC Card',
           variantName:
             matchedVariant?.name ||
@@ -577,17 +678,28 @@ export class OrdersService {
         const cfg = getRazorpayConfig();
         const rzp = createRazorpayClient();
         amountInPaise = assertValidInrPaise(totalAmount);
-        const rzpOrder = await rzp.orders.create({
-          amount: amountInPaise,
-          currency: 'INR',
-          receipt: orderNumber,
-          notes: {
-            taptchOrderId: orderId,
-            userId: actor.userId,
-          },
-        });
-        gatewayOrderId = rzpOrder.id;
-        razorpayKeyId = cfg.keyId;
+        try {
+          const rzpOrder = await rzp.orders.create({
+            amount: amountInPaise,
+            currency: 'INR',
+            receipt: orderNumber,
+            notes: {
+              taptchOrderId: orderId,
+              userId: actor.userId,
+            },
+          });
+          gatewayOrderId = rzpOrder.id;
+          razorpayKeyId = cfg.keyId;
+        } catch (err: any) {
+          console.error('[OrdersService] Razorpay order creation failed', {
+            orderId,
+            orderNumber,
+            amountInPaise,
+            mode: cfg.mode,
+            razorpayError: err?.error || err?.description || err?.message || 'Unknown Razorpay error',
+          });
+          throw err;
+        }
       } else if (paymentMethod === 'upi' && totalAmount > 0) {
         gatewayOrderId = `upi_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
       }
@@ -657,7 +769,14 @@ export class OrdersService {
 
   async getAuthoritativePaymentStatus(orderId: string, actor: ActorContext) {
     const [order] = await this.dbService.db
-      .select()
+      .select({
+        id: schema.orders.id,
+        userId: schema.orders.userId,
+        orderNumber: schema.orders.orderNumber,
+        paymentMethod: schema.orders.paymentMethod,
+        paymentStatus: schema.orders.paymentStatus,
+        orderStatus: schema.orders.orderStatus,
+      })
       .from(schema.orders)
       .where(eq(schema.orders.id, orderId))
       .limit(1);
@@ -669,6 +788,38 @@ export class OrdersService {
       throw new ForbiddenException('Unauthorized access to order payment status.');
     }
 
+    const authoritativeState =
+      order.paymentMethod === 'cod'
+        ? 'COD_PENDING'
+        : order.paymentStatus === 'PAID'
+          ? 'CAPTURED'
+          : order.paymentStatus === 'FAILED'
+            ? 'FAILED'
+            : order.paymentStatus === 'CANCELLED'
+              ? 'ABANDONED'
+              : order.paymentStatus === 'REFUNDED'
+                ? 'REFUNDED'
+                : 'PROCESSING';
+
+    return {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      paymentMethod: order.paymentMethod,
+      paymentStatus: order.paymentStatus,
+      orderStatus: order.orderStatus,
+      authoritativeState,
+    };
+  }
+
+  /**
+   * Legacy placeholder kept only to preserve line anchors if needed
+   */
+  private async _unusedLegacyPaymentStatusTail(orderId: string, actor: ActorContext) {
+    const [order] = await this.dbService.db
+      .select()
+      .from(schema.orders)
+      .where(eq(schema.orders.id, orderId))
+      .limit(1);
     const [paymentRow] = await this.dbService.db
       .select()
       .from(schema.payments)
@@ -1292,6 +1443,110 @@ export class OrdersService {
       }
 
       throw new BadRequestException('Unsupported payment method for verification.');
+    });
+  }
+
+  async cancelPayment(orderId: string, actor: ActorContext) {
+    return this.dbService.withActor(actor, async (tx) => {
+      const [order] = await tx
+        .select()
+        .from(schema.orders)
+        .where(eq(schema.orders.id, orderId))
+        .limit(1);
+
+      if (!order) {
+        throw new NotFoundException(`Order ${orderId} not found.`);
+      }
+      if (order.userId !== actor.userId && !actor.isAdmin) {
+        throw new ForbiddenException('You are not authorized to modify this order.');
+      }
+
+      if (order.paymentStatus === 'PAID') {
+        return {
+          orderId: order.id,
+          status: 'PAID',
+          cancelled: false,
+          message: 'Payment already captured.',
+        };
+      }
+
+      if (order.paymentStatus === 'CANCELLED') {
+        return {
+          orderId: order.id,
+          status: 'CANCELLED',
+          cancelled: true,
+          message: 'Payment cancelled, you were not charged.',
+        };
+      }
+
+      const [latestPayment] = await tx
+        .select()
+        .from(schema.payments)
+        .where(eq(schema.payments.orderId, orderId))
+        .orderBy(desc(schema.payments.createdAt))
+        .limit(1);
+
+      if (latestPayment?.gatewayOrderId && order.paymentMethod === 'razorpay') {
+        try {
+          const rzp = createRazorpayClient();
+          const paymentsList = await rzp.orders.fetchPayments(latestPayment.gatewayOrderId);
+          const items: any[] = Array.isArray(paymentsList?.items) ? paymentsList.items : [];
+          const captured = items.find((p) => p.status === 'captured');
+          if (captured) {
+            return {
+              orderId: order.id,
+              status: 'PAID',
+              cancelled: false,
+              message: 'Payment was already captured by Razorpay.',
+            };
+          }
+          const authorized = items.find((p) => p.status === 'authorized');
+          if (authorized) {
+            return {
+              orderId: order.id,
+              status: 'AUTHORIZED',
+              cancelled: false,
+              message: 'Payment is authorized and processing.',
+            };
+          }
+        } catch {
+          // If Razorpay fetch fails, proceed to mark local attempt cancelled; webhook remains source of truth
+        }
+      }
+
+      await tx
+        .update(schema.orders)
+        .set({
+          paymentStatus: 'CANCELLED',
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.orders.id, orderId));
+
+      if (latestPayment) {
+        await tx
+          .update(schema.payments)
+          .set({
+            status: 'CANCELLED',
+            updatedAt: new Date(),
+          })
+          .where(eq(schema.payments.id, latestPayment.id));
+      }
+
+      await tx.insert(schema.orderStatusHistory).values({
+        id: crypto.randomUUID(),
+        orderId,
+        status: order.orderStatus || 'ORDER_PLACED',
+        title: 'Payment Cancelled',
+        description: 'Customer cancelled payment before completion. No charge was made.',
+        updatedBy: actor.userId,
+      });
+
+      return {
+        orderId: order.id,
+        status: 'CANCELLED',
+        cancelled: true,
+        message: 'Payment cancelled, you were not charged.',
+      };
     });
   }
 

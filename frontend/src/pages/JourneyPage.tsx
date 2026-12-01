@@ -106,8 +106,23 @@ export function JourneyPage() {
     queryKey: ['public', 'products'],
     queryFn: () => ApiClient.get<any[]>('/api/v1/products'),
   });
-  const [selectedProductId, setSelectedProductId] = useState<string>('prod_matte_obsidian');
-  const [selectedVariantId, setSelectedVariantId] = useState<string>('var_matte_black');
+  const [selectedProductId, setSelectedProductId] = useState<string>('prod_pvc_black');
+  const [selectedVariantId, setSelectedVariantId] = useState<string>('var_pvc_black');
+
+  useEffect(() => {
+    if (!Array.isArray(productsData) || productsData.length === 0) return;
+    const matchedProd = productsData.find((p) => p.id === selectedProductId || p.slug === selectedProductId) || productsData[0];
+    if (!matchedProd) return;
+    if (matchedProd.id !== selectedProductId) {
+      setSelectedProductId(matchedProd.id);
+    }
+    const variants = Array.isArray(matchedProd.variants) ? matchedProd.variants : [];
+    if (variants.length > 0 && !variants.some((v: any) => v.id === selectedVariantId)) {
+      setSelectedVariantId(variants[0].id);
+    } else if (variants.length === 0 && selectedVariantId) {
+      setSelectedVariantId('');
+    }
+  }, [productsData, selectedProductId, selectedVariantId]);
   const [selectedCardTemplateId, setSelectedCardTemplateId] = useState<string>('tpl_executive_obsidian');
   const [cardCustomName, setCardCustomName] = useState<string>('');
   const [cardCustomRole, setCardCustomRole] = useState<string>('');

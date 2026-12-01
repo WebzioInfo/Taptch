@@ -139,12 +139,24 @@ export const MobileStudioTopBar: React.FC<MobileStudioTopBarProps> = ({
                     console.warn('[MobileStudioTopBar] LocalStorage draft cache write error:', storageErr);
                   }
 
+        if (!product?.id) {
+          setIsSaving(false);
+          if (!silent) {
+            alert('No NFC card product is selected. Please return to the catalog and choose a card.');
+          }
+          return null;
+        }
+        const resolvedVariantId =
+          selectedVariant?.id && (!Array.isArray(product?.variants) || product.variants.some((v: any) => v.id === selectedVariant.id))
+            ? selectedVariant.id
+            : product?.variants?.[0]?.id || undefined;
+
         const payload = {
                     id: (designId && designId !== 'draft') ? designId : undefined,
                     designId: (designId && designId !== 'draft') ? designId : undefined,
                     name: designName || 'Untitled NFC Card',
-                    productId: product?.id || 'prod_classic_pvc',
-                    variantId: selectedVariant?.id || undefined,
+                    productId: product.id,
+                    variantId: resolvedVariantId,
                     templateId: activeTemplateId || undefined,
                     frontCanvasJson: fJson,
                     backCanvasJson: bJson,
@@ -201,10 +213,17 @@ export const MobileStudioTopBar: React.FC<MobileStudioTopBarProps> = ({
       };
 
       const handleOrderNow = async () => {
+        if (!product?.id) {
+          alert('No NFC card product is selected. Please return to the catalog and choose a card.');
+          return;
+        }
         setIsOrderingNow(true);
         try {
-          const pId = product?.id || 'prod_classic_pvc';
-          const vId = selectedVariant?.id || 'var_matte_black';
+          const pId = product.id;
+          const vId =
+            selectedVariant?.id && (!Array.isArray(product?.variants) || product.variants.some((v: any) => v.id === selectedVariant.id))
+              ? selectedVariant.id
+              : product?.variants?.[0]?.id || '';
 
           let savedDesignId: string | null = null;
           try {
@@ -215,8 +234,10 @@ export const MobileStudioTopBar: React.FC<MobileStudioTopBarProps> = ({
 
           const nextParams = new URLSearchParams({
             productId: pId,
-            variantId: vId,
           });
+          if (vId) {
+            nextParams.set('variantId', vId);
+          }
           if (savedDesignId && savedDesignId !== 'draft') {
             nextParams.set('designId', savedDesignId);
           }
@@ -240,9 +261,18 @@ export const MobileStudioTopBar: React.FC<MobileStudioTopBarProps> = ({
         try {
           const savedDesignId = await handleSaveDesign(true);
 
+          if (!product?.id) {
+            setIsAddingToCart(false);
+            alert('No NFC card product is selected. Please return to the catalog and choose a card.');
+            return;
+          }
+          const vId =
+            selectedVariant?.id && (!Array.isArray(product?.variants) || product.variants.some((v: any) => v.id === selectedVariant.id))
+              ? selectedVariant.id
+              : product?.variants?.[0]?.id || undefined;
           await ApiClient.post('/api/v1/cart/items', {
-            productId: product?.id || 'prod_classic_pvc',
-            variantId: selectedVariant?.id || 'var_matte_black',
+            productId: product.id,
+            variantId: vId,
             designId: savedDesignId,
             quantity: 1,
           });

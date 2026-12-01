@@ -3298,6 +3298,18 @@ export class AdminService {
         })
         .returning();
 
+      // Auto-create a default 1:1 variant so newly created products work seamlessly in variant-aware flows
+      await tx.insert(schema.cardProductVariants).values({
+        id: `var_${id.replace(/^prod_/, '')}`,
+        productId: id,
+        name: body.colorName.trim(),
+        color: body.color.trim(),
+        finish: body.finish || 'solid-matte',
+        price: body.basePrice,
+        imageUrl: body.imageUrl?.trim() || null,
+        createdAt: new Date(),
+      }).onConflictDoNothing();
+
       if (this.activityLogService) {
         await this.activityLogService.record(
           {

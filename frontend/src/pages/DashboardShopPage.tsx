@@ -149,7 +149,7 @@ export function DashboardShopPage() {
       quantity: 1,
       source: 'dashboard-shop',
     });
-    const studioPath = `/studio/${product.slug || product.id}${firstVariant ? `?variant=${encodeURIComponent(firstVariant.id)}` : ''}`;
+    const studioPath = `/studio/${product.slug || product.id}${firstVariant ? `?variantId=${encodeURIComponent(firstVariant.id)}` : ''}`;
     if (!session?.user) {
       navigate(`/login?redirect=${encodeURIComponent(studioPath)}`);
       return;

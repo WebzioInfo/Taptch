@@ -237,8 +237,11 @@ describe('Taptch Live NFC Card Design Studio — Backend Services', () => {
           country: 'India',
           phone: '+91 9876543210',
         },
+        productId: 'prod_pvc_black',
+        variantId: 'var_pvc_black',
         cardMaterial: 'pvc',
         quantity: 1,
+        paymentMethod: 'cod',
         designId: 'des_alexander_1',
       };
 

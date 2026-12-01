@@ -88,6 +88,7 @@ export async function openRazorpayStandardCheckout(opts: RazorpayCheckoutOptions
     prefill: opts.prefill,
     modal: {
       ondismiss: () => {
+        console.log('[RZP_DIAG] modal.ondismiss');
         opts.onDismiss?.();
       },
     },
@@ -96,11 +97,13 @@ export async function openRazorpayStandardCheckout(opts: RazorpayCheckoutOptions
       razorpay_payment_id: string;
       razorpay_signature: string;
     }) => {
+      console.log('[RZP_DIAG] handler success', response?.razorpay_payment_id);
       opts.onSuccess(response);
     },
   });
 
   rzp.on('payment.failed', (resp: any) => {
+    console.log('[RZP_DIAG] payment.failed', resp?.error?.reason || resp?.error?.description);
     const msg =
       resp?.error?.description ||
       resp?.error?.reason ||
@@ -108,5 +111,6 @@ export async function openRazorpayStandardCheckout(opts: RazorpayCheckoutOptions
     opts.onFailed?.(msg);
   });
 
+  console.log('[RZP_DIAG] Razorpay open', { orderId: opts.orderId, amountInPaise: opts.amountInPaise });
   rzp.open();
 }

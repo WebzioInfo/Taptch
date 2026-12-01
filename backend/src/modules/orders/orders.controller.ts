@@ -68,6 +68,13 @@ export class OrdersController {
     return this.ordersService.simulatePayment(id, actor, body?.outcome || 'success');
   }
 
+  @Post(':id/cancel-payment')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Cancel an unpaid/dismissed Razorpay payment attempt' })
+  async cancelPayment(@Param('id') id: string, @CurrentActor() actor: ActorContext) {
+    return this.ordersService.cancelPayment(id, actor);
+  }
+
   @Post(':id/cancel')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Cancel pending or confirmed card order' })

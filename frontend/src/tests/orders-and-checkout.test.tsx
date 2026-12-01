@@ -111,6 +111,99 @@ describe('Taptch NFC Card Ordering, Checkout & Tracking Flow', () => {
       expect(html).toContain('Back Side');
       expect(html).toContain('Customize in Design Studio');
     });
+
+    it('flags cross-product variant mismatch with a clear recovery action to choose a card', () => {
+      queryClient.setQueryData(['public', 'product', 'prod_pvc_white'], {
+        id: 'prod_pvc_white',
+        name: 'PVC NFC Card — White',
+        slug: 'pvc-nfc-card-white',
+        material: 'pvc',
+        basePrice: 1499,
+        isActive: true,
+        variants: [
+          { id: 'var_pvc_white', productId: 'prod_pvc_white', name: 'White', price: 1499 },
+        ],
+      });
+      queryClient.setQueryData(['shipping-settings'], {
+        shippingEnabled: true,
+        defaultShippingCharge: 99,
+        freeShippingEnabled: true,
+        freeShippingThreshold: 2000,
+        minOrderAmount: null,
+        maxOrderAmount: null,
+        minShippingCharge: 0,
+        maxShippingCharge: 500,
+      });
+      queryClient.setQueryData(['tax-settings'], {
+        gstEnabled: true,
+        gstRate: 18,
+        taxMethod: 'exclusive',
+        taxLabel: 'GST',
+      });
+
+      const html = renderWithProviders(
+        <CheckoutPage />,
+        '/checkout?productId=prod_pvc_white&variantId=var_metal_gold',
+      );
+
+      expect(html).toContain('Select a variant');
+      expect(html).toContain('Choose Card');
+    });
+
+    it('renders no-variant product (prod_24d4370e) as purchasable even if a stale variantId is in the URL, and blocks below-₹1 amounts', () => {
+      queryClient.setQueryData(['public', 'product', 'prod_24d4370e'], {
+        id: 'prod_24d4370e',
+        name: 'Test item',
+        slug: 'test-item-370e',
+        material: 'pvc',
+        colorName: 'Black',
+        color: '#161616',
+        basePrice: 1,
+        isActive: true,
+        inStock: true,
+        variants: [],
+      });
+      queryClient.setQueryData(['shipping-settings'], {
+        shippingEnabled: true,
+        defaultShippingCharge: 99,
+        freeShippingEnabled: true,
+        freeShippingThreshold: 2000,
+        minOrderAmount: null,
+        maxOrderAmount: null,
+        minShippingCharge: 0,
+        maxShippingCharge: 500,
+      });
+      queryClient.setQueryData(['tax-settings'], {
+        gstEnabled: true,
+        gstRate: 18,
+        taxMethod: 'exclusive',
+        taxLabel: 'GST',
+      });
+
+      const htmlValid = renderWithProviders(
+        <CheckoutPage />,
+        '/checkout?productId=prod_24d4370e&variantId=var_pvc_black',
+      );
+      expect(htmlValid).toContain('Test item');
+      expect(htmlValid).not.toContain('Unavailable');
+      expect(htmlValid).toContain('₹1');
+
+      queryClient.setQueryData(['public', 'product', 'prod_zero'], {
+        id: 'prod_zero',
+        name: 'Zero Item',
+        slug: 'zero-item',
+        material: 'pvc',
+        basePrice: 0,
+        isActive: true,
+        inStock: true,
+        variants: [],
+      });
+      const htmlZero = renderWithProviders(
+        <CheckoutPage />,
+        '/checkout?productId=prod_zero',
+      );
+      expect(htmlZero).toContain('Order amount must be at least ₹1.');
+    });
   });
 
   describe('OrderConfirmationPage', () => {

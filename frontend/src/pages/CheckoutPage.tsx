@@ -130,10 +130,9 @@ export function CheckoutPage() {
     error: cardDesignError,
   } = useCardDesign({ draftId: urlDraftId, searchParams });
 
-  // Query parameters (prefer explicit URL productId, then loaded design productId, then matching draft)
+  // Query parameters (prefer explicit URL productId, then loaded design productId, then matching draft — never guess a fallback product)
   const urlProductId = searchParams.get('productId');
-  const queryProductId = urlProductId || cardDesign?.productId || localDraft?.productId || 'prod_pvc_black';
-  const queryVariantId = searchParams.get('variantId') || cardDesign?.variantId || undefined;
+  const urlVariantId = searchParams.get('variantId') || undefined;
   const queryDesignId = searchParams.get('designId');
   const queryQuantity = Number(searchParams.get('quantity') || '1');
   const queryJourneyId = searchParams.get('journeyId');
@@ -149,8 +148,17 @@ export function CheckoutPage() {
     staleTime: 5 * 60 * 1000,
   });
 
-  const resolvedProductId = urlProductId || cardDesign?.productId || fetchedDesign?.productId || localDraft?.productId || 'prod_pvc_black';
-  const activeDraft = localDraft && (!localDraft.productId || localDraft.productId === resolvedProductId) ? localDraft : null;
+  const resolvedProductId = urlProductId || cardDesign?.productId || fetchedDesign?.productId || localDraft?.productId || '';
+  const activeDraft = localDraft && localDraft.productId && localDraft.productId === resolvedProductId ? localDraft : null;
+
+  const doesDesignMatchProduct = (designObj: any, product: any, fallbackId: string): boolean => {
+    if (!designObj?.productId) return false;
+    if (designObj.productId === fallbackId) return true;
+    if (product && (designObj.productId === product.id || designObj.productId === product.slug)) {
+      return true;
+    }
+    return false;
+  };
 
   // In-memory Canvas Editor store state (active when navigating directly from editor)
   const storeFrontJson = useEditorStore((state) => state.frontJson);
@@ -267,10 +275,44 @@ export function CheckoutPage() {
     return getCardPricing(cardMaterial);
   }, [cardMaterial]);
 
+  const requestedVariantId = useMemo(() => {
+    const variants = Array.isArray(selectedCatalogProduct?.variants) ? selectedCatalogProduct.variants : [];
+    // No-variant product: treat the product itself as the single purchasable unit; reset any stale variantId
+    if (selectedCatalogProduct && variants.length === 0) {
+      return undefined;
+    }
+    if (urlVariantId) return urlVariantId;
+    const isValidVariantForProduct = (vId?: string | null) =>
+      Boolean(vId && (!selectedCatalogProduct || variants.some((v: any) => v.id === vId)));
+    if (cardDesign?.variantId && doesDesignMatchProduct(cardDesign, selectedCatalogProduct, resolvedProductId)) {
+      return isValidVariantForProduct(cardDesign.variantId) ? cardDesign.variantId : undefined;
+    }
+    if (fetchedDesign?.variantId && doesDesignMatchProduct(fetchedDesign, selectedCatalogProduct, resolvedProductId)) {
+      return isValidVariantForProduct(fetchedDesign.variantId) ? fetchedDesign.variantId : undefined;
+    }
+    if (activeDraft?.variantId && doesDesignMatchProduct(activeDraft, selectedCatalogProduct, resolvedProductId)) {
+      return isValidVariantForProduct(activeDraft.variantId) ? activeDraft.variantId : undefined;
+    }
+    return undefined;
+  }, [urlVariantId, cardDesign, fetchedDesign, activeDraft, selectedCatalogProduct, resolvedProductId]);
+
   const matchedCatalogVariant = useMemo(() => {
-    if (!selectedCatalogProduct?.variants || !queryVariantId) return null;
-    return selectedCatalogProduct.variants.find((v: any) => v.id === queryVariantId) || null;
-  }, [selectedCatalogProduct, queryVariantId]);
+    const variants = Array.isArray(selectedCatalogProduct?.variants) ? selectedCatalogProduct.variants : [];
+    if (variants.length === 0) return null;
+    if (requestedVariantId) {
+      return (
+        variants.find(
+          (v: any) =>
+            v.id === requestedVariantId &&
+            (!v.productId || v.productId === selectedCatalogProduct?.id),
+        ) || null
+      );
+    }
+    return variants.find((v: any) => v.isActive !== false && v.stockStatus !== 'OUT_OF_STOCK') || variants[0] || null;
+  }, [selectedCatalogProduct, requestedVariantId]);
+
+  const canonicalProductId = selectedCatalogProduct?.id || resolvedProductId;
+  const canonicalVariantId = matchedCatalogVariant?.id || undefined;
 
   const unitPrice = useMemo<number | null>(() => {
     if (isProductLoading || isProductError || !selectedCatalogProduct) return null;
@@ -291,60 +333,88 @@ export function CheckoutPage() {
   const [couponError, setCouponError] = useState<string | null>(null);
   const [isValidatingCoupon, setIsValidatingCoupon] = useState<boolean>(false);
 
-    const {
-      data: shippingSettings,
-      isLoading: isShippingLoading,
-      isError: isShippingError,
-      refetch: refetchShipping,
-    } = useQuery<{
-      shippingEnabled: boolean;
-      defaultShippingCharge: number;
-      freeShippingEnabled: boolean;
-      freeShippingThreshold: number;
-      minOrderAmount: number | null;
-      maxOrderAmount: number | null;
-      minShippingCharge: number;
-      maxShippingCharge: number;
-    }>({
-      queryKey: ['shipping-settings'],
-      queryFn: () => ApiClient.get('/api/v1/shipping/settings'),
-      staleTime: 60_000,
-      retry: false,
-    });
+  const {
+    data: shippingSettings,
+    isLoading: isShippingLoading,
+    isError: isShippingError,
+    refetch: refetchShipping,
+  } = useQuery<{
+    shippingEnabled: boolean;
+    defaultShippingCharge: number;
+    freeShippingEnabled: boolean;
+    freeShippingThreshold: number;
+    minOrderAmount: number | null;
+    maxOrderAmount: number | null;
+    minShippingCharge: number;
+    maxShippingCharge: number;
+  }>({
+    queryKey: ['shipping-settings'],
+    queryFn: () => ApiClient.get('/api/v1/shipping/settings'),
+    staleTime: 60_000,
+    retry: false,
+  });
 
-    const {
-      data: taxSettings,
-      isLoading: isTaxLoading,
-      isError: isTaxError,
-      refetch: refetchTax,
-    } = useQuery<{
-      gstEnabled: boolean;
-      gstRate: number;
-      taxMethod: 'exclusive' | 'inclusive';
-      taxLabel: string;
-    }>({
-      queryKey: ['tax-settings'],
-      queryFn: () => ApiClient.get('/api/v1/tax/settings'),
-      staleTime: 60_000,
-      retry: false,
-    });
+  const {
+    data: taxSettings,
+    isLoading: isTaxLoading,
+    isError: isTaxError,
+    refetch: refetchTax,
+  } = useQuery<{
+    gstEnabled: boolean;
+    gstRate: number;
+    taxMethod: 'exclusive' | 'inclusive';
+    taxLabel: string;
+  }>({
+    queryKey: ['tax-settings'],
+    queryFn: () => ApiClient.get('/api/v1/tax/settings'),
+    staleTime: 60_000,
+    retry: false,
+  });
 
-    const isPricingError = isProductError || isShippingError || isTaxError;
-    const isPricingLoading = !isPricingError && (isProductLoading || isShippingLoading || isTaxLoading || unitPrice === null);
-    const isPricingReady = !isPricingLoading && !isPricingError && unitPrice !== null;
+  const isProductOutOfStock = Boolean(
+    selectedCatalogProduct &&
+    (selectedCatalogProduct.isActive === false ||
+      selectedCatalogProduct.inStock === false ||
+      selectedCatalogProduct.stockStatus === 'OUT_OF_STOCK'),
+  );
+  const isVariantInvalid = Boolean(
+    selectedCatalogProduct &&
+    Array.isArray(selectedCatalogProduct.variants) &&
+    selectedCatalogProduct.variants.length > 0 &&
+    requestedVariantId &&
+    !matchedCatalogVariant,
+  );
+  const isVariantInactive = Boolean(
+    matchedCatalogVariant &&
+    (matchedCatalogVariant.isActive === false || matchedCatalogVariant.stockStatus === 'OUT_OF_STOCK'),
+  );
+  const isAmountBelowMinimum = Boolean(
+    !isProductLoading &&
+    !isProductError &&
+    !isShippingLoading &&
+    !isTaxLoading &&
+    unitPrice !== null &&
+    unitPrice < 1,
+  );
+  const isProductSelectionInvalid =
+    !resolvedProductId || isProductOutOfStock || isVariantInvalid || isVariantInactive || isAmountBelowMinimum;
 
-    const subtotal = unitPrice !== null ? unitPrice * quantity : 0;
-    const baseShippingCost = useMemo(() => {
-      if (!isPricingReady || !shippingSettings) return 0;
-      const s = shippingSettings;
-      if (!s.shippingEnabled) return 0;
-      if (s.freeShippingEnabled && subtotal >= Number(s.freeShippingThreshold || 0)) return 0;
-      let charge = Math.max(0, Number(s.defaultShippingCharge || 0));
-      const minC = Math.max(0, Number(s.minShippingCharge || 0));
-      const maxC = Math.max(0, Number(s.maxShippingCharge || 0));
-      if (minC > 0) charge = Math.max(charge, minC);
-      if (maxC > 0) charge = Math.min(charge, maxC);
-      return Math.round(charge);
+  const isPricingError = isProductError || isShippingError || isTaxError || isProductSelectionInvalid;
+  const isPricingLoading = !isPricingError && (isProductLoading || isShippingLoading || isTaxLoading || unitPrice === null);
+  const isPricingReady = !isPricingLoading && !isPricingError && unitPrice !== null;
+
+  const subtotal = unitPrice !== null ? unitPrice * quantity : 0;
+  const baseShippingCost = useMemo(() => {
+    if (!isPricingReady || !shippingSettings) return 0;
+    const s = shippingSettings;
+    if (!s.shippingEnabled) return 0;
+    if (s.freeShippingEnabled && subtotal >= Number(s.freeShippingThreshold || 0)) return 0;
+    let charge = Math.max(0, Number(s.defaultShippingCharge || 0));
+    const minC = Math.max(0, Number(s.minShippingCharge || 0));
+    const maxC = Math.max(0, Number(s.maxShippingCharge || 0));
+    if (minC > 0) charge = Math.max(charge, minC);
+    if (maxC > 0) charge = Math.min(charge, maxC);
+    return Math.round(charge);
   }, [isPricingReady, shippingSettings, subtotal]);
   const discountAmount = appliedCoupon ? appliedCoupon.discountAmount : 0;
   const discountedSubtotal = Math.max(0, subtotal - discountAmount);
@@ -503,15 +573,27 @@ export function CheckoutPage() {
   } | null>(null);
 
   const pollTimerRef = useRef<number | null>(null);
+  const pollAbortRef = useRef<AbortController | null>(null);
   const callbackHandledRef = useRef<boolean>(false);
   const isMountedRef = useRef<boolean>(true);
+  const paymentStateRef = useRef<PaymentUiState>('IDLE');
+
+  const setPaymentState = useCallback((next: PaymentUiState) => {
+    paymentStateRef.current = next;
+    setPaymentUiState(next);
+  }, []);
 
   const PENDING_PAYMENT_STORAGE_KEY = 'taptch_pending_payment_order';
 
   const stopPaymentPolling = useCallback(() => {
+    console.log('[RZP_DIAG] poll stop');
     if (pollTimerRef.current !== null) {
-      window.clearInterval(pollTimerRef.current);
+      window.clearTimeout(pollTimerRef.current);
       pollTimerRef.current = null;
+    }
+    if (pollAbortRef.current) {
+      pollAbortRef.current.abort();
+      pollAbortRef.current = null;
     }
   }, []);
 
@@ -593,29 +675,45 @@ export function CheckoutPage() {
 
   const startPaymentPolling = useCallback(
     (orderId: string) => {
+      console.log('[RZP_DIAG] poll start', { orderId });
       stopPaymentPolling();
       setPaymentUiState('PAYMENT_PROCESSING');
       const startedAt = Date.now();
       const MAX_POLL_MS = 60_000;
+      const BACKOFF_MS = [2000, 3000, 5000, 8000, 10000];
+      let attempt = 0;
 
-      pollTimerRef.current = window.setInterval(async () => {
-        if (!isMountedRef.current) {
-          stopPaymentPolling();
-          return;
-        }
-        const state = await checkAuthoritativeStatus(orderId);
-        if (state === 'CAPTURED' || state === 'FAILED' || state === 'ABANDONED') {
-          stopPaymentPolling();
-          return;
-        }
-        if (Date.now() - startedAt >= MAX_POLL_MS) {
-          stopPaymentPolling();
-          if (isMountedRef.current) {
-            setPaymentUiState('UNCERTAIN_TIMEOUT');
-            setIsSubmittingOrder(false);
+      const controller = new AbortController();
+      pollAbortRef.current = controller;
+
+      const scheduleNext = () => {
+        if (!isMountedRef.current || controller.signal.aborted) return;
+        const delay = BACKOFF_MS[Math.min(attempt, BACKOFF_MS.length - 1)];
+        attempt += 1;
+        pollTimerRef.current = window.setTimeout(async () => {
+          if (!isMountedRef.current || controller.signal.aborted) {
+            stopPaymentPolling();
+            return;
           }
-        }
-      }, 2500);
+          const state = await checkAuthoritativeStatus(orderId);
+          if (controller.signal.aborted || !isMountedRef.current) return;
+          if (state === 'CAPTURED' || state === 'FAILED' || state === 'ABANDONED') {
+            stopPaymentPolling();
+            return;
+          }
+          if (Date.now() - startedAt >= MAX_POLL_MS) {
+            stopPaymentPolling();
+            if (isMountedRef.current) {
+              setPaymentUiState('UNCERTAIN_TIMEOUT');
+              setIsSubmittingOrder(false);
+            }
+            return;
+          }
+          scheduleNext();
+        }, delay);
+      };
+
+      scheduleNext();
     },
     [checkAuthoritativeStatus, stopPaymentPolling],
   );
@@ -695,23 +793,41 @@ export function CheckoutPage() {
         },
         onDismiss: () => {
           if (callbackHandledRef.current || !isMountedRef.current) return;
-          setPaymentUiState('VERIFYING_PAYMENT');
-          void checkAuthoritativeStatus(params.orderId).then((st) => {
-            if (st === 'PROCESSING' || st === 'ERROR') {
-              startPaymentPolling(params.orderId);
-            }
-          });
+          callbackHandledRef.current = true;
+          stopPaymentPolling();
+          clearPendingPayment();
+          setIsSubmittingOrder(false);
+          setPaymentOverlayError('Payment cancelled, you were not charged.');
+          setPaymentUiState('PAYMENT_CANCELLED');
+          void ApiClient.post<{ status?: string }>(`/api/v1/orders/${params.orderId}/cancel-payment`, {})
+            .then((res) => {
+              if (!isMountedRef.current) return;
+              if (res?.status === 'PAID' || res?.status === 'AUTHORIZED') {
+                void finalizeConfirmedPayment(params.orderId);
+              }
+            })
+            .catch(() => {
+              // Keep cancelled UI with Retry; webhook remains source of truth for any late capture
+            });
         },
         onFailed: (msg) => {
           callbackHandledRef.current = true;
           if (!isMountedRef.current) return;
-          setPaymentOverlayError(msg || 'Razorpay payment failed.');
-          void checkAuthoritativeStatus(params.orderId).then((st) => {
-            if (st !== 'CAPTURED' && st !== 'FAILED') {
-              setPaymentUiState('PAYMENT_FAILED');
-              setIsSubmittingOrder(false);
-            }
-          });
+          stopPaymentPolling();
+          clearPendingPayment();
+          setIsSubmittingOrder(false);
+          setPaymentOverlayError(msg || 'Payment cancelled, you were not charged.');
+          setPaymentUiState('PAYMENT_CANCELLED');
+          void ApiClient.post<{ status?: string }>(`/api/v1/orders/${params.orderId}/cancel-payment`, {})
+            .then((res) => {
+              if (!isMountedRef.current) return;
+              if (res?.status === 'PAID' || res?.status === 'AUTHORIZED') {
+                void finalizeConfirmedPayment(params.orderId);
+              }
+            })
+            .catch(() => {
+              // Keep cancelled UI with Retry
+            });
         },
       });
     },
@@ -979,6 +1095,20 @@ export function CheckoutPage() {
       setShowAuthModal(true);
       return;
     }
+    if (isProductSelectionInvalid || isProductError || !selectedCatalogProduct || !canonicalProductId || totalAmount < 1) {
+      setFormBannerError(
+        !resolvedProductId
+          ? 'No NFC card product is selected. Please choose a card before placing your order.'
+          : isProductOutOfStock || isVariantInactive
+            ? 'This card is currently out of stock.'
+            : isVariantInvalid
+              ? 'Please select a valid variant for this product.'
+              : isAmountBelowMinimum || totalAmount < 1
+                ? 'Order total must be at least ₹1 to proceed.'
+                : 'Unable to verify the selected NFC card product. Please return to card selection.',
+      );
+      return;
+    }
 
     setIsSubmittingOrder(true);
     setFormBannerError(null);
@@ -1064,8 +1194,8 @@ export function CheckoutPage() {
       const orderPayload = {
         designId: queryDesignId && queryDesignId !== 'draft' ? queryDesignId : (fetchedDesign?.id || undefined),
         designSnapshot: resolvedDesignSnapshot,
-        productId: resolvedProductId,
-        variantId: queryVariantId || activeDraft?.variantId || undefined,
+        productId: canonicalProductId,
+        variantId: canonicalVariantId,
         quantity,
         cardMaterial,
         materialRate: pricingBreakdown.materialRate,
@@ -1076,6 +1206,35 @@ export function CheckoutPage() {
         idempotencyKey: idempotencyKeyRef.current,
         notes: orderDeliveryInstructions || undefined,
       };
+
+      if (import.meta.env.DEV) {
+        console.debug('[Checkout Diagnostic] Submitting order', {
+          currentProductId: canonicalProductId,
+          currentVariantId: canonicalVariantId ?? null,
+          urlProductId,
+          urlVariantId: urlVariantId ?? null,
+          urlDraftId,
+          requestedVariantId: requestedVariantId ?? null,
+          selectedCatalogProductId: selectedCatalogProduct?.id ?? null,
+          matchedCatalogVariantId: matchedCatalogVariant?.id ?? null,
+          matchedCatalogVariantParentProductId:
+            matchedCatalogVariant?.productId ?? selectedCatalogProduct?.id ?? null,
+          cardDesignProductId: cardDesign?.productId ?? null,
+          cardDesignVariantId: cardDesign?.variantId ?? null,
+          draftProductId: activeDraft?.productId ?? null,
+          draftVariantId: activeDraft?.variantId ?? null,
+          outgoingOrderPayload: {
+            designId: orderPayload.designId,
+            productId: orderPayload.productId,
+            variantId: orderPayload.variantId,
+            quantity: orderPayload.quantity,
+            cardMaterial: orderPayload.cardMaterial,
+            paymentMethod: orderPayload.paymentMethod,
+            couponCode: orderPayload.couponCode,
+            idempotencyKey: orderPayload.idempotencyKey,
+          },
+        });
+      }
 
       if (paymentMethod === 'razorpay') {
         setPaymentOverlayError(null);
@@ -1512,10 +1671,10 @@ export function CheckoutPage() {
                         </p>
                         <button
                           type="button"
-                          onClick={() => navigate(`/studio/${encodeURIComponent(queryProductId)}`)}
+                          onClick={() => navigate(canonicalProductId ? `/studio/${encodeURIComponent(canonicalProductId)}` : '/nfc-cards')}
                           className="min-h-[40px] px-5 py-2 rounded-full bg-[#000000] text-[#ffffff] text-xs font-medium cursor-pointer"
                         >
-                          Back to Studio
+                          {canonicalProductId ? 'Back to Studio' : 'Browse NFC Cards'}
                         </button>
                       </div>
                     )}
@@ -2004,14 +2163,34 @@ export function CheckoutPage() {
 
               {isPricingError && (
                 <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700 flex items-center justify-between gap-2">
-                  <span>Unable to load authoritative pricing.</span>
-                  <button
-                    type="button"
-                    onClick={retryPricing}
-                    className="font-semibold underline shrink-0 cursor-pointer"
-                  >
-                    Retry
-                  </button>
+                  <span>
+                    {!resolvedProductId
+                      ? 'No product selected. Please choose a card.'
+                      : isProductOutOfStock || isVariantInactive
+                        ? 'Out of stock'
+                        : isVariantInvalid
+                          ? 'Select a variant'
+                          : isAmountBelowMinimum
+                            ? 'Order amount must be at least ₹1.'
+                            : 'Unable to load authoritative pricing.'}
+                  </span>
+                  {isProductSelectionInvalid ? (
+                    <button
+                      type="button"
+                      onClick={() => navigate('/nfc-cards')}
+                      className="font-semibold underline shrink-0 cursor-pointer"
+                    >
+                      Choose Card
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={retryPricing}
+                      className="font-semibold underline shrink-0 cursor-pointer"
+                    >
+                      Retry
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -2028,38 +2207,38 @@ export function CheckoutPage() {
                     )}
                   </span>
                 </div>
-                  { appliedCoupon && discountAmount > 0 && isPricingReady && (
-                    <div className="flex justify-between text-[#1F7A4D]">
-                      <span>
-                        Discount ({appliedCoupon.code}
-                        {appliedCoupon.discountType === 'PERCENTAGE'
-                          ? ` · ${appliedCoupon.discountValue}%`
-                          : ''}
-                        )
-                      </span>
-                      <span className="font-medium tabular-nums">
-                        -₹{discountAmount.toLocaleString('en-IN')}
-                      </span>
-                    </div>
-                  )}
+                {appliedCoupon && discountAmount > 0 && isPricingReady && (
+                  <div className="flex justify-between text-[#1F7A4D]">
+                    <span>
+                      Discount ({appliedCoupon.code}
+                      {appliedCoupon.discountType === 'PERCENTAGE'
+                        ? ` · ${appliedCoupon.discountValue}%`
+                        : ''}
+                      )
+                    </span>
+                    <span className="font-medium tabular-nums">
+                      -₹{discountAmount.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between items-center">
                   <span className="flex items-center gap-1.5">
                     <span>Shipping &amp; Delivery</span>
-                      { isPricingReady && shippingCost === 0 && (
-                        <span className="text-[10px] font-medium text-[#1F7A4D]">FREE DELIVERY</span>
-                      )}
+                    {isPricingReady && shippingCost === 0 && (
+                      <span className="text-[10px] font-medium text-[#1F7A4D]">FREE DELIVERY</span>
+                    )}
                   </span>
-                    <span className={isPricingReady && shippingCost === 0 ? 'text-[#1F7A4D] font-medium tabular-nums' : 'text-[#000000] font-medium tabular-nums'}>
-                      {isPricingLoading ? (
-                        <span className="inline-block h-4 w-14 rounded bg-[#e7e8e9] animate-pulse align-middle" />
-                      ) : isPricingError ? (
-                        '—'
-                      ) : shippingCost === 0 ? (
-                        'FREE (₹0)'
-                      ) : (
-                        `₹${shippingCost.toLocaleString('en-IN')}`
-                      )}
-                    </span>
+                  <span className={isPricingReady && shippingCost === 0 ? 'text-[#1F7A4D] font-medium tabular-nums' : 'text-[#000000] font-medium tabular-nums'}>
+                    {isPricingLoading ? (
+                      <span className="inline-block h-4 w-14 rounded bg-[#e7e8e9] animate-pulse align-middle" />
+                    ) : isPricingError ? (
+                      '—'
+                    ) : shippingCost === 0 ? (
+                      'FREE (₹0)'
+                    ) : (
+                      `₹${shippingCost.toLocaleString('en-IN')}`
+                    )}
+                  </span>
                 </div>
                 {gstEnabled && (
                   <div className="flex justify-between">
@@ -2215,21 +2394,21 @@ export function CheckoutPage() {
             <div className="flex justify-between items-center">
               <span className="flex items-center gap-1.5">
                 <span>Shipping &amp; Delivery</span>
-                  { isPricingReady && shippingCost === 0 && (
-                    <span className="text-[10px] font-medium text-[#1F7A4D]">FREE DELIVERY</span>
-                  )}
+                {isPricingReady && shippingCost === 0 && (
+                  <span className="text-[10px] font-medium text-[#1F7A4D]">FREE DELIVERY</span>
+                )}
               </span>
-                <span className={isPricingReady && shippingCost === 0 ? 'text-[#1F7A4D] font-medium tabular-nums' : 'text-[#000000] tabular-nums'}>
-                  {isPricingLoading ? (
-                    <span className="inline-block h-4 w-14 rounded bg-[#e7e8e9] animate-pulse align-middle" />
-                  ) : isPricingError ? (
-                    '—'
-                  ) : shippingCost === 0 ? (
-                    'FREE (₹0)'
-                  ) : (
-                    `₹${shippingCost.toLocaleString('en-IN')}`
-                  )}
-                </span>
+              <span className={isPricingReady && shippingCost === 0 ? 'text-[#1F7A4D] font-medium tabular-nums' : 'text-[#000000] tabular-nums'}>
+                {isPricingLoading ? (
+                  <span className="inline-block h-4 w-14 rounded bg-[#e7e8e9] animate-pulse align-middle" />
+                ) : isPricingError ? (
+                  '—'
+                ) : shippingCost === 0 ? (
+                  'FREE (₹0)'
+                ) : (
+                  `₹${shippingCost.toLocaleString('en-IN')}`
+                )}
+              </span>
             </div>
             {gstEnabled && (
               <div className="flex justify-between">

@@ -160,11 +160,12 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
     return () => observer.disconnect();
   }, []);
 
+  const hasProductVariants = Array.isArray(product?.variants) && product.variants.length > 0;
   const currentDesign: CardDesign = useMemo(
     () => ({
       id: draftId || undefined,
       productId: product?.id || variantTheme.id.replace(/^var_/, 'prod_'),
-      variantId: selectedVariant?.id || variantTheme.id,
+      variantId: hasProductVariants ? (selectedVariant?.id || product.variants[0]?.id || variantTheme.id) : (selectedVariant?.id || ''),
       material: (product?.material as any) || variantTheme.material,
       surface: variantTheme.surface,
       front: {
@@ -282,9 +283,10 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
     if (!savedDraftId) return;
 
     const queryParams = new URLSearchParams({
+      productId: currentDesign.productId,
       draftId: savedDraftId,
-      variantId: currentDesign.variantId,
     });
+    if (currentDesign.variantId) queryParams.set('variantId', currentDesign.variantId);
     if (initialQuantity > 1) queryParams.set('quantity', String(initialQuantity));
     navigate(`/checkout?${queryParams.toString()}`);
   };
@@ -338,22 +340,20 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
             <button
               type="button"
               onClick={() => setActiveSide('front')}
-              className={`min-h-[36px] px-5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
-                activeSide === 'front'
+              className={`min-h-[36px] px-5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${activeSide === 'front'
                   ? 'bg-[#000000] text-[#ffffff]'
                   : 'text-[#5f5e61] hover:text-[#000000]'
-              }`}
+                }`}
             >
               Front
             </button>
             <button
               type="button"
               onClick={() => setActiveSide('back')}
-              className={`min-h-[36px] px-5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
-                activeSide === 'back'
+              className={`min-h-[36px] px-5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${activeSide === 'back'
                   ? 'bg-[#000000] text-[#ffffff]'
                   : 'text-[#5f5e61] hover:text-[#000000]'
-              }`}
+                }`}
             >
               Back
             </button>
@@ -439,11 +439,10 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
               <button
                 type="button"
                 onClick={() => setTemplateStyle('executive-minimal')}
-                className={`p-3.5 rounded-xl text-left transition-colors cursor-pointer ${
-                  templateStyle === 'executive-minimal'
+                className={`p-3.5 rounded-xl text-left transition-colors cursor-pointer ${templateStyle === 'executive-minimal'
                     ? 'bg-[#ffffff] ring-1 ring-[#000000]'
                     : 'bg-[#e7e8e9]/70 hover:bg-[#e7e8e9]'
-                }`}
+                  }`}
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs font-medium text-[#000000]">Executive Minimal</span>
@@ -455,11 +454,10 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
               <button
                 type="button"
                 onClick={() => setTemplateStyle('signature-identity')}
-                className={`p-3.5 rounded-xl text-left transition-colors cursor-pointer ${
-                  templateStyle === 'signature-identity'
+                className={`p-3.5 rounded-xl text-left transition-colors cursor-pointer ${templateStyle === 'signature-identity'
                     ? 'bg-[#ffffff] ring-1 ring-[#000000]'
                     : 'bg-[#e7e8e9]/70 hover:bg-[#e7e8e9]'
-                }`}
+                  }`}
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-xs font-medium text-[#000000]">Signature Identity</span>
@@ -480,11 +478,10 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                       key={tab}
                       type="button"
                       onClick={() => setFontFilter(tab)}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium capitalize transition-colors cursor-pointer ${
-                        fontFilter === tab
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium capitalize transition-colors cursor-pointer ${fontFilter === tab
                           ? 'bg-[#000000] text-[#ffffff]'
                           : 'text-[#5f5e61] hover:text-[#000000]'
-                      }`}
+                        }`}
                     >
                       {tab}
                     </button>
@@ -502,11 +499,10 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                       key={font.id}
                       type="button"
                       onClick={() => setSelectedFont(font.family)}
-                      className={`px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer min-w-0 ${
-                        isSelected
+                      className={`px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer min-w-0 ${isSelected
                           ? 'bg-[#ffffff] ring-1 ring-[#000000]'
                           : 'bg-[#e7e8e9]/70 hover:bg-[#e7e8e9]'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span className="text-xs font-medium text-[#000000] truncate">{font.name}</span>
@@ -514,9 +510,8 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                       </div>
                       <div
                         style={{ fontFamily: font.family }}
-                        className={`text-[11px] mt-0.5 text-[#5f5e61] truncate ${
-                          isUpperCase ? 'uppercase' : 'normal-case'
-                        }`}
+                        className={`text-[11px] mt-0.5 text-[#5f5e61] truncate ${isUpperCase ? 'uppercase' : 'normal-case'
+                          }`}
                       >
                         {name || 'ALEX VANCE'}
                       </div>
@@ -532,22 +527,20 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsUpperCase(true)}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
-                        isUpperCase
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${isUpperCase
                           ? 'bg-[#000000] text-[#ffffff]'
                           : 'text-[#5f5e61] hover:text-[#000000]'
-                      }`}
+                        }`}
                     >
                       ALL CAPS
                     </button>
                     <button
                       type="button"
                       onClick={() => setIsUpperCase(false)}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
-                        !isUpperCase
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${!isUpperCase
                           ? 'bg-[#000000] text-[#ffffff]'
                           : 'text-[#5f5e61] hover:text-[#000000]'
-                      }`}
+                        }`}
                     >
                       Title case
                     </button>
@@ -560,33 +553,30 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                     <button
                       type="button"
                       onClick={() => setTrackingMode('normal')}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
-                        trackingMode === 'normal'
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${trackingMode === 'normal'
                           ? 'bg-[#000000] text-[#ffffff]'
                           : 'text-[#5f5e61] hover:text-[#000000]'
-                      }`}
+                        }`}
                     >
                       Tight
                     </button>
                     <button
                       type="button"
                       onClick={() => setTrackingMode('wide')}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
-                        trackingMode === 'wide'
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${trackingMode === 'wide'
                           ? 'bg-[#000000] text-[#ffffff]'
                           : 'text-[#5f5e61] hover:text-[#000000]'
-                      }`}
+                        }`}
                     >
                       Minimal wide
                     </button>
                     <button
                       type="button"
                       onClick={() => setTrackingMode('ultra')}
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
-                        trackingMode === 'ultra'
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${trackingMode === 'ultra'
                           ? 'bg-[#000000] text-[#ffffff]'
                           : 'text-[#5f5e61] hover:text-[#000000]'
-                      }`}
+                        }`}
                     >
                       Ultra
                     </button>
@@ -603,11 +593,10 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                       key={opt.id}
                       type="button"
                       onClick={() => setFoilFinish(opt.id)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
-                        active
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${active
                           ? 'bg-[#000000] text-[#ffffff]'
                           : 'bg-[#e7e8e9]/70 text-[#5f5e61] hover:text-[#000000]'
-                      }`}
+                        }`}
                     >
                       <span
                         className="w-2.5 h-2.5 rounded-full ring-1 ring-black/20 shrink-0"
@@ -646,11 +635,9 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                     if (nameError) setNameError('');
                   }}
                   placeholder="e.g. ALEX VANCE"
-                  className={`w-full px-4 py-3 rounded-xl border ${
-                    nameError ? 'border-[#ba1a1a] ring-1 ring-[#ba1a1a]/25' : 'border-[#c7c6ca]'
-                  } bg-[#ffffff] text-[#000000] text-base sm:text-sm font-medium focus:outline-none focus:border-[#000000] transition-all ${
-                    isUpperCase ? 'uppercase' : 'normal-case'
-                  }`}
+                  className={`w-full px-4 py-3 rounded-xl border ${nameError ? 'border-[#ba1a1a] ring-1 ring-[#ba1a1a]/25' : 'border-[#c7c6ca]'
+                    } bg-[#ffffff] text-[#000000] text-base sm:text-sm font-medium focus:outline-none focus:border-[#000000] transition-all ${isUpperCase ? 'uppercase' : 'normal-case'
+                    }`}
                 />
                 {nameError && (
                   <p className="text-xs text-[#ba1a1a] font-medium mt-1.5">{nameError}</p>
@@ -668,9 +655,8 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. FOUNDER & MANAGING DIRECTOR"
-                  className={`w-full px-4 py-3 rounded-xl border border-[#c7c6ca] bg-[#ffffff] text-[#000000] text-base sm:text-sm font-medium focus:outline-none focus:border-[#000000] transition-all ${
-                    isUpperCase ? 'uppercase' : 'normal-case'
-                  }`}
+                  className={`w-full px-4 py-3 rounded-xl border border-[#c7c6ca] bg-[#ffffff] text-[#000000] text-base sm:text-sm font-medium focus:outline-none focus:border-[#000000] transition-all ${isUpperCase ? 'uppercase' : 'normal-case'
+                    }`}
                 />
               </div>
 
@@ -733,9 +719,8 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
       </main>
 
       <div
-        className={`fixed top-16 right-3 sm:right-6 z-40 transition-all duration-300 ease-out lg:hidden ${
-          !isMainCardVisible ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-4 pointer-events-none'
-        }`}
+        className={`fixed top-16 right-3 sm:right-6 z-40 transition-all duration-300 ease-out lg:hidden ${!isMainCardVisible ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-4 pointer-events-none'
+          }`}
       >
         {isPipMinimized ? (
           <button

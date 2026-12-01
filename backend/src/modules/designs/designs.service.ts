@@ -55,69 +55,74 @@ export class DesignsService {
           ? JSON.stringify(data.frontCanvasJson)
           : (typeof data?.frontCanvasJson === 'string' && data.frontCanvasJson.trim().length > 0 ? data.frontCanvasJson : '{}');
 
-              const backCanvasJson = typeof data?.backCanvasJson === 'object'
-                ? JSON.stringify(data.backCanvasJson)
-                : (typeof data?.backCanvasJson === 'string' && data.backCanvasJson.trim().length > 0 ? data.backCanvasJson : null);
+        const backCanvasJson = typeof data?.backCanvasJson === 'object'
+          ? JSON.stringify(data.backCanvasJson)
+          : (typeof data?.backCanvasJson === 'string' && data.backCanvasJson.trim().length > 0 ? data.backCanvasJson : null);
 
-              const previewUrl = typeof data?.previewUrl === 'string' && data.previewUrl.trim().length > 0 ? data.previewUrl : null;
-              const backPreviewUrl = typeof data?.backPreviewUrl === 'string' && data.backPreviewUrl.trim().length > 0 ? data.backPreviewUrl : null;
+        const previewUrl = typeof data?.previewUrl === 'string' && data.previewUrl.trim().length > 0 ? data.previewUrl : null;
+        const backPreviewUrl = typeof data?.backPreviewUrl === 'string' && data.backPreviewUrl.trim().length > 0 ? data.backPreviewUrl : null;
 
-              // 2. Validate & resolve productId against card_products
-              let resolvedProductId = data?.productId || 'prod_classic_pvc';
-              const [prodRecord] = await tx
-                .select({ id: schema.cardProducts.id })
-                .from(schema.cardProducts)
-                .where(eq(schema.cardProducts.id, resolvedProductId))
-                .limit(1);
+        // 2. Validate & resolve productId against card_products
+        let resolvedProductId = data?.productId || 'prod_classic_pvc';
+        const [prodRecord] = await tx
+          .select({ id: schema.cardProducts.id })
+          .from(schema.cardProducts)
+          .where(eq(schema.cardProducts.id, resolvedProductId))
+          .limit(1);
 
-              if(!prodRecord) {
-                // If the specified product doesn't exist, check for any active product in the table
-                const [fallbackProd] = await tx
-                  .select({ id: schema.cardProducts.id })
-                  .from(schema.cardProducts)
-                  .limit(1);
+        if (!prodRecord) {
+          // If the specified product doesn't exist, check for any active product in the table
+          const [fallbackProd] = await tx
+            .select({ id: schema.cardProducts.id })
+            .from(schema.cardProducts)
+            .limit(1);
 
-                if (fallbackProd) {
-                  resolvedProductId = fallbackProd.id;
-                } else {
-                  // Seed a default card_product record on-the-fly if table is completely empty
-                  await tx.insert(schema.cardProducts).values({
-                    id: resolvedProductId,
-                    name: 'Classic White PVC NFC Card',
-                    slug: 'classic-white-pvc-nfc-card',
-                    description: 'Default NFC card product',
-                    basePrice: 1499,
-                    canvasWidth: 1050,
-                    canvasHeight: 600,
-                    safeZone: 40,
-                    bleedZone: 25,
-                    supportedSides: 'FRONT_AND_BACK',
-                    mockupType: 'CARD_3D',
-                    isActive: true,
-                  }).onConflictDoNothing();
-                }
-              }
+          if (fallbackProd) {
+            resolvedProductId = fallbackProd.id;
+          } else {
+            // Seed a default card_product record on-the-fly if table is completely empty
+            await tx.insert(schema.cardProducts).values({
+              id: resolvedProductId,
+              name: 'Classic White PVC NFC Card',
+              slug: 'classic-white-pvc-nfc-card',
+              description: 'Default NFC card product',
+              basePrice: 1499,
+              canvasWidth: 1050,
+              canvasHeight: 600,
+              safeZone: 40,
+              bleedZone: 25,
+              supportedSides: 'FRONT_AND_BACK',
+              mockupType: 'CARD_3D',
+              isActive: true,
+            }).onConflictDoNothing();
+          }
+        }
 
         // 3. Validate templateId against card_design_templates (ignore non-existent or 'custom' slugs)
         let resolvedTemplateId: string | null = null;
-              if(data?.templateId && typeof data.templateId === 'string' && data.templateId !== 'custom') {
-                const [tplRecord] = await tx
-                  .select({ id: schema.cardDesignTemplates.id })
-                  .from(schema.cardDesignTemplates)
-                  .where(eq(schema.cardDesignTemplates.id, data.templateId))
-                  .limit(1);
+        if (data?.templateId && typeof data.templateId === 'string' && data.templateId !== 'custom') {
+          const [tplRecord] = await tx
+            .select({ id: schema.cardDesignTemplates.id })
+            .from(schema.cardDesignTemplates)
+            .where(eq(schema.cardDesignTemplates.id, data.templateId))
+            .limit(1);
           if (tplRecord) {
             resolvedTemplateId = tplRecord.id;
           }
         }
 
-        // 4. Validate variantId against card_product_variants
+        // 4. Validate variantId against card_product_variants for the resolved product
         let resolvedVariantId: string | null = null;
         if (data?.variantId && typeof data.variantId === 'string') {
           const [varRecord] = await tx
             .select({ id: schema.cardProductVariants.id })
             .from(schema.cardProductVariants)
-            .where(eq(schema.cardProductVariants.id, data.variantId))
+            .where(
+              and(
+                eq(schema.cardProductVariants.id, data.variantId),
+                eq(schema.cardProductVariants.productId, resolvedProductId),
+              ),
+            )
             .limit(1);
           if (varRecord) {
             resolvedVariantId = varRecord.id;
