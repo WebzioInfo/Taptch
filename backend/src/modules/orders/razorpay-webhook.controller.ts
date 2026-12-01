@@ -15,7 +15,11 @@ import { eq } from 'drizzle-orm';
 import { Public } from '../../common/decorators/public.decorator';
 import { DatabaseService } from '../../database/database.service';
 import * as schema from '../../database/schema';
-import { getRazorpayConfig, verifyRazorpayWebhookSignature } from './razorpay.client';
+import {
+  assertValidInrPaise,
+  getRazorpayConfig,
+  verifyRazorpayWebhookSignature,
+} from './razorpay.client';
 import { OrdersService } from './orders.service';
 
 @ApiTags('Payments')
@@ -104,6 +108,24 @@ export class RazorpayWebhookController {
         // Idempotent: do not double-process if already PAID
         if (orderRow.paymentStatus === 'PAID') {
           return { received: true, duplicate: true, orderId: orderRow.id };
+        }
+
+        if (paymentEntity) {
+          const expectedPaise = assertValidInrPaise(orderRow.totalAmount);
+          if (paymentEntity.amount != null && Number(paymentEntity.amount) !== expectedPaise) {
+            throw new BadRequestException(
+              `Webhook payment amount (${paymentEntity.amount} paise) does not match order total (${expectedPaise} paise).`,
+            );
+          }
+          const expectedCurrency = (orderRow.currency || 'INR').toUpperCase();
+          if (
+            paymentEntity.currency &&
+            String(paymentEntity.currency).toUpperCase() !== expectedCurrency
+          ) {
+            throw new BadRequestException(
+              `Webhook payment currency (${paymentEntity.currency}) does not match order currency (${expectedCurrency}).`,
+            );
+          }
         }
 
         const nextOrderStatus =

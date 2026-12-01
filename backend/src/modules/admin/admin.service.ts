@@ -990,11 +990,13 @@ export class AdminService {
       .where(eq(schema.orderStatusHistory.orderId, order.id))
       .orderBy(desc(schema.orderStatusHistory.createdAt));
 
-    const paymentsList = await this.dbService.db
+    const rawPaymentsList = await this.dbService.db
       .select()
       .from(schema.payments)
       .where(eq(schema.payments.orderId, order.id))
       .orderBy(desc(schema.payments.createdAt));
+
+    const paymentsList = rawPaymentsList.map(({ gatewaySignature: _sig, ...safePayment }) => safePayment);
 
     const resolvedAccountType = user
       ? user.accountType

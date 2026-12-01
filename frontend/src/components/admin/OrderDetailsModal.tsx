@@ -101,6 +101,12 @@ export interface OrderDetailPayment {
   gatewayOrderId?: string | null;
   gatewayPaymentId?: string | null;
   errorMessage?: string | null;
+  metadata?: {
+    refundStatus?: string;
+    refundId?: string;
+    refundAmountInr?: number;
+    razorpayMethod?: string;
+  } | null;
   createdAt: string;
   updatedAt?: string;
 }
@@ -682,12 +688,20 @@ export function OrderDetailsModal({
                   <div className="flex justify-between gap-2">
                     <span className="text-[var(--ink-muted)]">Amount</span>
                     <span className="font-semibold text-[var(--ink)] tabular-nums">
-                      {formatINR(order.payment?.amount ?? totalAmount)}
+                      {formatINR(order.payment?.amount ?? totalAmount)} ({order.payment?.currency || order.currency || 'INR'})
                     </span>
                   </div>
+                  {order.payment?.gatewayOrderId && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[var(--ink-muted)]">Razorpay Order ID</span>
+                      <span className="font-mono text-[var(--ink)] break-all text-right">
+                        {order.payment.gatewayOrderId}
+                      </span>
+                    </div>
+                  )}
                   {transactionId && (
                     <div className="flex justify-between gap-2">
-                      <span className="text-[var(--ink-muted)]">Transaction ID</span>
+                      <span className="text-[var(--ink-muted)]">Payment ID</span>
                       <span className="font-mono text-[var(--ink)] break-all text-right">
                         {transactionId}
                       </span>

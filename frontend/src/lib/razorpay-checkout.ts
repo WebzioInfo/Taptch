@@ -68,9 +68,9 @@ export function loadRazorpayCheckoutScript(): Promise<void> {
 }
 
 export async function openRazorpayStandardCheckout(opts: RazorpayCheckoutOptions): Promise<void> {
-  const key = (import.meta.env.VITE_RAZORPAY_KEY_ID || opts.keyId || '').trim();
+  const key = (opts.keyId || import.meta.env.VITE_RAZORPAY_KEY_ID || '').trim();
   if (!key) {
-    throw new Error('Razorpay Key ID (VITE_RAZORPAY_KEY_ID) is not configured.');
+    throw new Error('Razorpay Key ID is not configured.');
   }
 
   await loadRazorpayCheckoutScript();

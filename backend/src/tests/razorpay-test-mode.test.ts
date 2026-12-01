@@ -5,7 +5,7 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { eq } from 'drizzle-orm';
 import fs from 'fs';
 import path from 'path';
-import { InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
 import * as schema from '../database/schema';
 import {
   assertValidInrPaise,
@@ -77,14 +77,16 @@ describe('Razorpay TEST MODE Integration & Webhook Security', () => {
       status: 'PENDING',
       gatewayOrderId: 'order_TestRzp001',
     });
-  });
+  }, 60000);
 
   afterAll(() => {
     process.env = origEnv;
   });
 
-    it('enforces TEST MODE ONLY credentials, instantiates Razorpay SDK, and converts paise', () => {
+    it('enforces TEST and LIVE mode separation without silent fallback', () => {
+      process.env.RAZORPAY_MODE = 'test';
       const cfg = getRazorpayConfig();
+      expect(cfg.mode).toBe('test');
       expect(cfg.keyId.startsWith('rzp_test_')).toBe(true);
       expect(assertValidInrPaise(2499)).toBe(249900);
 
@@ -96,6 +98,35 @@ describe('Razorpay TEST MODE Integration & Webhook Security', () => {
       const prevKey = process.env.RAZORPAY_KEY_ID;
       process.env.RAZORPAY_KEY_ID = 'rzp_live_forbidden';
       expect(() => getRazorpayConfig()).toThrow(InternalServerErrorException);
+
+      process.env.RAZORPAY_MODE = 'live';
+      process.env.RAZORPAY_KEY_ID = prevKey; // rzp_test_... must fail in live mode
+      expect(() => getRazorpayConfig()).toThrow(InternalServerErrorException);
+
+      process.env.RAZORPAY_KEY_ID = 'rzp_live_ValidLiveKey123';
+      expect(getRazorpayConfig().mode).toBe('live');
+
+      // Missing credentials must fail safely
+      delete process.env.RAZORPAY_KEY_ID;
+      expect(() => getRazorpayConfig()).toThrow(InternalServerErrorException);
+      process.env.RAZORPAY_KEY_ID = 'rzp_live_ValidLiveKey123';
+
+      const prevSecret = process.env.RAZORPAY_KEY_SECRET;
+      delete process.env.RAZORPAY_KEY_SECRET;
+      expect(() => getRazorpayConfig()).toThrow(InternalServerErrorException);
+      process.env.RAZORPAY_KEY_SECRET = prevSecret;
+
+      // Missing webhook secret in LIVE mode must fail safely
+      const prevWhSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+      delete process.env.RAZORPAY_WEBHOOK_SECRET;
+      expect(() => getRazorpayConfig()).toThrow(InternalServerErrorException);
+      process.env.RAZORPAY_WEBHOOK_SECRET = prevWhSecret;
+
+      // Invalid RAZORPAY_MODE must fail safely
+      process.env.RAZORPAY_MODE = 'staging';
+      expect(() => getRazorpayConfig()).toThrow(InternalServerErrorException);
+
+      process.env.RAZORPAY_MODE = 'test';
       process.env.RAZORPAY_KEY_ID = prevKey;
     });
 
@@ -169,5 +200,96 @@ describe('Razorpay TEST MODE Integration & Webhook Security', () => {
       const [updatedOrder] = await db.select().from(schema.orders).where(eq(schema.orders.id, 'ord_rzp_1'));
       expect(updatedOrder.paymentStatus).toBe('PAID');
       expect(updatedOrder.orderStatus).toBe('ORDER_CONFIRMED');
+    });
+
+    it('rejects amount mismatch, currency mismatch, and handles payment.failed + refund.processed', async () => {
+      const orderId2 = 'ord_rzp_2';
+      const rzpOrderId2 = 'order_TestRzp002';
+      await db.insert(schema.orders).values({
+        id: orderId2,
+        orderNumber: 'TAP-2026-9002',
+        userId: 'usr_rzp_1',
+        material: 'pvc',
+        quantity: 1,
+        shippingAddress: {
+          recipientName: 'R',
+          phone: '+919999999999',
+          street: 'S',
+          city: 'C',
+          state: 'ST',
+          postalCode: '560001',
+          country: 'India',
+        },
+        orderStatus: 'PAYMENT_PENDING',
+        paymentStatus: 'PENDING',
+        paymentMethod: 'razorpay',
+        subtotal: 1499,
+        shippingCost: 99,
+        taxAmount: 270,
+        totalAmount: 1868,
+        currency: 'INR',
+      });
+      await db.insert(schema.payments).values({
+        id: 'pay_rzp_2',
+        orderId: orderId2,
+        userId: 'usr_rzp_1',
+        paymentMethod: 'razorpay',
+        amount: 1868,
+        currency: 'INR',
+        status: 'PENDING',
+        gatewayOrderId: rzpOrderId2,
+      });
+
+      // 1. Amount mismatch
+      const badAmount = {
+        event: 'payment.captured',
+        payload: { payment: { entity: { id: 'pay_bad_amt', order_id: rzpOrderId2, amount: 100, currency: 'INR' } } },
+      };
+      const rawBadAmt = Buffer.from(JSON.stringify(badAmount), 'utf8');
+      const sigBadAmt = crypto.createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET!).update(rawBadAmt).digest('hex');
+      await expect(
+        webhookController.handleWebhook({ rawBody: rawBadAmt, body: badAmount }, sigBadAmt, 'evt_bad_amt'),
+      ).rejects.toThrow(BadRequestException);
+
+      // 2. Currency mismatch
+      const badCurrency = {
+        event: 'payment.captured',
+        payload: { payment: { entity: { id: 'pay_bad_cur', order_id: rzpOrderId2, amount: 186800, currency: 'USD' } } },
+      };
+      const rawBadCur = Buffer.from(JSON.stringify(badCurrency), 'utf8');
+      const sigBadCur = crypto.createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET!).update(rawBadCur).digest('hex');
+      await expect(
+        webhookController.handleWebhook({ rawBody: rawBadCur, body: badCurrency }, sigBadCur, 'evt_bad_cur'),
+      ).rejects.toThrow(BadRequestException);
+
+      // 3. Payment failed
+      const failEvent = {
+        event: 'payment.failed',
+        payload: { payment: { entity: { id: 'pay_fail_2', order_id: rzpOrderId2, error_description: 'Card declined' } } },
+      };
+      const rawFail = Buffer.from(JSON.stringify(failEvent), 'utf8');
+      const sigFail = crypto.createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET!).update(rawFail).digest('hex');
+      const failRes = await webhookController.handleWebhook({ rawBody: rawFail, body: failEvent }, sigFail, 'evt_fail_2');
+      expect(failRes).toMatchObject({ received: true, status: 'FAILED' });
+
+      // 4. Capture then Refund processed
+      const okEvent = {
+        event: 'payment.captured',
+        payload: { payment: { entity: { id: 'pay_ok_2', order_id: rzpOrderId2, amount: 186800, currency: 'INR' } } },
+      };
+      const rawOk = Buffer.from(JSON.stringify(okEvent), 'utf8');
+      const sigOk = crypto.createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET!).update(rawOk).digest('hex');
+      await webhookController.handleWebhook({ rawBody: rawOk, body: okEvent }, sigOk, 'evt_ok_2');
+
+      const refundEvent = {
+        event: 'refund.processed',
+        payload: { refund: { entity: { id: 'rfnd_1', payment_id: 'pay_ok_2', amount: 186800 } } },
+      };
+      const rawRefund = Buffer.from(JSON.stringify(refundEvent), 'utf8');
+      const sigRefund = crypto.createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET!).update(rawRefund).digest('hex');
+      await webhookController.handleWebhook({ rawBody: rawRefund, body: refundEvent }, sigRefund, 'evt_rfnd_1');
+
+      const [refundedOrder] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId2));
+      expect(refundedOrder.paymentStatus).toBe('REFUNDED');
     });
   });

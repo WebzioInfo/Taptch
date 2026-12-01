@@ -388,231 +388,231 @@ export class OrdersService {
       let orderStatus = 'ORDER_PLACED';
       let paymentStatus = 'PENDING';
 
-        if (totalAmount <= 0) {
-          orderStatus = 'ORDER_CONFIRMED';
-          paymentStatus = 'PAID';
-        } else if (paymentMethod === 'cod') {
-          orderStatus = 'ORDER_CONFIRMED';
-          paymentStatus = 'COD_PENDING';
-        } else if (paymentMethod === 'razorpay' || paymentMethod === 'upi') {
-          orderStatus = 'PAYMENT_PENDING';
-          paymentStatus = 'PENDING';
-        }
+      if (totalAmount <= 0) {
+        orderStatus = 'ORDER_CONFIRMED';
+        paymentStatus = 'PAID';
+      } else if (paymentMethod === 'cod') {
+        orderStatus = 'ORDER_CONFIRMED';
+        paymentStatus = 'COD_PENDING';
+      } else if (paymentMethod === 'razorpay' || paymentMethod === 'upi') {
+        orderStatus = 'PAYMENT_PENDING';
+        paymentStatus = 'PENDING';
+      }
 
-        // 5. Insert Primary Order Record
-        const [newOrder] = await tx
-          .insert(schema.orders)
-          .values({
-            id: orderId,
-            orderNumber,
-            userId: actor.userId,
-            profileId: attachedProfileId,
-            material: data.cardMaterial || 'pvc',
-            quantity,
-            shippingAddress: {
-              recipientName: data.shippingAddress.fullName,
-              phone: data.shippingAddress.phone,
-              email: data.shippingAddress.email || '',
-              whatsappNumber: data.shippingAddress.whatsappNumber || data.shippingAddress.phone,
-              street: data.shippingAddress.addressLine1,
-              addressLine2: data.shippingAddress.addressLine2 || '',
-              city: data.shippingAddress.city,
-              state: data.shippingAddress.state,
-              postalCode: data.shippingAddress.postalCode,
-              country: data.shippingAddress.country || 'India',
-              deliveryInstructions: data.shippingAddress.deliveryInstructions || '',
-            },
-            orderStatus,
-            paymentStatus,
-            paymentMethod,
-            profileAssistanceStatus,
-            profileAssistanceNotes: null,
-            subtotal,
-            discountAmount,
-            couponId: validatedCoupon?.id || null,
-            couponCode: validatedCoupon?.code || null,
-            originalTotalAmount,
-            shippingCost,
-            taxAmount,
-            totalAmount,
-            currency: 'INR',
-            notes: data.notes || null,
-            idempotencyKey: data.idempotencyKey || null,
-          })
-          .returning();
+      // 5. Insert Primary Order Record
+      const [newOrder] = await tx
+        .insert(schema.orders)
+        .values({
+          id: orderId,
+          orderNumber,
+          userId: actor.userId,
+          profileId: attachedProfileId,
+          material: data.cardMaterial || 'pvc',
+          quantity,
+          shippingAddress: {
+            recipientName: data.shippingAddress.fullName,
+            phone: data.shippingAddress.phone,
+            email: data.shippingAddress.email || '',
+            whatsappNumber: data.shippingAddress.whatsappNumber || data.shippingAddress.phone,
+            street: data.shippingAddress.addressLine1,
+            addressLine2: data.shippingAddress.addressLine2 || '',
+            city: data.shippingAddress.city,
+            state: data.shippingAddress.state,
+            postalCode: data.shippingAddress.postalCode,
+            country: data.shippingAddress.country || 'India',
+            deliveryInstructions: data.shippingAddress.deliveryInstructions || '',
+          },
+          orderStatus,
+          paymentStatus,
+          paymentMethod,
+          profileAssistanceStatus,
+          profileAssistanceNotes: null,
+          subtotal,
+          discountAmount,
+          couponId: validatedCoupon?.id || null,
+          couponCode: validatedCoupon?.code || null,
+          originalTotalAmount,
+          shippingCost,
+          taxAmount,
+          totalAmount,
+          currency: 'INR',
+          notes: data.notes || null,
+          idempotencyKey: data.idempotencyKey || null,
+        })
+        .returning();
 
-        // 6. Freeze Immutable Manufacturing Snapshot in Order Items
-        let designSnapshotPayload = '';
-        let designPreviewUrl = '/branding/cards/default-card-preview.png';
-        let backPreviewUrl = '';
+      // 6. Freeze Immutable Manufacturing Snapshot in Order Items
+      let designSnapshotPayload = '';
+      let designPreviewUrl = '/branding/cards/default-card-preview.png';
+      let backPreviewUrl = '';
 
-        if (data.designId) {
-          try {
-            const [design] = await tx
-              .select()
-              .from(schema.cardDesigns)
-              .where(
-                and(
-                  eq(schema.cardDesigns.id, data.designId),
-                  eq(schema.cardDesigns.customerId, actor.userId)
-                )
+      if (data.designId) {
+        try {
+          const [design] = await tx
+            .select()
+            .from(schema.cardDesigns)
+            .where(
+              and(
+                eq(schema.cardDesigns.id, data.designId),
+                eq(schema.cardDesigns.customerId, actor.userId)
               )
-              .limit(1);
+            )
+            .limit(1);
 
-            if (design) {
-              designSnapshotPayload = JSON.stringify({
-                designId: design.id,
-                name: design.name,
-                cardType: data.cardMaterial || 'pvc',
-                productId: design.productId,
-                templateId: design.templateId,
-                variantId: design.variantId,
-                frontCanvasJson: design.frontCanvasJson,
-                backCanvasJson: design.backCanvasJson,
-                previewUrl: design.previewUrl,
-                backPreviewUrl: design.backPreviewUrl,
-                capturedAt: new Date().toISOString(),
-                version: '1.0-immutable',
-              });
-              designPreviewUrl = (design as any).previewFrontUrl || design.previewUrl || designPreviewUrl;
-              backPreviewUrl = (design as any).previewBackUrl || design.backPreviewUrl || '';
-            }
-          } catch (err) {
-            console.warn('[OrdersService] Could not resolve design from database, using fallback:', err);
+          if (design) {
+            designSnapshotPayload = JSON.stringify({
+              designId: design.id,
+              name: design.name,
+              cardType: data.cardMaterial || 'pvc',
+              productId: design.productId,
+              templateId: design.templateId,
+              variantId: design.variantId,
+              frontCanvasJson: design.frontCanvasJson,
+              backCanvasJson: design.backCanvasJson,
+              previewUrl: design.previewUrl,
+              backPreviewUrl: design.backPreviewUrl,
+              capturedAt: new Date().toISOString(),
+              version: '1.0-immutable',
+            });
+            designPreviewUrl = (design as any).previewFrontUrl || design.previewUrl || designPreviewUrl;
+            backPreviewUrl = (design as any).previewBackUrl || design.backPreviewUrl || '';
           }
-        } else if (data.designSnapshot) {
-          designSnapshotPayload = JSON.stringify({
-            ...data.designSnapshot,
-            capturedAt: new Date().toISOString(),
-            version: '1.0-immutable-direct',
-          });
-          designPreviewUrl = (data.designSnapshot as any).previewFrontUrl || data.designSnapshot.previewUrl || designPreviewUrl;
-          backPreviewUrl = (data.designSnapshot as any).previewBackUrl || data.designSnapshot.backPreviewUrl || '';
+        } catch (err) {
+          console.warn('[OrdersService] Could not resolve design from database, using fallback:', err);
         }
+      } else if (data.designSnapshot) {
+        designSnapshotPayload = JSON.stringify({
+          ...data.designSnapshot,
+          capturedAt: new Date().toISOString(),
+          version: '1.0-immutable-direct',
+        });
+        designPreviewUrl = (data.designSnapshot as any).previewFrontUrl || data.designSnapshot.previewUrl || designPreviewUrl;
+        backPreviewUrl = (data.designSnapshot as any).previewBackUrl || data.designSnapshot.backPreviewUrl || '';
+      }
 
-        const [insertedItem] = await tx
-          .insert(schema.orderItems)
-          .values({
-            id: crypto.randomUUID(),
-            orderId,
-            productId,
-            productName: product?.name || 'Custom Contactless NFC Card',
-            variantName:
-              matchedVariant?.name ||
-              product?.colorName ||
-              (data.cardMaterial === 'metal'
-                ? 'Metal NFC Card'
-                : data.cardMaterial === 'wood'
-                  ? 'Wood NFC Card'
-                  : data.cardMaterial === 'matte'
-                    ? 'Matte NFC Card'
-                    : 'PVC NFC Card'),
-            unitPrice,
-            quantity,
-            total: subtotal,
-            designSnapshotJson: designSnapshotPayload || JSON.stringify({ capturedAt: new Date().toISOString() }),
-            designPreviewUrl: designPreviewUrl || matchedVariant?.imageUrl || product?.imageUrl || null,
-            backPreviewUrl,
-            previewFrontUrl: designPreviewUrl || matchedVariant?.imageUrl || product?.imageUrl || null,
-            previewBackUrl: backPreviewUrl,
-            profileId: attachedProfileId,
-            designId: data.designId || null,
-          })
-          .returning();
-
-        // 6b. If COD (immediately confirmed), allocate purchased cards idempotently
-        if (paymentMethod === 'cod') {
-          await this.allocatePurchasedCards(tx, newOrder, insertedItem);
-        }
-
-        // 7. Initial Status History Timeline Event
-        const initialHistoryTitle =
-          paymentMethod === 'cod'
-            ? 'Order Placed (Cash on Delivery)'
-            : paymentMethod === 'upi'
-              ? 'Order Placed (Awaiting UPI Payment)'
-              : 'Order Placed (Awaiting Razorpay Payment)';
-
-        const initialHistoryDesc =
-          paymentMethod === 'cod'
-            ? `Order #${orderNumber} confirmed. Total amount ₹${totalAmount} to be collected upon delivery.`
-            : `Order #${orderNumber} created. Awaiting payment authorization of ₹${totalAmount}.`;
-
-        await tx.insert(schema.orderStatusHistory).values({
+      const [insertedItem] = await tx
+        .insert(schema.orderItems)
+        .values({
           id: crypto.randomUUID(),
           orderId,
-          status: orderStatus,
-          title: initialHistoryTitle,
-          description: initialHistoryDesc,
-          updatedBy: actor.userId,
-        });
+          productId,
+          productName: product?.name || 'Custom Contactless NFC Card',
+          variantName:
+            matchedVariant?.name ||
+            product?.colorName ||
+            (data.cardMaterial === 'metal'
+              ? 'Metal NFC Card'
+              : data.cardMaterial === 'wood'
+                ? 'Wood NFC Card'
+                : data.cardMaterial === 'matte'
+                  ? 'Matte NFC Card'
+                  : 'PVC NFC Card'),
+          unitPrice,
+          quantity,
+          total: subtotal,
+          designSnapshotJson: designSnapshotPayload || JSON.stringify({ capturedAt: new Date().toISOString() }),
+          designPreviewUrl: designPreviewUrl || matchedVariant?.imageUrl || product?.imageUrl || null,
+          backPreviewUrl,
+          previewFrontUrl: designPreviewUrl || matchedVariant?.imageUrl || product?.imageUrl || null,
+          previewBackUrl: backPreviewUrl,
+          profileId: attachedProfileId,
+          designId: data.designId || null,
+        })
+        .returning();
 
-        // 8. Payment Record Creation
-        let gatewayOrderId = '';
-        let razorpayKeyId: string | undefined;
-        let amountInPaise: number | undefined;
-          if (paymentMethod === 'razorpay' && totalAmount > 0) {
-            const cfg = getRazorpayConfig();
-            const rzp = createRazorpayClient();
-            amountInPaise = assertValidInrPaise(totalAmount);
-            const rzpOrder = await rzp.orders.create({
-              amount: amountInPaise,
-              currency: 'INR',
-              receipt: orderNumber,
-              notes: {
-                taptchOrderId: orderId,
-                userId: actor.userId,
-              },
-            });
-            gatewayOrderId = rzpOrder.id;
-            razorpayKeyId = cfg.keyId;
-          } else if (paymentMethod === 'upi' && totalAmount > 0) {
-            gatewayOrderId = `upi_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-          }
+      // 6b. If COD (immediately confirmed), allocate purchased cards idempotently
+      if (paymentMethod === 'cod') {
+        await this.allocatePurchasedCards(tx, newOrder, insertedItem);
+      }
 
-          if (validatedCoupon && (paymentMethod === 'cod' || totalAmount <= 0)) {
-            await this.redeemCouponForOrder(tx, newOrder);
-          }
+      // 7. Initial Status History Timeline Event
+      const initialHistoryTitle =
+        paymentMethod === 'cod'
+          ? 'Order Placed (Cash on Delivery)'
+          : paymentMethod === 'upi'
+            ? 'Order Placed (Awaiting UPI Payment)'
+            : 'Order Placed (Awaiting Razorpay Payment)';
 
-          if (totalAmount <= 0) {
-            await this.allocateCardsForOrder(tx, newOrder);
-          }
+      const initialHistoryDesc =
+        paymentMethod === 'cod'
+          ? `Order #${orderNumber} confirmed. Total amount ₹${totalAmount} to be collected upon delivery.`
+          : `Order #${orderNumber} created. Awaiting payment authorization of ₹${totalAmount}.`;
 
-          await tx.insert(schema.payments).values({
-            id: crypto.randomUUID(),
-            orderId,
+      await tx.insert(schema.orderStatusHistory).values({
+        id: crypto.randomUUID(),
+        orderId,
+        status: orderStatus,
+        title: initialHistoryTitle,
+        description: initialHistoryDesc,
+        updatedBy: actor.userId,
+      });
+
+      // 8. Payment Record Creation
+      let gatewayOrderId = '';
+      let razorpayKeyId: string | undefined;
+      let amountInPaise: number | undefined;
+      if (paymentMethod === 'razorpay' && totalAmount > 0) {
+        const cfg = getRazorpayConfig();
+        const rzp = createRazorpayClient();
+        amountInPaise = assertValidInrPaise(totalAmount);
+        const rzpOrder = await rzp.orders.create({
+          amount: amountInPaise,
+          currency: 'INR',
+          receipt: orderNumber,
+          notes: {
+            taptchOrderId: orderId,
             userId: actor.userId,
-            paymentMethod,
-            amount: totalAmount,
-            currency: 'INR',
-            status: paymentStatus,
-            gatewayOrderId: gatewayOrderId || null,
-            metadata: {
-              subtotal,
-              discountAmount,
-              couponCode: validatedCoupon?.code || null,
-              shippingCost,
-              taxAmount,
-              itemQuantity: quantity,
-            },
-          });
-
-          // 9. Clean Cart Items
-          try {
-            await tx.delete(schema.cartItems).where(eq(schema.cartItems.customerId, actor.userId));
-          } catch (e) { }
-
-          return {
-            ...newOrder,
-            gatewayOrderId,
-            razorpayOrderId: paymentMethod === 'razorpay' ? gatewayOrderId : undefined,
-            keyId: razorpayKeyId,
-            amountInPaise,
-            currency: 'INR',
-            amount: totalAmount,
-            isDuplicate: false,
-          };
+          },
         });
+        gatewayOrderId = rzpOrder.id;
+        razorpayKeyId = cfg.keyId;
+      } else if (paymentMethod === 'upi' && totalAmount > 0) {
+        gatewayOrderId = `upi_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+      }
+
+      if (validatedCoupon && (paymentMethod === 'cod' || totalAmount <= 0)) {
+        await this.redeemCouponForOrder(tx, newOrder);
+      }
+
+      if (totalAmount <= 0) {
+        await this.allocateCardsForOrder(tx, newOrder);
+      }
+
+      await tx.insert(schema.payments).values({
+        id: crypto.randomUUID(),
+        orderId,
+        userId: actor.userId,
+        paymentMethod,
+        amount: totalAmount,
+        currency: 'INR',
+        status: paymentStatus,
+        gatewayOrderId: gatewayOrderId || null,
+        metadata: {
+          subtotal,
+          discountAmount,
+          couponCode: validatedCoupon?.code || null,
+          shippingCost,
+          taxAmount,
+          itemQuantity: quantity,
+        },
+      });
+
+      // 9. Clean Cart Items
+      try {
+        await tx.delete(schema.cartItems).where(eq(schema.cartItems.customerId, actor.userId));
+      } catch (e) { }
+
+      return {
+        ...newOrder,
+        gatewayOrderId,
+        razorpayOrderId: paymentMethod === 'razorpay' ? gatewayOrderId : undefined,
+        keyId: razorpayKeyId,
+        amountInPaise,
+        currency: 'INR',
+        amount: totalAmount,
+        isDuplicate: false,
+      };
+    });
   }
 
   async redeemCouponForOrder(tx: any, order: any) {
@@ -700,7 +700,14 @@ export class OrdersService {
           ? rzpPaymentsResp.items
           : [];
 
-        const captured = rzpPayments.find((p) => p.status === 'captured');
+        const expectedPaise = assertValidInrPaise(order.totalAmount);
+        const expectedCurrency = (order.currency || 'INR').toUpperCase();
+        const captured = rzpPayments.find(
+          (p) =>
+            p.status === 'captured' &&
+            Number(p.amount) === expectedPaise &&
+            String(p.currency || '').toUpperCase() === expectedCurrency,
+        );
         if (captured) {
           const reconciled = await this.dbService.db.transaction(async (tx: any) => {
             const [lockedOrder] = await tx
@@ -1098,7 +1105,7 @@ export class OrdersService {
           throw new BadRequestException('Invalid Razorpay payment signature.');
         }
 
-        // Verify captured status directly with Razorpay API
+        // Verify captured status, amount, and currency directly with Razorpay API
         const rzp = createRazorpayClient();
         const rzpPayment = await rzp.payments.fetch(razorpay_payment_id);
         if (rzpPayment.order_id && rzpPayment.order_id !== storedOrderId) {
@@ -1107,6 +1114,18 @@ export class OrdersService {
         if (rzpPayment.status !== 'captured') {
           throw new BadRequestException(
             `Payment is in "${rzpPayment.status}" state and has not been captured yet.`,
+          );
+        }
+        const expectedPaise = assertValidInrPaise(order.totalAmount);
+        if (Number(rzpPayment.amount) !== expectedPaise) {
+          throw new BadRequestException(
+            `Razorpay payment amount (${rzpPayment.amount} paise) does not match order total (${expectedPaise} paise).`,
+          );
+        }
+        const expectedCurrency = (order.currency || 'INR').toUpperCase();
+        if (String(rzpPayment.currency || '').toUpperCase() !== expectedCurrency) {
+          throw new BadRequestException(
+            `Razorpay payment currency (${rzpPayment.currency}) does not match order currency (${expectedCurrency}).`,
           );
         }
 
