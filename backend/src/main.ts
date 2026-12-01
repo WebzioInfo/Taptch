@@ -82,6 +82,7 @@ async function bootstrap() {
   const allowedOriginsSet = new Set([...defaultOrigins, ...envOrigins]);
 
   app.enableCors({
+    maxAge: 86400,
     origin: (origin, callback) => {
       // Allow requests with no origin (mobile clients, curl, server-to-server health checks)
       if (!origin) {

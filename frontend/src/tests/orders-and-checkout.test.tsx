@@ -85,6 +85,31 @@ describe('Taptch NFC Card Ordering, Checkout & Tracking Flow', () => {
     });
 
     it('configures desktop order summary and mobile sticky bottom bar with lg:hidden', () => {
+      queryClient.setQueryData(['public', 'product', 'prod_pvc_black'], {
+        id: 'prod_pvc_black',
+        name: 'PVC NFC Card — Black',
+        slug: 'pvc-nfc-card-black',
+        material: 'pvc',
+        basePrice: 1499,
+        isActive: true,
+        variants: [{ id: 'var_pvc_black', productId: 'prod_pvc_black', name: 'Black', price: 1499 }],
+      });
+      queryClient.setQueryData(['shipping-settings'], {
+        shippingEnabled: true,
+        defaultShippingCharge: 99,
+        freeShippingEnabled: true,
+        freeShippingThreshold: 2000,
+        minOrderAmount: null,
+        maxOrderAmount: null,
+        minShippingCharge: 0,
+        maxShippingCharge: 500,
+      });
+      queryClient.setQueryData(['tax-settings'], {
+        gstEnabled: true,
+        gstRate: 18,
+        taxMethod: 'exclusive',
+        taxLabel: 'GST',
+      });
       const html = renderWithProviders(
         <CheckoutPage />,
         '/checkout?productId=prod_pvc_black&name=Alex%20Vance',

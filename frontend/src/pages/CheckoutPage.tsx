@@ -2259,7 +2259,13 @@ export function CheckoutPage() {
                 <div className="pt-3 border-t border-[#e1e3e4] flex justify-between items-baseline text-sm font-medium text-[#000000]">
                   <span>Total Payable</span>
                   <span className="text-xl font-medium text-[#000000] tabular-nums">
-                    ₹{totalAmount.toLocaleString('en-IN')}
+                    {isPricingLoading ? (
+                      <span className="inline-block h-6 w-20 rounded bg-[#e7e8e9] animate-pulse align-middle" aria-label="Loading total" />
+                    ) : isPricingError ? (
+                      '—'
+                    ) : (
+                      `₹${totalAmount.toLocaleString('en-IN')}`
+                    )}
                   </span>
                 </div>
               </div>
@@ -2269,10 +2275,20 @@ export function CheckoutPage() {
                   <button
                     type="button"
                     onClick={handleNextStep}
-                    className="w-full min-h-[48px] py-3 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    disabled={isPricingLoading || isPricingError || !isPricingReady}
+                    className="w-full min-h-[48px] py-3 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
-                    <span>{`Proceed to ${STEPS[currentStep].label}`}</span>
-                    <ArrowRight className="w-4 h-4" />
+                    {isPricingLoading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Loading card details...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>{`Proceed to ${STEPS[currentStep].label}`}</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </>
+                    )}
                   </button>
                 ) : (
                   <button
@@ -2437,7 +2453,13 @@ export function CheckoutPage() {
             </button>
             <div className="flex items-baseline gap-1.5 flex-wrap">
               <span className="text-lg font-medium text-[#000000] tabular-nums">
-                ₹{totalAmount.toLocaleString('en-IN')}
+                {isPricingLoading ? (
+                  <span className="inline-block h-5 w-16 rounded bg-[#e7e8e9] animate-pulse align-middle" />
+                ) : isPricingError ? (
+                  '—'
+                ) : (
+                  `₹${totalAmount.toLocaleString('en-IN')}`
+                )}
               </span>
               <span className="text-[10px] text-[#5f5e61]">
                 {shippingCost === 0 ? '(Free ship + GST)' : '(Incl. ship + GST)'}
@@ -2461,10 +2483,17 @@ export function CheckoutPage() {
               <button
                 type="button"
                 onClick={handleNextStep}
-                className="min-h-[44px] py-2.5 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center gap-1.5 cursor-pointer"
+                disabled={isPricingLoading || isPricingError || !isPricingReady}
+                className="min-h-[44px] py-2.5 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
-                <span>Next</span>
-                <ChevronRight className="w-4 h-4" />
+                {isPricingLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <>
+                    <span>Next</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </>
+                )}
               </button>
             ) : (
               <button
