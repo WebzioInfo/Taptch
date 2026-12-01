@@ -3,8 +3,10 @@ import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiClient } from '../services/api';
 import { BrandLogo } from '../components/brand';
+import { brandConfig } from '../config/brand';
 import { useSession, performCompleteLogout } from '../lib/auth/client';
 import { ProtectedRoute } from '../components/auth/ProtectedRoute';
+import { UserModal } from '../components/user/UserPrimitives';
 import {
   LayoutDashboard,
   CreditCard,
@@ -22,6 +24,7 @@ import {
   BarChart3,
   IdCard,
   Bell,
+  Ticket,
 } from 'lucide-react';
 import { PwaInstallPrompt } from '../components/pwa/PwaInstallPrompt';
 
@@ -36,8 +39,9 @@ export interface SidebarItem {
 export const USER_NAV_ITEMS: SidebarItem[] = [
   { to: '/dashboard', label: 'Profiles', mobileLabel: 'Profiles', icon: LayoutDashboard },
   { to: '/dashboard/nfc-shop', label: 'Purchase NFC Cards', mobileLabel: 'Shop', icon: ShoppingBag },
-  { to: '/dashboard/my-nfc-cards', label: 'My NFC Cards', mobileLabel: 'My Cards', icon: CreditCard },
+  { to: '/dashboard/my-nfc-cards', label: 'My NFC Cards', mobileLabel: 'Cards', icon: CreditCard },
   { to: '/orders', label: 'Orders', mobileLabel: 'Orders', icon: Package },
+  { to: '/support', label: 'Support', mobileLabel: 'Support', icon: Headphones },
 ];
 
 export const ADMIN_SIDEBAR_ROLES = ['super_admin', 'admin', 'support_admin'];
@@ -71,6 +75,12 @@ export const ADMIN_NAV_ITEMS: SidebarItem[] = [
     to: '/admin/products',
     label: 'Products',
     icon: ShoppingBag,
+    allowedRoles: ['super_admin', 'admin', 'support_admin'],
+  },
+  {
+    to: '/admin/coupons',
+    label: 'Coupons',
+    icon: Ticket,
     allowedRoles: ['super_admin', 'admin', 'support_admin'],
   },
   {
@@ -112,6 +122,7 @@ export function AppLayout() {
   const { data: session } = useSession();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [avatarSheetOpen, setAvatarSheetOpen] = useState(false);
 
   const userRole = session?.user?.systemRole || 'user';
   const isAdminRole = ADMIN_SIDEBAR_ROLES.includes(userRole);
@@ -190,6 +201,286 @@ export function AppLayout() {
   };
 
   const homeHref = isAdminRole ? '/admin' : '/dashboard';
+  const brandWord = `${brandConfig.name.toLowerCase()}.`;
+
+  if (!isAdminRole) {
+    return (
+      <ProtectedRoute>
+        <div className="taptch-landing min-h-screen flex flex-col md:flex-row bg-[#f8f9fa] text-[#191c1d] overflow-x-hidden">
+          {/* Desktop 232px Solid Black Sidebar (>= 768px) */}
+          <aside className="hidden md:flex w-[232px] bg-[#000000] text-[#ffffff] flex-col justify-between p-4 shrink-0 sticky top-0 h-screen">
+            <div className="overflow-y-auto">
+              <div className="px-3 pt-4 pb-8">
+                <Link
+                  to="/dashboard"
+                  className="text-[24px] font-medium tracking-[-0.03em] lowercase text-[#ffffff] hover:opacity-85 transition-opacity"
+                >
+                  {brandWord}
+                </Link>
+              </div>
+
+              <nav className="space-y-1.5" aria-label="Sidebar navigation">
+                {USER_NAV_ITEMS.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = isNavItemActive(item.to);
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`flex items-center justify-between gap-2.5 px-3.5 min-h-[44px] py-2.5 rounded-xl text-sm transition-colors ${isActive
+                          ? 'bg-[#181c22] text-[#ffffff] font-medium'
+                          : 'text-[#80848b] hover:text-[#ffffff] hover:bg-white/5'
+                        }`}
+                    >
+                      <span className="flex items-center gap-3 min-w-0">
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {isActive && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#ffffff] shrink-0" />
+                      )}
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+
+            {/* Bottom User Block with Logout */}
+            <div className="pt-4 mt-4 border-t border-white/10 shrink-0">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-full bg-[#181c22] text-[#f3f4f5] flex items-center justify-center text-xs font-medium shrink-0">
+                    {userInitials}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-[#ffffff] truncate">
+                      {session?.user?.name || 'My Account'}
+                    </p>
+                    <p className="text-[11px] text-[#80848b] truncate">
+                      {session?.user?.email}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  title="Sign Out"
+                  aria-label="Sign Out"
+                  className="w-9 h-9 rounded-lg flex items-center justify-center text-[#80848b] hover:text-[#ffffff] hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </aside>
+
+          {/* Main Column */}
+          <div className="flex-1 min-w-0 flex flex-col">
+            {/* Mobile Top Bar (< 768px) */}
+            <header className="md:hidden sticky top-0 z-40 h-16 px-5 bg-[#f8f9fa]/90 backdrop-blur-md flex items-center justify-between">
+              <Link
+                to="/dashboard"
+                className="text-[24px] font-medium tracking-[-0.03em] lowercase text-[#000000]"
+              >
+                {brandWord}
+              </Link>
+
+              <div className="flex items-center gap-2">
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setNotifOpen((v) => !v)}
+                    aria-label="Notifications"
+                    className="relative w-11 h-11 rounded-full hover:bg-[#edeeef] flex items-center justify-center text-[#191c1d] transition-colors cursor-pointer"
+                  >
+                    <Bell className="w-4 h-4" />
+                    {unreadCount > 0 && (
+                      <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#000000]" />
+                    )}
+                  </button>
+                  {notifOpen && (
+                    <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-2xl bg-[#ffffff] border border-[#e1e3e4] shadow-xl z-50 p-4 space-y-2">
+                      <div className="flex items-center justify-between pb-2 border-b border-[#e1e3e4]">
+                        <span className="text-xs font-semibold text-[#000000]">Notifications</span>
+                        {unreadCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await ApiClient.patch('/api/v1/notifications/read-all', {});
+                              refetchNotifications();
+                            }}
+                            className="text-[11px] font-medium text-[#000000] underline underline-offset-2"
+                          >
+                            Mark all read
+                          </button>
+                        )}
+                      </div>
+                      {notifications.length === 0 ? (
+                        <p className="text-xs text-[#5f5e61] py-3 text-center">
+                          No notifications yet.
+                        </p>
+                      ) : (
+                        <div className="max-h-64 overflow-y-auto divide-y divide-[#e1e3e4]">
+                          {notifications.map((n) => (
+                            <button
+                              key={n.id}
+                              type="button"
+                              onClick={() => markNotificationRead(n.id)}
+                              className={`w-full text-left py-2.5 px-1.5 rounded hover:bg-[#f3f4f5] ${n.isRead ? 'opacity-65' : ''}`}
+                            >
+                              <div className="text-xs font-semibold text-[#000000]">{n.title}</div>
+                              <div className="text-[11px] text-[#5f5e61] mt-0.5">{n.message}</div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setAvatarSheetOpen(true)}
+                  aria-label="Open account menu"
+                  className="w-11 h-11 rounded-full bg-[#000000] text-[#ffffff] flex items-center justify-center text-xs font-medium cursor-pointer"
+                >
+                  {userInitials}
+                </button>
+              </div>
+            </header>
+
+            {/* Desktop Top-Right Utility Row */}
+            <div className="hidden md:flex items-center justify-end gap-2 px-8 lg:px-12 pt-5 pb-1">
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen((v) => !v)}
+                  aria-label="Notifications"
+                  className="relative w-10 h-10 rounded-full hover:bg-[#edeeef] flex items-center justify-center text-[#191c1d] transition-colors cursor-pointer"
+                >
+                  <Bell className="w-4 h-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#000000]" />
+                  )}
+                </button>
+                {notifOpen && (
+                  <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-[#ffffff] border border-[#e1e3e4] shadow-xl z-50 p-4 space-y-2">
+                    <div className="flex items-center justify-between pb-2 border-b border-[#e1e3e4]">
+                      <span className="text-xs font-semibold text-[#000000]">Notifications</span>
+                      {unreadCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await ApiClient.patch('/api/v1/notifications/read-all', {});
+                            refetchNotifications();
+                          }}
+                          className="text-[11px] font-medium text-[#000000] underline underline-offset-2"
+                        >
+                          Mark all read
+                        </button>
+                      )}
+                    </div>
+                    {notifications.length === 0 ? (
+                      <p className="text-xs text-[#5f5e61] py-3 text-center">
+                        No notifications yet.
+                      </p>
+                    ) : (
+                      <div className="max-h-64 overflow-y-auto divide-y divide-[#e1e3e4]">
+                        {notifications.map((n) => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => markNotificationRead(n.id)}
+                            className={`w-full text-left py-2.5 px-1.5 rounded hover:bg-[#f3f4f5] ${n.isRead ? 'opacity-65' : ''}`}
+                          >
+                            <div className="text-xs font-semibold text-[#000000]">{n.title}</div>
+                            <div className="text-[11px] text-[#5f5e61] mt-0.5">{n.message}</div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setAvatarSheetOpen(true)}
+                aria-label="Account details"
+                className="w-9 h-9 rounded-full bg-[#000000] text-[#ffffff] flex items-center justify-center text-xs font-medium cursor-pointer"
+              >
+                {userInitials}
+              </button>
+            </div>
+
+            <main
+              data-scroll-container="true"
+              className="flex-1 min-w-0 overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-12"
+            >
+              <Outlet />
+            </main>
+          </div>
+
+          {/* Mobile Fixed Black Bottom Tab Bar (< 768px) */}
+          <nav
+            aria-label="Mobile bottom navigation"
+            className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#181c22] pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.18)]"
+          >
+            <div className="grid grid-cols-5 h-16 px-1">
+              {USER_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const isActive = isNavItemActive(item.to);
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`relative flex flex-col items-center justify-center min-h-[44px] gap-1 transition-colors ${isActive ? 'text-[#f8f9fa] font-medium' : 'text-[#80848b] hover:text-[#f8f9fa]'
+                      }`}
+                  >
+                    <Icon className="w-[20px] h-[20px] shrink-0" />
+                    <span className="font-label-caps text-[10px] uppercase tracking-wider truncate max-w-full px-1">
+                      {item.mobileLabel}
+                    </span>
+                    {isActive && (
+                      <span className="absolute bottom-1 w-1 h-1 rounded-full bg-[#f8f9fa]" />
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+
+          {/* Avatar Account Sheet */}
+          <UserModal
+            open={avatarSheetOpen}
+            onClose={() => setAvatarSheetOpen(false)}
+            title={session?.user?.name || 'My Account'}
+            subtitle={session?.user?.email || undefined}
+            maxWidthClass="max-w-[420px]"
+          >
+            <div className="space-y-5">
+              <div className="flex items-center justify-between py-3 border-y border-[#e1e3e4] text-sm">
+                <span className="text-[#5f5e61]">Account type</span>
+                <span className="font-medium text-[#000000] capitalize">
+                  {session?.user?.accountType || 'Personal'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full py-3.5 px-6 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium flex items-center justify-center gap-2 hover:bg-[#1c1b1c] transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Sign out</span>
+              </button>
+            </div>
+          </UserModal>
+        </div>
+      </ProtectedRoute>
+    );
+  }
 
   return (
     <ProtectedRoute>

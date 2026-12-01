@@ -3777,7 +3777,7 @@ export class AdminService {
     };
   }
 
-  async getTemplates(options ?: {
+  async getTemplates(options?: {
     q?: string;
     category?: string;
     accountType?: string;
@@ -3785,207 +3785,207 @@ export class AdminService {
     page?: number;
     pageSize?: number;
   }) {
-      const page = Math.max(1, options?.page || 1);
-      const pageSize = Math.min(100, Math.max(1, options?.pageSize || 20));
-      const offset = (page - 1) * pageSize;
+    const page = Math.max(1, options?.page || 1);
+    const pageSize = Math.min(100, Math.max(1, options?.pageSize || 20));
+    const offset = (page - 1) * pageSize;
 
-      const dbRows = await this.dbService.db
-        .select()
-        .from(schema.templates)
-        .orderBy(desc(schema.templates.updatedAt));
+    const dbRows = await this.dbService.db
+      .select()
+      .from(schema.templates)
+      .orderBy(desc(schema.templates.updatedAt));
 
-      // Count profile usage per templateId (only active/non-deleted profiles)
-      const usageRows = await this.dbService.db
-        .select({
-          templateId: schema.profiles.templateId,
-          count: sql<number>`count(*)`,
-        })
-        .from(schema.profiles)
-        .where(activeProfiles())
-        .groupBy(schema.profiles.templateId);
+    // Count profile usage per templateId (only active/non-deleted profiles)
+    const usageRows = await this.dbService.db
+      .select({
+        templateId: schema.profiles.templateId,
+        count: sql<number>`count(*)`,
+      })
+      .from(schema.profiles)
+      .where(activeProfiles())
+      .groupBy(schema.profiles.templateId);
 
-      const usageMap = new Map<string, number>();
-      for (const u of usageRows) {
-        if (u.templateId) {
-          usageMap.set(u.templateId, Number(u.count || 0));
-        }
+    const usageMap = new Map<string, number>();
+    for (const u of usageRows) {
+      if (u.templateId) {
+        usageMap.set(u.templateId, Number(u.count || 0));
       }
-
-      const dbIds = new Set(dbRows.map((r) => r.id));
-      const builtinRows = SEEDED_TEMPLATES.filter((t) => !dbIds.has(t.id)).map((t) => ({
-        id: t.id,
-        name: t.name,
-        slug: t.slug,
-        description: t.description,
-        category: t.category,
-        thumbnailUrl: t.thumbnailUrl,
-        supportedProfileTypes: t.supportedProfileTypes,
-        requiredPlanId: t.premiumTier,
-        defaultThemeConfig: t.defaultColors,
-        status: 'PUBLISHED' as const,
-        templateSource: 'builtin' as const,
-        templateType: t.templateType,
-        tags: t.features,
-        htmlContent: null,
-        cssContent: null,
-        compiledPackage: null,
-        currentVersion: 1,
-        publishedVersion: 1,
-        isFeatured: false,
-        isActive: true,
-        displayOrder: 0,
-        createdAt: new Date('2026-01-01T00:00:00.000Z'),
-        updatedAt: new Date('2026-01-01T00:00:00.000Z'),
-      }));
-
-      const allTemplates = [...dbRows, ...builtinRows].map((row) => {
-        const supported = Array.isArray(row.supportedProfileTypes)
-          ? row.supportedProfileTypes
-          : ['personal'];
-        const tplType =
-          row.templateType ||
-          (supported.includes('personal') && supported.includes('business')
-            ? 'BOTH'
-            : supported.includes('business')
-              ? 'BUSINESS'
-              : 'PERSONAL');
-        const statusNorm =
-          row.status || (row.isActive ? 'PUBLISHED' : 'INACTIVE');
-        return {
-          ...row,
-          templateType: tplType,
-          supportedProfileTypes: supported,
-          status: statusNorm,
-          usageCount:
-            (usageMap.get(row.id) || 0) +
-            (row.slug && row.slug !== row.id ? usageMap.get(row.slug) || 0 : 0),
-        };
-      });
-
-      const stats = {
-        total: allTemplates.length,
-        active: allTemplates.filter((t) => t.status === 'PUBLISHED' && t.isActive).length,
-        inactive: allTemplates.filter((t) => t.status === 'INACTIVE' || (t.status !== 'DRAFT' && !t.isActive)).length,
-        draft: allTemplates.filter((t) => t.status === 'DRAFT').length,
-        personal: allTemplates.filter(
-          (t) =>
-            t.templateType === 'PERSONAL' ||
-            t.templateType === 'BOTH' ||
-            t.supportedProfileTypes.includes('personal'),
-        ).length,
-        business: allTemplates.filter(
-          (t) =>
-            t.templateType === 'BUSINESS' ||
-            t.templateType === 'BOTH' ||
-            t.supportedProfileTypes.includes('business'),
-        ).length,
-      };
-
-      let filtered = allTemplates;
-      if (options?.q?.trim()) {
-        const needle = options.q.trim().toLowerCase();
-        filtered = filtered.filter(
-          (t) =>
-            t.name.toLowerCase().includes(needle) ||
-            t.slug.toLowerCase().includes(needle) ||
-            (t.description || '').toLowerCase().includes(needle) ||
-            (t.category || '').toLowerCase().includes(needle),
-        );
-      }
-      if (options?.category && options.category !== 'ALL') {
-        filtered = filtered.filter(
-          (t) => t.category.toLowerCase() === options.category!.toLowerCase(),
-        );
-      }
-      if (options?.accountType && options.accountType !== 'ALL') {
-        const target = options.accountType.toLowerCase();
-        filtered = filtered.filter(
-          (t) =>
-            t.templateType === 'BOTH' ||
-            t.templateType.toLowerCase() === target ||
-            t.supportedProfileTypes.map((s) => s.toLowerCase()).includes(target),
-        );
-      }
-      if (options?.status && options.status !== 'ALL') {
-        const st = options.status.toUpperCase();
-        filtered = filtered.filter((t) => t.status.toUpperCase() === st);
-      }
-
-      const total = filtered.length;
-      const items = filtered.slice(offset, offset + pageSize);
-
-      return {
-        items,
-        total,
-        page,
-        pageSize,
-        stats,
-      };
     }
 
-  async getTemplateById(id: string) {
-      const [row] = await this.dbService.db
-        .select()
-        .from(schema.templates)
-        .where(or(eq(schema.templates.id, id), eq(schema.templates.slug, id)))
-        .limit(1);
+    const dbIds = new Set(dbRows.map((r) => r.id));
+    const builtinRows = SEEDED_TEMPLATES.filter((t) => !dbIds.has(t.id)).map((t) => ({
+      id: t.id,
+      name: t.name,
+      slug: t.slug,
+      description: t.description,
+      category: t.category,
+      thumbnailUrl: t.thumbnailUrl,
+      supportedProfileTypes: t.supportedProfileTypes,
+      requiredPlanId: t.premiumTier,
+      defaultThemeConfig: t.defaultColors,
+      status: 'PUBLISHED' as const,
+      templateSource: 'builtin' as const,
+      templateType: t.templateType,
+      tags: t.features,
+      htmlContent: null,
+      cssContent: null,
+      compiledPackage: null,
+      currentVersion: 1,
+      publishedVersion: 1,
+      isFeatured: false,
+      isActive: true,
+      displayOrder: 0,
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    }));
 
-      if (!row) {
-        const builtin = SEEDED_TEMPLATES.find((t) => t.id === id || t.slug === id);
-        if (builtin) {
-          return {
-            ...builtin,
-            status: 'PUBLISHED',
-            isActive: true,
-            templateSource: 'builtin',
-            currentVersion: 1,
-            publishedVersion: 1,
-            htmlContent: null,
-            cssContent: null,
-            compiledPackage: null,
-            versions: [],
-            usageCount: 0,
-          };
-        }
-        throw new NotFoundException(`Template ${id} not found.`);
-      }
-
-      const versions = await this.dbService.db
-        .select()
-        .from(schema.templateVersions)
-        .where(eq(schema.templateVersions.templateId, row.id))
-        .orderBy(desc(schema.templateVersions.versionNumber));
-
-      const [usageRow] = await this.dbService.db
-        .select({ count: sql<number>`count(*)` })
-        .from(schema.profiles)
-        .where(
-          and(
-            activeProfiles(),
-            or(
-              eq(schema.profiles.templateId, row.id),
-              eq(schema.profiles.templateId, row.slug),
-            ),
-          ),
-        );
-
+    const allTemplates = [...dbRows, ...builtinRows].map((row) => {
+      const supported = Array.isArray(row.supportedProfileTypes)
+        ? row.supportedProfileTypes
+        : ['personal'];
+      const tplType =
+        row.templateType ||
+        (supported.includes('personal') && supported.includes('business')
+          ? 'BOTH'
+          : supported.includes('business')
+            ? 'BUSINESS'
+            : 'PERSONAL');
+      const statusNorm =
+        row.status || (row.isActive ? 'PUBLISHED' : 'INACTIVE');
       return {
         ...row,
-        versions,
-        usageCount: Number(usageRow?.count || 0),
+        templateType: tplType,
+        supportedProfileTypes: supported,
+        status: statusNorm,
+        usageCount:
+          (usageMap.get(row.id) || 0) +
+          (row.slug && row.slug !== row.id ? usageMap.get(row.slug) || 0 : 0),
       };
+    });
+
+    const stats = {
+      total: allTemplates.length,
+      active: allTemplates.filter((t) => t.status === 'PUBLISHED' && t.isActive).length,
+      inactive: allTemplates.filter((t) => t.status === 'INACTIVE' || (t.status !== 'DRAFT' && !t.isActive)).length,
+      draft: allTemplates.filter((t) => t.status === 'DRAFT').length,
+      personal: allTemplates.filter(
+        (t) =>
+          t.templateType === 'PERSONAL' ||
+          t.templateType === 'BOTH' ||
+          t.supportedProfileTypes.includes('personal'),
+      ).length,
+      business: allTemplates.filter(
+        (t) =>
+          t.templateType === 'BUSINESS' ||
+          t.templateType === 'BOTH' ||
+          t.supportedProfileTypes.includes('business'),
+      ).length,
+    };
+
+    let filtered = allTemplates;
+    if (options?.q?.trim()) {
+      const needle = options.q.trim().toLowerCase();
+      filtered = filtered.filter(
+        (t) =>
+          t.name.toLowerCase().includes(needle) ||
+          t.slug.toLowerCase().includes(needle) ||
+          (t.description || '').toLowerCase().includes(needle) ||
+          (t.category || '').toLowerCase().includes(needle),
+      );
+    }
+    if (options?.category && options.category !== 'ALL') {
+      filtered = filtered.filter(
+        (t) => t.category.toLowerCase() === options.category!.toLowerCase(),
+      );
+    }
+    if (options?.accountType && options.accountType !== 'ALL') {
+      const target = options.accountType.toLowerCase();
+      filtered = filtered.filter(
+        (t) =>
+          t.templateType === 'BOTH' ||
+          t.templateType.toLowerCase() === target ||
+          t.supportedProfileTypes.map((s) => s.toLowerCase()).includes(target),
+      );
+    }
+    if (options?.status && options.status !== 'ALL') {
+      const st = options.status.toUpperCase();
+      filtered = filtered.filter((t) => t.status.toUpperCase() === st);
     }
 
-    previewTemplateCompilation(input: { html: string; css: string }) {
-      return compileProfileTemplate({
-        html: input.html,
-        css: input.css,
-        strictRejectScripts: false,
-      });
+    const total = filtered.length;
+    const items = filtered.slice(offset, offset + pageSize);
+
+    return {
+      items,
+      total,
+      page,
+      pageSize,
+      stats,
+    };
+  }
+
+  async getTemplateById(id: string) {
+    const [row] = await this.dbService.db
+      .select()
+      .from(schema.templates)
+      .where(or(eq(schema.templates.id, id), eq(schema.templates.slug, id)))
+      .limit(1);
+
+    if (!row) {
+      const builtin = SEEDED_TEMPLATES.find((t) => t.id === id || t.slug === id);
+      if (builtin) {
+        return {
+          ...builtin,
+          status: 'PUBLISHED',
+          isActive: true,
+          templateSource: 'builtin',
+          currentVersion: 1,
+          publishedVersion: 1,
+          htmlContent: null,
+          cssContent: null,
+          compiledPackage: null,
+          versions: [],
+          usageCount: 0,
+        };
+      }
+      throw new NotFoundException(`Template ${id} not found.`);
     }
+
+    const versions = await this.dbService.db
+      .select()
+      .from(schema.templateVersions)
+      .where(eq(schema.templateVersions.templateId, row.id))
+      .orderBy(desc(schema.templateVersions.versionNumber));
+
+    const [usageRow] = await this.dbService.db
+      .select({ count: sql<number>`count(*)` })
+      .from(schema.profiles)
+      .where(
+        and(
+          activeProfiles(),
+          or(
+            eq(schema.profiles.templateId, row.id),
+            eq(schema.profiles.templateId, row.slug),
+          ),
+        ),
+      );
+
+    return {
+      ...row,
+      versions,
+      usageCount: Number(usageRow?.count || 0),
+    };
+  }
+
+  previewTemplateCompilation(input: { html: string; css: string }) {
+    return compileProfileTemplate({
+      html: input.html,
+      css: input.css,
+      strictRejectScripts: false,
+    });
+  }
 
   async createTemplate(
-      body: {
+    body: {
       name: string;
       description?: string;
       category: string;
@@ -3997,97 +3997,97 @@ export class AdminService {
       cssContent?: string;
       publishImmediately?: boolean;
     },
-      actor: ActorContext,
-    ) {
-      const compiled = assertValidCompiledTemplate({
-        html: body.htmlContent,
-        css: body.cssContent || '',
-        strictRejectScripts: true,
-      });
+    actor: ActorContext,
+  ) {
+    const compiled = assertValidCompiledTemplate({
+      html: body.htmlContent,
+      css: body.cssContent || '',
+      strictRejectScripts: true,
+    });
 
-      const baseSlug = body.name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .slice(0, 48) || 'custom-template';
-      const uniqueSuffix = crypto.randomUUID().slice(0, 6);
-      const id = `tpl-${baseSlug}-${uniqueSuffix}`;
-      const slug = `${baseSlug}-${uniqueSuffix}`;
+    const baseSlug = body.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 48) || 'custom-template';
+    const uniqueSuffix = crypto.randomUUID().slice(0, 6);
+    const id = `tpl-${baseSlug}-${uniqueSuffix}`;
+    const slug = `${baseSlug}-${uniqueSuffix}`;
 
-      const supportedProfileTypes =
-        body.templateType === 'BOTH'
-          ? ['personal', 'business']
-          : body.templateType === 'BUSINESS'
-            ? ['business']
-            : ['personal'];
+    const supportedProfileTypes =
+      body.templateType === 'BOTH'
+        ? ['personal', 'business']
+        : body.templateType === 'BUSINESS'
+          ? ['business']
+          : ['personal'];
 
-      const publishNow = Boolean(body.publishImmediately);
-      const status = publishNow ? 'PUBLISHED' : 'DRAFT';
+    const publishNow = Boolean(body.publishImmediately);
+    const status = publishNow ? 'PUBLISHED' : 'DRAFT';
 
-      return this.dbService.db.transaction(async (tx: any) => {
-        const [created] = await tx
-          .insert(schema.templates)
-          .values({
-            id,
-            name: body.name.trim(),
-            slug,
-            description: (body.description || '').trim() || `${body.name.trim()} profile template`,
-            category: body.category.trim().toLowerCase(),
-            thumbnailUrl: (body.thumbnailUrl || '').trim() || '',
-            supportedProfileTypes,
-            requiredPlanId: body.requiredPlanId || 'nano',
-            defaultThemeConfig: {},
-            status,
-            templateSource: 'custom_html',
-            templateType: body.templateType,
-            tags: body.tags || [],
-            htmlContent: body.htmlContent,
-            cssContent: body.cssContent || '',
-            compiledPackage: compiled,
-            currentVersion: 1,
-            publishedVersion: publishNow ? 1 : null,
-            createdBy: actor.userId,
-            updatedBy: actor.userId,
-            isActive: publishNow,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          })
-          .returning();
-
-        await tx.insert(schema.templateVersions).values({
-          id: `tplv-${crypto.randomUUID().slice(0, 10)}`,
-          templateId: id,
-          versionNumber: 1,
-          status: publishNow ? 'PUBLISHED' : 'DRAFT',
+    return this.dbService.db.transaction(async (tx: any) => {
+      const [created] = await tx
+        .insert(schema.templates)
+        .values({
+          id,
+          name: body.name.trim(),
+          slug,
+          description: (body.description || '').trim() || `${body.name.trim()} profile template`,
+          category: body.category.trim().toLowerCase(),
+          thumbnailUrl: (body.thumbnailUrl || '').trim() || '',
+          supportedProfileTypes,
+          requiredPlanId: body.requiredPlanId || 'nano',
+          defaultThemeConfig: {},
+          status,
+          templateSource: 'custom_html',
+          templateType: body.templateType,
+          tags: body.tags || [],
           htmlContent: body.htmlContent,
           cssContent: body.cssContent || '',
           compiledPackage: compiled,
-          changeNotes: publishNow ? 'Initial published version' : 'Initial draft version',
+          currentVersion: 1,
+          publishedVersion: publishNow ? 1 : null,
           createdBy: actor.userId,
-          publishedAt: publishNow ? new Date() : null,
-        });
+          updatedBy: actor.userId,
+          isActive: publishNow,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
 
-        if (this.activityLogService) {
-          await this.activityLogService.record(
-            {
-              actorId: actor.userId,
-              actorRole: actor.role,
-              action: 'admin:template_create',
-              resourceType: 'profile_template',
-              resourceId: id,
-              after: { name: created.name, status: created.status, templateType: created.templateType },
-            },
-            tx,
-          );
-        }
-
-        return created;
+      await tx.insert(schema.templateVersions).values({
+        id: `tplv-${crypto.randomUUID().slice(0, 10)}`,
+        templateId: id,
+        versionNumber: 1,
+        status: publishNow ? 'PUBLISHED' : 'DRAFT',
+        htmlContent: body.htmlContent,
+        cssContent: body.cssContent || '',
+        compiledPackage: compiled,
+        changeNotes: publishNow ? 'Initial published version' : 'Initial draft version',
+        createdBy: actor.userId,
+        publishedAt: publishNow ? new Date() : null,
       });
-    }
+
+      if (this.activityLogService) {
+        await this.activityLogService.record(
+          {
+            actorId: actor.userId,
+            actorRole: actor.role,
+            action: 'admin:template_create',
+            resourceType: 'profile_template',
+            resourceId: id,
+            after: { name: created.name, status: created.status, templateType: created.templateType },
+          },
+          tx,
+        );
+      }
+
+      return created;
+    });
+  }
 
   async updateTemplate(
-      id: string,
-      body: {
+    id: string,
+    body: {
       isGlobal?: boolean;
       isActive?: boolean;
       name?: string;
@@ -4100,469 +4100,750 @@ export class AdminService {
       cssContent?: string;
       changeNotes?: string;
     },
-      actor: ActorContext,
-    ) {
-      return this.dbService.db.transaction(async (tx: any) => {
-        const [existing] = await tx
-          .select()
-          .from(schema.templates)
-          .where(eq(schema.templates.id, id))
-          .limit(1);
+    actor: ActorContext,
+  ) {
+    return this.dbService.db.transaction(async (tx: any) => {
+      const [existing] = await tx
+        .select()
+        .from(schema.templates)
+        .where(eq(schema.templates.id, id))
+        .limit(1);
 
-        if (!existing) {
-          // Allow toggling availability on a built-in template by materializing its override row
-          const builtin = SEEDED_TEMPLATES.find((t) => t.id === id || t.slug === id);
-          if (!builtin) {
-            throw new NotFoundException(`Template ${id} not found.`);
-          }
-          const nextActive =
-            body.isActive !== undefined
-              ? body.isActive
-              : body.isGlobal !== undefined
-                ? body.isGlobal
-                : true;
-          const [insertedBuiltin] = await tx
-            .insert(schema.templates)
-            .values({
-              id: builtin.id,
-              name: body.name ?? builtin.name,
-              slug: builtin.slug,
-              description: body.description ?? builtin.description,
-              category: body.category ?? builtin.category,
-              thumbnailUrl: body.thumbnailUrl ?? builtin.thumbnailUrl,
-              supportedProfileTypes: builtin.supportedProfileTypes,
-              requiredPlanId: builtin.premiumTier,
-              defaultThemeConfig: builtin.defaultColors,
-              status: nextActive ? 'PUBLISHED' : 'INACTIVE',
-              templateSource: 'builtin',
-              templateType: builtin.templateType,
-              tags: builtin.features,
-              isActive: nextActive,
-              currentVersion: 1,
-              publishedVersion: 1,
-              updatedBy: actor.userId,
-            })
-            .returning();
-          return insertedBuiltin;
+      if (!existing) {
+        // Allow toggling availability on a built-in template by materializing its override row
+        const builtin = SEEDED_TEMPLATES.find((t) => t.id === id || t.slug === id);
+        if (!builtin) {
+          throw new NotFoundException(`Template ${id} not found.`);
         }
-
-        const nextTemplateType = (body.templateType || existing.templateType || 'PERSONAL') as
-          | 'PERSONAL'
-          | 'BUSINESS'
-          | 'BOTH';
-        const supportedProfileTypes =
-          nextTemplateType === 'BOTH'
-            ? ['personal', 'business']
-            : nextTemplateType === 'BUSINESS'
-              ? ['business']
-              : ['personal'];
-
-        const hasCodeEdit =
-          body.htmlContent !== undefined || body.cssContent !== undefined;
-        let nextVersionNumber = existing.currentVersion || 1;
-        let compiledForDraft = existing.compiledPackage;
-
-        if (hasCodeEdit && existing.templateSource !== 'builtin') {
-          const nextHtml = body.htmlContent !== undefined ? body.htmlContent : existing.htmlContent || '';
-          const nextCss = body.cssContent !== undefined ? body.cssContent : existing.cssContent || '';
-          compiledForDraft = assertValidCompiledTemplate({
-            html: nextHtml,
-            css: nextCss,
-            strictRejectScripts: true,
-          });
-          nextVersionNumber = (existing.currentVersion || 1) + 1;
-
-          await tx.insert(schema.templateVersions).values({
-            id: `tplv-${crypto.randomUUID().slice(0, 10)}`,
-            templateId: existing.id,
-            versionNumber: nextVersionNumber,
-            status: 'DRAFT',
-            htmlContent: nextHtml,
-            cssContent: nextCss,
-            compiledPackage: compiledForDraft,
-            changeNotes: body.changeNotes || `Draft v${nextVersionNumber}`,
-            createdBy: actor.userId,
-          });
-        }
-
-        // Preserve the published compiledPackage if already published & editing a new draft version
-        const shouldKeepPublishedPackage =
-          hasCodeEdit && existing.publishedVersion !== null && existing.compiledPackage !== null;
-
-        let nextStatus = existing.status;
-        let nextIsActive = existing.isActive;
-        const requestedActive =
+        const nextActive =
           body.isActive !== undefined
             ? body.isActive
             : body.isGlobal !== undefined
               ? body.isGlobal
-              : undefined;
-        if (requestedActive !== undefined) {
-          if (requestedActive && !existing.publishedVersion && existing.templateSource !== 'builtin') {
-            throw new BadRequestException(
-              'Template must be published before it can be enabled.',
-            );
-          }
-          nextIsActive = requestedActive;
-          nextStatus = requestedActive ? 'PUBLISHED' : 'INACTIVE';
-        }
-
-        const [updated] = await tx
-          .update(schema.templates)
-          .set({
-            name: body.name ?? existing.name,
-            description: body.description ?? existing.description,
-            category: body.category ?? existing.category,
-            templateType: nextTemplateType,
-            supportedProfileTypes,
-            thumbnailUrl: body.thumbnailUrl !== undefined ? body.thumbnailUrl : existing.thumbnailUrl,
-            tags: body.tags ?? existing.tags,
-            htmlContent: body.htmlContent !== undefined ? body.htmlContent : existing.htmlContent,
-            cssContent: body.cssContent !== undefined ? body.cssContent : existing.cssContent,
-            compiledPackage: shouldKeepPublishedPackage ? existing.compiledPackage : compiledForDraft,
-            currentVersion: nextVersionNumber,
-            status: nextStatus,
-            isActive: nextIsActive,
+              : true;
+        const [insertedBuiltin] = await tx
+          .insert(schema.templates)
+          .values({
+            id: builtin.id,
+            name: body.name ?? builtin.name,
+            slug: builtin.slug,
+            description: body.description ?? builtin.description,
+            category: body.category ?? builtin.category,
+            thumbnailUrl: body.thumbnailUrl ?? builtin.thumbnailUrl,
+            supportedProfileTypes: builtin.supportedProfileTypes,
+            requiredPlanId: builtin.premiumTier,
+            defaultThemeConfig: builtin.defaultColors,
+            status: nextActive ? 'PUBLISHED' : 'INACTIVE',
+            templateSource: 'builtin',
+            templateType: builtin.templateType,
+            tags: builtin.features,
+            isActive: nextActive,
+            currentVersion: 1,
+            publishedVersion: 1,
             updatedBy: actor.userId,
-            updatedAt: new Date(),
           })
-          .where(eq(schema.templates.id, id))
           .returning();
+        return insertedBuiltin;
+      }
 
-        if (this.activityLogService) {
-          await this.activityLogService.record(
-            {
-              actorId: actor.userId,
-              actorRole: actor.role,
-              action: 'admin:template_update',
-              resourceType: 'profile_template',
-              resourceId: id,
-              before: { status: existing.status, isActive: existing.isActive, currentVersion: existing.currentVersion },
-              after: { status: updated.status, isActive: updated.isActive, currentVersion: updated.currentVersion },
-            },
-            tx,
-          );
-        }
+      const nextTemplateType = (body.templateType || existing.templateType || 'PERSONAL') as
+        | 'PERSONAL'
+        | 'BUSINESS'
+        | 'BOTH';
+      const supportedProfileTypes =
+        nextTemplateType === 'BOTH'
+          ? ['personal', 'business']
+          : nextTemplateType === 'BUSINESS'
+            ? ['business']
+            : ['personal'];
 
-        return updated;
-      });
-    }
+      const htmlChanged =
+        body.htmlContent !== undefined &&
+        body.htmlContent !== (existing.htmlContent ?? '');
+      const cssChanged =
+        body.cssContent !== undefined &&
+        body.cssContent !== (existing.cssContent ?? '');
+      const hasCodeEdit = htmlChanged || cssChanged;
+      let nextVersionNumber = existing.currentVersion || 1;
+      let compiledForDraft = existing.compiledPackage;
 
-  async publishTemplate(id: string, versionNumber: number | undefined, actor: ActorContext) {
-      return this.dbService.db.transaction(async (tx: any) => {
-        const [existing] = await tx
-          .select()
-          .from(schema.templates)
-          .where(eq(schema.templates.id, id))
-          .limit(1);
-
-        if (!existing) {
-          throw new NotFoundException(`Template ${id} not found.`);
-        }
-        if (!existing.name?.trim() || !existing.category?.trim()) {
-          throw new BadRequestException('Template name and category are required before publishing.');
-        }
-
-        let targetVersion: any = null;
-        if (versionNumber !== undefined) {
-          const [v] = await tx
-            .select()
-            .from(schema.templateVersions)
-            .where(
-              and(
-                eq(schema.templateVersions.templateId, id),
-                eq(schema.templateVersions.versionNumber, versionNumber),
-              ),
-            )
-            .limit(1);
-          targetVersion = v || null;
-        } else {
-          const [v] = await tx
-            .select()
-            .from(schema.templateVersions)
-            .where(eq(schema.templateVersions.templateId, id))
-            .orderBy(desc(schema.templateVersions.versionNumber))
-            .limit(1);
-          targetVersion = v || null;
-        }
-
-        const htmlToValidate = targetVersion?.htmlContent ?? existing.htmlContent ?? '';
-        const cssToValidate = targetVersion?.cssContent ?? existing.cssContent ?? '';
-        const compiled = assertValidCompiledTemplate({
-          html: htmlToValidate,
-          css: cssToValidate,
+      if (hasCodeEdit && existing.templateSource !== 'builtin') {
+        const nextHtml =
+          body.htmlContent !== undefined ? body.htmlContent : existing.htmlContent || '';
+        const nextCss =
+          body.cssContent !== undefined ? body.cssContent : existing.cssContent || '';
+        compiledForDraft = assertValidCompiledTemplate({
+          html: nextHtml,
+          css: nextCss,
           strictRejectScripts: true,
         });
+        nextVersionNumber = (existing.currentVersion || 1) + 1;
 
-        const verNum = targetVersion?.versionNumber ?? existing.currentVersion ?? 1;
+        await tx.insert(schema.templateVersions).values({
+          id: `tplv-${crypto.randomUUID().slice(0, 10)}`,
+          templateId: existing.id,
+          versionNumber: nextVersionNumber,
+          status: 'DRAFT',
+          htmlContent: nextHtml,
+          cssContent: nextCss,
+          compiledPackage: compiledForDraft,
+          changeNotes: body.changeNotes || `Draft v${nextVersionNumber}`,
+          createdBy: actor.userId,
+        });
+      }
 
-        // Archive previously published versions
-        await tx
-          .update(schema.templateVersions)
-          .set({ status: 'ARCHIVED' })
+      // Preserve the published compiledPackage if already published & editing a new draft version
+      const shouldKeepPublishedPackage =
+        hasCodeEdit && existing.publishedVersion !== null && existing.compiledPackage !== null;
+
+      let nextStatus = existing.status;
+      let nextIsActive = existing.isActive;
+      const requestedActive =
+        body.isActive !== undefined
+          ? body.isActive
+          : body.isGlobal !== undefined
+            ? body.isGlobal
+            : undefined;
+      if (requestedActive !== undefined) {
+        if (requestedActive && !existing.publishedVersion && existing.templateSource !== 'builtin') {
+          throw new BadRequestException(
+            'Template must be published before it can be enabled.',
+          );
+        }
+        nextIsActive = requestedActive;
+        nextStatus = requestedActive ? 'PUBLISHED' : 'INACTIVE';
+      }
+
+      const [updated] = await tx
+        .update(schema.templates)
+        .set({
+          name: body.name ?? existing.name,
+          description: body.description ?? existing.description,
+          category: body.category ?? existing.category,
+          templateType: nextTemplateType,
+          supportedProfileTypes,
+          thumbnailUrl: body.thumbnailUrl !== undefined ? body.thumbnailUrl : existing.thumbnailUrl,
+          tags: body.tags ?? existing.tags,
+          htmlContent: hasCodeEdit && body.htmlContent !== undefined ? body.htmlContent : existing.htmlContent,
+          cssContent: hasCodeEdit && body.cssContent !== undefined ? body.cssContent : existing.cssContent,
+          compiledPackage: shouldKeepPublishedPackage ? existing.compiledPackage : compiledForDraft,
+          currentVersion: nextVersionNumber,
+          status: nextStatus,
+          isActive: nextIsActive,
+          updatedBy: actor.userId,
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.templates.id, id))
+        .returning();
+
+      if (this.activityLogService) {
+        await this.activityLogService.record(
+          {
+            actorId: actor.userId,
+            actorRole: actor.role,
+            action: 'admin:template_update',
+            resourceType: 'profile_template',
+            resourceId: id,
+            before: { status: existing.status, isActive: existing.isActive, currentVersion: existing.currentVersion },
+            after: { status: updated.status, isActive: updated.isActive, currentVersion: updated.currentVersion },
+          },
+          tx,
+        );
+      }
+
+      return updated;
+    });
+  }
+
+  async publishTemplate(id: string, versionNumber: number | undefined, actor: ActorContext) {
+    return this.dbService.db.transaction(async (tx: any) => {
+      const [existing] = await tx
+        .select()
+        .from(schema.templates)
+        .where(eq(schema.templates.id, id))
+        .limit(1);
+
+      if (!existing) {
+        throw new NotFoundException(`Template ${id} not found.`);
+      }
+      if (!existing.name?.trim() || !existing.category?.trim()) {
+        throw new BadRequestException('Template name and category are required before publishing.');
+      }
+
+      let targetVersion: any = null;
+      if (versionNumber !== undefined) {
+        const [v] = await tx
+          .select()
+          .from(schema.templateVersions)
           .where(
             and(
               eq(schema.templateVersions.templateId, id),
-              eq(schema.templateVersions.status, 'PUBLISHED'),
+              eq(schema.templateVersions.versionNumber, versionNumber),
             ),
-          );
-
-        if (targetVersion) {
-          await tx
-            .update(schema.templateVersions)
-            .set({
-              status: 'PUBLISHED',
-              compiledPackage: compiled,
-              publishedAt: new Date(),
-            })
-            .where(eq(schema.templateVersions.id, targetVersion.id));
-        }
-
-        const [published] = await tx
-          .update(schema.templates)
-          .set({
-            status: 'PUBLISHED',
-            isActive: true,
-            htmlContent: htmlToValidate,
-            cssContent: cssToValidate,
-            compiledPackage: compiled,
-            publishedVersion: verNum,
-            updatedBy: actor.userId,
-            updatedAt: new Date(),
-          })
-          .where(eq(schema.templates.id, id))
-          .returning();
-
-        if (this.activityLogService) {
-          await this.activityLogService.record(
-            {
-              actorId: actor.userId,
-              actorRole: actor.role,
-              action: 'admin:template_publish',
-              resourceType: 'profile_template',
-              resourceId: id,
-              after: { publishedVersion: verNum, status: 'PUBLISHED' },
-            },
-            tx,
-          );
-        }
-
-        return published;
-      });
-    }
-
-  async duplicateTemplate(id: string, actor: ActorContext) {
-      return this.dbService.db.transaction(async (tx: any) => {
-        const [existing] = await tx
-          .select()
-          .from(schema.templates)
-          .where(eq(schema.templates.id, id))
+          )
           .limit(1);
-
-        if (!existing) {
-          throw new NotFoundException(`Template ${id} not found.`);
-        }
-
-        const suffix = crypto.randomUUID().slice(0, 6);
-        const newId = `tpl-${existing.slug.slice(0, 40)}-copy-${suffix}`;
-        const newSlug = `${existing.slug.slice(0, 40)}-copy-${suffix}`;
-        const newName = `${existing.name} (Copy)`;
-
-        const [duplicated] = await tx
-          .insert(schema.templates)
-          .values({
-            id: newId,
-            name: newName,
-            slug: newSlug,
-            description: existing.description,
-            category: existing.category,
-            thumbnailUrl: existing.thumbnailUrl,
-            supportedProfileTypes: existing.supportedProfileTypes,
-            requiredPlanId: existing.requiredPlanId,
-            defaultThemeConfig: existing.defaultThemeConfig,
-            status: 'DRAFT',
-            templateSource: existing.templateSource,
-            templateType: existing.templateType,
-            tags: existing.tags,
-            htmlContent: existing.htmlContent,
-            cssContent: existing.cssContent,
-            compiledPackage: existing.compiledPackage,
-            currentVersion: 1,
-            publishedVersion: null,
-            createdBy: actor.userId,
-            updatedBy: actor.userId,
-            isActive: false,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          })
-          .returning();
-
-        if (existing.htmlContent && existing.compiledPackage) {
-          await tx.insert(schema.templateVersions).values({
-            id: `tplv-${crypto.randomUUID().slice(0, 10)}`,
-            templateId: newId,
-            versionNumber: 1,
-            status: 'DRAFT',
-            htmlContent: existing.htmlContent,
-            cssContent: existing.cssContent || '',
-            compiledPackage: existing.compiledPackage,
-            changeNotes: `Duplicated from ${existing.name}`,
-            createdBy: actor.userId,
-          });
-        }
-
-        if (this.activityLogService) {
-          await this.activityLogService.record(
-            {
-              actorId: actor.userId,
-              actorRole: actor.role,
-              action: 'admin:template_duplicate',
-              resourceType: 'profile_template',
-              resourceId: newId,
-              after: { sourceTemplateId: id, name: newName },
-            },
-            tx,
-          );
-        }
-
-        return duplicated;
-      });
-    }
-
-  async deleteTemplate(id: string, actor: ActorContext) {
-      return this.dbService.db.transaction(async (tx: any) => {
-        const [existing] = await tx
+        targetVersion = v || null;
+      } else {
+        const [v] = await tx
           .select()
-          .from(schema.templates)
-          .where(eq(schema.templates.id, id))
+          .from(schema.templateVersions)
+          .where(eq(schema.templateVersions.templateId, id))
+          .orderBy(desc(schema.templateVersions.versionNumber))
           .limit(1);
+        targetVersion = v || null;
+      }
 
-        if (!existing) {
-          throw new NotFoundException(`Template ${id} not found.`);
-        }
-        if (existing.templateSource === 'builtin') {
-          throw new BadRequestException(
-            'Built-in system templates cannot be deleted. You can disable them instead.',
-          );
-        }
-
-        const [usageRow] = await tx
-          .select({ count: sql<number>`count(*)` })
-          .from(schema.profiles)
-          .where(
-            and(
-              activeProfiles(),
-              or(
-                eq(schema.profiles.templateId, existing.id),
-                eq(schema.profiles.templateId, existing.slug),
-              ),
-            ),
-          );
-
-        const usageCount = Number(usageRow?.count || 0);
-        if (usageCount > 0) {
-          throw new ConflictException(
-            `Cannot delete template "${existing.name}": ${usageCount} active profile(s) currently use it. Disable it instead to keep existing profiles working.`,
-          );
-        }
-
-        await tx.delete(schema.templates).where(eq(schema.templates.id, id));
-
-        if (this.activityLogService) {
-          await this.activityLogService.record(
-            {
-              actorId: actor.userId,
-              actorRole: actor.role,
-              action: 'admin:template_delete',
-              resourceType: 'profile_template',
-              resourceId: id,
-              before: { name: existing.name, slug: existing.slug },
-            },
-            tx,
-          );
-        }
-
-        return { deleted: true, id };
+      const htmlToValidate = targetVersion?.htmlContent ?? existing.htmlContent ?? '';
+      const cssToValidate = targetVersion?.cssContent ?? existing.cssContent ?? '';
+      const compiled = assertValidCompiledTemplate({
+        html: htmlToValidate,
+        css: cssToValidate,
+        strictRejectScripts: true,
       });
-    }
 
-  async getTickets(options ?: { q?: string; status?: string; priority?: string; page?: number; pageSize?: number }) {
-      const page = Math.max(1, options?.page || 1);
-      const pageSize = Math.min(100, Math.max(1, options?.pageSize || 20));
-      const offset = (page - 1) * pageSize;
+      const verNum = targetVersion?.versionNumber ?? existing.currentVersion ?? 1;
 
-      const conditions: any[] = [];
-      if (options?.status && options.status !== 'ALL') {
-        conditions.push(eq(schema.supportTickets.status, options.status));
-      }
-      if (options?.priority && options.priority !== 'ALL') {
-        conditions.push(eq(schema.supportTickets.priority, options.priority));
-      }
-      if (options?.q?.trim()) {
-        const q = `%${options.q.trim()}%`;
-        conditions.push(
-          or(
-            ilike(schema.supportTickets.subject, q),
-            ilike(schema.supportTickets.ticketNumber, q),
-            ilike(schema.users.email, q),
-            ilike(schema.users.name, q),
+      // Archive previously published versions
+      await tx
+        .update(schema.templateVersions)
+        .set({ status: 'ARCHIVED' })
+        .where(
+          and(
+            eq(schema.templateVersions.templateId, id),
+            eq(schema.templateVersions.status, 'PUBLISHED'),
           ),
         );
+
+      if (targetVersion) {
+        await tx
+          .update(schema.templateVersions)
+          .set({
+            status: 'PUBLISHED',
+            compiledPackage: compiled,
+            publishedAt: new Date(),
+          })
+          .where(eq(schema.templateVersions.id, targetVersion.id));
       }
-      const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-      const items = await this.dbService.db
-        .select({
-          id: schema.supportTickets.id,
-          ticketNumber: schema.supportTickets.ticketNumber,
-          userId: schema.supportTickets.userId,
-          subject: schema.supportTickets.subject,
-          category: schema.supportTickets.category,
-          priority: schema.supportTickets.priority,
-          status: schema.supportTickets.status,
-          createdAt: schema.supportTickets.createdAt,
-          updatedAt: schema.supportTickets.updatedAt,
-          userName: schema.users.name,
-          userEmail: schema.users.email,
+      const [published] = await tx
+        .update(schema.templates)
+        .set({
+          status: 'PUBLISHED',
+          isActive: true,
+          htmlContent: htmlToValidate,
+          cssContent: cssToValidate,
+          compiledPackage: compiled,
+          publishedVersion: verNum,
+          updatedBy: actor.userId,
+          updatedAt: new Date(),
         })
-        .from(schema.supportTickets)
-        .leftJoin(schema.users, eq(schema.supportTickets.userId, schema.users.id))
-        .where(whereClause)
-        .orderBy(desc(schema.supportTickets.updatedAt))
-        .limit(pageSize)
-        .offset(offset);
+        .where(eq(schema.templates.id, id))
+        .returning();
 
-      const [countRow] = await this.dbService.db
+      if (this.activityLogService) {
+        await this.activityLogService.record(
+          {
+            actorId: actor.userId,
+            actorRole: actor.role,
+            action: 'admin:template_publish',
+            resourceType: 'profile_template',
+            resourceId: id,
+            after: { publishedVersion: verNum, status: 'PUBLISHED' },
+          },
+          tx,
+        );
+      }
+
+      return published;
+    });
+  }
+
+  async duplicateTemplate(id: string, actor: ActorContext) {
+    return this.dbService.db.transaction(async (tx: any) => {
+      const [existing] = await tx
+        .select()
+        .from(schema.templates)
+        .where(eq(schema.templates.id, id))
+        .limit(1);
+
+      if (!existing) {
+        throw new NotFoundException(`Template ${id} not found.`);
+      }
+
+      const suffix = crypto.randomUUID().slice(0, 6);
+      const newId = `tpl-${existing.slug.slice(0, 40)}-copy-${suffix}`;
+      const newSlug = `${existing.slug.slice(0, 40)}-copy-${suffix}`;
+      const newName = `${existing.name} (Copy)`;
+
+      const [duplicated] = await tx
+        .insert(schema.templates)
+        .values({
+          id: newId,
+          name: newName,
+          slug: newSlug,
+          description: existing.description,
+          category: existing.category,
+          thumbnailUrl: existing.thumbnailUrl,
+          supportedProfileTypes: existing.supportedProfileTypes,
+          requiredPlanId: existing.requiredPlanId,
+          defaultThemeConfig: existing.defaultThemeConfig,
+          status: 'DRAFT',
+          templateSource: existing.templateSource,
+          templateType: existing.templateType,
+          tags: existing.tags,
+          htmlContent: existing.htmlContent,
+          cssContent: existing.cssContent,
+          compiledPackage: existing.compiledPackage,
+          currentVersion: 1,
+          publishedVersion: null,
+          createdBy: actor.userId,
+          updatedBy: actor.userId,
+          isActive: false,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning();
+
+      if (existing.htmlContent && existing.compiledPackage) {
+        await tx.insert(schema.templateVersions).values({
+          id: `tplv-${crypto.randomUUID().slice(0, 10)}`,
+          templateId: newId,
+          versionNumber: 1,
+          status: 'DRAFT',
+          htmlContent: existing.htmlContent,
+          cssContent: existing.cssContent || '',
+          compiledPackage: existing.compiledPackage,
+          changeNotes: `Duplicated from ${existing.name}`,
+          createdBy: actor.userId,
+        });
+      }
+
+      if (this.activityLogService) {
+        await this.activityLogService.record(
+          {
+            actorId: actor.userId,
+            actorRole: actor.role,
+            action: 'admin:template_duplicate',
+            resourceType: 'profile_template',
+            resourceId: newId,
+            after: { sourceTemplateId: id, name: newName },
+          },
+          tx,
+        );
+      }
+
+      return duplicated;
+    });
+  }
+
+  async deleteTemplate(id: string, actor: ActorContext) {
+    return this.dbService.db.transaction(async (tx: any) => {
+      const [existing] = await tx
+        .select()
+        .from(schema.templates)
+        .where(eq(schema.templates.id, id))
+        .limit(1);
+
+      if (!existing) {
+        throw new NotFoundException(`Template ${id} not found.`);
+      }
+      if (existing.templateSource === 'builtin') {
+        throw new BadRequestException(
+          'Built-in system templates cannot be deleted. You can disable them instead.',
+        );
+      }
+
+      const [usageRow] = await tx
         .select({ count: sql<number>`count(*)` })
-        .from(schema.supportTickets)
-        .leftJoin(schema.users, eq(schema.supportTickets.userId, schema.users.id))
-        .where(whereClause);
+        .from(schema.profiles)
+        .where(
+          and(
+            activeProfiles(),
+            or(
+              eq(schema.profiles.templateId, existing.id),
+              eq(schema.profiles.templateId, existing.slug),
+            ),
+          ),
+        );
 
-      return {
-        items,
-        total: Number(countRow?.count || 0),
-        page,
-        pageSize,
-      };
+      const usageCount = Number(usageRow?.count || 0);
+      if (usageCount > 0) {
+        throw new ConflictException(
+          `Cannot delete template "${existing.name}": ${usageCount} active profile(s) currently use it. Disable it instead to keep existing profiles working.`,
+        );
+      }
+
+      await tx.delete(schema.templates).where(eq(schema.templates.id, id));
+
+      if (this.activityLogService) {
+        await this.activityLogService.record(
+          {
+            actorId: actor.userId,
+            actorRole: actor.role,
+            action: 'admin:template_delete',
+            resourceType: 'profile_template',
+            resourceId: id,
+            before: { name: existing.name, slug: existing.slug },
+          },
+          tx,
+        );
+      }
+
+      return { deleted: true, id };
+    });
+  }
+
+  async getTickets(options?: {
+    q?: string;
+    status?: string;
+    category?: string;
+    priority?: string;
+    page?: number;
+    pageSize?: number;
+  }) {
+    const page = Math.max(1, options?.page || 1);
+    const pageSize = Math.min(100, Math.max(1, options?.pageSize || 20));
+    const offset = (page - 1) * pageSize;
+
+    const conditions: any[] = [];
+    if (options?.status && options.status !== 'ALL') {
+      conditions.push(eq(schema.supportTickets.status, options.status));
     }
+    if (options?.category && options.category !== 'ALL') {
+      conditions.push(eq(schema.supportTickets.category, options.category));
+    }
+    if (options?.priority && options.priority !== 'ALL') {
+      conditions.push(eq(schema.supportTickets.priority, options.priority));
+    }
+    if (options?.q?.trim()) {
+      const q = `%${options.q.trim()}%`;
+      conditions.push(
+        or(
+          ilike(schema.supportTickets.subject, q),
+          ilike(schema.supportTickets.ticketNumber, q),
+          ilike(schema.users.email, q),
+          ilike(schema.users.name, q),
+        ),
+      );
+    }
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    const items = await this.dbService.db
+      .select({
+        id: schema.supportTickets.id,
+        ticketNumber: schema.supportTickets.ticketNumber,
+        userId: schema.supportTickets.userId,
+        orderId: schema.supportTickets.orderId,
+        cardId: schema.supportTickets.cardId,
+        subject: schema.supportTickets.subject,
+        category: schema.supportTickets.category,
+        priority: schema.supportTickets.priority,
+        status: schema.supportTickets.status,
+        unreadForAdmin: schema.supportTickets.unreadForAdmin,
+        lastMessageAt: schema.supportTickets.lastMessageAt,
+        lastMessageByRole: schema.supportTickets.lastMessageByRole,
+        createdAt: schema.supportTickets.createdAt,
+        updatedAt: schema.supportTickets.updatedAt,
+        userName: schema.users.name,
+        userEmail: schema.users.email,
+      })
+      .from(schema.supportTickets)
+      .leftJoin(schema.users, eq(schema.supportTickets.userId, schema.users.id))
+      .where(whereClause)
+      .orderBy(desc(schema.supportTickets.lastMessageAt))
+      .limit(pageSize)
+      .offset(offset);
+
+    const [countRow] = await this.dbService.db
+      .select({ count: sql<number>`count(*)` })
+      .from(schema.supportTickets)
+      .leftJoin(schema.users, eq(schema.supportTickets.userId, schema.users.id))
+      .where(whereClause);
+
+    const allStatusRows = await this.dbService.db
+      .select({
+        status: schema.supportTickets.status,
+        unreadForAdmin: schema.supportTickets.unreadForAdmin,
+      })
+      .from(schema.supportTickets);
+
+    const stats = {
+      total: allStatusRows.length,
+      open: allStatusRows.filter((r) => r.status === 'open').length,
+      inProgress: allStatusRows.filter((r) => r.status === 'in_progress').length,
+      awaitingCustomer: allStatusRows.filter((r) => r.status === 'awaiting_customer').length,
+      awaitingSupport: allStatusRows.filter((r) => r.status === 'awaiting_support' || r.status === 'open').length,
+      resolved: allStatusRows.filter((r) => r.status === 'resolved').length,
+      unreadAdminCount: allStatusRows.filter((r) => r.unreadForAdmin).length,
+    };
+
+    return {
+      items,
+      total: Number(countRow?.count || 0),
+      page,
+      pageSize,
+      stats,
+    };
+  }
 
   async getTicketById(ticketId: string) {
-      const [ticket] = await this.dbService.db
+    const [ticket] = await this.dbService.db
+      .select({
+        id: schema.supportTickets.id,
+        ticketNumber: schema.supportTickets.ticketNumber,
+        userId: schema.supportTickets.userId,
+        orderId: schema.supportTickets.orderId,
+        cardId: schema.supportTickets.cardId,
+        subject: schema.supportTickets.subject,
+        category: schema.supportTickets.category,
+        priority: schema.supportTickets.priority,
+        status: schema.supportTickets.status,
+        unreadForAdmin: schema.supportTickets.unreadForAdmin,
+        lastMessageAt: schema.supportTickets.lastMessageAt,
+        createdAt: schema.supportTickets.createdAt,
+        updatedAt: schema.supportTickets.updatedAt,
+        userName: schema.users.name,
+        userEmail: schema.users.email,
+        userPhone: schema.users.phoneNumber,
+        accountType: schema.users.accountType,
+      })
+      .from(schema.supportTickets)
+      .leftJoin(schema.users, eq(schema.supportTickets.userId, schema.users.id))
+      .where(eq(schema.supportTickets.id, ticketId))
+      .limit(1);
+
+    if (!ticket) {
+      throw new NotFoundException(`Support ticket ${ticketId} not found.`);
+    }
+
+    if (ticket.unreadForAdmin) {
+      await this.dbService.db
+        .update(schema.supportTickets)
+        .set({ unreadForAdmin: false })
+        .where(eq(schema.supportTickets.id, ticketId));
+    }
+
+    const messages = await this.dbService.db
+      .select({
+        id: schema.supportTicketMessages.id,
+        ticketId: schema.supportTicketMessages.ticketId,
+        senderId: schema.supportTicketMessages.senderId,
+        senderRole: schema.supportTicketMessages.senderRole,
+        message: schema.supportTicketMessages.message,
+        createdAt: schema.supportTicketMessages.createdAt,
+        senderName: schema.users.name,
+      })
+      .from(schema.supportTicketMessages)
+      .leftJoin(schema.users, eq(schema.supportTicketMessages.senderId, schema.users.id))
+      .where(eq(schema.supportTicketMessages.ticketId, ticketId))
+      .orderBy(schema.supportTicketMessages.createdAt);
+
+    let relatedOrder = null;
+    if (ticket.orderId) {
+      const [ord] = await this.dbService.db
         .select({
-          id: schema.supportTickets.id,
-          ticketNumber: schema.supportTickets.ticketNumber,
-          userId: schema.supportTickets.userId,
-          subject: schema.supportTickets.subject,
-          category: schema.supportTickets.category,
-          priority: schema.supportTickets.priority,
-          status: schema.supportTickets.status,
-          createdAt: schema.supportTickets.createdAt,
-          updatedAt: schema.supportTickets.updatedAt,
-          userName: schema.users.name,
-          userEmail: schema.users.email,
+          id: schema.orders.id,
+          orderNumber: schema.orders.orderNumber,
+          orderStatus: schema.orders.orderStatus,
+          paymentStatus: schema.orders.paymentStatus,
+          totalAmount: schema.orders.totalAmount,
         })
+        .from(schema.orders)
+        .where(eq(schema.orders.id, ticket.orderId))
+        .limit(1);
+      relatedOrder = ord || null;
+    }
+
+    let relatedCard = null;
+    if (ticket.cardId) {
+      const [card] = await this.dbService.db
+        .select({
+          id: schema.purchasedCards.id,
+          cardCode: schema.purchasedCards.cardCode,
+          productName: schema.purchasedCards.productName,
+          status: schema.purchasedCards.status,
+        })
+        .from(schema.purchasedCards)
+        .where(eq(schema.purchasedCards.id, ticket.cardId))
+        .limit(1);
+      relatedCard = card || null;
+    }
+
+    return { ticket: { ...ticket, unreadForAdmin: false }, messages, relatedOrder, relatedCard };
+  }
+
+  async searchTicketCustomers(query?: string) {
+    const trimmed = query?.trim();
+    const q = trimmed ? `%${trimmed}%` : null;
+
+    return this.dbService.db
+      .select({
+        id: schema.users.id,
+        name: schema.users.name,
+        email: schema.users.email,
+        phoneNumber: schema.users.phoneNumber,
+        accountType: schema.users.accountType,
+        systemRole: schema.users.systemRole,
+        status: schema.users.status,
+      })
+      .from(schema.users)
+      .where(
+        q
+          ? or(
+            ilike(schema.users.name, q),
+            ilike(schema.users.email, q),
+            ilike(schema.users.phoneNumber, q),
+            ilike(schema.users.id, q),
+          )
+          : undefined,
+      )
+      .orderBy(desc(schema.users.createdAt))
+      .limit(20);
+  }
+
+  async getTicketCustomerContext(userId: string) {
+    const [customer] = await this.dbService.db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(eq(schema.users.id, userId))
+      .limit(1);
+
+    if (!customer) {
+      throw new NotFoundException('Selected customer account was not found.');
+    }
+
+    const [orders, cards] = await Promise.all([
+      this.dbService.db
+        .select({
+          id: schema.orders.id,
+          orderNumber: schema.orders.orderNumber,
+          orderStatus: schema.orders.orderStatus,
+        })
+        .from(schema.orders)
+        .where(eq(schema.orders.userId, userId))
+        .orderBy(desc(schema.orders.createdAt))
+        .limit(25),
+      this.dbService.db
+        .select({
+          id: schema.purchasedCards.id,
+          cardCode: schema.purchasedCards.cardCode,
+          productName: schema.purchasedCards.productName,
+          status: schema.purchasedCards.status,
+        })
+        .from(schema.purchasedCards)
+        .where(eq(schema.purchasedCards.userId, userId))
+        .orderBy(desc(schema.purchasedCards.createdAt))
+        .limit(25),
+    ]);
+
+    return { orders, cards };
+  }
+
+  async createTicket(
+    body: {
+      userId: string;
+      subject: string;
+      category: string;
+      priority?: string;
+      message: string;
+      orderId?: string;
+      cardId?: string;
+    },
+    actor: ActorContext,
+  ) {
+    const targetUserId = body.userId?.trim();
+    if (!targetUserId) {
+      throw new BadRequestException('Customer selection is required.');
+    }
+
+    return this.dbService.db.transaction(async (tx: any) => {
+      const [customer] = await tx
+        .select({ id: schema.users.id, name: schema.users.name, email: schema.users.email })
+        .from(schema.users)
+        .where(eq(schema.users.id, targetUserId))
+        .limit(1);
+
+      if (!customer) {
+        throw new BadRequestException('Selected customer account was not found.');
+      }
+
+      if (body.orderId) {
+        const [order] = await tx
+          .select({ id: schema.orders.id, userId: schema.orders.userId })
+          .from(schema.orders)
+          .where(eq(schema.orders.id, body.orderId))
+          .limit(1);
+        if (!order || order.userId !== customer.id) {
+          throw new BadRequestException('Selected order does not belong to the chosen customer.');
+        }
+      }
+
+      if (body.cardId) {
+        const [card] = await tx
+          .select({ id: schema.purchasedCards.id, userId: schema.purchasedCards.userId })
+          .from(schema.purchasedCards)
+          .where(eq(schema.purchasedCards.id, body.cardId))
+          .limit(1);
+        if (!card || card.userId !== customer.id) {
+          throw new BadRequestException('Selected NFC card does not belong to the chosen customer.');
+        }
+      }
+
+      const now = new Date();
+      const id = `tkt-${crypto.randomUUID().slice(0, 8)}`;
+      const ticketNumber = `TKT-${Date.now().toString().slice(-6)}`;
+
+      const [ticket] = await tx
+        .insert(schema.supportTickets)
+        .values({
+          id,
+          ticketNumber,
+          userId: customer.id,
+          subject: body.subject.trim(),
+          category: body.category || 'general',
+          priority: body.priority || 'medium',
+          status: 'open',
+          orderId: body.orderId || null,
+          cardId: body.cardId || null,
+          lastMessageAt: now,
+          lastMessageByRole: 'admin',
+          unreadForCustomer: true,
+          unreadForAdmin: false,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning();
+
+      await tx.insert(schema.supportTicketMessages).values({
+        id: `msg-${crypto.randomUUID().slice(0, 8)}`,
+        ticketId: id,
+        senderId: actor.userId,
+        senderRole: actor.role || 'admin',
+        message: body.message.trim(),
+        createdAt: now,
+      });
+
+      await tx.insert(schema.userNotifications).values({
+        id: crypto.randomUUID(),
+        userId: customer.id,
+        type: 'support_ticket_created',
+        title: `Support ticket ${ticketNumber} opened`,
+        message: body.subject.trim().slice(0, 140),
+        resourceType: 'support_ticket',
+        resourceId: id,
+        isRead: false,
+        createdAt: now,
+      });
+
+      return ticket;
+    });
+  }
+
+  async replyToTicket(ticketId: string, message: string, actor: ActorContext) {
+    return this.dbService.db.transaction(async (tx: any) => {
+      const [ticket] = await tx
+        .select()
         .from(schema.supportTickets)
-        .leftJoin(schema.users, eq(schema.supportTickets.userId, schema.users.id))
         .where(eq(schema.supportTickets.id, ticketId))
         .limit(1);
 
@@ -4570,134 +4851,104 @@ export class AdminService {
         throw new NotFoundException(`Support ticket ${ticketId} not found.`);
       }
 
-      const messages = await this.dbService.db
-        .select({
-          id: schema.supportTicketMessages.id,
-          ticketId: schema.supportTicketMessages.ticketId,
-          senderId: schema.supportTicketMessages.senderId,
-          senderRole: schema.supportTicketMessages.senderRole,
-          message: schema.supportTicketMessages.message,
-          createdAt: schema.supportTicketMessages.createdAt,
-          senderName: schema.users.name,
-        })
-        .from(schema.supportTicketMessages)
-        .leftJoin(schema.users, eq(schema.supportTicketMessages.senderId, schema.users.id))
-        .where(eq(schema.supportTicketMessages.ticketId, ticketId))
-        .orderBy(schema.supportTicketMessages.createdAt);
-
-      return { ticket, messages };
-    }
-
-  async createTicket(
-      body: { subject: string; category?: string; priority?: string; message: string; userId?: string },
-      actor: ActorContext,
-    ) {
-      return this.dbService.db.transaction(async (tx: any) => {
-        const id = `tkt-${crypto.randomUUID().slice(0, 8)}`;
-        const ticketNumber = `TKT-${Date.now().toString().slice(-6)}`;
-
-        const [ticket] = await tx
-          .insert(schema.supportTickets)
-          .values({
-            id,
-            ticketNumber,
-            userId: body.userId || actor.userId,
-            subject: body.subject.trim(),
-            category: body.category || 'general',
-            priority: body.priority || 'medium',
-            status: 'open',
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          })
-          .returning();
-
-        await tx.insert(schema.supportTicketMessages).values({
+      const now = new Date();
+      const [msg] = await tx
+        .insert(schema.supportTicketMessages)
+        .values({
           id: `msg-${crypto.randomUUID().slice(0, 8)}`,
-          ticketId: id,
+          ticketId,
           senderId: actor.userId,
-          senderRole: actor.role || 'admin',
-          message: body.message.trim(),
-          createdAt: new Date(),
+          senderRole: actor.role || 'support_admin',
+          message: message.trim(),
+          createdAt: now,
+        })
+        .returning();
+
+      const nextStatus =
+        ticket.status === 'open' || ticket.status === 'awaiting_support'
+          ? 'awaiting_customer'
+          : ticket.status;
+
+      await tx
+        .update(schema.supportTickets)
+        .set({
+          status: nextStatus,
+          lastMessageAt: now,
+          lastMessageByRole: 'admin',
+          unreadForCustomer: true,
+          unreadForAdmin: false,
+          updatedAt: now,
+        })
+        .where(eq(schema.supportTickets.id, ticketId));
+
+      if (ticket.userId) {
+        await tx.insert(schema.userNotifications).values({
+          id: crypto.randomUUID(),
+          userId: ticket.userId,
+          type: 'support_ticket_reply',
+          title: `Support replied to ${ticket.ticketNumber}`,
+          message: message.trim().slice(0, 140),
+          resourceType: 'support_ticket',
+          resourceId: ticketId,
+          isRead: false,
         });
+      }
 
-        return ticket;
-      });
-    }
-
-  async replyToTicket(ticketId: string, message: string, actor: ActorContext) {
-      return this.dbService.db.transaction(async (tx: any) => {
-        const [ticket] = await tx
-          .select()
-          .from(schema.supportTickets)
-          .where(eq(schema.supportTickets.id, ticketId))
-          .limit(1);
-
-        if (!ticket) {
-          throw new NotFoundException(`Support ticket ${ticketId} not found.`);
-        }
-
-        const [msg] = await tx
-          .insert(schema.supportTicketMessages)
-          .values({
-            id: `msg-${crypto.randomUUID().slice(0, 8)}`,
-            ticketId,
-            senderId: actor.userId,
-            senderRole: actor.role || 'support_admin',
-            message: message.trim(),
-            createdAt: new Date(),
-          })
-          .returning();
-
-        await tx
-          .update(schema.supportTickets)
-          .set({
-            status: ticket.status === 'open' ? 'in_progress' : ticket.status,
-            updatedAt: new Date(),
-          })
-          .where(eq(schema.supportTickets.id, ticketId));
-
-        return msg;
-      });
-    }
+      return msg;
+    });
+  }
 
   async updateTicketStatus(
-      ticketId: string,
-      status: 'open' | 'in_progress' | 'resolved' | 'closed',
-      actor: ActorContext,
-    ) {
-      return this.dbService.db.transaction(async (tx: any) => {
-        const [ticket] = await tx
-          .select()
-          .from(schema.supportTickets)
-          .where(eq(schema.supportTickets.id, ticketId))
-          .limit(1);
+    ticketId: string,
+    status: 'open' | 'in_progress' | 'awaiting_customer' | 'awaiting_support' | 'resolved' | 'closed',
+    actor: ActorContext,
+  ) {
+    return this.dbService.db.transaction(async (tx: any) => {
+      const [ticket] = await tx
+        .select()
+        .from(schema.supportTickets)
+        .where(eq(schema.supportTickets.id, ticketId))
+        .limit(1);
 
-        if (!ticket) {
-          throw new NotFoundException(`Support ticket ${ticketId} not found.`);
-        }
+      if (!ticket) {
+        throw new NotFoundException(`Support ticket ${ticketId} not found.`);
+      }
 
-        const [updated] = await tx
-          .update(schema.supportTickets)
-          .set({ status, updatedAt: new Date() })
-          .where(eq(schema.supportTickets.id, ticketId))
-          .returning();
+      const [updated] = await tx
+        .update(schema.supportTickets)
+        .set({ status, updatedAt: new Date() })
+        .where(eq(schema.supportTickets.id, ticketId))
+        .returning();
 
-        if (this.activityLogService) {
-          await this.activityLogService.record(
-            {
-              actorId: actor.userId,
-              actorRole: actor.role,
-              action: 'admin:ticket_status_update',
-              resourceType: 'support_ticket',
-              resourceId: ticketId,
-              before: { status: ticket.status },
-              after: { status },
-            },
-            tx,
-          );
-        }
+      if (status === 'resolved' && ticket.userId) {
+        await tx.insert(schema.userNotifications).values({
+          id: crypto.randomUUID(),
+          userId: ticket.userId,
+          type: 'support_ticket_resolved',
+          title: `Ticket ${ticket.ticketNumber} resolved`,
+          message: `Your support ticket "${ticket.subject}" has been marked as resolved.`,
+          resourceType: 'support_ticket',
+          resourceId: ticketId,
+          isRead: false,
+        });
+      }
 
-        return updated;
-      });
-    }
+      if (this.activityLogService) {
+        await this.activityLogService.record(
+          {
+            actorId: actor.userId,
+            actorRole: actor.role,
+            action: 'admin:ticket_status_update',
+            resourceType: 'support_ticket',
+            resourceId: ticketId,
+            before: { status: ticket.status },
+            after: { status },
+          },
+          tx,
+        );
+      }
+
+      return updated;
+    });
   }
+}

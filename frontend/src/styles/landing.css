@@ -1,0 +1,270 @@
+/* Stitch Design Tokens & Animations — Isolated to .taptch-landing */
+.taptch-landing {
+  --surface: #f8f9fa;
+  --surface-container-low: #f3f4f5;
+  --surface-container-lowest: #ffffff;
+  --on-surface: #191c1d;
+  --on-surface-variant: #46464a;
+  --secondary: #5f5e61;
+  --outline: #77777b;
+  --primary: #000000;
+  --on-primary: #ffffff;
+  --ink: #0c0c0d;
+  --tertiary-container: #181c22;
+  --on-tertiary-container: #80848b;
+  --tertiary-fixed-dim: #c3c6ce;
+
+  /* BrandLogo monochrome override */
+  --accent: #000000;
+
+  background-color: var(--surface);
+  color: var(--on-surface);
+  font-family: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: clip;
+}
+
+.taptch-landing .lp-dark-logo {
+  --ink: #f3f4f5;
+  --accent: #f3f4f5;
+}
+
+
+.taptch-landing .font-display-hero {
+  font-family: 'Geist', 'Inter', sans-serif;
+}
+
+
+.taptch-landing .font-editorial-accent {
+  font-family: 'Newsreader', 'Instrument Serif', Georgia, serif;
+}
+
+
+.taptch-landing .font-label-caps {
+  font-family: 'Geist', 'JetBrains Mono', monospace;
+}
+
+
+.taptch-landing .lp-cta-primary {
+  background-color: var(--primary);
+  color: var(--surface-container-lowest);
+  border-radius: 9999px;
+  transition: transform 200ms ease, background-color 200ms ease, color 200ms ease;
+}
+
+
+.taptch-landing .lp-cta-primary:hover {
+  transform: scale(0.98);
+}
+
+
+.taptch-landing .lp-cta-primary:active {
+  transform: scale(0.96);
+}
+
+
+.taptch-landing .lp-cta-on-dark {
+  background-color: var(--surface-container-low);
+  color: var(--primary);
+  border-radius: 9999px;
+  transition: transform 200ms ease, background-color 200ms ease;
+}
+
+
+.taptch-landing .lp-cta-on-dark:hover {
+  transform: scale(0.98);
+  background-color: var(--surface-container-lowest);
+}
+
+
+.taptch-landing a:focus-visible,
+.taptch-landing button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+
+.taptch-landing .bg-\[\#0C0C0D\] a:focus-visible,
+.taptch-landing .bg-\[\#0C0C0D\] button:focus-visible,
+.taptch-landing footer a:focus-visible,
+.taptch-landing footer button:focus-visible {
+  outline: 2px solid var(--surface-container-low);
+  outline-offset: 2px;
+}
+
+
+/* Stitch Keyframes */
+@keyframes heroTapSequence {
+
+  0%,
+  15% {
+    transform: translate3d(140px, -180px, 0) rotate(14deg) scale(0.9);
+    opacity: 0;
+  }
+
+  22% {
+    transform: translate3d(30px, -45px, 0) rotate(4deg) scale(1);
+    opacity: 1;
+  }
+
+  28% {
+    transform: translate3d(0px, 0px, 0) rotate(0deg) scale(1.02);
+    box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.5);
+  }
+
+  32% {
+    transform: translate3d(2px, -6px, 0) rotate(-1deg) scale(1);
+  }
+
+  70%,
+  100% {
+    transform: translate3d(0px, 12px, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+
+@keyframes phoneContentMorph {
+
+  0%,
+  26% {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(4px);
+  }
+
+  34%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0px);
+  }
+}
+
+
+@keyframes lockScreenFade {
+
+  0%,
+  24% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  32%,
+  100% {
+    opacity: 0;
+    transform: scale(0.96);
+    pointer-events: none;
+  }
+}
+
+
+  @keyframes rippleExpand {
+    0% {
+      transform: scale(0.3);
+      opacity: 0.9;
+    }
+
+      100% {
+        transform: scale(2.8);
+        opacity: 0;
+      }
+    }
+
+
+  .taptch-landing .animate-hero-card {
+    animation: heroTapSequence 7s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+
+  .taptch-landing .animate-phone-profile {
+    animation: phoneContentMorph 7s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+
+
+  .taptch-landing .animate-lock-screen {
+    animation: lockScreenFade 7s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+
+
+  .taptch-landing .ripple-wave-active {
+    animation: rippleExpand 7s cubic-bezier(0, 0.55, 0.45, 1) infinite;
+  }
+
+
+  .taptch-landing .card-3d-wrap {
+    perspective: 1200px;
+  }
+
+  /* Section Reveal */
+  .taptch-landing .lp-reveal {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+    transition:
+      opacity 600ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+  }
+
+  .taptch-landing .lp-reveal.is-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+
+  .taptch-landing .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  .taptch-landing .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .taptch-landing .lp-carousel-track {
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-padding-left: 20px;
+  }
+
+  @keyframes lpFilterEnter {
+    0% {
+      opacity: 0;
+      transform: translate3d(0, 12px, 0);
+    }
+
+    100% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .taptch-landing .lp-filter-item {
+    animation: lpFilterEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+
+  @media (prefers-reduced-motion: reduce) {
+
+    .taptch-landing .animate-hero-card,
+    .taptch-landing .animate-phone-profile,
+    .taptch-landing .animate-lock-screen,
+      .taptch-landing .ripple-wave-active {
+        animation: none !important;
+      }
+
+      .taptch-landing .animate-lock-screen {
+        opacity: 0 !important;
+        pointer-events: none;
+      }
+
+      .taptch-landing .animate-phone-profile {
+        opacity: 1 !important;
+        transform: none !important;
+        filter: none !important;
+      }
+
+      .taptch-landing .lp-reveal {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
+    }

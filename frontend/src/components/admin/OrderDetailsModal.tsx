@@ -14,8 +14,11 @@ import {
 } from 'lucide-react';
 import { Modal } from '../ui/modal';
 import { Button } from '../ui/button';
+import { ModalContentSkeleton } from '../ui/loading';
 import { StatusBadge } from '../ui/status-badge';
 import { CARD_STATUS_LABELS, normalizeCardStatus } from '../../lib/card-status';
+import { NfcCardArtwork } from '../cards/NfcCardArtwork';
+import { parseOrderSnapshotToCardDesign } from '../../types/cardDesign';
 
 export interface OrderDetailItemCard {
   id: string;
@@ -269,11 +272,11 @@ export function OrderDetailsModal({
   const addr = order?.shippingAddress;
   const addressLines = addr
     ? [
-        addr.street,
-        addr.addressLine2,
-        [addr.city, addr.state].filter(Boolean).join(', '),
-        [addr.postalCode, addr.country].filter(Boolean).join(' · '),
-      ].filter(Boolean)
+      addr.street,
+      addr.addressLine2,
+      [addr.city, addr.state].filter(Boolean).join(', '),
+      [addr.postalCode, addr.country].filter(Boolean).join(' · '),
+    ].filter(Boolean)
     : [];
 
   return (
@@ -311,9 +314,7 @@ export function OrderDetailsModal({
       }
     >
       {isLoading ? (
-        <div className="py-12 text-center text-xs text-[var(--ink-muted)]">
-          Loading order details...
-        </div>
+        <ModalContentSkeleton rows={6} />
       ) : isError || !order ? (
         <div className="p-4 rounded-[12px] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-xs text-[var(--danger-text)] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -409,11 +410,20 @@ export function OrderDetailsModal({
                           ? item.total
                           : itemUnitPrice * item.quantity;
                       const itemCards = item.cards ?? [];
+                      const itemDesign = parseOrderSnapshotToCardDesign(item);
 
                       return (
                         <div key={item.id} className="p-4 space-y-3">
                           <div className="flex items-start gap-3">
-                            {imgSrc ? (
+                            {itemDesign ? (
+                              <NfcCardArtwork
+                                side="front"
+                                design={itemDesign}
+                                size="xs"
+                                allowFlip={true}
+                                className="shrink-0"
+                              />
+                            ) : imgSrc ? (
                               <img
                                 src={imgSrc}
                                 alt={item.productName || 'NFC Card'}
@@ -466,34 +476,34 @@ export function OrderDetailsModal({
                                 item.customization?.cardTitle ||
                                 item.customization?.customText ||
                                 item.attachedProfile) && (
-                                <div className="mt-2 pt-2 border-t border-[var(--border)]/60 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--ink-muted)]">
-                                  {item.customization?.cardName && (
-                                    <span>
-                                      Card Name:{' '}
-                                      <strong className="text-[var(--ink)] font-medium">
-                                        {item.customization.cardName}
-                                      </strong>
-                                    </span>
-                                  )}
-                                  {item.customization?.cardTitle && (
-                                    <span>
-                                      Title:{' '}
-                                      <strong className="text-[var(--ink)] font-medium">
-                                        {item.customization.cardTitle}
-                                      </strong>
-                                    </span>
-                                  )}
-                                  {item.attachedProfile && (
-                                    <span>
-                                      Linked Profile:{' '}
-                                      <strong className="text-[var(--ink)] font-medium">
-                                        {item.attachedProfile.displayName || item.attachedProfile.name} (/p/
-                                        {item.attachedProfile.slug})
-                                      </strong>
-                                    </span>
-                                  )}
-                                </div>
-                              )}
+                                  <div className="mt-2 pt-2 border-t border-[var(--border)]/60 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--ink-muted)]">
+                                    {item.customization?.cardName && (
+                                      <span>
+                                        Card Name:{' '}
+                                        <strong className="text-[var(--ink)] font-medium">
+                                          {item.customization.cardName}
+                                        </strong>
+                                      </span>
+                                    )}
+                                    {item.customization?.cardTitle && (
+                                      <span>
+                                        Title:{' '}
+                                        <strong className="text-[var(--ink)] font-medium">
+                                          {item.customization.cardTitle}
+                                        </strong>
+                                      </span>
+                                    )}
+                                    {item.attachedProfile && (
+                                      <span>
+                                        Linked Profile:{' '}
+                                        <strong className="text-[var(--ink)] font-medium">
+                                          {item.attachedProfile.displayName || item.attachedProfile.name} (/p/
+                                          {item.attachedProfile.slug})
+                                        </strong>
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
                             </div>
                           </div>
 

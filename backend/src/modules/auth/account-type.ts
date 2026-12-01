@@ -18,37 +18,42 @@ export function normalizeAccountType(raw?: string | null): CanonicalAccountType 
 export async function resolveUserAccountType(
   db: any,
   user: { id: string; accountType?: string | null; business?: string | null },
-): Promise<CanonicalAccountType> {
-  const explicit = normalizeAccountType(user.accountType);
-  if (explicit) return explicit;
+): Promise < CanonicalAccountType | null > {
+    const explicit = normalizeAccountType(user.accountType);
+    if(explicit) return explicit;
 
-  if (user.business && user.business.trim() !== '') {
+    if(user.business && user.business.trim() !== '') {
     return 'business';
   }
 
-  const [memberRows, businessProfileRows] = await Promise.all([
+  const [memberRows, profileRows] = await Promise.all([
     db
       .select({ id: schema.members.id })
       .from(schema.members)
       .where(eq(schema.members.userId, user.id))
       .limit(1),
     db
-      .select({ id: schema.profiles.id })
+      .select({ id: schema.profiles.id, profileType: schema.profiles.profileType })
       .from(schema.profiles)
       .where(
         and(
           eq(schema.profiles.ownerId, user.id),
-          eq(schema.profiles.profileType, 'business'),
           ne(schema.profiles.status, 'DELETED'),
           isNull(schema.profiles.deletedAt),
         ),
       )
-      .limit(1),
+      .limit(5),
   ]);
 
-  if ((memberRows && memberRows.length > 0) || (businessProfileRows && businessProfileRows.length > 0)) {
-    return 'business';
-  }
+    if (memberRows && memberRows.length > 0) {
+      return 'business';
+    }
+    if (profileRows && profileRows.some((p: any) => p.profileType === 'business')) {
+      return 'business';
+    }
+    if (profileRows && profileRows.length > 0) {
+      return 'personal';
+    }
 
-  return 'personal';
-}
+    return null;
+  }

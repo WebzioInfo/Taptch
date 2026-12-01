@@ -1,249 +1,339 @@
-import React, { useState, useEffect } from 'react';
-import { Link, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { BrandLogo } from '../components/brand';
+import {
+  getAuthState,
+  resolvePostAuthRedirect,
+  signUp,
+  useSession,
+} from '../lib/auth/client';
 import { brandConfig } from '../config/brand';
-import { Button } from '../components/ui/button';
-import { signUp, useSession, getAuthState } from '../lib/auth/client';
-import { getPendingPurchaseIntent } from '../hooks/usePurchaseJourney';
 import { env } from '../config/env';
-import { AlertCircle, ArrowRight, Building2, Lock, Mail, User } from 'lucide-react';
+import {
+  AuthLayout,
+  AuthPasswordInput,
+  AuthSubmitButton,
+  GoogleMark,
+  PasswordStrengthBar,
+} from '../components/auth/AuthLayout';
+
+type RegisterStatus =
+  | 'idle'
+  | 'submitting'
+  | 'fieldErrors'
+  | 'emailExists'
+  | 'googleError';
+
+interface FieldErrors {
+  name?: string;
+  email?: string;
+  password?: string;
+}
 
 export function RegisterPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
   const { data: session, isPending } = useSession();
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [accountType, setAccountType] = useState<'personal' | 'business'>('personal');
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState<RegisterStatus>('idle');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [generalError, setGeneralError] = useState<string | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const err = params.get('error');
+    if (!err) return;
+
+    setStatus('googleError');
     if (err === 'google_not_configured') {
-      setError('Google Sign-Up is awaiting credentials. Please configure GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in backend/.env.');
+      setGeneralError(
+        'Google Sign-Up is awaiting credentials. Please configure GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in backend/.env.',
+      );
     } else if (err === 'google_auth_failed') {
-      setError('Google authorization was cancelled or failed. Please try again.');
+      setGeneralError('Google authorization was cancelled or failed. Please try again.');
     } else if (err === 'google_token_exchange_failed' || err === 'oauth_exchange_failed') {
-      setError('Could not verify Google account. Please try again or register with your email address.');
+      setGeneralError(
+        'Could not verify Google account. Please try again or register with your email address.',
+      );
+    } else {
+      setGeneralError(decodeURIComponent(err));
     }
   }, [location.search]);
 
+  const handleGoogleSignUp = () => {
+    const searchParams = new URLSearchParams(location.search);
+    const redirectPath = searchParams.get('redirect') || '';
+    const returnTo =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}${redirectPath.startsWith('/') ? redirectPath : ''}`
+        : '';
+    window.location.href = `${env.apiUrl}/api/auth/oauth/google?returnTo=${encodeURIComponent(returnTo)}`;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    setGeneralError(null);
 
+    const nextErrors: FieldErrors = {};
     if (!name.trim()) {
-      setError('Enter your full name.');
-      return;
+      nextErrors.name = 'Enter your full name.';
     }
     if (!email.trim() || !email.includes('@')) {
-      setError('Enter a valid email address.');
-      return;
+      nextErrors.email = 'Enter a valid email address.';
     }
     if (password.length < 8) {
-      setError('Password must be at least 8 characters.');
+      nextErrors.password = 'Password must be at least 8 characters.';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setStatus('fieldErrors');
       return;
     }
 
-    setLoading(true);
+    setFieldErrors({});
+    setStatus('submitting');
+
     try {
-      const authRes = await signUp.email({ name: name.trim(), email: email.trim(), password, accountType });
+      const authRes = await signUp.email({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+      });
+
+      const searchParams = new URLSearchParams(location.search);
+      const redirectParam = searchParams.get('redirect');
+
+      if (authRes?.requiresVerification || !authRes?.session) {
+        const query = new URLSearchParams({ email: email.trim().toLowerCase() });
+        if (redirectParam) query.set('redirect', redirectParam);
+        navigate(`/verify-otp?${query.toString()}`, { replace: true });
+        return;
+      }
+
       queryClient.clear();
       queryClient.setQueryData(['auth', 'session'], authRes);
-      const searchParams = new URLSearchParams(location.search);
-      const hasPending = Boolean(getPendingPurchaseIntent());
-      const redirectUrl = searchParams.get('redirect') || (hasPending ? '/checkout' : '/nfc-cards');
+      const redirectUrl = resolvePostAuthRedirect({
+        redirectParam,
+        fromState: (location.state as { from?: unknown } | null)?.from,
+        systemRole: authRes?.user?.systemRole,
+      });
       navigate(redirectUrl, { replace: true });
     } catch (err: any) {
-      setError(err?.message || 'Registration failed. Try again with a different email.');
-    } finally {
-      setLoading(false);
+      const errCode = err?.code;
+      const msg = String(err?.message || '');
+      if (errCode === 'EMAIL_EXISTS' || msg.toLowerCase().includes('already exists')) {
+        setStatus('emailExists');
+        setFieldErrors({ email: 'An account with this email already exists.' });
+      } else {
+        setStatus('fieldErrors');
+        setGeneralError(msg || 'Registration failed. Try again with a different email.');
+      }
     }
   };
 
   if (getAuthState(session, isPending) === 'AUTHENTICATED') {
     const searchParams = new URLSearchParams(location.search);
-    const hasPending = Boolean(getPendingPurchaseIntent());
-    const dest = searchParams.get('redirect') || (hasPending ? '/checkout' : '/dashboard');
+    const dest = resolvePostAuthRedirect({
+      redirectParam: searchParams.get('redirect'),
+      fromState: (location.state as { from?: unknown } | null)?.from,
+      systemRole: session?.user?.systemRole,
+    });
     return <Navigate to={dest} replace />;
   }
 
+  const isSubmitting = status === 'submitting';
+
   return (
-        <div className="min-h-screen flex items-center justify-center bg-[var(--bg-page)] text-[var(--ink)] font-body px-4 py-12">
-          <div className="w-full max-w-md p-8 rounded-[var(--radius-md)] bg-[var(--bg-raised)] border border-[var(--border)] shadow-sm">
-            <div className="text-center mb-8">
-                <div className="inline-block mb-3">
-                  <BrandLogo variant="symbol" size="lg" />
-                </div>
-                  <h2 className="font-head text-2xl font-medium tracking-tight text-[var(--ink)]">
-                    Create Your {brandConfig.name} Account
-                  </h2>
-                  <p className="font-body text-xs text-[var(--ink-muted)] mt-1.5">
-                    Claim your digital business profile in seconds
-                  </p>
-              </div>
+        <AuthLayout
+          statement={
+            <>
+              Paper has your name. {brandConfig.name} has{' '}
+              <em className="font-editorial-inline italic font-normal">the rest.</em>
+            </>
+          }
+          topLink={{ label: 'Sign in →', to: `/login${location.search}` }}
+        >
+          <div className="flex flex-col w-full text-[#191c1d]">
+            <p className="font-label-caps text-xs uppercase tracking-[0.12em] text-[#77777b] mb-2">
+              (Create account)
+            </p>
 
-              {error && (
-                  <div className="mb-6 p-3 rounded-[var(--radius-sm)] bg-[var(--danger)]/10 border border-[var(--danger)]/30 flex items-start space-x-2 text-[var(--danger)] text-xs">
-                    <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-                    <span>{error}</span>
-                  </div>
-        )}
+            <h1 className="text-[32px] sm:text-[38px] leading-[1.1] tracking-[-0.02em] font-medium text-[#000000] mb-2">
+              Make it{' '}
+              <em className="font-editorial-inline italic font-normal">yours</em> in a
+              minute.
+            </h1>
 
-                  {/* Google OAuth Quick Sign Up */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const searchParams = new URLSearchParams(location.search);
-                      const redirectPath = searchParams.get('redirect') || '';
-                      const returnTo =
-                        typeof window !== 'undefined'
-                          ? `${window.location.origin}${redirectPath.startsWith('/') ? redirectPath : ''}`
-                          : '';
-                      window.location.href = `${env.apiUrl}/api/auth/oauth/google?returnTo=${encodeURIComponent(returnTo)}`;
-                    }}
-                    className="w-full flex items-center justify-center gap-3 py-2.5 px-4 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] hover:bg-[var(--bg-page)] text-[var(--ink)] font-medium text-xs border border-[var(--border)] transition-colors active:translate-y-[1px]"
-                  >
-                    <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
-                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-                    </svg>
-                    <span>Sign up with Google</span>
-                  </button>
+            <p className="text-base text-[#46464a] mb-7">
+              Create your account first. You&apos;ll choose how you&apos;ll use{' '}
+              {brandConfig.name} right after.
+            </p>
 
-                  <div className="relative my-6">
-                    <div className="absolute inset-0 flex items-center">
-                      <div className="w-full border-t border-[var(--border)]" />
-                    </div>
-                    <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-[var(--bg-raised)] px-2 text-[var(--ink-muted)] font-mono text-[10px]">
-                          Or register with email
-                        </span>
-                    </div>
-                  </div>
+            <button
+              type="button"
+              onClick={handleGoogleSignUp}
+              className="w-full bg-[#edeeef] hover:bg-[#e7e8e9] text-[#191c1d] font-medium text-base rounded-full py-3.5 px-6 flex items-center justify-center gap-3 transition-all active:scale-[0.98] cursor-pointer"
+            >
+              <GoogleMark />
+              <span>Sign up with Google</span>
+            </button>
 
-                  <form onSubmit={handleSubmit} className="space-y-4">
-                    <div>
-                        <label className="block text-xs font-medium text-[var(--ink)] mb-1.5">
-                          Account Type
-                        </label>
-                        <div className="grid grid-cols-2 gap-2.5">
-                          <button
-                            type="button"
-                            onClick={() => setAccountType('personal')}
-                            className={`p-3 rounded-[var(--radius-sm)] border text-left transition-all ${
-                              accountType === 'personal'
-                                ? 'border-[#FF6A00] bg-[#FFF3E9] text-[var(--ink)]'
-                                : 'border-[var(--border)] bg-[var(--bg-surface)] text-[var(--ink-muted)] hover:border-[var(--border-strong)]'
+            <p className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#77777b] text-center my-5">
+              or use email
+            </p>
+
+                  <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+                    {/* Full Name */}
+                    <div className="group flex flex-col">
+                      <label
+                        htmlFor="register-name"
+                        className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#46464a] mb-1"
+                      >
+                        Full name
+                      </label>
+                        <input
+                          id="register-name"
+                          name="fullName"
+                          type="text"
+                          autoComplete="name"
+                          value={name}
+                          onChange={(e) => {
+                            setName(e.target.value);
+                            if (fieldErrors.name) {
+                              setFieldErrors((prev) => ({ ...prev, name: undefined }));
+                            }
+                          }}
+                          placeholder="Aarav Sharma"
+                          aria-invalid={Boolean(fieldErrors.name) || undefined}
+                          className="w-full bg-transparent text-base lg:text-lg text-[#191c1d] placeholder:text-[#c7c6ca] py-2 outline-none"
+                          required
+                        />
+                        <div
+                          className={`w-full transition-all ${fieldErrors.name
+                              ? 'h-[1.5px] bg-[#ba1a1a]'
+                              : 'h-px bg-[#c7c6ca] group-focus-within:h-[2px] group-focus-within:bg-[#000000]'
                             }`}
-                          >
-                            <div className="flex items-center gap-1.5 font-semibold text-xs text-[var(--ink)]">
-                              <User className="w-3.5 h-3.5 text-[#FF6A00]" />
-                              <span>Personal</span>
+                        />
+                        <div aria-live="polite">
+                          {fieldErrors.name && (
+                            <p className="mt-1.5 text-[13px] text-[#ba1a1a]">{fieldErrors.name}</p>
+                          )}
+                        </div>
+                      </div>
+
+                          {/* Email */}
+                          <div className="group flex flex-col">
+                            <label
+                              htmlFor="register-email"
+                              className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#46464a] mb-1"
+                            >
+                              Email address
+                            </label>
+                              <input
+                                id="register-email"
+                                name="email"
+                                type="email"
+                                autoComplete="email"
+                                value={email}
+                                onChange={(e) => {
+                                  setEmail(e.target.value);
+                                  if (fieldErrors.email || status === 'emailExists') {
+                                    setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                                    if (status === 'emailExists') setStatus('idle');
+                                  }
+                                }}
+                                placeholder="name@work.com"
+                                aria-invalid={Boolean(fieldErrors.email) || undefined}
+                                className="w-full bg-transparent text-base lg:text-lg text-[#191c1d] placeholder:text-[#c7c6ca] py-2 outline-none"
+                                required
+                              />
+                              <div
+                                className={`w-full transition-all ${fieldErrors.email
+                                    ? 'h-[1.5px] bg-[#ba1a1a]'
+                                    : 'h-px bg-[#c7c6ca] group-focus-within:h-[2px] group-focus-within:bg-[#000000]'
+                                  }`}
+                              />
+                              <div aria-live="polite">
+                                {fieldErrors.email && (
+                                  <p className="mt-1.5 text-[13px] text-[#ba1a1a]">
+                                    {fieldErrors.email}{' '}
+                                    {status === 'emailExists' && (
+                                      <Link
+                                        to={`/login${location.search}`}
+                                        className="text-[#000000] underline underline-offset-4 font-medium ml-1"
+                                      >
+                                        Sign in instead &rarr;
+                                      </Link>
+                                    )}
+                                  </p>
+                                )}
+                              </div>
                             </div>
-                            <p className="text-[11px] text-[var(--ink-muted)] mt-1">
-                              1 Profile &bull; 1 NFC Card
-                            </p>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setAccountType('business')}
-                            className={`p-3 rounded-[var(--radius-sm)] border text-left transition-all ${
-                              accountType === 'business'
-                                ? 'border-[#FF6A00] bg-[#FFF3E9] text-[var(--ink)]'
-                                : 'border-[var(--border)] bg-[var(--bg-surface)] text-[var(--ink-muted)] hover:border-[var(--border-strong)]'
-                            }`}
-                          >
-                            <div className="flex items-center gap-1.5 font-semibold text-xs text-[var(--ink)]">
-                              <Building2 className="w-3.5 h-3.5 text-[#FF6A00]" />
-                              <span>Business</span>
-                            </div>
-                            <p className="text-[11px] text-[var(--ink-muted)] mt-1">
-                              Multi-Profile &amp; Team Cards
-                            </p>
-                          </button>
-                        </div>
-                    </div>
 
-                    <div>
-                        <label className="block text-xs font-medium text-[var(--ink)] mb-1">
-                          Full Name
-                        </label>
-                        <div className="relative">
-                          <User className="w-4 h-4 absolute left-3 top-3 text-[var(--ink-muted)]" />
-                          <input
-                            type="text"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            placeholder="Aarav Sharma"
-                            className="w-full pl-9 pr-4 py-2 bg-[var(--bg-surface)] border border-[var(--border)] rounded-[var(--radius-sm)] text-sm font-body text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
-                            required
-                          />
-                        </div>
-                    </div>
+                                {/* Password */}
+                                <div className="group flex flex-col">
+                                  <label
+                                    htmlFor="register-password"
+                                    className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#46464a] mb-1"
+                                  >
+                                    Password (min. 8 characters)
+                                  </label>
+                                    <AuthPasswordInput
+                                      id="register-password"
+                                      value={password}
+                                      onChange={(val) => {
+                                        setPassword(val);
+                                        if (fieldErrors.password) {
+                                          setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                                        }
+                                      }}
+                                      hasError={Boolean(fieldErrors.password)}
+                                      autoComplete="new-password"
+                                      minLength={8}
+                                    />
+                                    <div
+                                      className={`w-full transition-all ${fieldErrors.password
+                                          ? 'h-[1.5px] bg-[#ba1a1a]'
+                                          : 'h-px bg-[#c7c6ca] group-focus-within:h-[2px] group-focus-within:bg-[#000000]'
+                                        }`}
+                                    />
+                                    <PasswordStrengthBar password={password} />
+                                    <div aria-live="polite">
+                                      {fieldErrors.password && (
+                                        <p className="mt-1.5 text-[13px] text-[#ba1a1a]">{fieldErrors.password}</p>
+                                      )}
+                                    </div>
+                                  </div>
 
-                    <div>
-                        <label className="block text-xs font-medium text-[var(--ink)] mb-1">
-                          Work Email Address
-                        </label>
-                        <div className="relative">
-                          <Mail className="w-4 h-4 absolute left-3 top-3 text-[var(--ink-muted)]" />
-                          <input
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            placeholder="aarav@company.com"
-                            className="w-full pl-9 pr-4 py-2 bg-[var(--bg-surface)] border border-[var(--border)] rounded-[var(--radius-sm)] text-sm font-body text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
-                            required
-                          />
-                        </div>
-                    </div>
+                                    <div aria-live="polite">
+                                      {generalError && (
+                                        <p className="text-[13px] text-[#ba1a1a] leading-relaxed">{generalError}</p>
+                                      )}
+                                    </div>
 
-                    <div>
-                        <label className="block text-xs font-medium text-[var(--ink)] mb-1">
-                          Password (min. 8 characters)
-                        </label>
-                        <div className="relative">
-                          <Lock className="w-4 h-4 absolute left-3 top-3 text-[var(--ink-muted)]" />
-                          <input
-                            type="password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            placeholder="••••••••"
-                            className="w-full pl-9 pr-4 py-2 bg-[var(--bg-surface)] border border-[var(--border)] rounded-[var(--radius-sm)] text-sm font-body text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
-                            required
-                          />
-                        </div>
-                    </div>
+                                    <AuthSubmitButton type="submit" loading={isSubmitting} className="mt-1">
+                                      <span>Create account</span>
+                                      <span className="font-editorial-inline text-lg italic font-normal">&rarr;</span>
+                                    </AuthSubmitButton>
+                                  </form>
 
-                    <Button
-                      type="submit"
-                      disabled={loading}
-                      variant="accent"
-                      className="w-full py-2.5 font-medium rounded-[var(--radius-sm)] text-xs mt-2"
-                    >
-                      {loading ? 'Creating account...' : 'Create Account'}
-                      <ArrowRight className="w-4 h-4 ml-1.5" />
-                    </Button>
-                  </form>
-
-                    <p className="text-center text-xs text-[var(--ink-muted)] mt-8">
-                      Already have an account?{' '}
-                        <Link
-                          to={`/login${location.search}`}
-                          className="text-[var(--accent-text)] font-medium hover:underline"
-                        >
-                          Sign In
-                        </Link>
-                    </p>
-                </div>
-    </div>
-            );
+                                      <p className="text-xs text-[#77777b] text-center mt-5">
+                                        By continuing you agree to our{' '}
+                                        <Link to="/pricing" className="underline underline-offset-4 hover:text-[#191c1d]">
+                                          Terms
+                                        </Link>{' '}
+                                        and{' '}
+                                        <Link to="/support" className="underline underline-offset-4 hover:text-[#191c1d]">
+                                          Privacy Policy
+                                        </Link>
+                                        .
+                                      </p>
+                                    </div>
+                              </AuthLayout>
+                              );
 }

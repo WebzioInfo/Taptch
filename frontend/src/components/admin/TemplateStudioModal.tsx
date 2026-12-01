@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Modal } from '../ui/modal';
 import { Button } from '../ui/button';
+import { ModalContentSkeleton } from '../ui/loading';
 import { CodeEditor } from './CodeEditor';
 import { ApiClient } from '../../services/api';
 import {
@@ -56,6 +57,7 @@ export interface AdminTemplateDetail {
 interface TemplateStudioModalProps {
   open: boolean;
   editingTemplate?: AdminTemplateDetail | null;
+  isLoadingTemplate?: boolean;
   onClose: () => void;
   onSaved: (message: string) => void;
 }
@@ -160,6 +162,7 @@ const STARTER_CSS = `.tpl-card {
 export function TemplateStudioModal({
   open,
   editingTemplate,
+  isLoadingTemplate = false,
   onClose,
   onSaved,
 }: TemplateStudioModalProps) {
@@ -188,6 +191,7 @@ export function TemplateStudioModal({
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [initialSnapshot, setInitialSnapshot] = useState<string>('');
+  const [showDesignEditor, setShowDesignEditor] = useState(true);
 
   useEffect(() => {
     if (!open) return;
@@ -209,6 +213,7 @@ export function TemplateStudioModal({
       setHtmlFileName(editingTemplate.htmlContent ? `${editingTemplate.slug}.html` : null);
       setCssFileName(editingTemplate.cssContent ? `${editingTemplate.slug}.css` : null);
       setCompiledPreview(editingTemplate.compiledPackage || null);
+      setShowDesignEditor(false);
       setInitialSnapshot(
         JSON.stringify({
           name: editingTemplate.name || '',
@@ -235,6 +240,7 @@ export function TemplateStudioModal({
       setHtmlContent('');
       setCssContent('');
       setCompiledPreview(null);
+      setShowDesignEditor(true);
       setInitialSnapshot('');
     }
   }, [open, editingTemplate]);
@@ -337,14 +343,11 @@ export function TemplateStudioModal({
     return buildIsolatedPreviewSrcDoc(compiledPreview, sample);
   }, [compiledPreview, previewSample]);
 
-  const handleSave = async (publishImmediately: boolean) => {
+  const handleSaveInformation = async () => {
+    if (!isEditing || !editingTemplate) return;
     setFormError(null);
     if (!name.trim()) {
       setFormError('Template Name is required.');
-      return;
-    }
-    if (!htmlContent.trim()) {
-      setFormError('HTML template content is required.');
       return;
     }
 
@@ -355,23 +358,75 @@ export function TemplateStudioModal({
 
     setSubmitting(true);
     try {
-      if (isEditing && editingTemplate) {
-        await ApiClient.patch(`/api/v1/admin/templates/${editingTemplate.id}`, {
-          name: name.trim(),
-          description: description.trim(),
-          category,
-          templateType,
-          thumbnailUrl: thumbnailUrl.trim(),
-          tags,
-          htmlContent,
-          cssContent,
-          changeNotes: changeNotes.trim() || undefined,
-        });
+      await ApiClient.patch(`/api/v1/admin/templates/${editingTemplate.id}`, {
+        name: name.trim(),
+        description: description.trim(),
+        category,
+        templateType,
+        thumbnailUrl: thumbnailUrl.trim(),
+        tags,
+        changeNotes: changeNotes.trim() || undefined,
+      });
+      onSaved(`Template information updated for "${name.trim()}".`);
+      onClose();
+    } catch (err) {
+      setFormError((err as Error).message || 'Failed to update template information.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSave = async (publishImmediately: boolean) => {
+    setFormError(null);
+    if (!name.trim()) {
+      setFormError('Template Name is required.');
+      return;
+    }
+
+      const htmlChanged = isEditing
+        ? htmlContent !== (editingTemplate?.htmlContent || '')
+        : true;
+      const cssChanged = isEditing
+        ? cssContent !== (editingTemplate?.cssContent || '')
+        : true;
+
+      if (!isEditing && !htmlContent.trim()) {
+        setFormError('HTML template content is required.');
+        return;
+      }
+      if (isEditing && htmlChanged && !htmlContent.trim()) {
+        setFormError('HTML template content cannot be empty when modifying the design.');
+        return;
+      }
+
+      const tags = tagsText
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      setSubmitting(true);
+      try {
+        if (isEditing && editingTemplate) {
+            const patchPayload: Record<string, unknown> = {
+            name: name.trim(),
+            description: description.trim(),
+            category,
+            templateType,
+            thumbnailUrl: thumbnailUrl.trim(),
+            tags,
+            changeNotes: changeNotes.trim() || undefined,
+        };
+        if (htmlChanged) patchPayload.htmlContent = htmlContent;
+        if (cssChanged) patchPayload.cssContent = cssContent;
+
+        await ApiClient.patch(`/api/v1/admin/templates/${editingTemplate.id}`, patchPayload);
         if (publishImmediately) {
           await ApiClient.post(`/api/v1/admin/templates/${editingTemplate.id}/publish`, {});
           onSaved(`Template "${name.trim()}" updated and published.`);
-        } else {
+        } else if (htmlChanged || cssChanged) {
           onSaved(`Draft version saved for "${name.trim()}".`);
+        } else {
+          onSaved(`Template information updated for "${name.trim()}".`);
         }
       } else {
         await ApiClient.post('/api/v1/admin/templates', {
@@ -413,36 +468,63 @@ export function TemplateStudioModal({
             Cancel
           </Button>
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={runPreviewCompile}
-              disabled={isCompiling || submitting}
-            >
-              <Eye className="w-3.5 h-3.5 mr-1.5" />
-              {isCompiling ? 'Compiling...' : 'Compile & Preview'}
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => handleSave(false)}
-              disabled={submitting}
-            >
-              {isEditing ? 'Save New Draft Version' : 'Save as Draft'}
-            </Button>
-            <Button
-              variant="accent"
-              size="sm"
-              onClick={() => handleSave(true)}
-              disabled={submitting}
-            >
-              {submitting ? 'Saving...' : 'Save & Publish'}
-            </Button>
+            {isEditing && !showDesignEditor ? (
+              <Button
+                variant="accent"
+                size="sm"
+                onClick={handleSaveInformation}
+                disabled={submitting}
+              >
+                {submitting ? 'Saving...' : 'Save Information'}
+              </Button>
+            ) : (
+              <>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={runPreviewCompile}
+                  disabled={isCompiling || submitting}
+                >
+                  <Eye className="w-3.5 h-3.5 mr-1.5" />
+                  {isCompiling ? 'Compiling...' : 'Compile & Preview'}
+                </Button>
+                {isEditing && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleSaveInformation}
+                    disabled={submitting}
+                  >
+                    Save Information
+                  </Button>
+                )}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleSave(false)}
+                  disabled={submitting}
+                >
+                  {isEditing ? 'Save Draft Version' : 'Save as Draft'}
+                </Button>
+                <Button
+                  variant="accent"
+                  size="sm"
+                  onClick={() => handleSave(true)}
+                  disabled={submitting}
+                >
+                  {submitting ? 'Saving...' : isEditing ? 'Publish Changes' : 'Save & Publish'}
+                </Button>
+              </>
+            )}
           </div>
         </div>
       }
     >
       <div className="space-y-5 text-xs">
+        {isLoadingTemplate ? (
+          <ModalContentSkeleton rows={5} />
+        ) : (
+        <>
         {formError && (
           <div className="p-3 rounded-[10px] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-[var(--danger-text)] flex items-start gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -554,110 +636,137 @@ export function TemplateStudioModal({
           </div>
         </section>
 
-        {/* Step 2: Upload & Edit HTML + CSS */}
+        {/* Section B: Optional Template Design (HTML + CSS) */}
         <section className="p-4 rounded-[12px] border border-[var(--border)] bg-[var(--bg-surface)] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="font-semibold text-[var(--ink)] flex items-center gap-1.5">
-              <Code2 className="w-4 h-4 text-[var(--accent-text)]" />
-              <span>Step 2 — Upload or Paste HTML &amp; CSS</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setHtmlContent(STARTER_HTML);
-                setCssContent(STARTER_CSS);
-                setHtmlFileName('starter-template.html');
-                setCssFileName('starter-template.css');
-              }}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent-text)] hover:underline"
-            >
-              <Sparkles className="w-3 h-3" />
-              Load Starter HTML + CSS Example
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* HTML Upload & Editor */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <label className="font-medium text-[var(--ink)]">
-                  HTML Template (.html) <span className="text-[var(--danger-text)]">*</span>
-                </label>
-                <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-raised)] text-[11px] font-medium text-[var(--ink)] cursor-pointer hover:border-[var(--accent)]">
-                  <Upload className="w-3 h-3" />
-                  <span>{htmlFileName ? 'Replace HTML' : 'Upload .html'}</span>
-                  <input
-                    type="file"
-                    accept=".html,.htm,text/html"
-                    className="hidden"
-                    onChange={(e) => handleFileUpload(e.target.files?.[0], '.html')}
-                  />
-                </label>
-              </div>
-              {htmlFileName && (
-                <div className="flex items-center gap-1.5 text-[11px] text-emerald-500">
-                  <FileCode className="w-3.5 h-3.5" />
-                  <span>Loaded: {htmlFileName}</span>
+              <div>
+                <div className="font-semibold text-[var(--ink)] flex items-center gap-1.5">
+                  <Code2 className="w-4 h-4 text-[var(--accent-text)]" />
+                  <span>Section B — Template Design (HTML &amp; CSS){isEditing ? ' (Optional)' : ''}</span>
                 </div>
-              )}
-                {isEditing && !editingTemplate?.htmlContent && (
-                  <div className="p-2.5 rounded-[8px] bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-400">
-                    No stored HTML/CSS source was found for this legacy template. Upload or paste HTML &amp; CSS below to convert it into an editable custom template.
-                  </div>
+                {isEditing && !showDesignEditor && (
+                  <p className="text-[11px] text-[var(--ink-muted)] mt-0.5">
+                    {editingTemplate?.htmlContent
+                      ? 'Existing HTML & CSS design is preserved. Open design editor only if you want to modify the layout.'
+                      : 'No custom HTML/CSS source stored for this template. Metadata updates will preserve its current rendering.'}
+                  </p>
                 )}
-              <CodeEditor
-                language="html"
-                value={htmlContent}
-                onChange={setHtmlContent}
-                rows={12}
-                ariaLabel="HTML template code editor"
-                placeholder={isEditing ? 'Enter or upload HTML template source...' : undefined}
-              />
-            </div>
-
-            {/* CSS Upload & Editor */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <label className="font-medium text-[var(--ink)]">CSS Stylesheet (.css)</label>
-                <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-raised)] text-[11px] font-medium text-[var(--ink)] cursor-pointer hover:border-[var(--accent)]">
-                  <Upload className="w-3 h-3" />
-                  <span>{cssFileName ? 'Replace CSS' : 'Upload .css'}</span>
-                  <input
-                    type="file"
-                    accept=".css,text/css"
-                    className="hidden"
-                    onChange={(e) => handleFileUpload(e.target.files?.[0], '.css')}
-                  />
-                </label>
               </div>
-              {cssFileName && (
-                <div className="flex items-center gap-1.5 text-[11px] text-emerald-500">
-                  <FileCode className="w-3.5 h-3.5" />
-                  <span>Loaded: {cssFileName}</span>
-                </div>
-              )}
-                <CodeEditor
-                language="css"
-                value={cssContent}
-                onChange={setCssContent}
-                rows={12}
-                ariaLabel="CSS stylesheet code editor"
-                placeholder={isEditing ? 'Enter or upload CSS stylesheet...' : undefined}
-              />
+              <div className="flex items-center gap-2">
+                {isEditing && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setShowDesignEditor((v) => !v)}
+                  >
+                    {showDesignEditor ? 'Hide Design Editor' : 'Edit Template Design'}
+                  </Button>
+                )}
+                {showDesignEditor && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHtmlContent(STARTER_HTML);
+                      setCssContent(STARTER_CSS);
+                      setHtmlFileName('starter-template.html');
+                      setCssFileName('starter-template.css');
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent-text)] hover:underline"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    Load Starter HTML + CSS Example
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
 
-          <div className="p-2.5 rounded-[8px] bg-[var(--bg-raised)] border border-[var(--border)] text-[11px] text-[var(--ink-muted)]">
-            <strong className="text-[var(--ink)]">Dynamic Bindings:</strong>{' '}
-            <code>{'{{displayName}}'}</code>, <code>{'{{headline}}'}</code>,{' '}
-            <code>{'{{bio}}'}</code>, <code>{'{{avatarUrl}}'}</code>, <code>{'{{phone}}'}</code>,{' '}
-            <code>{'{{whatsappUrl}}'}</code>, <code>{'{{email}}'}</code>,{' '}
-            <code>{'{{website}}'}</code>, <code>{'{{location}}'}</code>,{' '}
-            <code>{'{{#if field}}...{{/if}}'}</code>,{' '}
-            <code>{'{{#each socialLinks}}...{{/each}}'}</code>,{' '}
-            <code>{'{{#each ventures}}...{{/each}}'}</code>,{' '}
-            <code>{'{{#each products}}...{{/each}}'}</code>
-          </div>
+            {showDesignEditor && (
+              <>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {/* HTML Upload & Editor */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="font-medium text-[var(--ink)]">
+                        HTML Template (.html) <span className="text-[var(--danger-text)]">*</span>
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-raised)] text-[11px] font-medium text-[var(--ink)] cursor-pointer hover:border-[var(--accent)]">
+                        <Upload className="w-3 h-3" />
+                        <span>{htmlFileName ? 'Replace HTML' : 'Upload .html'}</span>
+                        <input
+                          type="file"
+                          accept=".html,.htm,text/html"
+                          className="hidden"
+                          onChange={(e) => handleFileUpload(e.target.files?.[0], '.html')}
+                        />
+                      </label>
+                    </div>
+                    {htmlFileName && (
+                      <div className="flex items-center gap-1.5 text-[11px] text-emerald-500">
+                        <FileCode className="w-3.5 h-3.5" />
+                        <span>Loaded: {htmlFileName}</span>
+                      </div>
+                    )}
+                    {isEditing && !editingTemplate?.htmlContent && (
+                      <div className="p-2.5 rounded-[8px] bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-400">
+                        No stored HTML/CSS source was found for this legacy template. Upload or paste HTML &amp; CSS below to convert it into an editable custom template.
+                      </div>
+                    )}
+                    <CodeEditor
+                      language="html"
+                      value={htmlContent}
+                      onChange={setHtmlContent}
+                      rows={12}
+                      ariaLabel="HTML template code editor"
+                      placeholder={isEditing ? 'Enter or upload HTML template source...' : undefined}
+                    />
+                  </div>
+
+                  {/* CSS Upload & Editor */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="font-medium text-[var(--ink)]">CSS Stylesheet (.css)</label>
+                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-raised)] text-[11px] font-medium text-[var(--ink)] cursor-pointer hover:border-[var(--accent)]">
+                        <Upload className="w-3 h-3" />
+                        <span>{cssFileName ? 'Replace CSS' : 'Upload .css'}</span>
+                        <input
+                          type="file"
+                          accept=".css,text/css"
+                          className="hidden"
+                          onChange={(e) => handleFileUpload(e.target.files?.[0], '.css')}
+                        />
+                      </label>
+                    </div>
+                    {cssFileName && (
+                      <div className="flex items-center gap-1.5 text-[11px] text-emerald-500">
+                        <FileCode className="w-3.5 h-3.5" />
+                        <span>Loaded: {cssFileName}</span>
+                      </div>
+                    )}
+                    <CodeEditor
+                      language="css"
+                      value={cssContent}
+                      onChange={setCssContent}
+                      rows={12}
+                      ariaLabel="CSS stylesheet code editor"
+                      placeholder={isEditing ? 'Enter or upload CSS stylesheet...' : undefined}
+                    />
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-[8px] bg-[var(--bg-raised)] border border-[var(--border)] text-[11px] text-[var(--ink-muted)]">
+                  <strong className="text-[var(--ink)]">Dynamic Bindings:</strong>{' '}
+                  <code>{'{{displayName}}'}</code>, <code>{'{{headline}}'}</code>,{' '}
+                  <code>{'{{bio}}'}</code>, <code>{'{{avatarUrl}}'}</code>, <code>{'{{phone}}'}</code>,{' '}
+                  <code>{'{{whatsappUrl}}'}</code>, <code>{'{{email}}'}</code>,{' '}
+                  <code>{'{{website}}'}</code>, <code>{'{{location}}'}</code>,{' '}
+                  <code>{'{{#if field}}...{{/if}}'}</code>,{' '}
+                  <code>{'{{#each socialLinks}}...{{/each}}'}</code>,{' '}
+                  <code>{'{{#each ventures}}...{{/each}}'}</code>,{' '}
+                  <code>{'{{#each products}}...{{/each}}'}</code>
+                </div>
+              </>
+            )}
         </section>
 
         {/* Step 3: Isolated Live Preview */}
@@ -674,8 +783,8 @@ export function TemplateStudioModal({
                     type="button"
                     onClick={() => setPreviewSample('personal')}
                     className={`px-2.5 py-1 rounded-[6px] text-[11px] font-medium ${previewSample === 'personal'
-                        ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                        : 'text-[var(--ink-muted)]'
+                      ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                      : 'text-[var(--ink-muted)]'
                       }`}
                   >
                     Personal Sample
@@ -684,8 +793,8 @@ export function TemplateStudioModal({
                     type="button"
                     onClick={() => setPreviewSample('business')}
                     className={`px-2.5 py-1 rounded-[6px] text-[11px] font-medium ${previewSample === 'business'
-                        ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                        : 'text-[var(--ink-muted)]'
+                      ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                      : 'text-[var(--ink-muted)]'
                       }`}
                   >
                     Business Sample
@@ -697,8 +806,8 @@ export function TemplateStudioModal({
                   type="button"
                   onClick={() => setPreviewDevice('mobile')}
                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-[11px] font-medium ${previewDevice === 'mobile'
-                      ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                      : 'text-[var(--ink-muted)]'
+                    ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                    : 'text-[var(--ink-muted)]'
                     }`}
                 >
                   <Smartphone className="w-3 h-3" />
@@ -708,8 +817,8 @@ export function TemplateStudioModal({
                   type="button"
                   onClick={() => setPreviewDevice('desktop')}
                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-[11px] font-medium ${previewDevice === 'desktop'
-                      ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                      : 'text-[var(--ink-muted)]'
+                    ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                    : 'text-[var(--ink-muted)]'
                     }`}
                 >
                   <Monitor className="w-3 h-3" />
@@ -757,27 +866,27 @@ export function TemplateStudioModal({
                   ))}
                 </div>
               )}
-                <div
-                  data-testid="studio-preview-workspace"
-                  className={`w-full min-h-[580px] flex items-center justify-center rounded-[12px] border border-[var(--border)] overflow-x-auto ${previewDevice === 'desktop' ? 'p-6 bg-[#060608]' : 'p-4 bg-[#060608]'
-                    }`}
-                >
-                  <iframe
-                    title="Isolated Template Preview"
-                    sandbox="allow-same-origin"
-                    srcDoc={previewSrcDoc}
+              <div
+                data-testid="studio-preview-workspace"
+                className={`w-full min-h-[580px] flex items-center justify-center rounded-[12px] border border-[var(--border)] overflow-x-auto ${previewDevice === 'desktop' ? 'p-6 bg-[#060608]' : 'p-4 bg-[#060608]'
+                  }`}
+              >
+                <iframe
+                  title="Isolated Template Preview"
+                  sandbox="allow-same-origin"
+                  srcDoc={previewSrcDoc}
                   className={`bg-white rounded-[16px] border border-[var(--border-strong)] shadow-2xl shrink-0 transition-all ${previewDevice === 'mobile' ? 'w-[375px] h-[560px]' : 'w-[390px] h-[560px]'
-                      }`}
-                  />
-                </div>
+                    }`}
+                />
               </div>
-              ) : (
-              <div className="py-10 text-center text-[var(--ink-muted)] border border-dashed border-[var(--border)] rounded-[12px]">
-                Upload or paste HTML &amp; CSS above, then click <strong>Compile &amp; Preview</strong> to
-                inspect the isolated rendering.
-              </div>
+            </div>
+          ) : (
+            <div className="py-10 text-center text-[var(--ink-muted)] border border-dashed border-[var(--border)] rounded-[12px]">
+              Upload or paste HTML &amp; CSS above, then click <strong>Compile &amp; Preview</strong> to
+              inspect the isolated rendering.
+            </div>
           )}
-            </section>
+        </section>
 
         {/* Version History & Rollback (when editing) */}
         {isEditing && editingTemplate && (
@@ -858,6 +967,8 @@ export function TemplateStudioModal({
               </div>
             )}
           </section>
+        )}
+        </>
         )}
       </div>
     </Modal>

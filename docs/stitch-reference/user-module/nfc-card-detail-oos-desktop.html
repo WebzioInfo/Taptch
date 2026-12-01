@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+
+<html class="scroll-smooth" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"on-error":"#ffffff","on-primary":"#ffffff","surface-container-high":"#e7e8e9","on-error-container":"#93000a","on-tertiary-fixed":"#181c22","surface-tint":"#5f5e5f","surface-container":"#edeeef","on-secondary-fixed":"#1b1b1e","on-primary-container":"#858384","surface-container-lowest":"#ffffff","tertiary-fixed-dim":"#c3c6ce","secondary":"#5f5e61","outline-variant":"#c7c6ca","primary-fixed-dim":"#c8c6c7","inverse-on-surface":"#f0f1f2","secondary-fixed-dim":"#c8c5ca","secondary-fixed":"#e4e1e6","on-secondary":"#ffffff","on-primary-fixed-variant":"#474647","surface-bright":"#f8f9fa","on-tertiary":"#ffffff","surface":"#f8f9fa","tertiary-fixed":"#dfe2ea","on-tertiary-container":"#80848b","surface-container-highest":"#e1e3e4","secondary-container":"#e4e1e6","primary-container":"#1c1b1c","outline":"#77777b","on-tertiary-fixed-variant":"#43474d","surface-container-low":"#f3f4f5","inverse-surface":"#2e3132","surface-dim":"#d9dadb","primary":"#000000","tertiary":"#000000","on-primary-fixed":"#1c1b1c","on-background":"#191c1d","primary-fixed":"#e5e2e3","background":"#f8f9fa","error-container":"#ffdad6","on-surface":"#191c1d","on-secondary-container":"#656467","error":"#ba1a1a","on-secondary-fixed-variant":"#47464a","on-surface-variant":"#46464a","surface-variant":"#e1e3e4","tertiary-container":"#181c22","inverse-primary":"#c8c6c7"},borderRadius:{DEFAULT:"1rem",lg:"2rem",xl:"3rem",full:"9999px"},spacing:{"space-sm":"1rem","space-md":"2rem","space-lg":"4rem","space-xl":"8rem","space-xs":"0.5rem",margin:"5rem",gutter:"2rem"},fontFamily:{"label-caps":["Geist"],"editorial-accent-mobile":["Newsreader"],"body-md":["Geist"],"display-hero":["Geist"],"display-hero-mobile":["Geist"],"editorial-accent":["Newsreader"],"editorial-inline":["Newsreader"],"headline-md":["Geist"],"body-lg":["Geist"],"headline-lg-mobile":["Geist"],"headline-lg":["Geist"]},fontSize:{"label-caps":["12px",{lineHeight:"16px",letterSpacing:"0.12em",fontWeight:"500"}],"editorial-accent-mobile":["52px",{lineHeight:"52px",letterSpacing:"-0.01em",fontWeight:"400"}],"body-md":["16px",{lineHeight:"26px",letterSpacing:"-0.005em",fontWeight:"400"}],"display-hero":["96px",{lineHeight:"96px",letterSpacing:"-0.04em",fontWeight:"400"}],"display-hero-mobile":["48px",{lineHeight:"52px",letterSpacing:"-0.03em",fontWeight:"400"}],"editorial-accent":["104px",{lineHeight:"96px",letterSpacing:"-0.02em",fontWeight:"400"}],"editorial-inline":["36px",{lineHeight:"40px",letterSpacing:"-0.01em",fontWeight:"400"}],"headline-md":["32px",{lineHeight:"40px",letterSpacing:"-0.02em",fontWeight:"500"}],"body-lg":["20px",{lineHeight:"32px",letterSpacing:"-0.01em",fontWeight:"400"}],"headline-lg-mobile":["36px",{lineHeight:"42px",letterSpacing:"-0.02em",fontWeight:"400"}],"headline-lg":["56px",{lineHeight:"64px",letterSpacing:"-0.03em",fontWeight:"400"}]}}}};</script></head><body class="bg-surface-container-low text-on-surface antialiased selection:bg-primary selection:text-on-primary"><header class="fixed top-0 inset-x-0 z-50 bg-surface-container-low/80 backdrop-blur-xl transition-all duration-300"><div class="h-20 max-w-[1440px] mx-auto px-6 lg:px-margin flex items-center justify-between"><div class="flex items-center gap-space-lg"><a class="text-headline-md font-headline-md font-bold tracking-tight text-primary select-none hover:opacity-80 transition-opacity" data-path="nfc-cards" href="#">taptch.</a><nav class="hidden md:flex items-center gap-space-md" data-active-classes="text-primary font-medium"><a aria-current="page" class="transition-colors text-primary font-medium" data-path="nfc-cards" href="#">NFC Cards</a><a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="features" href="#">Features</a><a class="font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="pricing" href="#">Pricing</a></nav></div><div class="flex items-center gap-space-xs"><a class="hidden sm:inline-flex items-center justify-center px-6 py-2.5 rounded-full font-label-caps text-label-caps uppercase text-on-surface hover:text-primary transition-colors" data-path="dashboard-overview" href="#">Dashboard</a><a class="inline-flex items-center justify-center px-6 py-2.5 rounded-full bg-primary text-on-primary font-label-caps text-label-caps uppercase tracking-wider hover:scale-[0.98] transition-transform" data-path="nfc-cards" href="#">Get yours</a><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ml-2 select-none shadow-[0_2px_8px_rgba(0,0,0,0.12)]"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-20 bg-surface-container-low min-h-screen"><div class="flex flex-col w-full">
+<!-- Top Breadcrumb & Status Navigation Bar -->
+<section class="w-full max-w-[1440px] mx-auto px-6 lg:px-margin pt-space-md pb-space-xs">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs">
+<nav aria-label="Breadcrumb" class="flex items-center gap-2">
+<a class="font-label-caps text-label-caps uppercase text-secondary hover:text-primary transition-colors" data-path="nfc-cards" href="#">Catalog</a>
+<span class="text-secondary text-[10px]">/</span>
+<a class="font-label-caps text-label-caps uppercase text-secondary hover:text-primary transition-colors" data-path="nfc-cards" href="#">Cards</a>
+<span class="text-secondary text-[10px]">/</span>
+<span class="font-label-caps text-label-caps uppercase text-primary font-medium">Matte Obsidian PVC</span>
+</nav>
+<div class="flex items-center gap-space-sm">
+<div class="inline-flex items-center gap-2">
+<span class="inline-block w-2 h-2 rounded-full bg-[#B3261E] animate-pulse"></span>
+<span class="font-label-caps text-label-caps uppercase tracking-wider text-[#B3261E] font-medium">Out of stock</span>
+</div>
+<span class="text-outline-variant font-label-caps text-label-caps">|</span>
+<span class="font-label-caps text-label-caps uppercase text-secondary">SKU: TPT-PVC-001BLK</span>
+</div>
+</div>
+</section>
+<!-- Main Hero Product Presentation Section -->
+<section class="w-full max-w-[1440px] mx-auto px-6 lg:px-margin pt-space-md pb-space-xl">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter items-start">
+<!-- Left Column: Visual Hardware Specimen Stage (7 cols) -->
+<div class="lg:col-span-7 flex flex-col gap-space-md select-none">
+<!-- Card Stage with 55% Opacity and Physical Occlusion Shadow -->
+<div class="relative w-full aspect-[16/10] sm:aspect-[16/10] rounded-xl flex items-center justify-center p-8 sm:p-14 overflow-hidden transition-all duration-700" id="card-stage">
+<!-- Concentric NFC Wave Ring Backdrop (Faint/Subdued) -->
+<svg class="absolute inset-0 w-full h-full pointer-events-none opacity-20" fill="none" viewbox="0 0 800 500">
+<circle class="text-outline" cx="400" cy="250" r="140" stroke="currentColor" stroke-dasharray="4 4" stroke-width="0.75"></circle>
+<circle class="text-outline" cx="400" cy="250" r="230" stroke="currentColor" stroke-width="0.5"></circle>
+<circle class="text-outline" cx="400" cy="250" r="320" stroke="currentColor" stroke-dasharray="2 6" stroke-width="0.5"></circle>
+</svg>
+<!-- Out of Stock Watermark Stamp Floating in Stage Background -->
+<div class="absolute top-8 left-8 font-label-caps text-label-caps uppercase tracking-[0.2em] text-secondary/60">
+            Archive State • Batch 04 Exhausted
+          </div>
+<!-- The Physical Card Object Render at 55% Opacity (Out of Stock Specification) -->
+<div class="relative w-full max-w-[480px] aspect-[1.586/1] rounded-[18px] opacity-55 transition-all duration-500 transform hover:scale-[1.01] hover:opacity-60" id="tactile-card" style="box-shadow: 0px 32px 64px -16px rgba(12, 12, 13, 0.28);">
+<!-- Brushed Matte Deep Obsidian Finish with Metallic Bevel -->
+<div class="absolute inset-0 rounded-[18px] bg-gradient-to-tr from-[#0E0E10] via-[#141416] to-[#202024] p-[1px]">
+<!-- Directional Edge Highlight Gradient -->
+<div class="relative w-full h-full rounded-[17px] bg-[#111113] p-7 flex flex-col justify-between overflow-hidden">
+<!-- Anisotropic Grain Reflection Overlay -->
+<div class="absolute inset-0 opacity-40 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-white/20 via-transparent to-transparent pointer-events-none"></div>
+<!-- Debossed Contactless Glyphs -->
+<div class="relative z-10 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-headline-md text-body-lg font-bold tracking-tight text-white/90">taptch.</span>
+<span class="text-[9px] uppercase tracking-widest px-1.5 py-0.5 rounded bg-white/10 text-white/70 font-label-caps">NTAG216</span>
+</div>
+<!-- Minimal Contactless Wave Icon -->
+<svg class="w-6 h-6 text-white/60" fill="none" stroke="currentColor" stroke-width="1.5" viewbox="0 0 24 24">
+<path d="M8.5 16.5a5 5 0 0 1 0-9" stroke-linecap="round"></path>
+<path d="M12 19a8.5 8.5 0 0 0 0-14" stroke-linecap="round"></path>
+<path d="M15.5 21.5a12 12 0 0 0 0-19" stroke-linecap="round"></path>
+</svg>
+</div>
+<!-- Center Chip Subtle Indication -->
+<div class="relative z-10 my-auto flex justify-center">
+<div class="w-9 h-11 rounded-sm bg-gradient-to-br from-[#2a2a2d] to-[#18181a] border-0 relative flex items-center justify-center shadow-inner opacity-40">
+<div class="w-5 h-7 border-0 border-white/10 grid grid-cols-2 gap-1 p-0.5 opacity-30">
+<div class="bg-white/20 rounded-[1px]"></div>
+<div class="bg-white/20 rounded-[1px]"></div>
+<div class="bg-white/20 rounded-[1px]"></div>
+<div class="bg-white/20 rounded-[1px]"></div>
+</div>
+</div>
+</div>
+<!-- Lower Card Details -->
+<div class="relative z-10 flex items-end justify-between">
+<div class="flex flex-col">
+<span class="font-label-caps text-[10px] uppercase tracking-[0.18em] text-white/40">Pure Matte PVC</span>
+<span class="font-body-md text-xs tracking-wider text-white/70 font-mono mt-0.5">888 BYTES CIPHERED</span>
+</div>
+<span class="font-label-caps text-[10px] tracking-widest text-white/30 uppercase font-mono">EDN. 001</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Micro Thumbnail Angles (Border-free) -->
+<div class="flex items-center gap-space-sm pt-2">
+<button class="relative w-20 h-14 rounded-lg bg-surface-container overflow-hidden p-1 opacity-100 transition-opacity focus:outline-none">
+<div class="w-full h-full bg-[#111113] rounded flex items-center justify-center">
+<span class="font-label-caps text-[9px] uppercase tracking-wider text-white/60">Front</span>
+</div>
+</button>
+<button class="relative w-20 h-14 rounded-lg bg-surface-container-high overflow-hidden p-1 opacity-50 hover:opacity-100 transition-opacity focus:outline-none">
+<div class="w-full h-full bg-[#18181b] rounded flex items-center justify-center">
+<span class="font-label-caps text-[9px] uppercase tracking-wider text-white/60">Profile</span>
+</div>
+</button>
+<button class="relative w-20 h-14 rounded-lg bg-surface-container-high overflow-hidden p-1 opacity-50 hover:opacity-100 transition-opacity focus:outline-none">
+<div class="w-full h-full bg-[#141416] rounded flex items-center justify-center">
+<span class="font-label-caps text-[9px] uppercase tracking-wider text-white/60">Tap Angle</span>
+</div>
+</button>
+<div class="ml-auto font-label-caps text-label-caps uppercase text-secondary">
+            Standard ISO/IEC 14443 Type A
+          </div>
+</div>
+</div>
+<!-- Right Column: Editorial Product Details & Restock Notification (5 cols) -->
+<div class="lg:col-span-5 flex flex-col pt-space-xs lg:pl-space-md">
+<!-- Category & Series Tagline -->
+<div class="font-label-caps text-label-caps uppercase tracking-[0.14em] text-secondary mb-space-xs">
+          Physical Architecture — Obsidian Series
+        </div>
+<!-- Monolithic Typographic Headline with Italic Accent -->
+<h1 class="font-headline-lg text-headline-lg font-normal text-primary tracking-tight leading-[1.05] mb-space-sm">
+          Matte Obsidian <span class="font-editorial-accent italic text-primary/80 font-normal">NFC Card.</span>
+</h1>
+<!-- Pricing with Subdued Restock Note -->
+<div class="flex items-baseline gap-space-sm pb-space-sm">
+<span class="font-headline-md text-headline-md font-medium text-primary">$48.00</span>
+<span class="font-body-md text-body-md text-secondary">Free global express provisioning</span>
+</div>
+<!-- Inline Stock Alert Notice Banner (No Card Boxes, Clean Tonal Shift) -->
+<div class="bg-surface-container rounded-lg p-space-sm my-space-xs flex flex-col gap-1.5">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-[#B3261E]">event_busy</span>
+<span class="font-label-caps text-label-caps uppercase tracking-wider text-primary font-medium">Batch Schedule</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface font-normal">
+            Next batch restocking in <strong class="font-medium text-primary">5 business days.</strong>
+</p>
+<span class="font-label-caps text-[11px] text-secondary">
+            Precision milling and cryptographic chip serialization currently underway in Zurich.
+          </span>
+</div>
+<!-- Editorial Description Paragraph -->
+<p class="font-body-lg text-body-lg text-on-surface-variant font-light mt-space-sm mb-space-md leading-relaxed">
+          Constructed from high-density, scratch-resistant matte black PVC with an integrated ultra-wideband NTAG216 silicon chip. Seamlessly initiates contact cards, encrypted portfolio links, or dynamic app hooks with a single zero-energy physical tap.
+        </p>
+<!-- Material Switcher -->
+<div class="flex flex-col gap-2 mb-space-md">
+<span class="font-label-caps text-label-caps uppercase text-secondary">Material finish</span>
+<div class="flex items-center gap-space-sm">
+<div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container text-primary font-body-md text-sm">
+<span class="w-2.5 h-2.5 rounded-full bg-[#111113]"></span>
+<span>Obsidian Black</span>
+</div>
+<a class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-transparent hover:bg-surface-container text-secondary hover:text-primary transition-colors font-body-md text-sm" data-path="nfc-cards" href="#">
+<span class="w-2.5 h-2.5 rounded-full bg-[#E5E3DF]"></span>
+<span>Ceramic White</span>
+</a>
+<a class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-transparent hover:bg-surface-container text-secondary hover:text-primary transition-colors font-body-md text-sm" data-path="nfc-cards" href="#">
+<span class="w-2.5 h-2.5 rounded-full bg-[#5A5C62]"></span>
+<span>Brushed Titanium</span>
+</a>
+</div>
+</div>
+<!-- Action Section: Disabled Primary Pill & Restock Notification Trigger -->
+<div class="flex flex-col gap-space-sm">
+<!-- Disabled Primary Pill Button -->
+<button class="w-full py-4 px-8 rounded-full bg-[#EAEBED] text-[#6B6F76] font-label-caps text-label-caps uppercase tracking-wider cursor-not-allowed select-none flex items-center justify-center gap-2 transition-none" disabled="">
+<span class="material-symbols-outlined text-[18px]">do_not_disturb_on</span>
+<span>Out of stock</span>
+</button>
+<!-- Secondary Action: Notify When Restocked Pill with Interactive Input Drop -->
+<div class="w-full flex flex-col gap-2" id="restock-container">
+<form class="w-full flex flex-col sm:flex-row items-center gap-2" id="restock-form" onsubmit="handleNotifySubmit(event)">
+<div class="relative w-full">
+<input class="w-full h-[52px] px-6 rounded-full bg-surface-container-high text-primary placeholder:text-secondary font-body-md text-body-md focus:outline-none focus:bg-surface-container-highest transition-colors" id="notify-email" placeholder="Enter email for allocation reserve" required="" type="email"/>
+</div>
+<button class="w-full sm:w-auto shrink-0 h-[52px] px-8 rounded-full bg-primary text-on-primary font-label-caps text-label-caps uppercase tracking-wider hover:scale-[0.98] active:scale-[0.96] transition-transform flex items-center justify-center gap-2" type="submit">
+<span>Notify me</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</form>
+<p class="hidden font-label-caps text-[11px] text-primary uppercase tracking-wider pl-4 pt-1" id="notify-feedback">
+              ✓ Priority notification booked for this batch.
+            </p>
+</div>
+<!-- Micro Restock Policy Note -->
+<div class="flex items-center gap-2 pt-2 text-secondary">
+<span class="material-symbols-outlined text-[16px]">bolt</span>
+<span class="font-body-md text-xs">Direct drop alerts arrive 15 minutes ahead of public release.</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Editorial Section Divider via Negative Space -->
+<div class="w-full max-w-[1440px] mx-auto px-6 lg:px-margin py-space-md">
+<div class="w-full h-[1px] bg-surface-container-high"></div>
+</div>
+<!-- Physical Specifications Section (No Card Boxes, Pure Editorial Pacing) -->
+<section class="w-full max-w-[1440px] mx-auto px-6 lg:px-margin py-space-xl">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<!-- Section Title Command Column -->
+<div class="lg:col-span-4 flex flex-col gap-space-xs">
+<span class="font-label-caps text-label-caps uppercase tracking-widest text-secondary">Parameters & Mechanics</span>
+<h2 class="font-headline-md text-headline-md font-normal text-primary">
+          Engineered for <br/>
+<span class="font-editorial-accent italic text-primary/80">permanence.</span>
+</h2>
+<p class="font-body-md text-body-md text-secondary mt-2 max-w-sm">
+          Every taptch surface is cut to precision debit dimensions and treated with a tactile matte coat that resists oily fingerprint migration.
+        </p>
+</div>
+<!-- Specification Matrix Columns (Anti-Card Style) -->
+<div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-x-gutter gap-y-space-lg">
+<div class="flex flex-col gap-1.5 pb-space-sm border-b border-surface-container-high">
+<span class="font-label-caps text-label-caps uppercase text-secondary">Core Architecture</span>
+<span class="font-body-lg text-body-lg text-primary font-normal">NXP NTAG216 High Frequency</span>
+<p class="font-body-md text-body-md text-on-surface-variant font-light mt-1">
+            Universal compatibility across all Apple iOS and Google Android NFC smartphones without external application downloads.
+          </p>
+</div>
+<div class="flex flex-col gap-1.5 pb-space-sm border-b border-surface-container-high">
+<span class="font-label-caps text-label-caps uppercase text-secondary">Memory Capacity</span>
+<span class="font-body-lg text-body-lg text-primary font-normal">888 Bytes User Payload</span>
+<p class="font-body-md text-body-md text-on-surface-variant font-light mt-1">
+            Cryptographically sealed to allow dynamic remote redirection. Change your links anytime without re-writing the physical chip.
+          </p>
+</div>
+<div class="flex flex-col gap-1.5 pb-space-sm border-b border-surface-container-high">
+<span class="font-label-caps text-label-caps uppercase text-secondary">Physical Dimensions</span>
+<span class="font-body-lg text-body-lg text-primary font-normal">85.60 × 53.98 × 0.84 mm</span>
+<p class="font-body-md text-body-md text-on-surface-variant font-light mt-1">
+            Conforms strictly to international ID-1 / ISO 7810 wallet slot standards. Standard weighted 5.4g feel.
+          </p>
+</div>
+<div class="flex flex-col gap-1.5 pb-space-sm border-b border-surface-container-high">
+<span class="font-label-caps text-label-caps uppercase text-secondary">Durability Rating</span>
+<span class="font-body-lg text-body-lg text-primary font-normal">IP68 Immersion & Scratch Resilient</span>
+<p class="font-body-md text-body-md text-on-surface-variant font-light mt-1">
+            Hermetically molded substrate impervious to water, temperature extremes (-25°C to 70°C), and daily pocket wear.
+          </p>
+</div>
+</div>
+</div>
+</section>
+<!-- How It Works Narrative Display (Tactile Realism) -->
+<section class="w-full bg-surface-container py-space-xl">
+<div class="max-w-[1440px] mx-auto px-6 lg:px-margin">
+<div class="flex flex-col md:flex-row md:items-end justify-between mb-space-lg gap-space-sm">
+<div>
+<span class="font-label-caps text-label-caps uppercase text-secondary">Zero Friction</span>
+<h2 class="font-headline-lg text-headline-lg font-normal text-primary mt-2">
+            The instant <span class="font-editorial-accent italic text-primary/80">exchange.</span>
+</h2>
+</div>
+<p class="font-body-md text-body-md text-secondary max-w-md">
+          No camera positioning, no app installations, no static QR alignment delays. Proximity creates instant handshake.
+        </p>
+</div>
+<!-- 3-Step Sequence Floating on Canvas -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-gutter">
+<div class="flex flex-col gap-space-sm">
+<div class="font-editorial-accent text-[56px] text-primary/30 leading-none">01</div>
+<span class="font-label-caps text-label-caps uppercase tracking-wider text-primary">Proximity Tap</span>
+<p class="font-body-md text-body-md text-on-surface-variant font-light leading-relaxed">
+            Hold the Obsidian card within 2 centimeters of the recipient's phone edge. The phone detects the contactless radio field immediately.
+          </p>
+</div>
+<div class="flex flex-col gap-space-sm">
+<div class="font-editorial-accent text-[56px] text-primary/30 leading-none">02</div>
+<span class="font-label-caps text-label-caps uppercase tracking-wider text-primary">Native Haptic Handshake</span>
+<p class="font-body-md text-body-md text-on-surface-variant font-light leading-relaxed">
+            A system-level notification slides from the top of the operating system with an authenticated cryptographic signature token.
+          </p>
+</div>
+<div class="flex flex-col gap-space-sm">
+<div class="font-editorial-accent text-[56px] text-primary/30 leading-none">03</div>
+<span class="font-label-caps text-label-caps uppercase tracking-wider text-primary">Live Connection</span>
+<p class="font-body-md text-body-md text-on-surface-variant font-light leading-relaxed">
+            Your customized profile, vCard, booking scheduler, or private repository surfaces effortlessly in high resolution.
+          </p>
+</div>
+</div>
+</div>
+</section>
+<!-- Editorial Card Comparison / Alternative Options -->
+<section class="w-full max-w-[1440px] mx-auto px-6 lg:px-margin py-space-xl">
+<div class="flex flex-col sm:flex-row sm:items-baseline justify-between mb-space-lg gap-space-xs">
+<div>
+<span class="font-label-caps text-label-caps uppercase tracking-widest text-secondary">Immediate Fulfillment</span>
+<h3 class="font-headline-md text-headline-md font-normal text-primary mt-1">
+          In stock alternatives.
+        </h3>
+</div>
+<a class="inline-flex items-center gap-1 font-body-md text-body-md text-primary hover:opacity-70 transition-opacity" data-path="nfc-cards" href="#">
+<span>View all hardware</span>
+<span class="font-editorial-inline italic">→</span>
+</a>
+</div>
+<!-- Free-floating Product Showcase Row (Anti-card) -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter">
+<!-- Ceramic Alternative -->
+<a class="group flex flex-col" data-path="nfc-cards" href="#">
+<div class="w-full aspect-[16/10] bg-surface-container rounded-lg p-8 flex items-center justify-center overflow-hidden transition-transform duration-500 group-hover:scale-[1.01]">
+<!-- Ceramic Specimen Card Graphic -->
+<div class="w-full max-w-[260px] aspect-[1.586/1] rounded-[10px] bg-gradient-to-br from-[#FAF9F7] via-[#EDEAE5] to-[#D8D4CD] p-5 flex flex-col justify-between shadow-[0px_16px_32px_-8px_rgba(12,12,13,0.12)]">
+<div class="flex justify-between items-center">
+<span class="font-headline-md text-xs font-bold text-primary">taptch.</span>
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+</div>
+<div class="flex justify-between items-end">
+<span class="font-label-caps text-[8px] uppercase tracking-wider text-secondary">Ceramic Touch</span>
+<span class="font-label-caps text-[8px] uppercase text-secondary">In Stock</span>
+</div>
+</div>
+</div>
+<div class="flex items-baseline justify-between pt-space-xs">
+<span class="font-body-lg text-body-lg text-primary font-normal group-hover:underline">Ceramic Touch Edition</span>
+<span class="font-body-md text-body-md text-secondary">$64.00</span>
+</div>
+<span class="font-label-caps text-[11px] text-emerald-700 uppercase tracking-widest mt-1">● Ready to ship today</span>
+</a>
+<!-- Titanium Alternative -->
+<a class="group flex flex-col" data-path="nfc-cards" href="#">
+<div class="w-full aspect-[16/10] bg-surface-container rounded-lg p-8 flex items-center justify-center overflow-hidden transition-transform duration-500 group-hover:scale-[1.01]">
+<!-- Titanium Specimen Card Graphic -->
+<div class="w-full max-w-[260px] aspect-[1.586/1] rounded-[10px] bg-gradient-to-tr from-[#3D3E42] via-[#65676F] to-[#2B2C30] p-5 flex flex-col justify-between shadow-[0px_16px_32px_-8px_rgba(12,12,13,0.16)]">
+<div class="flex justify-between items-center">
+<span class="font-headline-md text-xs font-bold text-white">taptch.</span>
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+</div>
+<div class="flex justify-between items-end">
+<span class="font-label-caps text-[8px] uppercase tracking-wider text-white/60">Brushed Grade 5</span>
+<span class="font-label-caps text-[8px] uppercase text-white/60">In Stock</span>
+</div>
+</div>
+</div>
+<div class="flex items-baseline justify-between pt-space-xs">
+<span class="font-body-lg text-body-lg text-primary font-normal group-hover:underline">Titanium Grade 5 Edition</span>
+<span class="font-body-md text-body-md text-secondary">$120.00</span>
+</div>
+<span class="font-label-caps text-[11px] text-emerald-700 uppercase tracking-widest mt-1">● 8 units remaining</span>
+</a>
+<!-- Studio Custom Alternative -->
+<a class="group flex flex-col" data-path="nfc-cards" href="#">
+<div class="w-full aspect-[16/10] bg-surface-container rounded-lg p-8 flex items-center justify-center overflow-hidden transition-transform duration-500 group-hover:scale-[1.01]">
+<div class="w-full max-w-[260px] aspect-[1.586/1] rounded-[10px] border border-dashed border-outline-variant/60 p-5 flex flex-col justify-between items-center text-center">
+<span class="material-symbols-outlined text-secondary text-2xl">architecture</span>
+<span class="font-label-caps text-[10px] uppercase tracking-widest text-primary">Custom Laser Bespoke</span>
+<span class="font-label-caps text-[8px] uppercase text-secondary">Lead time: 4 days</span>
+</div>
+</div>
+<div class="flex items-baseline justify-between pt-space-xs">
+<span class="font-body-lg text-body-lg text-primary font-normal group-hover:underline">Studio Bespoke Engraving</span>
+<span class="font-body-md text-body-md text-secondary">$88.00</span>
+</div>
+<span class="font-label-caps text-[11px] text-secondary uppercase tracking-widest mt-1">● Made to order</span>
+</a>
+</div>
+</section>
+<!-- Interactive Script for Notification Handling -->
+<script>
+    function handleNotifySubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('notify-email');
+      const feedback = document.getElementById('notify-feedback');
+      if (input && input.value) {
+        feedback.classList.remove('hidden');
+        input.disabled = true;
+        input.classList.add('opacity-50');
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.innerHTML = '<span>Registered</span><span class="material-symbols-outlined text-[16px]">check</span>';
+          submitBtn.classList.remove('bg-primary', 'hover:scale-[0.98]');
+          submitBtn.classList.add('bg-secondary', 'cursor-default');
+        }
+      }
+    }
+  </script>
+</div></main><footer class="w-full bg-primary-container text-inverse-on-surface pt-space-xl pb-space-lg"><div class="max-w-[1440px] mx-auto px-6 lg:px-margin"><div class="grid grid-cols-2 md:grid-cols-4 gap-gutter mb-space-xl"><div class="flex flex-col gap-space-xs"><span class="font-label-caps text-label-caps uppercase text-on-primary-container mb-space-xs">Hardware</span><a class="font-body-md text-body-md text-inverse-on-surface hover:text-on-primary transition-colors" data-path="nfc-cards" href="#">Titanium Edition</a><a class="font-body-md text-body-md text-inverse-on-surface hover:text-on-primary transition-colors" data-path="nfc-cards" href="#">Ceramic Touch</a><a class="font-body-md text-body-md text-inverse-on-surface hover:text-on-primary transition-colors" data-path="nfc-cards" href="#">Studio Custom</a><a class="font-body-md text-body-md text-inverse-on-surface hover:text-on-primary transition-colors" data-path="nfc-cards" href="#">Architectural NFC</a></div><div class="flex flex-col gap-space-xs"><span class="font-label-caps text-label-caps uppercase text-on-primary-container mb-space-xs">Architecture</span><a class="font-body-md text-body-md text-inverse-on-surface hover:text-on-primary transition-colors" data-path="features" href="#">Dynamic Routing</a><a class="font-body-md text-body-md text-inverse-on-surface hover:text-on-primary transition-colors" data-path="features" href="#">Offline Cache</a><a class="font-body-md text-body-md text-inverse-on-surface hover:text-on-primary transition-colors" data-path="features" href="#">Cryptographic Proof</a><a class="font-body-md text-body-md text-inverse-on-surface hover:text-on-primary transition-colors" data-path="features" href="#">Device Handshake</a></div><div class="flex flex-col gap-space-xs"><span class="font-label-caps text-label-caps uppercase text-on-primary-container mb-space-xs">Membership</span><a class="font-body-md text-body-md text-inverse-on-surface hover:text-on-primary transition-colors" data-path="pricing" href="#">Single License</a><a class="font-body-md text-body-md text-inverse-on-surface hover:text-on-primary transition-colors" data-path="pricing" href="#">Studio Retainer</a><a class="font-body-md text-body-md text-inverse-on-surface hover:text-on-primary transition-colors" data-path="pricing" href="#">Enterprise Concierge</a><a class="font-body-md text-body-md text-inverse-on-surface hover:text-on-primary transition-colors" data-path="concierge-support" href="#">Concierge Support</a></div><div class="flex flex-col gap-space-xs"><span class="font-label-caps text-label-caps uppercase text-on-primary-container mb-space-xs">Legal & Standards</span><a class="font-body-md text-body-md text-inverse-on-surface hover:text-on-primary transition-colors" data-path="privacy" href="#">Privacy Policy</a><a class="font-body-md text-body-md text-inverse-on-surface hover:text-on-primary transition-colors" data-path="terms" href="#">Terms of Protocol</a><a class="font-body-md text-body-md text-inverse-on-surface hover:text-on-primary transition-colors" data-path="concierge-support" href="#">Direct Line</a></div></div><div class="flex flex-col md:flex-row items-baseline justify-between pt-space-md border-t border-outline/20 gap-space-sm"><div class="font-body-md text-body-md text-on-primary-container">© 2025 taptch Inc. All tactile rights reserved.</div><div class="flex items-center gap-space-md"><a class="font-label-caps text-label-caps text-on-primary-container hover:text-inverse-on-surface uppercase transition-colors" data-path="privacy" href="#">Privacy</a><a class="font-label-caps text-label-caps text-on-primary-container hover:text-inverse-on-surface uppercase transition-colors" data-path="terms" href="#">Terms</a><a class="font-label-caps text-label-caps text-on-primary-container hover:text-inverse-on-surface uppercase transition-colors" data-path="concierge-support" href="#">Concierge</a></div></div></div></footer></body></html>

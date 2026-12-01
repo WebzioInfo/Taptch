@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@1,6..72,400&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "surface": "#f8f9fa", "surface-tint": "#5f5e5f", "on-tertiary-container": "#80848b", "tertiary": "#000000", "inverse-surface": "#2e3132", "surface-variant": "#e1e3e4", "secondary": "#5f5e61", "inverse-primary": "#c8c6c7", "tertiary-container": "#181c22", "on-primary-fixed-variant": "#474647", "on-secondary-container": "#656467", "surface-dim": "#d9dadb", "surface-container-highest": "#e1e3e4", "on-background": "#191c1d", "surface-container-lowest": "#ffffff", "error": "#ba1a1a", "on-surface": "#191c1d", "tertiary-fixed-dim": "#c3c6ce", "tertiary-fixed": "#dfe2ea", "outline": "#77777b", "on-secondary-fixed": "#1b1b1e", "inverse-on-surface": "#f0f1f2", "on-primary-fixed": "#1c1b1c", "on-tertiary-fixed-variant": "#43474d", "error-container": "#ffdad6", "on-error-container": "#93000a", "secondary-container": "#e4e1e6", "on-error": "#ffffff", "on-primary-container": "#858384", "primary-fixed": "#e5e2e3", "surface-container": "#edeeef", "surface-container-low": "#f3f4f5", "surface-container-high": "#e7e8e9", "surface-bright": "#f8f9fa", "secondary-fixed": "#e4e1e6", "primary-container": "#1c1b1c", "on-surface-variant": "#46464a", "on-secondary-fixed-variant": "#47464a", "primary": "#000000", "on-secondary": "#ffffff", "on-tertiary-fixed": "#181c22", "background": "#f8f9fa", "on-tertiary": "#ffffff", "outline-variant": "#c7c6ca", "on-primary": "#ffffff", "secondary-fixed-dim": "#c8c5ca", "primary-fixed-dim": "#c8c6c7" }, "borderRadius": { "DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px" }, "spacing": { "space-md": "2rem", "margin": "5rem", "space-xl": "8rem", "space-lg": "4rem", "space-sm": "1rem", "space-xs": "0.5rem", "gutter": "2rem" }, "fontFamily": { "headline-lg": ["Geist"], "body-lg": ["Geist"], "editorial-accent-mobile": ["Newsreader"], "headline-lg-mobile": ["Geist"], "editorial-accent": ["Newsreader"], "body-md": ["Geist"], "display-hero": ["Geist"], "display-hero-mobile": ["Geist"], "editorial-inline": ["Newsreader"], "label-caps": ["Geist"], "headline-md": ["Geist"] }, "fontSize": { "headline-lg": ["56px", { "lineHeight": "64px", "letterSpacing": "-0.03em", "fontWeight": "400" }], "body-lg": ["20px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "400" }], "editorial-accent-mobile": ["52px", { "lineHeight": "52px", "letterSpacing": "-0.01em", "fontWeight": "400" }], "headline-lg-mobile": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "400" }], "editorial-accent": ["104px", { "lineHeight": "96px", "letterSpacing": "-0.02em", "fontWeight": "400" }], "body-md": ["16px", { "lineHeight": "26px", "letterSpacing": "-0.005em", "fontWeight": "400" }], "display-hero": ["96px", { "lineHeight": "96px", "letterSpacing": "-0.04em", "fontWeight": "400" }], "display-hero-mobile": ["48px", { "lineHeight": "52px", "letterSpacing": "-0.03em", "fontWeight": "400" }], "editorial-inline": ["36px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "400" }], "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.12em", "fontWeight": "500" }], "headline-md": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "500" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface-container-low font-body-md text-body-md text-on-surface flex flex-col min-h-screen selection:bg-surface-variant"><header class="fixed top-0 w-full z-50 pt-safe bg-surface-container-low/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.03)]"><div class="h-28 flex flex-col justify-between px-5 pb-3"><div class="flex items-center justify-between h-14"><button aria-label="Go back" class="w-11 h-11 -ml-2 flex items-center justify-center text-on-surface hover:text-secondary active:scale-95 transition-transform" onclick="history.back()"><span class="material-symbols-outlined text-[20px]">arrow_back</span></button><div class="flex items-center gap-1"><span class="font-headline-md text-body-lg font-bold tracking-tighter text-primary lowercase">taptch.</span></div><div class="flex items-center gap-2"><div class="flex items-center gap-1 text-on-surface-variant"><span class="material-symbols-outlined text-[16px] text-on-surface-variant">lock</span><span class="font-label-caps text-[10px] tracking-wider uppercase font-medium hidden xs:inline">Secure checkout</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div><div class="w-full max-w-[350px] mx-auto px-1 flex items-center justify-between"><div class="flex items-center gap-1.5"><div class="w-5 h-5 rounded-full bg-primary text-on-primary flex items-center justify-center font-label-caps text-[10px]">1</div><span class="font-label-caps text-[11px] tracking-wider text-on-surface uppercase font-medium">Card</span></div><div class="h-[1px] flex-1 mx-2 bg-outline-variant/60"></div><div class="flex items-center gap-1.5 opacity-60"><div class="w-5 h-5 rounded-full bg-surface-variant text-on-surface-variant flex items-center justify-center font-label-caps text-[10px]">2</div><span class="font-label-caps text-[11px] tracking-wider text-on-surface-variant uppercase font-medium">Delivery</span></div><div class="h-[1px] flex-1 mx-2 bg-outline-variant/60"></div><div class="flex items-center gap-1.5 opacity-60"><div class="w-5 h-5 rounded-full bg-surface-variant text-on-surface-variant flex items-center justify-center font-label-caps text-[10px]">3</div><span class="font-label-caps text-[11px] tracking-wider text-on-surface-variant uppercase font-medium">Payment</span></div></div></div></header><main class="flex-1 flex flex-col relative w-full px-5 pt-28 pb-28 bg-surface-container-low"><div class="hidden">Payment Method</div><div class="flex flex-col w-full max-w-[350px] mx-auto pb-24 text-on-surface">
+<!-- Step Progression Override Indicator (Aligned with requested State 3 Active) -->
+<div class="w-full flex items-center justify-between mb-8">
+<div class="flex items-center gap-1.5">
+<div class="w-5 h-5 rounded-full bg-primary text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[13px] leading-none">check</span>
+</div>
+<span class="font-label-caps text-[11px] tracking-wider text-on-surface uppercase font-medium">Card</span>
+</div>
+<div class="h-[1px] flex-1 mx-2 bg-primary"></div>
+<div class="flex items-center gap-1.5">
+<div class="w-5 h-5 rounded-full bg-primary text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[13px] leading-none">check</span>
+</div>
+<span class="font-label-caps text-[11px] tracking-wider text-on-surface uppercase font-medium">Delivery</span>
+</div>
+<div class="h-[1px] flex-1 mx-2 bg-outline-variant/60"></div>
+<div class="flex items-center gap-1.5">
+<div class="w-5 h-5 rounded-full bg-primary text-on-primary flex items-center justify-center">
+<div class="w-2 h-2 rounded-full bg-surface-container-lowest"></div>
+</div>
+<span class="font-label-caps text-[11px] tracking-wider text-on-surface uppercase font-medium">Payment</span>
+</div>
+</div>
+<!-- Section 1: Shipping To (Flat editorial structure, strictly zero cards/borders) -->
+<div class="flex flex-col mb-6">
+<span class="font-label-caps text-[11px] tracking-[0.14em] uppercase text-on-surface-variant font-medium mb-3">Shipping to</span>
+<div class="flex flex-col gap-1">
+<span class="font-body-md text-on-surface font-semibold tracking-tight">Webzio Technology</span>
+<p class="font-body-md text-on-surface-variant text-[15px] leading-relaxed">
+        Door 4B, Calicut Road, Malappuram,<br/>
+        Kerala – 676317
+      </p>
+<span class="font-body-md text-on-surface-variant text-[14px] mt-0.5">Phone 7907770534</span>
+</div>
+<div class="mt-3">
+<button class="inline-flex items-center h-11 text-left text-primary font-body-md text-[14px] font-medium hover:text-secondary active:scale-[0.98] transition-transform" type="button">
+        Change
+      </button>
+</div>
+</div>
+<div class="h-6"></div>
+<!-- Section 2: Payment Method Options -->
+<div class="flex flex-col mb-6">
+<h2 class="font-body-md text-on-surface font-semibold text-[16px] tracking-tight mb-3">Payment method</h2>
+<div class="flex flex-col gap-2.5 w-full" id="payment-options">
+<!-- Option 1: Pay online (Selected default: solid black row #0C0C0D with off-white text and check) -->
+<button class="w-full min-h-[64px] px-4 py-3 rounded-[12px] bg-primary text-on-primary flex items-center justify-between text-left active:scale-[0.99] transition-all shadow-[0_4px_16px_rgba(0,0,0,0.12)]" id="btn-online" onclick="selectMethod('online')" type="button">
+<div class="flex flex-col min-w-0 pr-3">
+<span class="font-body-md text-surface-container-lowest font-medium text-[15px] leading-tight">Pay online</span>
+<span class="font-body-md text-on-primary-container text-[13px] leading-tight mt-0.5" id="subtext-online">UPI, cards, net banking</span>
+</div>
+<div class="w-6 h-6 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center shrink-0" id="badge-online">
+<span class="material-symbols-outlined text-[16px] font-bold">check</span>
+</div>
+</button>
+<!-- Option 2: Cash on delivery (Unselected: soft-grey #EAEBED, ink text) -->
+<button class="w-full min-h-[64px] px-4 py-3 rounded-[12px] bg-surface-container text-on-surface flex items-center justify-between text-left active:scale-[0.99] transition-all" id="btn-cod" onclick="selectMethod('cod')" type="button">
+<div class="flex flex-col min-w-0 pr-3">
+<span class="font-body-md font-medium text-[15px] leading-tight text-on-surface" id="title-cod">Cash on delivery</span>
+<span class="font-body-md text-on-surface-variant text-[13px] leading-tight mt-0.5" id="subtext-cod">Pay upon physical hand-off</span>
+</div>
+<div class="w-6 h-6 rounded-full bg-surface-variant flex items-center justify-center shrink-0 transition-colors" id="badge-cod">
+<span class="material-symbols-outlined text-[16px] text-surface-variant" id="icon-cod">check</span>
+</div>
+</button>
+</div>
+</div>
+<!-- Trust Statement Line -->
+<div class="flex items-center gap-2 mb-8">
+<span class="material-symbols-outlined text-secondary text-[17px] shrink-0">verified</span>
+<span class="font-body-md text-secondary text-[13px] leading-snug">Free replacement if card hardware is defective.</span>
+</div>
+<!-- Navigation link -->
+<div class="flex">
+<button class="h-11 inline-flex items-center gap-1.5 text-primary font-body-md text-[14px] font-medium hover:text-secondary active:scale-[0.98] transition-transform" onclick="history.back()" type="button">
+<span class="font-editorial-accent italic text-[16px] leading-none">←</span>
+<span>Back to delivery</span>
+</button>
+</div>
+</div>
+<!-- Sticky Bottom Bar replacement (Floating tailored trigger) -->
+<div class="fixed bottom-0 left-0 right-0 z-40 bg-surface-container-low/95 backdrop-blur-xl shadow-[0_-4px_24px_rgba(0,0,0,0.06)]">
+<div class="h-20 px-5 max-w-[390px] mx-auto w-full flex items-center justify-between gap-3">
+<!-- Left: Total payable with chevron -->
+<button class="flex flex-col text-left group focus:outline-none min-w-[100px] h-11 justify-center" type="button">
+<span class="font-label-caps text-[10px] uppercase tracking-wider text-on-surface-variant flex items-center gap-0.5">
+        Total payable 
+        <span class="material-symbols-outlined text-[14px] text-on-surface-variant group-hover:-translate-y-0.5 transition-transform">keyboard_arrow_up</span>
+</span>
+<span class="font-headline-md text-[18px] leading-none font-semibold text-primary tracking-tight mt-0.5">₹1,868</span>
+</button>
+<!-- Right: Pill button Pay ₹1,868 with lock icon -->
+<button class="h-12 px-6 rounded-full bg-primary hover:bg-primary-container text-on-primary font-body-md text-[14px] font-medium tracking-tight flex items-center justify-center gap-2 active:scale-[0.98] transition-all shadow-[0_8px_20px_-4px_rgba(0,0,0,0.25)] min-w-[160px]" type="button">
+<span class="material-symbols-outlined text-[16px] text-on-primary">lock</span>
+<span>Pay ₹1,868</span>
+</button>
+</div>
+</div>
+<script>
+  function selectMethod(type) {
+    const btnOnline = document.getElementById('btn-online');
+    const badgeOnline = document.getElementById('badge-online');
+    const subtextOnline = document.getElementById('subtext-online');
+    
+    const btnCod = document.getElementById('btn-cod');
+    const badgeCod = document.getElementById('badge-cod');
+    const iconCod = document.getElementById('icon-cod');
+    const titleCod = document.getElementById('title-cod');
+    const subtextCod = document.getElementById('subtext-cod');
+
+    if (type === 'online') {
+      // Set Online Active (Solid black row #0C0C0D)
+      btnOnline.className = 'w-full min-h-[64px] px-4 py-3 rounded-[12px] bg-primary text-on-primary flex items-center justify-between text-left active:scale-[0.99] transition-all shadow-[0_4px_16px_rgba(0,0,0,0.12)]';
+      subtextOnline.className = 'font-body-md text-on-primary-container text-[13px] leading-tight mt-0.5';
+      badgeOnline.className = 'w-6 h-6 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center shrink-0';
+      badgeOnline.innerHTML = '<span class="material-symbols-outlined text-[16px] font-bold">check</span>';
+
+      // Set COD Inactive (Soft-grey row)
+      btnCod.className = 'w-full min-h-[64px] px-4 py-3 rounded-[12px] bg-surface-container text-on-surface flex items-center justify-between text-left active:scale-[0.99] transition-all';
+      titleCod.className = 'font-body-md font-medium text-[15px] leading-tight text-on-surface';
+      subtextCod.className = 'font-body-md text-on-surface-variant text-[13px] leading-tight mt-0.5';
+      badgeCod.className = 'w-6 h-6 rounded-full bg-surface-variant flex items-center justify-center shrink-0 transition-colors';
+      badgeCod.innerHTML = '<span class="material-symbols-outlined text-[16px] text-surface-variant">check</span>';
+    } else {
+      // Set Online Inactive
+      btnOnline.className = 'w-full min-h-[64px] px-4 py-3 rounded-[12px] bg-surface-container text-on-surface flex items-center justify-between text-left active:scale-[0.99] transition-all';
+      subtextOnline.className = 'font-body-md text-on-surface-variant text-[13px] leading-tight mt-0.5';
+      badgeOnline.className = 'w-6 h-6 rounded-full bg-surface-variant flex items-center justify-center shrink-0 transition-colors';
+      badgeOnline.innerHTML = '<span class="material-symbols-outlined text-[16px] text-surface-variant">check</span>';
+
+      // Set COD Active (Solid black row #0C0C0D)
+      btnCod.className = 'w-full min-h-[64px] px-4 py-3 rounded-[12px] bg-primary text-on-primary flex items-center justify-between text-left active:scale-[0.99] transition-all shadow-[0_4px_16px_rgba(0,0,0,0.12)]';
+      titleCod.className = 'font-body-md font-medium text-[15px] leading-tight text-surface-container-lowest';
+      subtextCod.className = 'font-body-md text-on-primary-container text-[13px] leading-tight mt-0.5';
+      badgeCod.className = 'w-6 h-6 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center shrink-0';
+      badgeCod.innerHTML = '<span class="material-symbols-outlined text-[16px] font-bold">check</span>';
+    }
+  }
+</script></main><aside class="fixed bottom-0 w-full z-50 pb-safe bg-surface-container-low/95 backdrop-blur-xl shadow-[0_-4px_20px_rgba(0,0,0,0.04)]"><div class="h-20 px-5 flex items-center justify-between gap-4 max-w-[390px] mx-auto w-full"><button class="flex flex-col text-left group focus:outline-none min-w-[120px]" type="button"><span class="font-label-caps text-[10px] uppercase tracking-wider text-on-surface-variant flex items-center gap-0.5">Total payable <span class="material-symbols-outlined text-[14px] text-on-surface-variant group-hover:translate-y-[-1px] transition-transform">keyboard_arrow_up</span></span><span class="font-headline-md text-[18px] leading-tight font-semibold text-primary tracking-tight">₹1,868</span></button><button class="h-12 px-6 rounded-full bg-primary hover:bg-primary-container text-on-primary font-body-md text-[14px] font-medium tracking-tight flex items-center justify-center gap-2 active:scale-[0.98] transition-all shadow-[0_12px_24px_-6px_rgba(0,0,0,0.18)] min-w-[150px]" type="button"><span>Continue</span><span class="font-editorial-accent italic text-[16px] leading-none">→</span></button></div></aside></body></html>

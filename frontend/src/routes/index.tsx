@@ -5,8 +5,8 @@ import { StudioRouteError } from '../components/common/StudioErrorBoundary';
 
 // Lazy-load heavy layouts and feature pages so public profile routes (/:slug)
 // never download Design Studio (Fabric.js / Three.js), Admin, or Dashboard bundles.
-const MarketingLayout = lazy(() =>
-  import('../layouts/MarketingLayout').then((m) => ({ default: m.MarketingLayout })),
+const PublicLayout = lazy(() =>
+  import('../layouts/PublicLayout').then((m) => ({ default: m.PublicLayout })),
 );
 const AppLayout = lazy(() =>
   import('../layouts/AppLayout').then((m) => ({ default: m.AppLayout })),
@@ -17,6 +17,15 @@ const ProtectedRoute = lazy(() =>
 const HomePage = lazy(() => import('../pages/HomePage').then((m) => ({ default: m.HomePage })));
 const LoginPage = lazy(() => import('../pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import('../pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
+const VerifyOtpPage = lazy(() =>
+  import('../pages/VerifyOtpPage').then((m) => ({ default: m.VerifyOtpPage })),
+);
+const ForgotPasswordPage = lazy(() =>
+  import('../pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })),
+);
+const ResetPasswordPage = lazy(() =>
+  import('../pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })),
+);
 const DashboardPage = lazy(() => import('../pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const PublicProfilePage = lazy(() =>
   import('../pages/PublicProfilePage').then((m) => ({ default: m.PublicProfilePage })),
@@ -39,6 +48,11 @@ const AdminProfilesPage = lazy(() =>
 const AdminProductsPage = lazy(() =>
   import('../pages/admin/AdminProductsPage').then((m) => ({
     default: m.AdminProductsPage,
+  })),
+);
+const AdminCouponsPage = lazy(() =>
+  import('../pages/admin/AdminCouponsPage').then((m) => ({
+    default: m.AdminCouponsPage,
   })),
 );
 const AdminUsersPage = lazy(() =>
@@ -82,10 +96,14 @@ const OrderConfirmationPage = lazy(() =>
   import('../pages/OrderConfirmationPage').then((m) => ({ default: m.OrderConfirmationPage })),
 );
 const OrdersPage = lazy(() => import('../pages/OrdersPage').then((m) => ({ default: m.OrdersPage })));
+const SupportPage = lazy(() => import('../pages/SupportPage').then((m) => ({ default: m.SupportPage })));
 const OrderTrackingPage = lazy(() =>
   import('../pages/OrderTrackingPage').then((m) => ({ default: m.OrderTrackingPage })),
 );
 const NfcCardsPage = lazy(() => import('../pages/NfcCardsPage').then((m) => ({ default: m.NfcCardsPage })));
+const DashboardShopPage = lazy(() =>
+  import('../pages/DashboardShopPage').then((m) => ({ default: m.DashboardShopPage })),
+);
 const NfcProductDetailPage = lazy(() =>
   import('../pages/NfcProductDetailPage').then((m) => ({ default: m.NfcProductDetailPage })),
 );
@@ -97,6 +115,13 @@ const PostPurchaseProfileSetupPage = lazy(() =>
     default: m.PostPurchaseProfileSetupPage,
   })),
 );
+const CardArtworkGalleryPage = import.meta.env.DEV
+  ? lazy(() =>
+      import('../pages/dev/CardArtworkGalleryPage').then((m) => ({
+        default: m.CardArtworkGalleryPage,
+      })),
+    )
+  : null;
 
 function RouteSuspenseFallback() {
   return (
@@ -129,15 +154,15 @@ export const router = createBrowserRouter([
   {
     element: <RootScrollBoundary />,
     children: [
-      // Marketing Routes
+      // Public Pages (Unified Monochrome PublicLayout with SiteNavbar & SiteFooter)
       {
-        element: <MarketingLayout />,
+        element: <PublicLayout />,
         children: [
           { path: '/', element: <HomePage /> },
-          { path: '/templates', element: <TemplatesPage /> },
-          { path: '/templates/:id', element: <TemplatesPage /> },
           { path: '/nfc-cards', element: <NfcCardsPage /> },
           { path: '/nfc-cards/:slug', element: <NfcProductDetailPage /> },
+          { path: '/templates', element: <TemplatesPage /> },
+          { path: '/templates/:id', element: <TemplatesPage /> },
           { path: '/pricing', element: <PricingPage /> },
           { path: '/features', element: <HomePage /> },
           { path: '/how-it-works', element: <HomePage /> },
@@ -152,14 +177,14 @@ export const router = createBrowserRouter([
       // Auth Routes
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
-      { path: '/forgot-password', element: <LoginPage /> },
-      { path: '/reset-password', element: <LoginPage /> },
+      { path: '/verify-otp', element: <VerifyOtpPage /> },
+      { path: '/forgot-password', element: <ForgotPasswordPage /> },
+      { path: '/reset-password', element: <ResetPasswordPage /> },
       { path: '/staff/login', element: <Navigate to="/login?redirect=/staff/dashboard" replace /> },
 
       // Legacy Admin/Support Redirects
       { path: '/portal-x', element: <Navigate to="/admin" replace /> },
       { path: '/portal-x/*', element: <Navigate to="/admin" replace /> },
-      { path: '/support', element: <Navigate to="/admin/tickets" replace /> },
       { path: '/staff/dashboard', element: <Navigate to="/admin/tickets" replace /> },
       { path: '/staff/*', element: <Navigate to="/admin/tickets" replace /> },
 
@@ -168,10 +193,14 @@ export const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { path: '/dashboard', element: <DashboardPage /> },
-          { path: '/dashboard/nfc-shop', element: <NfcCardsPage /> },
+          { path: '/dashboard/nfc-shop', element: <DashboardShopPage /> },
           { path: '/dashboard/my-nfc-cards', element: <CardsPage /> },
           { path: '/cards', element: <CardsPage /> },
           { path: '/orders', element: <OrdersPage /> },
+          { path: '/orders/:id/track', element: <OrderTrackingPage /> },
+          { path: '/orders/:id', element: <OrderTrackingPage /> },
+          { path: '/support', element: <SupportPage /> },
+          { path: '/support/:ticketId', element: <SupportPage /> },
           { path: '/leads', element: <LeadsPage /> },
           { path: '/qr', element: <Navigate to="/dashboard" replace /> },
           { path: '/settings', element: <DashboardPage /> },
@@ -191,6 +220,7 @@ export const router = createBrowserRouter([
               { path: '/admin/cards', element: <AdminCardsPage /> },
               { path: '/admin/orders', element: <AdminOrdersPage /> },
               { path: '/admin/products', element: <AdminProductsPage /> },
+              { path: '/admin/coupons', element: <AdminCouponsPage /> },
               { path: '/admin/users', element: <AdminUsersPage /> },
               { path: '/admin/plans', element: <AdminPlansPage /> },
               { path: '/admin/templates', element: <AdminTemplatesPage /> },
@@ -213,8 +243,6 @@ export const router = createBrowserRouter([
           { path: '/profile-setup', element: <PostPurchaseProfileSetupPage /> },
           { path: '/checkout', element: <CheckoutPage /> },
           { path: '/orders/:id/confirmation', element: <OrderConfirmationPage /> },
-          { path: '/orders/:id/track', element: <OrderTrackingPage /> },
-          { path: '/orders/:id', element: <OrderTrackingPage /> },
           { path: '/builder/:id', element: <BuilderPage />, errorElement: <StudioRouteError /> },
           { path: '/builder/new', element: <BuilderPage />, errorElement: <StudioRouteError /> },
         ],
@@ -224,6 +252,10 @@ export const router = createBrowserRouter([
       // Live NFC Card Design Studio
       { path: '/studio', element: <DesignStudioPage /> },
       { path: '/studio/:productId', element: <DesignStudioPage /> },
+
+      ...(CardArtworkGalleryPage
+        ? [{ path: '/dev/card-artwork', element: <CardArtworkGalleryPage /> }]
+        : []),
 
       // Public Profile Routes (/p/:slug for personal, /b/:slug for business)
       { path: '/p/:slug', element: <PublicProfilePage /> },

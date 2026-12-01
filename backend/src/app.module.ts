@@ -23,6 +23,7 @@ import { UploadsModule } from './modules/uploads/uploads.module';
 import { CartModule } from './modules/cart/cart.module';
 import { AddressesModule } from './modules/addresses/addresses.module';
 import { JourneyModule } from './modules/journey/journey.module';
+import { CouponsModule } from './modules/coupons/coupons.module';
 
 const envSchema = z
   .object({
@@ -84,6 +85,7 @@ function validateEnv(config: Record<string, unknown>) {
     CartModule,
     AddressesModule,
     JourneyModule,
+    CouponsModule,
   ],
   providers: [
     {

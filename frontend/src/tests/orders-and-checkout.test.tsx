@@ -57,13 +57,13 @@ describe('Taptch NFC Card Ordering, Checkout & Tracking Flow', () => {
   };
 
   describe('CheckoutPage', () => {
-      it('renders the progressive 3-step decoupled wizard with read-only Selected NFC Smart Card (no card type/color selector)', () => {
-        const html = renderWithProviders(<CheckoutPage />);
+    it('renders the progressive 3-step decoupled wizard with read-only Selected NFC Smart Card (no card type/color selector)', () => {
+      const html = renderWithProviders(<CheckoutPage />);
 
-        // Step 1 displays the already-selected card without asking to choose PVC/Matte/Wood/Metal
-        expect(html).toContain('Selected NFC Smart Card');
-        expect(html).not.toContain('Choose Your NFC Smart Card');
-        expect(html).not.toContain('Select your card material');
+      // Step 1 displays the already-selected card without asking to choose PVC/Matte/Wood/Metal
+      expect(html).toContain('Selected NFC Smart Card');
+      expect(html).not.toContain('Choose Your NFC Smart Card');
+      expect(html).not.toContain('Select your card material');
 
       // 3-step progress indicator (Profile step removed)
       expect(html).toContain('Card');
@@ -72,8 +72,11 @@ describe('Taptch NFC Card Ordering, Checkout & Tracking Flow', () => {
       expect(html).toContain('Payment');
     });
 
-      it('renders technical specifications accordion option', () => {
-        const html = renderWithProviders(<CheckoutPage />);
+    it('renders technical specifications accordion option', () => {
+      const html = renderWithProviders(
+        <CheckoutPage />,
+        '/checkout?productId=prod_pvc_black&name=Alex%20Vance',
+      );
 
       expect(html).toContain('Technical Specifications');
       expect(html).toContain('Live Card Artwork Preview');
@@ -81,121 +84,127 @@ describe('Taptch NFC Card Ordering, Checkout & Tracking Flow', () => {
       expect(html).toContain('Back Side');
     });
 
-      it('configures desktop order summary and mobile sticky bottom bar with lg:hidden', () => {
-        const html = renderWithProviders(<CheckoutPage />);
+    it('configures desktop order summary and mobile sticky bottom bar with lg:hidden', () => {
+      const html = renderWithProviders(
+        <CheckoutPage />,
+        '/checkout?productId=prod_pvc_black&name=Alex%20Vance',
+      );
 
-    // Desktop actions visible on lg+
-    expect(html).toContain('Proceed to Delivery');
-    // Mobile sticky bottom bar has lg:hidden so it never renders on desktop (>=1024px)
-    expect(html).toContain('lg:hidden fixed bottom-0 left-0 right-0 z-40');
-    // Total Payable displayed
-    expect(html).toContain('Total Payable');
-    // Quantity adjustment in order summary
-    expect(html).toContain('Quantity:');
-  });
-
-  it('renders live card artwork preview with front and back toggles and studio link fallback', () => {
-    const html = renderWithProviders(<CheckoutPage />);
-
-    expect(html).toContain('Live Card Artwork Preview');
-    expect(html).toContain('Front Side');
-    expect(html).toContain('Back Side');
-    expect(html).toContain('Customize in Design Studio');
-  });
-});
-
-describe('OrderConfirmationPage', () => {
-  it('renders loading and confirmed order states without React Hooks order violation', () => {
-    const htmlLoading = renderWithProviders(
-      <Routes>
-        <Route path="/orders/:id/confirmation" element={<OrderConfirmationPage />} />
-      </Routes>,
-      '/orders/ord_sample_123/confirmation'
-    );
-    expect(htmlLoading).toContain('Retrieving order confirmation...');
-
-    queryClient.setQueryData(['order', 'ord_sample_123'], {
-      id: 'ord_sample_123',
-      orderNumber: 'TAP-2026-1001',
-      paymentMethod: 'cod',
-      paymentStatus: 'COD_PENDING',
-      orderStatus: 'ORDER_CONFIRMED',
-      totalAmount: 1868,
-      shippingAddress: {
-        fullName: 'Alex Vance',
-        addressLine1: '100 MG Road',
-        city: 'Bengaluru',
-        state: 'Karnataka',
-        postalCode: '560001',
-        phone: '9876543210',
-      },
-      items: [],
+      // Desktop actions visible on lg+
+      expect(html).toContain('Proceed to Delivery');
+      // Mobile sticky bottom bar has lg:hidden so it never renders on desktop (>=1024px)
+      expect(html).toContain('lg:hidden fixed bottom-0 left-0 right-0 z-40');
+      // Total Payable displayed
+      expect(html).toContain('Total Payable');
+      // Quantity adjustment in order summary
+      expect(html).toContain('Quantity:');
     });
 
-    const htmlConfirmed = renderWithProviders(
-      <Routes>
-        <Route path="/orders/:id/confirmation" element={<OrderConfirmationPage />} />
-      </Routes>,
-      '/orders/ord_sample_123/confirmation'
-    );
-    expect(htmlConfirmed).toContain('TAP-2026-1001');
-    expect(htmlConfirmed).toContain('Set Up Your Digital Profile');
-  });
-});
+    it('renders live card artwork preview with front and back toggles and studio link fallback', () => {
+      const html = renderWithProviders(
+        <CheckoutPage />,
+        '/checkout?productId=prod_pvc_black&name=Alex%20Vance',
+      );
 
-describe('SimpleCardStudio Mobile UX & Preview Sync', () => {
-  it('uses solid-color variant themes, new templates, no unrelated color pickers, and synced PiP preview', () => {
-    const html = renderWithProviders(
-      <SimpleCardStudio
-        product={{ id: 'prod_metal_nfc', name: 'Metal NFC Card', slug: 'metal-nfc-card', basePrice: 2499 }}
-        selectedVariant={{
-          id: 'var_metal_rose_gold',
-          name: 'Rose Gold Metal',
-          color: '#B76E79',
-          price: 2499,
-          themeConfig: {
-            background: '#B76E79',
-            primaryText: '#FFFFFF',
-            secondaryText: '#FFF1F2',
-            accent: '#4C0519',
-            borderColor: '#9F525E',
-            qrColor: '#FFFFFF',
-          },
-        }}
-      />,
-    );
-    expect(html).not.toContain('Card Purpose');
-    expect(html).not.toContain('linear-gradient');
-    expect(html).not.toContain('radial-gradient');
-    expect(html).toContain('Executive Minimal');
-    expect(html).toContain('Signature Identity');
-    expect(html).toContain('Rose Gold Metal');
-    expect(html).toContain('#B76E79');
-    expect(html).toContain('hidden lg:flex');
-    expect(html).toContain('lg:hidden fixed bottom-0');
-    expect(html).toContain('tracking-[0.16em]');
-  });
-});
-
-describe('OrdersPage (Order History)', () => {
-  it('renders order history header and design new card CTA', () => {
-    const html = renderWithProviders(<OrdersPage />);
-
-    expect(html).toContain('My NFC Card Orders');
-    expect(html).toContain('Design New Card');
-  });
-});
-
-describe('OrderTrackingPage', () => {
-  it('renders tracking page shell and real-time fulfillment container', () => {
-    const html = renderWithProviders(
-      <Routes>
-        <Route path="/orders/:id/track" element={<OrderTrackingPage />} />
-      </Routes>,
-      '/orders/ord_sample_123/track'
-    );
-
-    expect(html).toBeDefined();
-  });
-});
+      expect(html).toContain('Live Card Artwork Preview');
+      expect(html).toContain('Front Side');
+      expect(html).toContain('Back Side');
+      expect(html).toContain('Customize in Design Studio');
     });
+  });
+
+  describe('OrderConfirmationPage', () => {
+    it('renders loading and confirmed order states without React Hooks order violation', () => {
+      const htmlLoading = renderWithProviders(
+        <Routes>
+          <Route path="/orders/:id/confirmation" element={<OrderConfirmationPage />} />
+        </Routes>,
+        '/orders/ord_sample_123/confirmation'
+      );
+      expect(htmlLoading).toContain('animate-pulse');
+
+      queryClient.setQueryData(['order', 'ord_sample_123'], {
+        id: 'ord_sample_123',
+        orderNumber: 'TAP-2026-1001',
+        paymentMethod: 'cod',
+        paymentStatus: 'COD_PENDING',
+        orderStatus: 'ORDER_CONFIRMED',
+        totalAmount: 1868,
+        shippingAddress: {
+          fullName: 'Alex Vance',
+          addressLine1: '100 MG Road',
+          city: 'Bengaluru',
+          state: 'Karnataka',
+          postalCode: '560001',
+          phone: '9876543210',
+        },
+        items: [],
+      });
+
+      const htmlConfirmed = renderWithProviders(
+        <Routes>
+          <Route path="/orders/:id/confirmation" element={<OrderConfirmationPage />} />
+        </Routes>,
+        '/orders/ord_sample_123/confirmation'
+      );
+      expect(htmlConfirmed).toContain('TAP-2026-1001');
+      expect(htmlConfirmed).toContain('Set up my digital profile');
+    });
+  });
+
+  describe('SimpleCardStudio Mobile UX & Preview Sync', () => {
+    it('uses solid-color variant themes, new templates, no unrelated color pickers, and synced PiP preview', () => {
+      const html = renderWithProviders(
+        <SimpleCardStudio
+          product={{ id: 'prod_metal_nfc', name: 'Metal NFC Card', slug: 'metal-nfc-card', basePrice: 2499 }}
+          selectedVariant={{
+            id: 'var_metal_rose_gold',
+            name: 'Rose Gold Metal',
+            color: '#B76E79',
+            price: 2499,
+            themeConfig: {
+              background: '#B76E79',
+              primaryText: '#FFFFFF',
+              secondaryText: '#FFF1F2',
+              accent: '#4C0519',
+              borderColor: '#9F525E',
+              qrColor: '#FFFFFF',
+            },
+          }}
+        />,
+      );
+      expect(html).not.toContain('Card Purpose');
+      expect(html).not.toContain('linear-gradient');
+      expect(html).not.toContain('radial-gradient');
+      expect(html).toContain('Executive Minimal');
+      expect(html).toContain('Signature Identity');
+      expect(html).toContain('Rose Gold Metal');
+      expect(html).toContain('#B76E79');
+      expect(html).toContain('hidden lg:flex');
+      expect(html).toContain('lg:hidden fixed bottom-0');
+      expect(html).toContain('tracking-[0.16em]');
+    });
+  });
+
+  describe('OrdersPage (Order History)', () => {
+    it('renders order history header and design new card CTA', () => {
+      const html = renderWithProviders(<OrdersPage />);
+
+      expect(html).toContain('My Orders');
+      expect(html).toContain('Design new card');
+    });
+  });
+
+  describe('OrderTrackingPage', () => {
+    it('renders tracking page shell and real-time fulfillment container', () => {
+      const html = renderWithProviders(
+        <Routes>
+          <Route path="/orders/:id/track" element={<OrderTrackingPage />} />
+        </Routes>,
+        '/orders/ord_sample_123/track'
+      );
+
+      expect(html).toBeDefined();
+    });
+  });
+});

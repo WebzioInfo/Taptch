@@ -68,8 +68,8 @@ describe('NFC Product Catalog & Product Detail Experience', () => {
     );
 
     expect(html).toContain('NFC Card Catalogue');
-    expect(html).toContain('All Cards');
-    expect(html).toContain('lg:grid-cols-4');
+    expect(html).toContain('All cards');
+    expect(html).toContain('lg:grid-cols-3');
     expect(html).toContain('Classic White PVC NFC Card');
     expect(html).toContain('Executive Brushed Metal Card');
     expect(html).toContain('/nfc-cards/classic-white-pvc-nfc-card');
@@ -99,11 +99,11 @@ describe('NFC Product Catalog & Product Detail Experience', () => {
     expect(html).toContain('Color:');
     expect(html).toContain('Raw Stainless Steel');
     expect(html).toContain('2,499');
-    expect(html).toContain('DESIGN THIS CARD');
-    expect(html).toContain('Product Specifications');
-    expect(html).toContain('Why Choose This Card?');
-    expect(html).toContain('HOW IT WORKS');
-    expect(html).toContain('Related NFC Smart Cards');
+    expect(html).toContain('Design this card');
+    expect(html).toContain('Product specifications');
+    expect(html).toContain('Why choose this card');
+    expect(html).toContain('How it works');
+    expect(html).toContain('Related cards');
     expect(html).toContain('Classic White PVC NFC Card');
   });
 });

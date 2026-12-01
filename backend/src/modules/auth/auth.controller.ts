@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, Req, Res, BadRequestException, UnauthorizedException, Logger } from '@nestjs/common';
+import { Controller, Post, Patch, Get, Body, Req, Res, BadRequestException, UnauthorizedException, Logger } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Public } from '../../common/decorators/public.decorator';
@@ -10,7 +10,7 @@ import * as crypto from 'crypto';
 @Controller('api/auth')
 export class AuthController {
   private readonly logger = new Logger(AuthController.name);
-  constructor(private authService: AuthService) {}
+  constructor(private authService: AuthService) { }
 
   private getSessionCookieOptions(expires?: Date) {
     const isProd = process.env.NODE_ENV === 'production';
@@ -64,7 +64,9 @@ export class AuthController {
     const result = await this.authService.signIn(email, password);
 
     // Set secure HTTP-only session cookie
-    res.cookie('better-auth.session_token', result.session.token, this.getSessionCookieOptions(result.session.expiresAt));
+    if (result.session?.token) {
+      res.cookie('better-auth.session_token', result.session.token, this.getSessionCookieOptions(result.session.expiresAt));
+    }
 
     return result;
   }
@@ -80,9 +82,61 @@ export class AuthController {
     const accountType = body?.accountType;
     const result = await this.authService.signUp(name, email, password, accountType);
 
-    res.cookie('better-auth.session_token', result.session.token, this.getSessionCookieOptions(result.session.expiresAt));
+    if (result.session?.token) {
+      res.cookie('better-auth.session_token', result.session.token, this.getSessionCookieOptions(result.session.expiresAt));
+    }
 
     return result;
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('verify-otp')
+  @ApiOperation({ summary: 'Verify 6-digit email verification OTP and start session' })
+  async verifyOtp(
+    @Body() body: { email: string; code: string },
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.authService.verifyEmailOtp(body?.email, body?.code);
+    if (result.session?.token) {
+      res.cookie(
+        'better-auth.session_token',
+        result.session.token,
+        this.getSessionCookieOptions(result.session.expiresAt),
+      );
+    }
+    return result;
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('resend-otp')
+  @ApiOperation({ summary: 'Resend 6-digit email verification OTP' })
+  async resendOtp(@Body() body: { email: string }) {
+    return this.authService.resendEmailOtp(body?.email);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('forgot-password')
+  @ApiOperation({ summary: 'Request password reset 6-digit code' })
+  async forgotPassword(@Body() body: { email: string }) {
+    return this.authService.requestPasswordReset(body?.email);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('reset-password')
+  @ApiOperation({ summary: 'Reset password using 6-digit code' })
+  async resetPassword(@Body() body: { email: string; code: string; newPassword: string }) {
+    return this.authService.resetPasswordWithOtp(body?.email, body?.code, body?.newPassword);
+  }
+
+  @Public()
+  @Patch('account-type')
+  @ApiOperation({ summary: 'Set initial account type (personal | business)' })
+  async patchAccountType(@Req() req: Request, @Body() body: { accountType: string }) {
+    return this.setAccountType(req, body);
   }
 
   @Public()
@@ -224,7 +278,7 @@ export class AuthController {
         if (result.user.systemRole === 'super_admin' || result.user.systemRole === 'admin') {
           targetPath = '/admin';
         } else if (result.user.systemRole === 'support_admin') {
-          targetPath = '/support';
+          targetPath = '/admin/tickets';
         }
       }
 
@@ -285,7 +339,9 @@ export class AuthController {
     const idToken = body.credential || body.idToken;
     const result = await this.authService.verifyGoogleIdToken(idToken!);
 
-    res.cookie('better-auth.session_token', result.session.token, this.getSessionCookieOptions(result.session.expiresAt));
+    if (result.session?.token) {
+      res.cookie('better-auth.session_token', result.session.token, this.getSessionCookieOptions(result.session.expiresAt));
+    }
 
     return result;
   }

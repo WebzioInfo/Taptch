@@ -3,7 +3,10 @@
 @tailwind utilities;
 
 @layer base {
-  * {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
     border-color: var(--border);
   }
 
@@ -11,12 +14,24 @@
     background-color: var(--bg-page);
     color: var(--ink);
     font-family: var(--font-body);
-    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  @media (max-width: 767px) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: var(--font-head);
     font-weight: 500;
     letter-spacing: -0.02em;
@@ -91,18 +106,24 @@
 
 /* Hero card tap animation */
 @keyframes tapCardAnimation {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: rotate(-6deg) translateY(0);
   }
+
   50% {
     transform: rotate(-3deg) translateY(-8px);
   }
 }
 
 @keyframes profileSlideUpAnimation {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0);
   }
+
   50% {
     transform: translateY(-4px);
   }
@@ -118,9 +139,12 @@
 
 /* Premium Hero NFC Card Floating Animation */
 @keyframes heroCardFloat {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0px);
   }
+
   50% {
     transform: translateY(-8px);
   }
@@ -132,6 +156,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .animate-tap-card,
   .animate-profile-slide,
   .animate-hero-card-float {
@@ -158,20 +183,25 @@
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
 }
+
 .slim-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
+
 .slim-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
+
 .slim-scroll::-webkit-scrollbar-thumb {
   background: var(--border-strong);
   border-radius: 99px;
 }
+
 .slim-scroll::-webkit-scrollbar-thumb:hover {
   background: var(--ink-muted);
 }
+
 .slim-scroll::-webkit-scrollbar-button {
   display: none;
 }
@@ -180,12 +210,15 @@
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
 }
+
 .pl-safe {
   padding-left: env(safe-area-inset-left, 0px);
 }
+
 .pr-safe {
   padding-right: env(safe-area-inset-right, 0px);
 }
@@ -195,12 +228,18 @@
   height: 100vh;
   height: 100dvh;
 }
+
 .min-h-dvh {
   min-height: 100vh;
   min-height: 100dvh;
 }
+
 .max-h-dvh {
   max-height: 100vh;
   max-height: 100dvh;
 }
 
+.wrap-anywhere {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}

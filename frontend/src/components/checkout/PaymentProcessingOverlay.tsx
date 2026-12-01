@@ -54,24 +54,24 @@ export function PaymentProcessingOverlay({
       role="dialog"
       aria-modal="true"
       aria-label="Payment processing status"
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] bg-[#0c0c0d]/60 backdrop-blur-sm flex items-end md:items-center justify-center p-0 md:p-6"
     >
-      <div className="w-full max-w-md rounded-2xl bg-white border border-gray-200 shadow-2xl p-6 sm:p-8 text-center space-y-5 text-zinc-900">
+      <div className="w-full md:w-[min(520px,calc(100%-32px))] rounded-t-[28px] md:rounded-[28px] bg-[#f3f4f5] p-6 sm:p-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] max-h-[90dvh] overflow-y-auto shadow-[0_24px_60px_-12px_rgba(12,12,13,0.3)] text-center space-y-5 text-[#191c1d]">
         <div className="flex items-center justify-center gap-2">
-          <BrandLogo variant="symbol" className="w-7 h-7" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+          <BrandLogo variant="symbol" className="w-6 h-6" />
+          <span className="text-xs font-medium uppercase tracking-[0.14em] text-[#5f5e61] flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#000000]" />
             Secure Payment
           </span>
         </div>
 
         {(orderNumber || amountInr) && (
-          <div className="px-3.5 py-2 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-between text-xs">
-            <span className="text-gray-500 font-mono">
+          <div className="px-4 py-3 rounded-2xl bg-[#ffffff] flex items-center justify-between gap-3 text-xs">
+            <span className="text-[#5f5e61] font-mono wrap-anywhere">
               {orderNumber ? `Order #${orderNumber}` : 'Order'}
             </span>
             {amountInr !== undefined && amountInr !== null && (
-              <span className="font-bold text-zinc-900 tabular-nums">
+              <span className="font-medium text-[#000000] tabular-nums shrink-0">
                 ₹{Number(amountInr).toLocaleString('en-IN')}
               </span>
             )}
@@ -80,30 +80,30 @@ export function PaymentProcessingOverlay({
 
         <div className="py-2 flex flex-col items-center space-y-3">
           {isLoading && (
-            <div className="w-12 h-12 rounded-full bg-orange-50 border border-orange-200 flex items-center justify-center">
-              <Loader2 className="w-6 h-6 text-[#FF6A00] animate-spin" />
+            <div className="w-12 h-12 rounded-full bg-[#e7e8e9] flex items-center justify-center">
+              <Loader2 className="w-5 h-5 text-[#000000] animate-spin" />
             </div>
           )}
 
           {state === 'PAYMENT_SUCCESS' && (
-            <div className="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center">
-              <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+            <div className="w-12 h-12 rounded-full bg-[#1F7A4D]/12 flex items-center justify-center">
+              <CheckCircle2 className="w-6 h-6 text-[#1F7A4D]" />
             </div>
           )}
 
           {state === 'UNCERTAIN_TIMEOUT' && (
-            <div className="w-12 h-12 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center">
-              <Clock className="w-6 h-6 text-amber-600" />
+            <div className="w-12 h-12 rounded-full bg-[#B45309]/12 flex items-center justify-center">
+              <Clock className="w-6 h-6 text-[#B45309]" />
             </div>
           )}
 
           {(state === 'PAYMENT_FAILED' || state === 'PAYMENT_CANCELLED') && (
-            <div className="w-12 h-12 rounded-full bg-red-50 border border-red-200 flex items-center justify-center">
-              <AlertCircle className="w-6 h-6 text-red-600" />
+            <div className="w-12 h-12 rounded-full bg-[#ba1a1a]/12 flex items-center justify-center">
+              <AlertCircle className="w-6 h-6 text-[#ba1a1a]" />
             </div>
           )}
 
-          <h2 className="text-base font-bold text-zinc-900">
+          <h2 className="text-lg font-medium tracking-[-0.01em] text-[#000000]">
             {state === 'PREPARING_PAYMENT' && 'Preparing your secure payment...'}
             {state === 'OPENING_CHECKOUT' && 'Opening secure Razorpay checkout...'}
             {state === 'VERIFYING_PAYMENT' && 'Verifying your payment...'}
@@ -137,44 +137,44 @@ export function PaymentProcessingOverlay({
 
         {/* Action buttons for recoverable states */}
         {state === 'UNCERTAIN_TIMEOUT' && (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2.5 pt-2">
             <Button
               type="button"
               onClick={onCheckStatus}
-              className="w-full min-h-[42px] bg-[#FF6A00] hover:bg-[#e55f00] text-white font-semibold text-xs"
+              className="w-full min-h-[48px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] font-medium text-sm"
             >
-              <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+              <RefreshCw className="w-4 h-4 mr-2" />
               Check Payment Status
             </Button>
             <Button
               type="button"
               variant="secondary"
               onClick={onReturnToCheckout}
-              className="w-full min-h-[40px] text-xs"
+              className="w-full min-h-[44px] rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-[#000000] font-medium text-sm border-0"
             >
-              <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
+              <ArrowLeft className="w-4 h-4 mr-2" />
               Return to Checkout
             </Button>
           </div>
         )}
 
         {(state === 'PAYMENT_FAILED' || state === 'PAYMENT_CANCELLED') && (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2.5 pt-2">
             <Button
               type="button"
               onClick={onRetryPayment}
-              className="w-full min-h-[42px] bg-[#FF6A00] hover:bg-[#e55f00] text-white font-semibold text-xs"
+              className="w-full min-h-[48px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] font-medium text-sm"
             >
-              <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+              <RefreshCw className="w-4 h-4 mr-2" />
               Retry Payment
             </Button>
             <Button
               type="button"
               variant="secondary"
               onClick={onReturnToCheckout}
-              className="w-full min-h-[40px] text-xs"
+              className="w-full min-h-[44px] rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-[#000000] font-medium text-sm border-0"
             >
-              <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
+              <ArrowLeft className="w-4 h-4 mr-2" />
               Return to Checkout
             </Button>
           </div>

@@ -1,34 +1,29 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiClient } from '../services/api';
-import { Button } from '../components/ui/button';
-import { Modal } from '../components/ui/modal';
-import { CardPreview } from '../components/cards/CardPreview';
-import { defaultBrandConfig } from '../config/brand';
-import { env } from '../config/env';
-import { resolveCardPublicUrl } from '../lib/card-url';
-import { CARD_STATUS_LABELS, normalizeCardStatus } from '../lib/card-status';
 import {
-  CreditCard,
-  Sparkles,
-  ExternalLink,
-  AlertCircle,
-  CheckCircle2,
-  Package,
-  Link2,
-  Unlink,
-  Loader2,
-  User,
-  Building2,
-  Search,
-  Copy,
   Check,
-  RefreshCw,
-  X,
+  Copy,
+  CreditCard,
+  ExternalLink,
+  Loader2,
   Lock,
-  Headphones,
+  Plus,
+  RefreshCw,
+  Search,
 } from 'lucide-react';
+import { ApiClient } from '../services/api';
+import { brandConfig } from '../config/brand';
+import { NfcCardArtwork } from '../components/cards/NfcCardArtwork';
+import { parseOrderSnapshotToCardDesign } from '../types/cardDesign';
+import { resolveCardPublicUrl } from '../lib/card-url';
+import { normalizeCardStatus } from '../lib/card-status';
+import {
+  InlineToast,
+  SkeletonLines,
+  StatusDot,
+  UserModal,
+} from '../components/user/UserPrimitives';
 
 export function CardsPage() {
   const queryClient = useQueryClient();
@@ -38,6 +33,7 @@ export function CardsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [copiedCardId, setCopiedCardId] = useState<string | null>(null);
+
   const [supportCard, setSupportCard] = useState<{
     cardCode: string;
     orderRef: string;
@@ -62,11 +58,7 @@ export function CardsPage() {
     refetchInterval: 30_000,
   });
 
-  const {
-    data: rawPhysicalCards = [],
-    isLoading: isPhysicalLoading,
-    refetch: refetchPhysical,
-  } = useQuery<any[]>({
+  const { isLoading: isPhysicalLoading, refetch: refetchPhysical } = useQuery<any[]>({
     queryKey: ['cards', 'my'],
     queryFn: () => ApiClient.get<any[]>('/api/v1/cards'),
     refetchOnWindowFocus: true,
@@ -79,9 +71,7 @@ export function CardsPage() {
   });
 
   const purchasedCards = Array.isArray(rawPurchasedCards) ? rawPurchasedCards : [];
-  const physicalCards = Array.isArray(rawPhysicalCards) ? rawPhysicalCards : [];
   const profiles = Array.isArray(rawProfiles) ? rawProfiles : [];
-
   const isLoading = isPurchasedLoading || isPhysicalLoading;
 
   const stats = useMemo(() => {
@@ -109,15 +99,10 @@ export function CardsPage() {
     );
   }, [profiles, profileSearch]);
 
-  const selectedProfile = useMemo(
-    () => profiles.find((p) => p.id === selectedProfileId) || null,
-    [profiles, selectedProfileId],
-  );
-
   const openSupportModal = (card: any) => {
     const code = card.cardCode || card.id;
     const orderRef = card.orderNumber || card.order?.orderNumber || card.orderId || 'N/A';
-    const statusLabel = card.status === 'LOST' ? 'Lost' : 'Suspended';
+    const statusLabel = normalizeCardStatus(card.status) === 'LOST' ? 'Lost' : 'Suspended';
     setSupportCard({ cardCode: code, orderRef, status: statusLabel });
     setSupportSubject(`Help with ${statusLabel} Card ${code} (Order #${orderRef})`);
     setSupportMessage(
@@ -155,7 +140,7 @@ export function CardsPage() {
     setManagingCard(card);
     setSaveError(null);
     setProfileSearch('');
-    setSelectedProfileId(card.profileId || profiles[0]?.id || '');
+    setSelectedProfileId(card.profileId || '');
   };
 
   const handleSaveDestination = async () => {
@@ -169,9 +154,10 @@ export function CardsPage() {
 
     setIsSaving(true);
     try {
-      await ApiClient.post(`/api/v1/cards/purchased/${encodeURIComponent(managingCard.id)}/attach-profile`, {
-        profileId: selectedProfileId,
-      });
+      await ApiClient.post(
+        `/api/v1/cards/purchased/${encodeURIComponent(managingCard.id)}/attach-profile`,
+        { profileId: selectedProfileId },
+      );
       await queryClient.invalidateQueries({ queryKey: ['cards', 'purchased'] });
       await queryClient.invalidateQueries({ queryKey: ['cards', 'my'] });
       setManagingCard(null);
@@ -187,7 +173,10 @@ export function CardsPage() {
     setIsSaving(true);
     setSaveError(null);
     try {
-      await ApiClient.post(`/api/v1/cards/purchased/${encodeURIComponent(managingCard.id)}/disconnect-profile`, {});
+      await ApiClient.post(
+        `/api/v1/cards/purchased/${encodeURIComponent(managingCard.id)}/disconnect-profile`,
+        {},
+      );
       await queryClient.invalidateQueries({ queryKey: ['cards', 'purchased'] });
       await queryClient.invalidateQueries({ queryKey: ['cards', 'my'] });
       setManagingCard(null);
@@ -203,631 +192,537 @@ export function CardsPage() {
     refetchPhysical();
   };
 
-  const getNfcProfileUrl = (card: any) => resolveCardPublicUrl(card);
-
   const handleCopyNfcUrl = (cardId: string, card: any) => {
-    const url = getNfcProfileUrl(card);
+    const url = resolveCardPublicUrl(card);
     if (!url || typeof navigator === 'undefined') return;
     navigator.clipboard?.writeText(url);
     setCopiedCardId(cardId);
-    setTimeout(() => setCopiedCardId(null), 2000);
+    window.setTimeout(() => setCopiedCardId(null), 2000);
   };
 
+  const brandWord = `${brandConfig.name.toLowerCase()}.`;
+
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-5 sm:py-6 font-body text-[var(--ink)] space-y-6">
+    <div className="w-full max-w-[1160px] mx-auto px-5 sm:px-8 lg:px-12 py-6 sm:py-10">
       {/* 1. Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[var(--border)]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-8">
         <div>
-          <h1 className="font-head text-2xl font-medium tracking-tight text-[var(--ink)]">
+          <h1 className="text-[28px] sm:text-[32px] font-medium tracking-[-0.02em] text-[#000000]">
             My NFC Cards
           </h1>
-          <p className="font-body text-sm text-[var(--ink-muted)] mt-1">
-            Attach each NFC card to one of your {defaultBrandConfig.name} profiles and view its public tap URL.
+          <p className="text-sm text-[#5f5e61] mt-1">
+            Attach each physical card to one of your profiles and manage its live tap link.
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
-          <Button
+
+        <div className="flex items-center gap-3 shrink-0">
+          <button
             type="button"
-            variant="outline"
             onClick={handleRefresh}
-            className="rounded-[var(--radius-sm)] text-xs font-medium gap-1.5"
+            aria-label="Refresh cards"
+            className="w-11 h-11 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] flex items-center justify-center text-[#000000] transition-colors cursor-pointer"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>Refresh</span>
-          </Button>
-          <Link to="/dashboard/nfc-shop">
-            <Button
-              variant="accent"
-              className="rounded-[var(--radius-sm)] text-xs font-medium gap-1.5 shadow-none bg-[#FF6A00] hover:bg-[#E85D00] text-white"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>Order New NFC Card</span>
-            </Button>
+            <RefreshCw className="w-4 h-4" />
+          </button>
+          <Link
+            to="/dashboard/nfc-shop"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Order new card</span>
           </Link>
         </div>
       </div>
 
-      {/* 2. Overview Statistics */}
-      {!isLoading && !isPurchasedError && purchasedCards.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          <div className="p-4 rounded-xl bg-white border border-[var(--border)]">
-            <span className="text-[11px] font-medium text-[var(--ink-muted)] block">Total Purchased</span>
-            <span className="font-mono text-xl font-bold text-[var(--ink)] mt-1 block">{stats.total}</span>
+      {/* 2. Stats Row */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-6 pb-8 border-b border-[#e1e3e4]">
+        {[
+          { label: 'Total purchased', value: stats.total },
+          { label: 'Active / registered', value: stats.active },
+          { label: 'Awaiting registration', value: stats.awaiting },
+          { label: 'Profile attached', value: stats.configured },
+          { label: 'Unassigned', value: stats.unconfigured },
+        ].map((st) => (
+          <div key={st.label}>
+            <p className="text-xs text-[#5f5e61] mb-1">{st.label}</p>
+            <p className="text-2xl font-semibold text-[#000000] tabular-nums">{st.value}</p>
           </div>
-          <div className="p-4 rounded-xl bg-white border border-[var(--border)]">
-            <span className="text-[11px] font-medium text-[var(--ink-muted)] block">Active / Registered</span>
-            <span className="font-mono text-xl font-bold text-emerald-600 mt-1 block">{stats.active}</span>
-          </div>
-          <div className="p-4 rounded-xl bg-white border border-[var(--border)]">
-            <span className="text-[11px] font-medium text-[var(--ink-muted)] block">Awaiting Registration</span>
-            <span className="font-mono text-xl font-bold text-amber-600 mt-1 block">{stats.awaiting}</span>
-          </div>
-          <div className="p-4 rounded-xl bg-white border border-[var(--border)]">
-            <span className="text-[11px] font-medium text-[var(--ink-muted)] block">Profile Attached</span>
-            <span className="font-mono text-xl font-bold text-[#FF6A00] mt-1 block">{stats.configured}</span>
-          </div>
-          <div className="p-4 rounded-xl bg-white border border-[var(--border)] col-span-2 sm:col-span-1">
-            <span className="text-[11px] font-medium text-[var(--ink-muted)] block">Unassigned</span>
-            <span className="font-mono text-xl font-bold text-[var(--ink-muted)] mt-1 block">{stats.unconfigured}</span>
-          </div>
-        </div>
-      )}
+        ))}
+      </div>
 
-      {/* 3. Cards Listing */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)] flex items-center gap-2">
-            <Package className="w-4 h-4 text-[#FF6A00]" />
-            <span>Your NFC Cards ({purchasedCards.length})</span>
-          </h2>
-        </div>
-
+      {/* 3. Cards List */}
+      <div className="mt-6">
         {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {[1, 2].map((i) => (
-              <div
-                key={i}
-                className="h-52 rounded-2xl bg-white border border-[var(--border)] animate-pulse"
-              />
-            ))}
-          </div>
+          <SkeletonLines rows={4} />
         ) : isPurchasedError ? (
-          <div className="text-center py-12 px-4 rounded-2xl border border-rose-200 bg-rose-50/70 space-y-3">
-            <AlertCircle className="w-8 h-8 text-rose-600 mx-auto" />
-            <h3 className="font-head text-base font-semibold text-[#171717]">
+          <div aria-live="polite" className="py-16 text-center">
+            <p className="text-base font-medium text-[#000000] mb-1">
               Unable to load your NFC cards
-            </h3>
-            <p className="text-xs text-[#666666] max-w-md mx-auto">
-              {purchasedError instanceof Error ? purchasedError.message : 'A network error occurred.'}
             </p>
-            <Button type="button" variant="outline" onClick={handleRefresh} className="text-xs gap-1.5">
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Retry</span>
-            </Button>
+            <p className="text-sm text-[#5f5e61] mb-5">
+              {purchasedError instanceof Error ? purchasedError.message : 'Please try again.'}
+            </p>
+            <button
+              type="button"
+              onClick={handleRefresh}
+              className="min-h-[44px] px-6 py-2.5 rounded-full bg-[#e7e8e9] text-[#000000] text-sm font-medium cursor-pointer"
+            >
+              Try again
+            </button>
           </div>
-        ) : purchasedCards.length === 0 && physicalCards.length === 0 ? (
-          <div className="text-center py-16 px-4 rounded-2xl border border-dashed border-[var(--border)] bg-white">
-            <div className="w-12 h-12 rounded-xl bg-[#FFF3E9] border border-[#FF6A00]/20 flex items-center justify-center text-[#FF6A00] mx-auto mb-4">
-              <CreditCard className="w-5 h-5" />
+        ) : purchasedCards.length === 0 ? (
+          <div className="py-20 text-center max-w-md mx-auto">
+            <div className="w-12 h-12 rounded-full bg-[#edeeef] flex items-center justify-center text-[#000000] mx-auto mb-4">
+              <CreditCard className="w-5 h-5" strokeWidth={1.5} />
             </div>
-            <h3 className="font-head text-lg font-medium text-[var(--ink)] mb-1">No NFC cards yet</h3>
-            <p className="font-body text-xs sm:text-sm text-[var(--ink-muted)] max-w-md mx-auto mb-6">
-              Explore our NFC cards and create your own personalized physical card.
+            <h2 className="text-xl font-medium text-[#000000] mb-1.5">No NFC cards yet</h2>
+            <p className="text-sm text-[#5f5e61] mb-7">
+              Order your first custom PVC or metal card and link it to any profile in seconds.
             </p>
-            <Link to="/dashboard/nfc-shop">
-              <Button
-                variant="accent"
-                className="rounded-[var(--radius-sm)] text-xs font-semibold bg-[#FF6A00] hover:bg-[#E85D00] text-white"
-              >
-                Explore NFC Cards
-              </Button>
+            <Link
+              to="/dashboard/nfc-shop"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-7 py-3 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Order your first card</span>
             </Link>
           </div>
         ) : (
-          <div className="space-y-4">
-            {purchasedCards.map((card) => {
-              const upperStatus = (card.status || '').toUpperCase();
-              const isLocked =
-                Boolean(card.isLocked) ||
-                upperStatus === 'SUSPENDED' ||
-                upperStatus === 'LOST';
+          <>
+            <p className="text-xs text-[#5f5e61] mb-2">
+              Your NFC cards ({purchasedCards.length})
+            </p>
+            <div className="divide-y divide-[#e1e3e4]">
+              {purchasedCards.map((card, index) => {
+                const canonicalStatus = normalizeCardStatus(card.status);
+                const isLocked =
+                  Boolean(card.isLocked) ||
+                  canonicalStatus === 'SUSPENDED' ||
+                  canonicalStatus === 'LOST';
+                const isLost = canonicalStatus === 'LOST';
 
-              if (isLocked) {
-                const isLost = upperStatus === 'LOST';
-                const statusChangedLabel = card.statusChangedAt
-                  ? new Date(card.statusChangedAt).toLocaleDateString('en-IN', {
+                const orderRef =
+                  card.orderNumber ||
+                  card.order?.orderNumber ||
+                  (card.orderId ? String(card.orderId).slice(0, 8) : null);
+                const matFinish = [
+                  (card.material || 'PVC').toUpperCase(),
+                  card.colorName || card.variantName,
+                ]
+                  .filter(Boolean)
+                  .join(' · ');
+
+                if (isLocked) {
+                  const statusChangedLabel = card.updatedAt
+                    ? new Date(card.updatedAt).toLocaleDateString('en-IN', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })
+                    : null;
+
+                  return (
+                    <div
+                      key={card.id}
+                      className="py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5"
+                    >
+                      <div className="flex items-start gap-5 min-w-0">
+                        <div className="w-[88px] aspect-[1.586/1] rounded-[10px] bg-[#e7e8e9] text-[#5f5e61] flex flex-col items-center justify-center gap-1 shrink-0 select-none">
+                          <Lock className="w-4 h-4" strokeWidth={1.75} />
+                          <span className="text-[10px] font-medium">Locked</span>
+                        </div>
+
+                        <div className="min-w-0 space-y-1.5">
+                          <div className="flex flex-wrap items-baseline gap-2">
+                            <h2 className="text-base font-medium text-[#000000]">
+                              {card.productName || 'NFC Smart Card'}
+                            </h2>
+                            <span className="text-xs text-[#5f5e61]">Card #{index + 1}</span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5f5e61]">
+                            <StatusDot
+                              tone="red"
+                              label={isLost ? 'Lost' : 'Suspended'}
+                            />
+                            {card.cardCode && (
+                              <span className="font-mono">{card.cardCode}</span>
+                            )}
+                            <span>{matFinish}</span>
+                            {orderRef && <span>Order #{orderRef}</span>}
+                          </div>
+
+                          {statusChangedLabel && (
+                            <p className="text-xs text-[#5f5e61]">
+                              Status changed {statusChangedLabel}
+                            </p>
+                          )}
+
+                          <p className="text-xs text-[#5f5e61]">
+                            {card.message ||
+                              (isLost
+                                ? 'This card is marked as lost and has been disabled.'
+                                : "This card is suspended. It can't be used until it's reactivated.")}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => openSupportModal(card)}
+                          className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] text-[#000000] text-xs font-medium transition-colors cursor-pointer"
+                        >
+                          Contact support
+                        </button>
+                      </div>
+                    </div>
+                  );
+                }
+
+                const isProfileAttached = Boolean(
+                  card.profileAttached ?? (card.profileId && card.profile),
+                );
+                const isRegistered = Boolean(
+                  card.isRegistered ??
+                  (card.physicalCardId || canonicalStatus === 'ACTIVE'),
+                );
+                const nfcUrl = resolveCardPublicUrl(card);
+                const updatedLabel = card.updatedAt
+                  ? new Date(card.updatedAt).toLocaleDateString('en-IN', {
                     day: 'numeric',
                     month: 'short',
                     year: 'numeric',
                   })
-                  : '';
+                  : null;
+                const isDarkCard =
+                  (card.colorName || card.variantName || '').toLowerCase().includes('black') ||
+                  (card.color || '').toLowerCase() === '#000000';
 
                 return (
                   <div
                     key={card.id}
-                    className="p-4 sm:p-5 rounded-2xl bg-[#F7F7F5] border border-[#E3E3DF] flex flex-col sm:flex-row sm:items-center justify-between gap-4 opacity-95"
+                    className="py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5"
                   >
-                    <div className="flex items-start gap-4 min-w-0">
-                      <div className="w-[104px] h-[66px] rounded-[8px] border border-[#DCDCD7] bg-[#E8E8E4] shrink-0 flex flex-col items-center justify-center text-[#7A7A75]">
-                        <Lock className="w-5 h-5" />
-                        <span className="text-[10px] font-semibold uppercase tracking-wider mt-1">
-                          Locked
-                        </span>
-                      </div>
-
-                      <div className="flex-1 min-w-0 space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-semibold text-sm text-[#4A4A46] truncate">
-                            {card.productName || 'Custom NFC Card'}
-                          </h3>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${isLost
-                              ? 'bg-rose-50 text-rose-700 border-rose-200'
-                              : 'bg-amber-50 text-amber-800 border-amber-200'
+                    <div className="flex items-start gap-5 min-w-0 flex-1">
+                      {(() => {
+                        const cardDesign = parseOrderSnapshotToCardDesign(card);
+                        if (cardDesign) {
+                          return <NfcCardArtwork side="front" design={cardDesign} size="xs" className="shrink-0" />;
+                        }
+                        return (
+                          <div
+                            className={`w-[88px] aspect-[1.586/1] rounded-[10px] p-2.5 flex flex-col justify-between shrink-0 select-none ${isDarkCard
+                              ? 'bg-[#121214] text-[#ffffff]'
+                              : 'bg-[#ffffff] text-[#000000] border border-[#e1e3e4]'
                               }`}
                           >
-                            {isLost ? 'Lost' : 'Suspended'}
-                          </span>
+                            <span className="text-[8px] font-medium tracking-tight lowercase">
+                              {brandWord}
+                            </span>
+                            <span className="text-[7px] font-label-caps uppercase tracking-widest opacity-60 self-end">
+                              {(card.material || 'PVC').toUpperCase()}
+                            </span>
+                          </div>
+                        );
+                      })()}
+
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex flex-wrap items-baseline gap-2">
+                          <h2 className="text-base font-medium text-[#000000]">
+                            {card.productName || 'NFC Smart Card'}
+                          </h2>
+                          <span className="text-xs text-[#5f5e61]">Card #{index + 1}</span>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#6B6B66]">
-                          {card.cardCode && (
-                            <span className="font-mono font-semibold text-[#4A4A46]">
-                              {card.cardCode}
-                            </span>
-                          )}
-                          {(card.colorName || card.variantName || card.material) && (
-                            <span>
-                              · {(card.material || 'PVC').toUpperCase()}
-                              {(card.colorName || card.variantName)
-                                ? ` · ${card.colorName || card.variantName}`
-                                : ''}
-                            </span>
-                          )}
-                          {(card.orderNumber || card.orderId) && (
-                            <span>
-                              · Order #{card.orderNumber || String(card.orderId).slice(0, 8)}
-                            </span>
-                          )}
-                          {statusChangedLabel && (
-                            <span>· Status changed {statusChangedLabel}</span>
-                          )}
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5f5e61]">
+                          <StatusDot
+                            tone={isProfileAttached ? 'green' : 'muted'}
+                            label={isProfileAttached ? 'Assigned' : 'Unassigned'}
+                          />
+                          <StatusDot
+                            tone={isRegistered ? 'green' : 'amber'}
+                            label={isRegistered ? 'Active' : 'Awaiting registration'}
+                          />
+                          <span>{matFinish}</span>
+                          {orderRef && <span>Order #{orderRef}</span>}
                         </div>
 
-                        <p className="text-xs text-[#5B5B57] pt-0.5">
-                          {card.message ||
-                            (isLost
-                              ? 'This card is marked as lost and has been disabled.'
-                              : "This card is suspended. It can't be used until it's reactivated.")}
-                        </p>
+                        {isProfileAttached && card.profile ? (
+                          <p className="text-xs text-[#1F7A4D] font-medium">
+                            &#10003; {card.profile.displayName} (@{card.profile.slug}) &middot;{' '}
+                            <span className="capitalize">
+                              {card.profile.profileType || 'personal'}
+                            </span>
+                          </p>
+                        ) : (
+                          <p className="text-xs text-[#B45309]">No profile attached yet</p>
+                        )}
+
+                        {nfcUrl && (
+                          <div className="pt-1">
+                            <p className="font-label-caps text-[10px] uppercase tracking-[0.12em] text-[#5f5e61] mb-1">
+                              Permanent NFC URL
+                            </p>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-xs font-mono text-[#000000] truncate max-w-[260px] sm:max-w-[380px]">
+                                {nfcUrl.replace(/^https?:\/\//, '')}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleCopyNfcUrl(card.id, card)}
+                                aria-label="Copy NFC URL"
+                                className="w-8 h-8 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] flex items-center justify-center text-[#000000] transition-colors cursor-pointer"
+                              >
+                                {copiedCardId === card.id ? (
+                                  <Check className="w-3.5 h-3.5 text-[#1F7A4D]" />
+                                ) : (
+                                  <Copy className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                              <a
+                                href={nfcUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                aria-label="Open NFC URL"
+                                className="w-8 h-8 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] flex items-center justify-center text-[#000000] transition-colors"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                            </div>
+                          </div>
+                        )}
+
+                        {updatedLabel && (
+                          <p className="text-[11px] text-[#77777b]">Updated {updatedLabel}</p>
+                        )}
                       </div>
                     </div>
 
                     <div className="shrink-0">
-                      <Button
+                      <button
                         type="button"
-                        variant="outline"
-                        onClick={() => openSupportModal(card)}
-                        className="text-xs font-semibold gap-1.5 bg-white border-[#D6D6D1] text-[#161616] hover:bg-[#F0F0EC]"
+                        onClick={() => openManageDestination(card)}
+                        className={`min-h-[44px] px-6 py-2.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${isProfileAttached
+                          ? 'bg-[#edeeef] hover:bg-[#e1e3e4] text-[#000000]'
+                          : 'bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff]'
+                          }`}
                       >
-                        <Headphones className="w-3.5 h-3.5" />
-                        <span>Contact support</span>
-                      </Button>
+                        {isProfileAttached ? 'Change profile' : 'Select profile'}
+                      </button>
                     </div>
                   </div>
                 );
-              }
+              })}
+            </div>
+          </>
+        )}
+      </div>
 
-              const canonicalStatus = normalizeCardStatus(card.status);
-              const isProfileAttached = Boolean(card.profileAttached ?? (card.profileId && card.profile));
-              const isRegistered = Boolean(
-                card.isRegistered ?? (card.physicalCardId || canonicalStatus === 'ACTIVE'),
-              );
-              const statusBadgeClass =
-                canonicalStatus === 'ACTIVE'
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : canonicalStatus === 'ASSIGNED'
-                    ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                    : canonicalStatus === 'SUSPENDED' || canonicalStatus === 'LOST'
-                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                      : 'bg-amber-50 text-amber-700 border border-amber-200';
-              const hasLegacyCustomUrl =
-                !isProfileAttached &&
-                card.destinationType === 'custom_url' &&
-                Boolean(card.customDestinationUrl);
-              const nfcUrl = getNfcProfileUrl(card);
-              const updatedLabel = card.updatedAt
-                ? new Date(card.updatedAt).toLocaleDateString('en-IN', {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric',
-                })
-                : '';
+      {/* Attach / Change Profile Modal */}
+      <UserModal
+        open={Boolean(managingCard)}
+        onClose={() => {
+          if (!isSaving) setManagingCard(null);
+        }}
+        title={managingCard?.profileId ? 'Change attached profile' : 'Attach a profile'}
+        subtitle={
+          managingCard
+            ? `Choose which profile opens when ${managingCard.productName || 'this card'} is tapped.`
+            : undefined
+        }
+        maxWidthClass="max-w-[540px]"
+      >
+        {profiles.length === 0 ? (
+          <div className="py-6 text-center space-y-4">
+            <p className="text-sm text-[#5f5e61]">
+              You don&apos;t have any digital profiles yet. Create one first to attach it to
+              this card.
+            </p>
+            <Link
+              to="/builder/new"
+              className="inline-flex items-center justify-center min-h-[44px] px-7 py-3 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium"
+            >
+              Create a profile &rarr;
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#5f5e61] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={profileSearch}
+                onChange={(e) => setProfileSearch(e.target.value)}
+                placeholder="Search profiles"
+                aria-label="Search profiles"
+                className="w-full h-11 pl-10 pr-4 rounded-full bg-[#e7e8e9] text-sm text-[#000000] placeholder:text-[#5f5e61] focus:outline-none focus:ring-1 focus:ring-[#000000]"
+              />
+            </div>
 
-              return (
-                <div
-                  key={card.id}
-                  className="p-4 sm:p-5 rounded-2xl bg-white border border-[var(--border)] grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 items-center shadow-xs"
-                >
-                  {/* LEFT 50%: Card Preview, Title, Status, Attached Profile */}
-                  <div className="flex items-start gap-4 min-w-0">
-                    <div className="w-[104px] h-[66px] rounded-[8px] overflow-hidden border border-[var(--border)] shrink-0 bg-[#161616]">
-                      <CardPreview
-                        frontUrl={card.previewFrontUrl}
-                        backUrl={card.previewBackUrl}
-                        width="104px"
-                        height="66px"
-                        allowFlip={true}
-                        cloudinaryWidth={240}
-                        alt={card.productName || 'NFC Smart Card'}
-                      />
-                    </div>
-
-                    <div className="flex-1 min-w-0 space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="font-semibold text-sm text-[var(--ink)] truncate">
-                          {card.productName || 'Custom NFC Card'}
-                        </h3>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#F8F9FA] border border-[var(--border)] text-[var(--ink-muted)] shrink-0">
-                          Card #{card.unitIndex || 1}
-                        </span>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                          <span className={`px-2 py-0.5 rounded-full font-medium ${statusBadgeClass}`}>
-                            {CARD_STATUS_LABELS[canonicalStatus]}
-                          </span>
-                          {!isRegistered && canonicalStatus !== 'SUSPENDED' && canonicalStatus !== 'LOST' && (
-                            <span className="px-2 py-0.5 rounded-full font-medium bg-amber-50 text-amber-700 border border-amber-200">
-                              Awaiting Registration
-                            </span>
-                          )}
-                          {(card.colorName || card.variantName || card.material) && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F8F9FA] border border-[var(--border)] text-[var(--ink-muted)] font-medium">
-                              {card.color && (
-                                <span
-                                  className="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0"
-                                  style={{ backgroundColor: card.color }}
-                                />
-                              )}
-                              <span className="uppercase">{card.material || 'PVC'}</span>
-                              {(card.colorName || card.variantName) && (
-                                <span>&middot; {card.colorName || card.variantName}</span>
-                              )}
-                            </span>
-                          )}
-                          <span className="text-[var(--ink-muted)]">
-                            &bull; Order #{card.order?.orderNumber || card.orderId?.slice(0, 8)}
-                          </span>
-                      </div>
-
-                      <div className="pt-0.5 text-xs">
-                        {isProfileAttached ? (
-                          <div className="flex items-center gap-1.5 text-emerald-700">
-                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                            <span className="font-medium truncate">
-                              {card.profile.displayName} (@{card.profile.slug})
-                            </span>
-                            <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 shrink-0">
-                              {card.profile.profileType === 'business' ? 'Business' : 'Personal'}
-                            </span>
-                          </div>
-                        ) : hasLegacyCustomUrl ? (
-                          <div className="flex items-center gap-1.5 text-amber-700">
-                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                            <span className="font-medium truncate">
-                              Needs profile assignment (legacy card)
-                            </span>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-1.5 text-[#FF6A00]">
-                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                            <span className="font-medium">No profile attached yet</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* RIGHT 50%: Permanent NFC URL & Configuration Action */}
-                  <div className="flex flex-col gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-[var(--border)] lg:pl-6 min-w-0">
-                    {nfcUrl && (
-                      <div className="px-3 py-2 rounded-xl bg-[#F8F9FB] border border-[var(--border)] flex items-center justify-between gap-2 text-[11px]">
-                        <div className="min-w-0">
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)] block">
-                            Permanent NFC URL
-                          </span>
-                          <span className="font-mono text-[var(--ink)] truncate block">{nfcUrl}</span>
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleCopyNfcUrl(card.id, card)}
-                            aria-label="Copy NFC URL"
-                            className="p-1.5 rounded-lg border border-[var(--border)] bg-white hover:border-[#FF6A00] text-[var(--ink-muted)] hover:text-[#171717]"
-                          >
-                            {copiedCardId === card.id ? (
-                              <Check className="w-3.5 h-3.5 text-emerald-600" />
-                            ) : (
-                              <Copy className="w-3.5 h-3.5" />
-                            )}
-                          </button>
-                          <a
-                            href={nfcUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            aria-label="Open NFC URL"
-                            className="p-1.5 rounded-lg border border-[var(--border)] bg-white hover:border-[#FF6A00] text-[var(--ink-muted)] hover:text-[#FF6A00]"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-[11px] text-[var(--ink-muted)] truncate">
-                        {updatedLabel ? `Updated ${updatedLabel}` : ''}
-                      </span>
-                      <Button
-                        type="button"
-                        variant={isProfileAttached ? 'outline' : 'accent'}
-                        onClick={() => openManageDestination(card)}
-                        className={`text-xs font-semibold gap-1.5 shrink-0 ${isProfileAttached
-                          ? ''
-                          : 'bg-[#FF6A00] hover:bg-[#E85D00] text-white'
+            <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+              {filteredProfiles.map((p) => {
+                const isSelected = selectedProfileId === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setSelectedProfileId(p.id)}
+                    aria-pressed={isSelected}
+                    className={`w-full rounded-2xl p-4 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${isSelected
+                        ? 'bg-[#000000] text-[#ffffff]'
+                        : 'bg-[#eaebed] text-[#191c1d] hover:bg-[#e1e3e4]'
+                      }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium truncate">
+                        {p.displayName || 'Untitled Profile'}
+                      </p>
+                      <p
+                        className={`text-xs truncate mt-0.5 ${isSelected ? 'text-[#c7c6ca]' : 'text-[#5f5e61]'
                           }`}
                       >
-                        <Link2 className="w-3.5 h-3.5" />
-                        <span>{isProfileAttached ? 'Change Profile' : 'Select Profile'}</span>
-                      </Button>
+                        /{p.slug} &middot;{' '}
+                        <span className="capitalize">{p.profileType || 'personal'}</span>
+                      </p>
                     </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )
-        }
-      </section >
+                    {isSelected && (
+                      <span className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+                        <Check className="w-3.5 h-3.5" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
 
-      {/* Attach Profile Modal (Profile-Only, No External URLs) */}
-      {
-        managingCard && (
-          <div
-            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
-            onClick={() => !isSaving && setManagingCard(null)}
-          >
-            <div
-              className="bg-white rounded-2xl border border-[var(--border)] max-w-lg w-full p-5 sm:p-6 shadow-xl space-y-5 max-h-[90vh] overflow-y-auto"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-start justify-between gap-3 pb-3 border-b border-[var(--border)]">
-                <div>
-                  <h2 className="font-head text-lg font-semibold text-[#171717]">
-                    Attach {defaultBrandConfig.name} Profile
-                  </h2>
-                  <p className="text-xs text-[#666666] mt-0.5">
-                    {managingCard.productName || 'NFC Card'} &bull; Card #{managingCard.unitIndex || 1}
-                  </p>
-                </div>
+            <div aria-live="polite">
+              {saveError && <p className="text-xs text-[#ba1a1a]">{saveError}</p>}
+            </div>
+
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-2">
+              {managingCard?.profileId ? (
                 <button
                   type="button"
-                  aria-label="Close profile selection modal"
-                  onClick={() => !isSaving && setManagingCard(null)}
-                  className="p-1.5 rounded-lg border border-[var(--border)] hover:bg-[#F8F9FB]"
+                  disabled={isSaving}
+                  onClick={handleRemoveDestination}
+                  className="text-xs text-[#ba1a1a] hover:underline underline-offset-4 cursor-pointer self-start sm:self-center"
                 >
-                  <X className="w-4 h-4" />
+                  Disconnect profile
                 </button>
-              </div>
-
-              {saveError && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>{saveError}</span>
-                </div>
+              ) : (
+                <span />
               )}
 
-              <div className="space-y-3">
-                {profiles.length === 0 ? (
-                  <div className="p-5 rounded-xl bg-[#F8F9FB] border border-[var(--border)] text-center space-y-3">
-                    <p className="text-xs text-[#52525B]">
-                      You haven&apos;t created any {defaultBrandConfig.name} profiles yet. Create a personal or business profile with your unique username, then attach it here.
-                    </p>
-                    <Link to="/builder/new">
-                      <Button variant="outline" size="sm" className="text-xs gap-1.5 border-[#FF6A00] text-[#FF6A00]">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>Create Digital Profile</span>
-                      </Button>
-                    </Link>
-                  </div>
-                ) : (
-                  <>
-                    <div className="relative">
-                      <Search className="w-4 h-4 absolute left-3 top-2.5 text-[#929292]" />
-                      <input
-                        type="text"
-                        value={profileSearch}
-                        onChange={(e) => setProfileSearch(e.target.value)}
-                        placeholder="Search your profiles by name or username..."
-                        className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-[var(--border)] bg-[#F8F9FB] focus:bg-white focus:outline-none focus:border-[#FF6A00]"
-                      />
-                    </div>
-                    <div className="max-h-56 overflow-y-auto space-y-2 pr-1">
-                      {filteredProfiles.map((p) => {
-                        const isSel = selectedProfileId === p.id;
-                        const isBiz = p.profileType === 'business';
-                        return (
-                          <button
-                            key={p.id}
-                            type="button"
-                            onClick={() => setSelectedProfileId(p.id)}
-                            className={`w-full p-3 rounded-xl border text-left flex items-center justify-between gap-3 transition-all ${isSel
-                              ? 'border-[#FF6A00] bg-[#FFF3E9]'
-                              : 'border-[var(--border)] bg-white hover:border-[#D4D4D8]'
-                              }`}
-                          >
-                            <div className="min-w-0 space-y-0.5">
-                              <div className="flex items-center gap-2">
-                                {isBiz ? (
-                                  <Building2 className="w-3.5 h-3.5 text-[#FF6A00] shrink-0" />
-                                ) : (
-                                  <User className="w-3.5 h-3.5 text-[#FF6A00] shrink-0" />
-                                )}
-                                <p className="text-xs font-semibold text-[#171717] truncate">
-                                  {p.displayName}
-                                </p>
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#F8F9FB] border border-[var(--border)] text-[#666666] uppercase">
-                                  {isBiz ? 'Business' : 'Personal'}
-                                </span>
-                              </div>
-                              <p className="font-mono text-[11px] text-[#666666] truncate">
-                                @{p.slug} &bull; {env.nfcPublicBaseUrl}/{p.slug}
-                              </p>
-                            </div>
-                            {isSel && <Check className="w-4 h-4 text-[#FF6A00] shrink-0" />}
-                          </button>
-                        );
-                      })}
-                      {filteredProfiles.length === 0 && (
-                        <p className="text-xs text-center text-[#666666] py-4">
-                          No profiles match &quot;{profileSearch}&quot;.
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Selected Profile Public URL Preview */}
-                    {selectedProfile && (
-                      <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs space-y-1">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 block">
-                          NFC Chip &amp; QR Public URL
-                        </span>
-                        <p className="font-mono text-emerald-900 break-all">
-                          {env.nfcPublicBaseUrl}/{selectedProfile.slug}
-                        </p>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-
-              {/* Modal Footer */}
-              <div className="pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
-                {
-                  managingCard.profileId ? (
-                    <button
-                      type="button"
-                      disabled={isSaving}
-                      onClick={handleRemoveDestination}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:underline disabled:opacity-50"
-                    >
-                      <Unlink className="w-3.5 h-3.5" />
-                      <span>Disconnect Profile</span>
-                    </button>
-                  ) : (
-                    <span />
-                  )
-                }
-
-                < div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={isSaving}
-                    onClick={() => setManagingCard(null)}
-                    className="text-xs"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="button"
-                    disabled={isSaving || profiles.length === 0 || !selectedProfileId}
-                    onClick={handleSaveDestination}
-                    className="bg-[#FF6A00] hover:bg-[#E85D00] text-white text-xs font-semibold gap-1.5"
-                  >
-                    {isSaving ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Attaching...</span>
-                      </>
-                    ) : (
-                      <span>Attach Profile</span>
-                    )}
-                  </Button>
-                </div>
+              <div className="flex items-center gap-3 justify-end">
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => setManagingCard(null)}
+                  className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#e7e8e9] text-[#000000] text-sm font-medium cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={!selectedProfileId || isSaving}
+                  onClick={handleSaveDestination}
+                  className="min-h-[44px] px-7 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium disabled:bg-[#e1e3e4] disabled:text-[#858384] disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer"
+                >
+                  {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>{isSaving ? 'Saving…' : 'Save profile'}</span>
+                </button>
               </div>
             </div>
           </div>
         )}
+      </UserModal>
 
-      {/* Contact Support Modal (pre-filled with card code and order ID) */}
-      <Modal
+      {/* Locked / Suspended Card Support Modal */}
+      <UserModal
         open={Boolean(supportCard)}
-        onClose={() => !supportSubmitting && setSupportCard(null)}
-        title="Contact Support"
+        onClose={() => setSupportCard(null)}
+        title="Contact support"
         subtitle={
           supportCard
             ? `Card ${supportCard.cardCode} · Order #${supportCard.orderRef}`
             : undefined
         }
-        size="md"
-        footer={
-          <div className="flex justify-end gap-2 w-full">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={supportSubmitting}
-              onClick={() => setSupportCard(null)}
-            >
-              {supportSuccess ? 'Close' : 'Cancel'}
-            </Button>
-            {!supportSuccess && (
-              <Button
+        maxWidthClass="max-w-[500px]"
+      >
+        {supportSuccess ? (
+          <div className="space-y-5">
+            <p className="text-sm text-[#1F7A4D] font-medium">{supportSuccess}</p>
+            <div className="flex justify-end gap-3">
+              <Link
+                to="/support"
+                className="min-h-[44px] inline-flex items-center px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium"
+              >
+                View tickets &rarr;
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            <div>
+              <label
+                htmlFor="card-support-subject"
+                className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#5f5e61] block mb-1"
+              >
+                Subject
+              </label>
+              <input
+                id="card-support-subject"
+                type="text"
+                value={supportSubject}
+                onChange={(e) => setSupportSubject(e.target.value)}
+                className="w-full bg-transparent border-0 border-b border-[#c7c6ca] focus:border-[#000000] py-2 text-sm text-[#000000] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="card-support-msg"
+                className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#5f5e61] block mb-1"
+              >
+                Message
+              </label>
+              <textarea
+                id="card-support-msg"
+                rows={4}
+                value={supportMessage}
+                onChange={(e) => setSupportMessage(e.target.value)}
+                className="w-full bg-transparent border-0 border-b border-[#c7c6ca] focus:border-[#000000] py-2 text-sm text-[#000000] focus:outline-none resize-none"
+              />
+            </div>
+
+            <div aria-live="polite">
+              {supportError && <p className="text-xs text-[#ba1a1a]">{supportError}</p>}
+            </div>
+
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setSupportCard(null)}
+                className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#e7e8e9] text-[#000000] text-sm font-medium cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
                 type="button"
                 disabled={supportSubmitting}
                 onClick={handleSubmitSupport}
-                className="bg-[#FF6A00] hover:bg-[#E85D00] text-white"
+                className="min-h-[44px] px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium disabled:opacity-50 flex items-center gap-2 cursor-pointer"
               >
-                {supportSubmitting ? 'Submitting...' : 'Submit Ticket'}
-              </Button>
-            )}
+                {supportSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>{supportSubmitting ? 'Sending…' : 'Send ticket'}</span>
+              </button>
+            </div>
           </div>
-        }
-      >
-        <div className="space-y-3 text-xs">
-          {supportError && (
-            <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700">
-              {supportError}
-            </div>
-          )}
-          {supportSuccess ? (
-            <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800">
-              {supportSuccess}
-            </div>
-          ) : (
-            <>
-              <div>
-                <label className="block font-semibold text-[var(--ink)] mb-1">Subject</label>
-                <input
-                  type="text"
-                  value={supportSubject}
-                  onChange={(e) => setSupportSubject(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-white text-[var(--ink)]"
-                />
-              </div>
-              <div>
-                <label className="block font-semibold text-[var(--ink)] mb-1">Message</label>
-                <textarea
-                  rows={5}
-                  value={supportMessage}
-                  onChange={(e) => setSupportMessage(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-white text-[var(--ink)]"
-                />
-              </div>
-            </>
-          )}
-        </div>
-      </Modal>
+        )}
+      </UserModal>
+
+      <InlineToast visible={Boolean(copiedCardId)} message="NFC link copied" />
     </div>
   );
 }

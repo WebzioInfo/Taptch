@@ -61,12 +61,12 @@ describe('AppLayout — QR Engine Removal & Mobile Navigation Structure', () => 
       </QueryClientProvider>,
     );
 
-    expect(html).toContain('grid-cols-4');
-    expect(html).toContain('whitespace-nowrap');
+    expect(html).toContain('grid-cols-5');
+    expect(html).toContain('truncate');
     expect(html).toContain('pb-[env(safe-area-inset-bottom)]');
     expect(html).toContain('Profiles');
     expect(html).toContain('Shop');
-    expect(html).toContain('My Cards');
+    expect(html).toContain('Cards');
     expect(html).toContain('Orders');
   });
 });

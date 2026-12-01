@@ -22,4 +22,5 @@ Thumbs.db
 *.log
 .vscode/
 .idea/
+.agents/mcp_config.json
 

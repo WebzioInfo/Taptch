@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AdminTemplatesPage } from '../pages/admin/AdminTemplatesPage';
 import { AdminTemplatePreviewModal } from '../components/admin/AdminTemplatePreviewModal';
+import { TemplateStudioModal } from '../components/admin/TemplateStudioModal';
 import { CustomHtmlTemplateRenderer } from '../components/templates/CustomHtmlTemplateRenderer';
 import { ApiClient } from '../services/api';
 
@@ -184,5 +185,56 @@ describe('Admin Template Management Dashboard & CustomHtmlTemplateRenderer', () 
     expect(iframe).toBeTruthy();
     expect(iframe?.className).toContain('w-[390px]');
     expect(iframe?.className).not.toContain('w-full');
+  });
+
+  it('allows saving template information independently without requiring HTML or CSS', async () => {
+    const patchSpy = vi.spyOn(ApiClient, 'patch').mockResolvedValueOnce({ id: 'tpl-meta-1' });
+    const onSaved = vi.fn();
+
+    act(() => {
+      root.render(
+        <TemplateStudioModal
+          open={true}
+          onClose={() => {}}
+          onSaved={onSaved}
+          editingTemplate={{
+            id: 'tpl-meta-1',
+            name: 'Old Name',
+            slug: 'old-name',
+            description: 'Old desc',
+            category: 'luxury',
+            templateType: 'PERSONAL',
+            supportedProfileTypes: ['personal'],
+            thumbnailUrl: '',
+            status: 'PUBLISHED',
+            isActive: true,
+            templateSource: 'builtin',
+            htmlContent: null,
+            cssContent: null,
+          }}
+        />,
+      );
+    });
+    await flush();
+
+    const dialog = document.body.querySelector('[role="dialog"]');
+    expect(dialog).toBeTruthy();
+    expect(dialog?.textContent).toContain('Edit Template Design');
+    expect(dialog?.textContent).toContain('Save Information');
+
+    const saveInfoBtn = Array.from(dialog!.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Save Information'),
+    );
+    expect(saveInfoBtn).toBeTruthy();
+    act(() => {
+      saveInfoBtn!.click();
+    });
+    await flush();
+
+    expect(patchSpy).toHaveBeenCalledWith(
+      '/api/v1/admin/templates/tpl-meta-1',
+      expect.not.objectContaining({ htmlContent: expect.anything(), cssContent: expect.anything() }),
+    );
+    expect(onSaved).toHaveBeenCalled();
   });
 });

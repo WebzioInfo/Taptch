@@ -39,6 +39,10 @@ export const orders = pgTable('orders', {
   profileAssistanceStatus: varchar('profile_assistance_status', { length: 32 }).notNull().default('NOT_REQUIRED'), // 'NOT_REQUIRED' | 'REQUESTED' | 'ASSIGNED' | 'IN_PROGRESS' | 'COMPLETED'
   profileAssistanceNotes: text('profile_assistance_notes'),
   subtotal: real('subtotal').notNull().default(0),
+  discountAmount: real('discount_amount').notNull().default(0),
+  couponId: varchar('coupon_id', { length: 64 }),
+  couponCode: varchar('coupon_code', { length: 64 }),
+  originalTotalAmount: real('original_total_amount'),
   shippingCost: real('shipping_cost').notNull().default(0),
   taxAmount: real('tax_amount').notNull().default(0),
   totalAmount: real('total_amount').notNull().default(0),

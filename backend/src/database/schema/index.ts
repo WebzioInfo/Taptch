@@ -15,3 +15,4 @@ export * from './finance';
 export * from './studio';
 export * from './addresses';
 export * from './operations';
+export * from './coupons';

@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "surface-variant": "#e1e3e4", "surface-dim": "#d9dadb", "surface-container-high": "#e7e8e9", "on-secondary": "#ffffff", "error-container": "#ffdad6", "outline-variant": "#c7c6ca", "surface-container-highest": "#e1e3e4", "surface-container-lowest": "#ffffff", "tertiary": "#000000", "primary-fixed-dim": "#c8c6c7", "on-surface": "#191c1d", "on-tertiary-container": "#80848b", "secondary": "#5f5e61", "surface-tint": "#5f5e5f", "on-tertiary": "#ffffff", "surface-bright": "#f8f9fa", "tertiary-container": "#181c22", "surface": "#f8f9fa", "on-tertiary-fixed-variant": "#43474d", "on-primary-fixed-variant": "#474647", "on-secondary-container": "#656467", "secondary-fixed-dim": "#c8c5ca", "surface-container": "#edeeef", "secondary-container": "#e4e1e6", "error": "#ba1a1a", "primary-container": "#1c1b1c", "surface-container-low": "#f3f4f5", "on-background": "#191c1d", "background": "#f8f9fa", "primary": "#000000", "on-tertiary-fixed": "#181c22", "tertiary-fixed-dim": "#c3c6ce", "on-secondary-fixed-variant": "#47464a", "on-primary": "#ffffff", "inverse-on-surface": "#f0f1f2", "inverse-primary": "#c8c6c7", "on-surface-variant": "#46464a", "on-secondary-fixed": "#1b1b1e", "tertiary-fixed": "#dfe2ea", "on-primary-fixed": "#1c1b1c", "primary-fixed": "#e5e2e3", "on-error": "#ffffff", "secondary-fixed": "#e4e1e6", "outline": "#77777b", "inverse-surface": "#2e3132", "on-primary-container": "#858384", "on-error-container": "#93000a" }, "borderRadius": { "DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px" }, "spacing": { "space-md": "2rem", "space-xl": "8rem", "gutter": "2rem", "space-lg": "4rem", "margin": "5rem", "space-xs": "0.5rem", "space-sm": "1rem" }, "fontFamily": { "display-hero": ["Geist"], "editorial-accent-mobile": ["Newsreader"], "body-md": ["Geist"], "headline-md": ["Geist"], "headline-lg": ["Geist"], "label-caps": ["Geist"], "headline-lg-mobile": ["Geist"], "editorial-accent": ["Newsreader"], "body-lg": ["Geist"], "editorial-inline": ["Newsreader"], "display-hero-mobile": ["Geist"] }, "fontSize": { "display-hero": ["96px", { "lineHeight": "96px", "letterSpacing": "-0.04em", "fontWeight": "400" }], "editorial-accent-mobile": ["52px", { "lineHeight": "52px", "letterSpacing": "-0.01em", "fontWeight": "400" }], "body-md": ["16px", { "lineHeight": "26px", "letterSpacing": "-0.005em", "fontWeight": "400" }], "headline-md": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "500" }], "headline-lg": ["56px", { "lineHeight": "64px", "letterSpacing": "-0.03em", "fontWeight": "400" }], "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.12em", "fontWeight": "500" }], "headline-lg-mobile": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "400" }], "editorial-accent": ["104px", { "lineHeight": "96px", "letterSpacing": "-0.02em", "fontWeight": "400" }], "body-lg": ["20px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "400" }], "editorial-inline": ["36px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "400" }], "display-hero-mobile": ["48px", { "lineHeight": "52px", "letterSpacing": "-0.03em", "fontWeight": "400" }] } } } };</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface-container-low font-body-md text-body-md text-on-surface flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 pt-safe bg-surface-container-low/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.03)]"><div class="h-16 px-space-sm flex items-center justify-between"><div class="flex items-center gap-space-xs"><span class="text-[20px] font-semibold tracking-[-0.04em] text-primary font-headline-md">taptch.</span></div><div class="flex items-center gap-space-xs"><span class="hidden">Cards</span><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 pb-28 bg-surface-container-low min-h-screen"><div class="flex flex-col w-full text-on-surface">
+<!-- Top Section / Screen Header -->
+<section class="px-space-sm pt-space-xs pb-space-sm">
+<div class="flex items-center justify-between gap-space-xs">
+<div>
+<h1 class="font-headline-md text-[22px] leading-tight font-semibold tracking-[-0.02em] text-primary">
+          My NFC Cards
+        </h1>
+</div>
+<div class="flex items-center gap-space-xs">
+<button aria-label="Refresh cards" class="w-8 h-8 rounded-full flex items-center justify-center text-secondary active:scale-95 transition-transform" type="button">
+<span class="material-symbols-outlined text-[20px]">sync</span>
+</button>
+<button class="h-8 px-3 rounded-full bg-primary text-on-primary font-label-caps text-[11px] tracking-normal flex items-center gap-1 active:scale-95 transition-transform shadow-sm" type="button">
+<span class="material-symbols-outlined text-[15px]">add</span>
+<span>Order card</span>
+</button>
+</div>
+</div>
+<!-- Editorial Accent Baseline -->
+<div class="mt-space-xs flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+<p class="font-label-caps text-[11px] tracking-[0.08em] uppercase text-secondary">
+        Hardware fleet management
+      </p>
+</div>
+</section>
+<!-- Stats Summary (Directly on canvas, no container box) -->
+<section class="px-space-sm pb-space-md">
+<div class="grid grid-cols-2 gap-x-space-md gap-y-space-xs py-space-xs">
+<div class="flex flex-col">
+<span class="font-label-caps text-[11px] text-secondary">Total purchased</span>
+<span class="font-headline-md text-[20px] font-semibold tracking-[-0.02em] text-primary">5</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-[11px] text-secondary">Active / registered</span>
+<span class="font-headline-md text-[20px] font-semibold tracking-[-0.02em] text-primary">0</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-[11px] text-secondary">Awaiting reg.</span>
+<span class="font-headline-md text-[20px] font-semibold tracking-[-0.02em] text-primary">5</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-caps text-[11px] text-secondary">Profile attached</span>
+<span class="font-headline-md text-[20px] font-semibold tracking-[-0.02em] text-primary">1</span>
+</div>
+<div class="flex flex-col col-span-2 pt-0.5">
+<span class="font-label-caps text-[11px] text-secondary">Unassigned hardware</span>
+<span class="font-headline-md text-[20px] font-semibold tracking-[-0.02em] text-primary">3</span>
+</div>
+</div>
+<div class="mt-space-xs flex items-center justify-between">
+<span class="font-label-caps text-[11px] tracking-[0.06em] uppercase text-secondary">
+        Your NFC cards (5)
+      </span>
+<span class="font-editorial-inline italic text-[14px] text-secondary">
+        matte titanium grade
+      </span>
+</div>
+</section>
+<!-- Interactive Ripple Canvas & Card Rows (Separated via Subtle Canvas Banding) -->
+<div class="flex flex-col w-full">
+<!-- Card Row 1: Unassigned -->
+<article class="px-space-sm py-space-md bg-surface-container-low transition-colors">
+<div class="flex items-start gap-space-sm">
+<!-- Physical Specular Card Thumbnail -->
+<div class="relative w-16 h-16 rounded-xl bg-primary-container shrink-0 overflow-hidden shadow-md flex items-center justify-center p-1.5" style="box-shadow: 0 8px 20px -6px rgba(0,0,0,0.3);">
+<div class="absolute inset-0 bg-gradient-to-tr from-white/10 via-transparent to-white/5 pointer-events-none"></div>
+<img class="w-full h-full object-cover rounded-lg" data-alt="Brushed black matte titanium contactless smart NFC business card resting flat under studio softbox rim lighting with debossed geometric logo emblem." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB0BXQ0R-t4asiTuBeZUqULuLrQDBhlE-hEPHNW3eVofqo2VDl3njso5s7R_dFsNFBVCDzF2OyzS2hVeuFWOPQNc9UpNokbguuMzRtsTeOhl1XlxSEiv9S7lqgsSdN8M-FpjN9CUwhfUqkqjVAc3gf9GdjIsspBBPX_pqIU60kMHPeyboZU_HXvZwAsCyMpqB0oESOUuLDnPjbY0-v5-w3DSwFqG4_Jzhzl_qa9X5_L"/>
+<span class="absolute bottom-1 right-1 material-symbols-outlined text-[14px] text-on-primary opacity-70">contactless</span>
+</div>
+<!-- Meta -->
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<h2 class="font-body-md font-semibold text-[15px] tracking-tight text-primary truncate">
+              Metal NFC Card — Black
+            </h2>
+<span class="font-label-caps text-[11px] text-secondary shrink-0 ml-1">Card #1</span>
+</div>
+<!-- Status Indicators -->
+<div class="flex items-center flex-wrap gap-1.5 mt-1 text-[12px] font-body-md text-secondary">
+<span class="inline-flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+              Unassigned
+            </span>
+<span>·</span>
+<span class="inline-flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-fixed-dim"></span>
+              Awaiting reg
+            </span>
+<span>·</span>
+<span class="text-secondary font-medium">Metal Black</span>
+</div>
+</div>
+</div>
+<!-- Warning Callout -->
+<div class="mt-space-sm flex items-center gap-2 text-[13px] font-body-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] text-secondary shrink-0">info</span>
+<span>No profile attached yet</span>
+</div>
+<!-- Permanent NFC URL Block -->
+<div class="mt-space-xs rounded-lg bg-surface-variant/70 px-3 py-2 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-[16px] text-secondary shrink-0">link</span>
+<span class="font-body-md text-[13px] tracking-tight text-primary truncate">
+            localhost:5173/7gsvx5rc7u
+          </span>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Copy URL" class="w-8 h-8 rounded-full flex items-center justify-center text-secondary hover:text-primary active:scale-90 transition-transform" type="button">
+<span class="material-symbols-outlined text-[18px]">content_copy</span>
+</button>
+<a aria-label="Open URL" class="w-8 h-8 rounded-full flex items-center justify-center text-secondary hover:text-primary active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+</a>
+</div>
+</div>
+<!-- Bottom Action Button -->
+<div class="mt-space-sm">
+<button class="w-full h-10 min-h-[44px] rounded-full bg-primary text-on-primary font-body-md text-[14px] font-medium flex items-center justify-center gap-2 active:scale-[0.98] transition-all shadow-sm" type="button">
+<span>Select profile</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</article>
+<!-- Tonal Boundary Spacer (No hairline, pure elevation step) -->
+<div class="h-[1px] bg-surface-container-high mx-space-sm"></div>
+<!-- Card Row 2: Assigned -->
+<article class="px-space-sm py-space-md bg-surface-container-low transition-colors">
+<div class="flex items-start gap-space-sm">
+<!-- Physical Specular Card Thumbnail Silver -->
+<div class="relative w-16 h-16 rounded-xl bg-surface-container shrink-0 overflow-hidden shadow-md flex items-center justify-center p-1.5" style="box-shadow: 0 8px 20px -6px rgba(0,0,0,0.12);">
+<div class="absolute inset-0 bg-gradient-to-tr from-white/40 via-transparent to-black/10 pointer-events-none"></div>
+<img class="w-full h-full object-cover rounded-lg" data-alt="Specular brushed silver titanium NFC card resting obliquely on raw concrete surface, metallic edge chamfer catching pure white studio light." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD0ltyH9V835PkE56WIv9fYm_i0qk_xNHDcUlTQsaEINFaEQu6TaN9ioubAwL_qr-qT2AUXrYoMFpxKOMkrxpn2fI-kkWMIkibQa9d96XxNDWwVMnFK0bgMPjyih9X81XFSkUI-hxGrm75Jd7D_cdn7KvAhZ25Op6QzTrX2QqexnGTNzjXZ19w6vYCeJfWSl8Eb8Lh0EuUoo19FGvn62dFhqTWiisBncyIQ2jbX023M"/>
+<span class="absolute bottom-1 right-1 material-symbols-outlined text-[14px] text-primary opacity-60">contactless</span>
+</div>
+<!-- Meta -->
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<h2 class="font-body-md font-semibold text-[15px] tracking-tight text-primary truncate">
+              Metal NFC Card — Silver
+            </h2>
+<span class="font-label-caps text-[11px] text-secondary shrink-0 ml-1">Card #2</span>
+</div>
+<!-- Active Assigned Profile Tag -->
+<div class="flex items-center gap-1.5 mt-1 text-[13px] font-body-md text-primary">
+<span class="material-symbols-outlined text-[16px] text-primary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-medium truncate">dafs (@sdf)</span>
+<span class="text-secondary">·</span>
+<span class="text-secondary text-[12px]">Personal</span>
+</div>
+</div>
+</div>
+<!-- Permanent NFC URL Block -->
+<div class="mt-space-sm rounded-lg bg-surface-variant/70 px-3 py-2 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-[16px] text-secondary shrink-0">link</span>
+<span class="font-body-md text-[13px] tracking-tight text-primary truncate">
+            localhost:5173/dafs-personal
+          </span>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="Copy URL" class="w-8 h-8 rounded-full flex items-center justify-center text-secondary hover:text-primary active:scale-90 transition-transform" type="button">
+<span class="material-symbols-outlined text-[18px]">content_copy</span>
+</button>
+<a aria-label="Open URL" class="w-8 h-8 rounded-full flex items-center justify-center text-secondary hover:text-primary active:scale-90 transition-transform" href="#">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+</a>
+</div>
+</div>
+<!-- Bottom Action Button: Soft-grey pill -->
+<div class="mt-space-sm">
+<button class="w-full h-10 min-h-[44px] rounded-full bg-surface-variant text-on-surface font-body-md text-[14px] font-medium flex items-center justify-center gap-2 active:scale-[0.98] transition-all" type="button">
+<span>Change profile</span>
+<span class="material-symbols-outlined text-[18px] text-secondary">tune</span>
+</button>
+</div>
+</article>
+<!-- Tonal Boundary Spacer -->
+<div class="h-[1px] bg-surface-container-high mx-space-sm"></div>
+<!-- Card Row 3: Suspended / Locked -->
+<article class="px-space-sm py-space-md bg-surface-container-low transition-colors">
+<div class="flex items-start gap-space-sm">
+<!-- Physical Locked Card Thumbnail -->
+<div class="relative w-16 h-16 rounded-xl bg-surface-container shrink-0 overflow-hidden shadow-md flex items-center justify-center p-1.5 opacity-80" style="box-shadow: 0 8px 20px -6px rgba(0,0,0,0.12);">
+<div class="absolute inset-0 bg-primary/40 z-10 flex items-center justify-center backdrop-blur-[1px]">
+<span class="material-symbols-outlined text-[24px] text-on-primary">lock</span>
+</div>
+<img class="w-full h-full object-cover rounded-lg" data-alt="Refined gold finished metal NFC card in architectural shadow with high specular rim light on chamfered metallic borders." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD39oF2XfB-Ze1uXzm86xmKa1ZJLvaqcqOsRrAOmaEUbVD_jbaOpvWDblplf5b5ErtRZKgnB0iLrW-4zc0oB1LP4LwzorkOW2GADAQfEuIhPBJ2O5CEzOvti6oD7VOOiiI6tGh1rz7w-OaGpAxzyOC0GBcjvD39CXjAcLU4w3MwnhB6srTPNw1WDkPsUsMmZxyc3IuzCQ0ICJsQNwaAU0Yo3IdMDrMaAHjTF3cGt6hA"/>
+</div>
+<!-- Meta -->
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between">
+<h2 class="font-body-md font-semibold text-[15px] tracking-tight text-primary truncate">
+              Metal NFC Card — Gold
+            </h2>
+<span class="font-label-caps text-[11px] text-secondary shrink-0 ml-1">Card #3</span>
+</div>
+<!-- Suspended Label -->
+<div class="flex items-center gap-1.5 mt-1 text-[12px] font-body-md text-error">
+<span class="w-1.5 h-1.5 rounded-full bg-error"></span>
+<span class="font-medium">Suspended</span>
+<span class="text-secondary">·</span>
+<span class="text-secondary">Hardware locked</span>
+</div>
+</div>
+</div>
+<!-- Informational Suspended Callout (No border, gentle surface container) -->
+<div class="mt-space-sm rounded-lg bg-surface-variant/40 px-3 py-2.5 flex items-start gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-secondary shrink-0 mt-0.5">lock_clock</span>
+<p class="font-body-md text-[13px] leading-snug text-on-surface-variant">
+          This card is suspended. It can't be used until it's reactivated.
+        </p>
+</div>
+<!-- Bottom Action Button: Soft-grey pill -->
+<div class="mt-space-sm">
+<button class="w-full h-10 min-h-[44px] rounded-full bg-surface-variant text-on-surface font-body-md text-[14px] font-medium flex items-center justify-center gap-2 active:scale-[0.98] transition-all" type="button">
+<span>Contact support</span>
+<span class="material-symbols-outlined text-[18px] text-secondary">help</span>
+</button>
+</div>
+</article>
+</div>
+<!-- Editorial Tactile Footer Note -->
+<section class="px-space-sm pt-space-lg pb-space-sm flex flex-col items-center text-center">
+<div class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-secondary mb-2">
+<span class="material-symbols-outlined text-[18px]">contactless</span>
+</div>
+<p class="font-editorial-inline italic text-[18px] text-secondary">
+      Pure physical fidelity.
+    </p>
+<p class="font-label-caps text-[10px] tracking-[0.14em] uppercase text-outline mt-1">
+      Encrypted NTAG 424 DNA Authenticity
+    </p>
+</section>
+</div>
+<script>
+  // Micro-interaction for feedback on copy action
+  document.querySelectorAll('button[aria-label="Copy URL"]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const icon = btn.querySelector('.material-symbols-outlined');
+      if (icon) {
+        const prev = icon.textContent;
+        icon.textContent = 'check';
+        icon.classList.add('text-primary');
+        setTimeout(() => {
+          icon.textContent = prev;
+          icon.classList.remove('text-primary');
+        }, 1400);
+      }
+    });
+  });
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-primary shadow-[0_-4px_24px_rgba(0,0,0,0.12)]" data-active-classes="text-surface-container-low [&_.active-indicator]:opacity-100"><div class="flex items-center justify-around h-20 px-2"><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-tertiary-container transition-colors" data-path="profiles" href="#"><span class="material-symbols-outlined text-[22px]">badge</span><span class="font-label-caps text-[10px] tracking-normal mt-0.5">Profiles</span><span class="active-indicator w-1 h-1 rounded-full bg-surface-container-low mt-1 opacity-0 transition-opacity"></span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-tertiary-container transition-colors" data-path="shop" href="#"><span class="material-symbols-outlined text-[22px]">storefront</span><span class="font-label-caps text-[10px] tracking-normal mt-0.5">Shop</span><span class="active-indicator w-1 h-1 rounded-full bg-surface-container-low mt-1 opacity-0 transition-opacity"></span></a><a aria-current="page" class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] transition-colors text-surface-container-low [&_.active-indicator]:opacity-100" data-path="cards" href="#"><span class="material-symbols-outlined text-[22px]">contactless</span><span class="font-label-caps text-[10px] tracking-normal mt-0.5">Cards</span><span class="active-indicator w-1 h-1 rounded-full bg-surface-container-low mt-1 opacity-0 transition-opacity"></span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-tertiary-container transition-colors" data-path="orders" href="#"><span class="material-symbols-outlined text-[22px]">local_mall</span><span class="font-label-caps text-[10px] tracking-normal mt-0.5">Orders</span><span class="active-indicator w-1 h-1 rounded-full bg-surface-container-low mt-1 opacity-0 transition-opacity"></span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[44px] text-on-tertiary-container transition-colors" data-path="support" href="#"><span class="material-symbols-outlined text-[22px]">help_outline</span><span class="font-label-caps text-[10px] tracking-normal mt-0.5">Support</span><span class="active-indicator w-1 h-1 rounded-full bg-surface-container-low mt-1 opacity-0 transition-opacity"></span></a></div></nav></body></html>

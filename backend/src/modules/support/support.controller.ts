@@ -62,9 +62,29 @@ export class SupportController {
 
 const createUserTicketSchema = z.object({
   subject: z.string().trim().min(3).max(255),
-  category: z.enum(['general', 'order', 'card', 'billing', 'profile']).optional(),
+  category: z.enum([
+    'order',
+    'payment',
+    'delivery',
+    'card',
+    'activation',
+    'profile',
+    'account',
+    'business',
+    'billing',
+    'technical',
+    'refund',
+    'general',
+    'other',
+  ]),
   priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
   message: z.string().trim().min(3).max(4000),
+  orderId: z.string().max(64).optional(),
+  cardId: z.string().max(64).optional(),
+});
+
+const replyUserTicketSchema = z.object({
+  message: z.string().trim().min(2).max(4000),
 });
 
 @ApiTags('User Support Tickets')
@@ -74,14 +94,58 @@ const createUserTicketSchema = z.object({
 export class UserTicketsController {
   constructor(private supportService: SupportService) { }
 
+  @Get()
+  @ApiOperation({ summary: 'List current customer support tickets with stats' })
+  async listMyTickets(
+    @CurrentActor() actor: ActorContext,
+    @Query('q') q?: string,
+    @Query('status') status?: string,
+  ) {
+    return this.supportService.getUserTickets(actor, { q, status });
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get customer support ticket conversation' })
+  async getMyTicket(@Param('id') id: string, @CurrentActor() actor: ActorContext) {
+    return this.supportService.getUserTicketById(actor, id);
+  }
+
   @Post()
   @ApiOperation({ summary: 'Create a customer support ticket' })
   async createTicket(@Body() body: any, @CurrentActor() actor: ActorContext) {
     const validated = parseWithZod(createUserTicketSchema, body, 'Create support ticket');
     return this.supportService.createUserTicket(
       actor,
-      validated as { subject: string; message: string; category?: string; priority?: string },
+      validated as {
+        subject: string;
+        message: string;
+        category?: string;
+        priority?: string;
+        orderId?: string;
+        cardId?: string;
+      },
     );
+  }
+
+  @Post(':id/reply')
+  @ApiOperation({ summary: 'Send a customer reply to an existing support ticket' })
+  async replyTicket(
+    @Param('id') id: string,
+    @Body() body: { message: string },
+    @CurrentActor() actor: ActorContext,
+  ) {
+    const validated = parseWithZod(replyUserTicketSchema, body, 'Ticket reply');
+    return this.supportService.replyToUserTicket(actor, id, validated.message ?? '');
+  }
+
+  @Post(':id/reopen')
+  @ApiOperation({ summary: 'Reopen a resolved customer support ticket' })
+  async reopenTicket(
+    @Param('id') id: string,
+    @Body() body: { reason?: string },
+    @CurrentActor() actor: ActorContext,
+  ) {
+    return this.supportService.reopenUserTicket(actor, id, body?.reason);
   }
 }
 

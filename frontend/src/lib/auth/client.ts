@@ -55,6 +55,7 @@ function clearUserStorage() {
   try {
     localStorage.removeItem('taptch_session_token');
     localStorage.removeItem('taptch_checkout_design_draft');
+    localStorage.removeItem('taptch_pending_journey');
     localStorage.removeItem('taptch_studio_recovery');
     for (let i = localStorage.length - 1; i >= 0; i -= 1) {
       const key = localStorage.key(i);
@@ -66,6 +67,53 @@ function clearUserStorage() {
   } catch {
     // Ignore storage errors
   }
+}
+
+function normalizeInternalRedirect(candidate: unknown): string | null {
+  let raw: string | null = null;
+  if (typeof candidate === 'string') {
+    raw = candidate.trim();
+  } else if (candidate && typeof candidate === 'object' && 'pathname' in candidate) {
+    const loc = candidate as { pathname?: unknown; search?: unknown };
+    if (typeof loc.pathname === 'string') {
+      raw = `${loc.pathname}${typeof loc.search === 'string' ? loc.search : ''}`.trim();
+    }
+  }
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//')) {
+    return null;
+  }
+  const pathname = raw.split('?')[0]?.split('#')[0] || '';
+  if (pathname === '/login' || pathname === '/register') {
+    return null;
+  }
+  return raw;
+}
+
+/**
+ * Resolves the post-authentication destination:
+ * 1. Preserves an explicit, safe internal redirect (e.g., from a protected route like /checkout).
+ * 2. Otherwise routes to the authenticated dashboard (/admin for admins, /dashboard for customers).
+ * Never falls back to /checkout from stale localStorage journey state on direct login.
+ */
+export function resolvePostAuthRedirect(options: {
+  redirectParam?: string | null;
+  fromState?: unknown;
+  systemRole?: string | null;
+}): string {
+  const explicitTarget =
+    normalizeInternalRedirect(options.redirectParam) ??
+    normalizeInternalRedirect(options.fromState);
+  if (explicitTarget) {
+    return explicitTarget;
+  }
+
+  if (options.systemRole === 'super_admin' || options.systemRole === 'admin') {
+    return '/admin';
+  }
+  if (options.systemRole === 'support_admin') {
+    return '/admin/tickets';
+  }
+  return '/dashboard';
 }
 
 export function useSession() {
@@ -133,12 +181,45 @@ export const signUp = {
     password: string;
     accountType?: 'personal' | 'business';
   }) => {
-    const res = await ApiClient.post<UserSession>('/api/auth/sign-up/email', data);
+    const res = await ApiClient.post<UserSession & { requiresVerification?: boolean; email?: string }>(
+      '/api/auth/sign-up/email',
+      data,
+    );
     if (res?.session?.token && typeof window !== 'undefined') {
       localStorage.setItem('taptch_session_token', res.session.token);
     }
     return res;
   },
+};
+
+export const verifyEmailOtp = async (data: { email: string; code: string }) => {
+  const res = await ApiClient.post<UserSession>('/api/auth/verify-otp', data);
+  if (res?.session?.token && typeof window !== 'undefined') {
+    localStorage.setItem('taptch_session_token', res.session.token);
+  }
+  return res;
+};
+
+export const resendEmailOtp = async (data: { email: string }) => {
+  return ApiClient.post<{ ok: boolean }>('/api/auth/resend-otp', data);
+};
+
+export const requestPasswordReset = async (data: { email: string }) => {
+  return ApiClient.post<{ ok: boolean; message: string }>('/api/auth/forgot-password', data);
+};
+
+export const resetPasswordWithOtp = async (data: {
+  email: string;
+  code: string;
+  newPassword: string;
+}) => {
+  return ApiClient.post<{ ok: boolean }>('/api/auth/reset-password', data);
+};
+
+export const setUserAccountType = async (accountType: 'personal' | 'business') => {
+  return ApiClient.patch<{ accountType: 'personal' | 'business' }>('/api/auth/account-type', {
+    accountType,
+  });
 };
 
 export const signOut = async () => {

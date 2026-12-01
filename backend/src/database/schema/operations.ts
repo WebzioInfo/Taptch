@@ -88,11 +88,17 @@ export const supportTickets = pgTable(
     id: varchar('id', { length: 64 }).primaryKey(),
     ticketNumber: varchar('ticket_number', { length: 32 }).notNull().unique(),
     userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
+    orderId: varchar('order_id', { length: 64 }),
+    cardId: varchar('card_id', { length: 64 }),
     subject: varchar('subject', { length: 255 }).notNull(),
-    category: varchar('category', { length: 64 }).notNull().default('general'), // 'general' | 'order' | 'card' | 'billing' | 'profile'
+    category: varchar('category', { length: 64 }).notNull().default('general'),
     priority: varchar('priority', { length: 32 }).notNull().default('medium'), // 'low' | 'medium' | 'high' | 'urgent'
-    status: varchar('status', { length: 32 }).notNull().default('open'), // 'open' | 'in_progress' | 'resolved' | 'closed'
+    status: varchar('status', { length: 32 }).notNull().default('open'), // 'open' | 'in_progress' | 'awaiting_customer' | 'awaiting_support' | 'resolved' | 'closed'
     assignedTo: text('assigned_to').references(() => users.id, { onDelete: 'set null' }),
+    lastMessageAt: timestamp('last_message_at').notNull().defaultNow(),
+    lastMessageByRole: varchar('last_message_by_role', { length: 32 }).default('user'),
+    unreadForCustomer: boolean('unread_for_customer').notNull().default(false),
+    unreadForAdmin: boolean('unread_for_admin').notNull().default(true),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
   },

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { colors: { "on-primary-container": "#858384", "surface-container": "#edeeef", "on-background": "#191c1d", "on-tertiary-container": "#80848b", "on-tertiary": "#ffffff", "outline-variant": "#c7c6ca", "on-secondary": "#ffffff", "error": "#ba1a1a", "surface-container-lowest": "#ffffff", "surface-container-highest": "#e1e3e4", "on-tertiary-fixed": "#181c22", "primary-fixed-dim": "#c8c6c7", "on-primary-fixed": "#1c1b1c", "primary-fixed": "#e5e2e3", "inverse-primary": "#c8c6c7", "secondary-fixed-dim": "#c8c5ca", "on-surface": "#191c1d", "surface-tint": "#5f5e5f", "on-secondary-fixed-variant": "#47464a", "on-secondary-container": "#656467", "surface-container-low": "#f3f4f5", "tertiary-fixed-dim": "#c3c6ce", "secondary-fixed": "#e4e1e6", "inverse-surface": "#2e3132", "error-container": "#ffdad6", "on-secondary-fixed": "#1b1b1e", "on-tertiary-fixed-variant": "#43474d", "outline": "#77777b", "tertiary": "#000000", "tertiary-container": "#181c22", "surface-dim": "#d9dadb", "secondary": "#5f5e61", "inverse-on-surface": "#f0f1f2", "secondary-container": "#e4e1e6", "surface-variant": "#e1e3e4", "surface": "#f8f9fa", "on-primary": "#ffffff", "on-error": "#ffffff", "tertiary-fixed": "#dfe2ea", "primary-container": "#1c1b1c", "surface-bright": "#f8f9fa", "primary": "#000000", "on-surface-variant": "#46464a", "on-error-container": "#93000a", "surface-container-high": "#e7e8e9", "background": "#f8f9fa", "on-primary-fixed-variant": "#474647" }, borderRadius: { "DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px" }, spacing: { "space-sm": "1rem", "gutter": "2rem", "space-lg": "4rem", "space-md": "2rem", "space-xl": "8rem", "space-xs": "0.5rem", "margin": "5rem" }, fontFamily: { "headline-lg": ["Geist"], "editorial-accent": ["Newsreader"], "headline-md": ["Geist"], "display-hero-mobile": ["Geist"], "body-md": ["Geist"], "editorial-accent-mobile": ["Newsreader"], "label-caps": ["Geist"], "body-lg": ["Geist"], "display-hero": ["Geist"], "headline-lg-mobile": ["Geist"], "editorial-inline": ["Newsreader"] }, fontSize: { "headline-lg": ["56px", { "lineHeight": "64px", "letterSpacing": "-0.03em", "fontWeight": "400" }], "editorial-accent": ["104px", { "lineHeight": "96px", "letterSpacing": "-0.02em", "fontWeight": "400" }], "headline-md": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "500" }], "display-hero-mobile": ["48px", { "lineHeight": "52px", "letterSpacing": "-0.03em", "fontWeight": "400" }], "body-md": ["16px", { "lineHeight": "26px", "letterSpacing": "-0.005em", "fontWeight": "400" }], "editorial-accent-mobile": ["52px", { "lineHeight": "52px", "letterSpacing": "-0.01em", "fontWeight": "400" }], "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.12em", "fontWeight": "500" }], "body-lg": ["20px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "400" }], "display-hero": ["96px", { "lineHeight": "96px", "letterSpacing": "-0.04em", "fontWeight": "400" }], "headline-lg-mobile": ["36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "400" }], "editorial-inline": ["36px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "400" }] } } } }</script><style>@layer base{html,body{width:100%;margin:0;padding:0;background-color:#f3f4f5;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface-container-low font-body-md text-body-md text-on-surface flex flex-col min-h-screen items-center"><header class="fixed top-0 w-full z-50 pt-safe bg-surface-container-low/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex justify-center"><div class="h-14 w-full max-w-[390px] px-gutter flex items-center justify-between"><button aria-label="Go back" class="w-11 h-11 -ml-space-xs flex items-center justify-center text-on-surface transition-transform active:scale-95" onclick="history.back()"><span class="material-symbols-outlined text-[20px]">arrow_back</span></button><div class="flex items-center gap-space-xs"><span class="font-label-caps text-label-caps uppercase tracking-widest text-on-surface">Studio Customizer</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></header><main class="flex flex-col relative w-full max-w-[390px] px-gutter pt-14 pb-safe bg-surface-container-low min-h-screen"><div class="flex flex-col w-full pb-32">
+<!-- Top Slim Bar Actions (Integrated into custom studio header layout) -->
+<div class="flex items-center justify-between py-space-xs mb-space-sm">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-caps text-label-caps uppercase tracking-widest text-secondary">Studio Mode</span>
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+</div>
+<button class="bg-surface-container-high text-on-surface px-4 py-1.5 rounded-full font-label-caps text-label-caps tracking-wider transition-transform active:scale-95">
+      Save Draft
+    </button>
+</div>
+<!-- Pinned Interactive NFC Card Preview Stage -->
+<div class="relative w-full flex flex-col items-center pt-2 pb-space-sm">
+<!-- View Toggle: Front / Back -->
+<div class="flex items-center p-1 bg-surface-container rounded-full mb-space-sm">
+<button class="px-5 py-1.5 rounded-full font-label-caps text-label-caps tracking-widest transition-all bg-primary text-on-primary shadow-sm" id="toggle-front-btn" onclick="setCardSide('front')">
+        FRONT
+      </button>
+<button class="px-5 py-1.5 rounded-full font-label-caps text-label-caps tracking-widest transition-all text-secondary" id="toggle-back-btn" onclick="setCardSide('back')">
+        BACK
+      </button>
+</div>
+<!-- Tactile Physical Card Container -->
+<div class="w-full flex justify-center [perspective:1000px]">
+<div class="relative w-full max-w-[320px] aspect-[1.586/1] rounded-2xl bg-surface-container-lowest text-on-surface p-6 flex flex-col justify-between transition-all duration-500 ease-out shadow-[0px_20px_40px_-15px_rgba(25,28,29,0.12)] [transform-style:preserve-3d]" id="card-stage">
+<!-- Front View -->
+<div class="w-full h-full flex flex-col justify-between" id="card-front-content">
+<div class="flex justify-between items-start">
+<div class="flex items-center gap-2">
+<svg class="w-5 h-5 text-on-surface" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24">
+<path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"></path>
+<path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"></path>
+<path d="M10.6 13.4c-.8-.8-.8-2 0-2.8"></path>
+</svg>
+<span class="font-label-caps text-[10px] tracking-widest uppercase text-secondary">NTAG216</span>
+</div>
+<div class="w-6 h-6 rounded-full bg-surface-container flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px] text-on-surface">all_inclusive</span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-headline-md text-body-lg font-medium tracking-tight text-on-surface leading-tight transition-all" id="preview-name">
+              ALEX VANCE
+            </span>
+<span class="font-body-md text-[13px] tracking-normal text-secondary leading-tight" id="preview-title">
+              Executive Director
+            </span>
+<span class="font-body-md text-[11px] text-outline tracking-normal leading-tight" id="preview-extra">
+              Acro Innovations Ltd.
+            </span>
+</div>
+</div>
+<!-- Back View (Hidden initially) -->
+<div class="w-full h-full flex flex-col justify-between hidden" id="card-back-content">
+<div class="w-full h-7 bg-surface-container-high rounded-sm mt-1 opacity-70"></div>
+<div class="flex justify-between items-end">
+<div class="w-12 h-12 rounded-lg bg-surface-container-high p-1.5 flex items-center justify-center">
+<span class="material-symbols-outlined text-secondary text-[24px]">qr_code_2</span>
+</div>
+<span class="font-label-caps text-[9px] text-secondary tracking-widest">TAP · SCAN · CONNECT</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Flip link & Realtime Completion bar -->
+<div class="w-full max-w-[320px] flex items-center justify-between mt-3 px-1">
+<button class="font-label-caps text-label-caps tracking-wider text-secondary flex items-center gap-1 active:opacity-75" onclick="flipCard()">
+<span class="material-symbols-outlined text-[14px]">sync</span>
+        Flip preview
+      </button>
+<div class="flex items-center gap-2">
+<span class="font-label-caps text-[11px] text-secondary">Customization 100%</span>
+<div class="w-12 h-1 bg-surface-container-high rounded-full overflow-hidden">
+<div class="w-full h-full bg-primary"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Customization Controls (Editorial Non-Bordered Architecture) -->
+<div class="flex flex-col gap-space-md mt-space-sm">
+<!-- 1. Product Context Row -->
+<div class="flex items-center justify-between py-space-xs bg-surface-container-lowest px-4 rounded-xl shadow-sm">
+<div class="flex items-center gap-3">
+<div class="w-7 h-7 rounded-full bg-surface-container-low shadow-inner flex items-center justify-center">
+<div class="w-4 h-4 rounded-full bg-surface-container-lowest shadow-[0_1px_3px_rgba(0,0,0,0.15)]"></div>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md text-on-surface text-[14px] font-medium leading-tight">PVC NFC Card — White</span>
+<span class="font-body-md text-[12px] text-secondary">$24.00 USD · Matte Finish</span>
+</div>
+</div>
+<button class="font-label-caps text-label-caps tracking-widest text-primary hover:underline">
+        CHANGE
+      </button>
+</div>
+<!-- 2. Template Architecture -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between items-baseline">
+<span class="font-label-caps text-label-caps uppercase tracking-widest text-secondary">01 · Structural Style</span>
+<span class="font-editorial-inline italic text-[14px] text-secondary">editorial layouts</span>
+</div>
+<div class="grid grid-cols-2 gap-3 pt-1">
+<!-- Option A: Executive Minimal (Active) -->
+<div class="cursor-pointer bg-primary text-on-primary p-4 rounded-xl flex flex-col justify-between h-28 relative shadow-sm transition-all" id="tpl-minimal" onclick="selectTemplate('minimal')">
+<div class="flex justify-between items-start">
+<span class="font-label-caps text-[11px] tracking-wider uppercase">Executive</span>
+<span class="material-symbols-outlined text-[16px] text-on-primary">check_circle</span>
+</div>
+<div>
+<p class="font-body-md text-[12px] text-outline-variant font-light">Asymmetric, flush bottom typography hierarchy.</p>
+</div>
+</div>
+<!-- Option B: Signature Identity -->
+<div class="cursor-pointer bg-surface-container text-on-surface p-4 rounded-xl flex flex-col justify-between h-28 relative transition-all" id="tpl-signature" onclick="selectTemplate('signature')">
+<div class="flex justify-between items-start">
+<span class="font-label-caps text-[11px] tracking-wider uppercase">Signature</span>
+<span class="w-3.5 h-3.5 rounded-full bg-surface-container-high"></span>
+</div>
+<div>
+<p class="font-body-md text-[12px] text-secondary font-light">Monogram crest centered with editorial emphasis.</p>
+</div>
+</div>
+</div>
+</div>
+<!-- 3. Typography & Typesetting Systems -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between items-baseline">
+<span class="font-label-caps text-label-caps uppercase tracking-widest text-secondary">02 · Typographic Tone</span>
+<span class="font-editorial-inline italic text-[14px] text-secondary">subtle voice</span>
+</div>
+<!-- Family Categories -->
+<div class="flex gap-2 py-1">
+<button class="bg-primary text-on-primary px-3 py-1 rounded-full font-label-caps text-[11px] tracking-wider">Minimal</button>
+<button class="bg-surface-container text-secondary px-3 py-1 rounded-full font-label-caps text-[11px] tracking-wider">Classic</button>
+<button class="bg-surface-container text-secondary px-3 py-1 rounded-full font-label-caps text-[11px] tracking-wider">Monospace</button>
+</div>
+<!-- Typeface Swatches -->
+<div class="grid grid-cols-2 gap-2 mt-1">
+<div class="font-opt bg-surface-container-lowest p-3 rounded-xl flex items-center justify-between cursor-pointer active:scale-98 transition-all" onclick="setFont('Inter')">
+<div>
+<p class="font-headline-md text-[14px] text-on-surface">Inter</p>
+<p class="font-label-caps text-[10px] text-secondary">Tactile Modern</p>
+</div>
+<span class="material-symbols-outlined text-[16px] text-primary">done</span>
+</div>
+<div class="font-opt bg-surface-container p-3 rounded-xl flex items-center justify-between cursor-pointer active:scale-98 transition-all" onclick="setFont('Outfit')">
+<div>
+<p class="font-headline-md text-[14px] text-on-surface font-light">Outfit</p>
+<p class="font-label-caps text-[10px] text-secondary">Geometric</p>
+</div>
+<span class="w-3.5 h-3.5 rounded-full bg-surface-container-high"></span>
+</div>
+<div class="font-opt bg-surface-container p-3 rounded-xl flex items-center justify-between cursor-pointer active:scale-98 transition-all" onclick="setFont('Space Grotesk')">
+<div>
+<p class="font-headline-md text-[14px] text-on-surface font-mono">Space</p>
+<p class="font-label-caps text-[10px] text-secondary">Technical</p>
+</div>
+<span class="w-3.5 h-3.5 rounded-full bg-surface-container-high"></span>
+</div>
+<div class="font-opt bg-surface-container p-3 rounded-xl flex items-center justify-between cursor-pointer active:scale-98 transition-all" onclick="setFont('Jakarta')">
+<div>
+<p class="font-headline-md text-[14px] text-on-surface">Jakarta</p>
+<p class="font-label-caps text-[10px] text-secondary">Balanced</p>
+</div>
+<span class="w-3.5 h-3.5 rounded-full bg-surface-container-high"></span>
+</div>
+</div>
+<!-- Micro Type Treatments: Casing & Kerning -->
+<div class="grid grid-cols-2 gap-3 mt-2">
+<div class="flex flex-col gap-1.5">
+<span class="font-label-caps text-[10px] uppercase tracking-wider text-secondary">Letter Case</span>
+<div class="flex bg-surface-container p-1 rounded-full">
+<button class="flex-1 py-1 rounded-full font-label-caps text-[10px] tracking-wider bg-primary text-on-primary transition-all" id="case-caps" onclick="setTextTransform('uppercase')">ALL CAPS</button>
+<button class="flex-1 py-1 rounded-full font-label-caps text-[10px] tracking-wider text-secondary transition-all" id="case-title" onclick="setTextTransform('capitalize')">Title</button>
+</div>
+</div>
+<div class="flex flex-col gap-1.5">
+<span class="font-label-caps text-[10px] uppercase tracking-wider text-secondary">Tracking</span>
+<div class="flex bg-surface-container p-1 rounded-full">
+<button class="flex-1 py-1 rounded-full font-label-caps text-[10px] tracking-wider text-secondary transition-all" id="track-tight" onclick="setLetterSpacing('tight')">Tight</button>
+<button class="flex-1 py-1 rounded-full font-label-caps text-[10px] tracking-wider bg-primary text-on-primary transition-all" id="track-wide" onclick="setLetterSpacing('wide')">Wide</button>
+</div>
+</div>
+</div>
+</div>
+<!-- 4. Cardholder Specification Fields -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex justify-between items-baseline">
+<span class="font-label-caps text-label-caps uppercase tracking-widest text-secondary">03 · Cardholder Identity</span>
+<span class="font-editorial-inline italic text-[14px] text-secondary">precision laser deboss</span>
+</div>
+<div class="flex flex-col gap-3 mt-1">
+<!-- Input 1: Full Name -->
+<div class="bg-surface-container p-3 rounded-xl flex flex-col gap-1">
+<div class="flex justify-between items-center">
+<label class="font-label-caps text-[10px] uppercase tracking-widest text-secondary">Your Name *</label>
+<span class="font-label-caps text-[10px] text-outline" id="count-name">10/40</span>
+</div>
+<input class="bg-transparent font-body-md text-on-surface text-[15px] focus:outline-none placeholder-outline" id="input-name" maxlength="40" oninput="updateCard()" placeholder="e.g. Alex Vance" type="text" value="ALEX VANCE"/>
+</div>
+<!-- Input 2: Title / Org -->
+<div class="bg-surface-container p-3 rounded-xl flex flex-col gap-1">
+<div class="flex justify-between items-center">
+<label class="font-label-caps text-[10px] uppercase tracking-widest text-secondary">Job Title or Company</label>
+<span class="font-label-caps text-[10px] text-outline" id="count-title">18/48</span>
+</div>
+<input class="bg-transparent font-body-md text-on-surface text-[15px] focus:outline-none placeholder-outline" id="input-title" maxlength="48" oninput="updateCard()" placeholder="e.g. Executive Director" type="text" value="Executive Director"/>
+</div>
+<!-- Input 3: Optional Meta line -->
+<div class="bg-surface-container p-3 rounded-xl flex flex-col gap-1">
+<div class="flex justify-between items-center">
+<label class="font-label-caps text-[10px] uppercase tracking-widest text-secondary">Extra Line (Optional)</label>
+<span class="font-label-caps text-[10px] text-outline" id="count-extra">21/35</span>
+</div>
+<input class="bg-transparent font-body-md text-on-surface text-[15px] focus:outline-none placeholder-outline" id="input-extra" maxlength="35" oninput="updateCard()" placeholder="e.g. Acro Innovations Ltd." type="text" value="Acro Innovations Ltd."/>
+</div>
+</div>
+</div>
+</div>
+<!-- Sticky Bottom Conversion Bar -->
+<div class="fixed bottom-0 left-0 right-0 z-40 bg-surface-container-low/95 backdrop-blur-md px-gutter pt-3 pb-safe flex justify-center">
+<div class="w-full max-w-[390px] flex flex-col gap-2">
+<div class="flex gap-2">
+<button class="h-14 px-5 rounded-full bg-surface-container text-on-surface font-label-caps text-[11px] tracking-wider active:scale-95 transition-transform flex items-center justify-center" onclick="resetDefaults()">
+          Reset
+        </button>
+<button class="h-14 flex-1 rounded-full bg-primary text-on-primary font-headline-md text-[15px] tracking-tight font-medium flex items-center justify-center gap-2 active:scale-98 transition-transform shadow-[0_12px_24px_-6px_rgba(0,0,0,0.25)]">
+<span>Order Now — $24.00</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+<div class="flex items-center justify-between px-2 pb-1 text-secondary">
+<a class="font-label-caps text-[10px] tracking-wider flex items-center gap-1 hover:text-on-surface" href="#help">
+<span class="material-symbols-outlined text-[12px]">chat</span>
+          Need design help? Direct chat
+        </a>
+<span class="font-label-caps text-[10px] tracking-wider flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-surface-tint"></span>
+          Direct NTAG Checkout
+        </span>
+</div>
+</div>
+</div>
+</div>
+<script>
+  let isBack = false;
+
+  function setCardSide(side) {
+    const frontBtn = document.getElementById('toggle-front-btn');
+    const backBtn = document.getElementById('toggle-back-btn');
+    const frontContent = document.getElementById('card-front-content');
+    const backContent = document.getElementById('card-back-content');
+    
+    if (side === 'back') {
+      isBack = true;
+      backBtn.className = 'px-5 py-1.5 rounded-full font-label-caps text-label-caps tracking-widest transition-all bg-primary text-on-primary shadow-sm';
+      frontBtn.className = 'px-5 py-1.5 rounded-full font-label-caps text-label-caps tracking-widest transition-all text-secondary';
+      frontContent.classList.add('hidden');
+      backContent.classList.remove('hidden');
+    } else {
+      isBack = false;
+      frontBtn.className = 'px-5 py-1.5 rounded-full font-label-caps text-label-caps tracking-widest transition-all bg-primary text-on-primary shadow-sm';
+      backBtn.className = 'px-5 py-1.5 rounded-full font-label-caps text-label-caps tracking-widest transition-all text-secondary';
+      frontContent.classList.remove('hidden');
+      backContent.classList.add('hidden');
+    }
+  }
+
+  function flipCard() {
+    setCardSide(isBack ? 'front' : 'back');
+  }
+
+  function updateCard() {
+    const nameVal = document.getElementById('input-name').value;
+    const titleVal = document.getElementById('input-title').value;
+    const extraVal = document.getElementById('input-extra').value;
+
+    document.getElementById('preview-name').innerText = nameVal || 'YOUR NAME';
+    document.getElementById('preview-title').innerText = titleVal || 'TITLE OR COMPANY';
+    document.getElementById('preview-extra').innerText = extraVal;
+
+    document.getElementById('count-name').innerText = `${nameVal.length}/40`;
+    document.getElementById('count-title').innerText = `${titleVal.length}/48`;
+    document.getElementById('count-extra').innerText = `${extraVal.length}/35`;
+  }
+
+  function setTextTransform(mode) {
+    const previewName = document.getElementById('preview-name');
+    const btnCaps = document.getElementById('case-caps');
+    const btnTitle = document.getElementById('case-title');
+
+    if (mode === 'uppercase') {
+      previewName.style.textTransform = 'uppercase';
+      btnCaps.className = 'flex-1 py-1 rounded-full font-label-caps text-[10px] tracking-wider bg-primary text-on-primary transition-all';
+      btnTitle.className = 'flex-1 py-1 rounded-full font-label-caps text-[10px] tracking-wider text-secondary transition-all';
+    } else {
+      previewName.style.textTransform = 'capitalize';
+      btnTitle.className = 'flex-1 py-1 rounded-full font-label-caps text-[10px] tracking-wider bg-primary text-on-primary transition-all';
+      btnCaps.className = 'flex-1 py-1 rounded-full font-label-caps text-[10px] tracking-wider text-secondary transition-all';
+    }
+  }
+
+  function setLetterSpacing(mode) {
+    const previewName = document.getElementById('preview-name');
+    const btnTight = document.getElementById('track-tight');
+    const btnWide = document.getElementById('track-wide');
+
+    if (mode === 'wide') {
+      previewName.style.letterSpacing = '0.08em';
+      btnWide.className = 'flex-1 py-1 rounded-full font-label-caps text-[10px] tracking-wider bg-primary text-on-primary transition-all';
+      btnTight.className = 'flex-1 py-1 rounded-full font-label-caps text-[10px] tracking-wider text-secondary transition-all';
+    } else {
+      previewName.style.letterSpacing = '-0.02em';
+      btnTight.className = 'flex-1 py-1 rounded-full font-label-caps text-[10px] tracking-wider bg-primary text-on-primary transition-all';
+      btnWide.className = 'flex-1 py-1 rounded-full font-label-caps text-[10px] tracking-wider text-secondary transition-all';
+    }
+  }
+
+  function setFont(fontName) {
+    const previewName = document.getElementById('preview-name');
+    if (fontName === 'Space Grotesk') {
+      previewName.style.fontFamily = 'monospace';
+    } else {
+      previewName.style.fontFamily = 'Geist, sans-serif';
+    }
+  }
+
+  function selectTemplate(type) {
+    const tplMinimal = document.getElementById('tpl-minimal');
+    const tplSig = document.getElementById('tpl-signature');
+
+    if (type === 'minimal') {
+      tplMinimal.className = 'cursor-pointer bg-primary text-on-primary p-4 rounded-xl flex flex-col justify-between h-28 relative shadow-sm transition-all';
+      tplSig.className = 'cursor-pointer bg-surface-container text-on-surface p-4 rounded-xl flex flex-col justify-between h-28 relative transition-all';
+    } else {
+      tplSig.className = 'cursor-pointer bg-primary text-on-primary p-4 rounded-xl flex flex-col justify-between h-28 relative shadow-sm transition-all';
+      tplMinimal.className = 'cursor-pointer bg-surface-container text-on-surface p-4 rounded-xl flex flex-col justify-between h-28 relative transition-all';
+    }
+  }
+
+  function resetDefaults() {
+    document.getElementById('input-name').value = 'ALEX VANCE';
+    document.getElementById('input-title').value = 'Executive Director';
+    document.getElementById('input-extra').value = 'Acro Innovations Ltd.';
+    setTextTransform('uppercase');
+    setLetterSpacing('wide');
+    updateCard();
+    setCardSide('front');
+  }
+</script></main></body></html>

@@ -31,8 +31,8 @@ describe('Customer NFC Card Management & Username-Based Public URLs', () => {
     );
 
     expect(html).toContain('No NFC cards yet');
-    expect(html).toContain('Explore our NFC cards and create your own personalized physical card.');
-    expect(html).toContain('Explore NFC Cards');
+    expect(html).toContain('Order your first custom PVC or metal card and link it to any profile in seconds.');
+    expect(html).toContain('Order your first card');
   });
 
   it('CardsPage renders profile-based NFC URLs (https://taptch.com/{username}) and legacy migration notice', () => {
@@ -80,12 +80,12 @@ describe('Customer NFC Card Management & Username-Based Public URLs', () => {
     );
 
     const plainHtml = html.replace(/<!-- -->/g, '');
-    expect(plainHtml).toContain('Total Purchased');
+    expect(plainHtml).toContain('Total purchased');
     expect(plainHtml).toContain('PVC NFC Card — Black');
     expect(plainHtml).toContain('Metal NFC Card — Black');
     expect(plainHtml).toContain(buildCardUrl('abc123def456'));
     expect(plainHtml).toContain('@john');
-    expect(plainHtml).toContain('Needs profile assignment (legacy card)');
+    expect(plainHtml).toContain('No profile attached yet');
     expect(plainHtml).not.toContain('Custom URL');
   });
 

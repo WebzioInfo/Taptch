@@ -239,4 +239,41 @@ describe('Admin Template Management System — Upload, Compile, Versioning, Comp
     expect(preview.warnings.length).toBeGreaterThan(0);
     expect(preview.compiledPackage.sanitizedHtml).not.toContain('<script');
   });
+
+  it('preserves HTML, CSS, compiledPackage, and version when performing metadata-only updates', async () => {
+    const created = await adminService.createTemplate(
+      {
+        name: 'Metadata Preservation Template',
+        description: 'Initial desc',
+        category: 'luxury',
+        templateType: 'PERSONAL',
+        htmlContent: '<div class="orig"><h1>{{displayName}}</h1></div>',
+        cssContent: '.orig { color: gold; }',
+        publishImmediately: true,
+      },
+      adminActor,
+    );
+
+    const updated = await adminService.updateTemplate(
+      created.id,
+      {
+        name: 'Updated Metadata Name',
+        description: 'Updated desc only',
+        category: 'corporate',
+        templateType: 'BOTH',
+        tags: ['gold', 'executive'],
+      },
+      adminActor,
+    );
+
+    expect(updated.name).toBe('Updated Metadata Name');
+    expect(updated.description).toBe('Updated desc only');
+    expect(updated.category).toBe('corporate');
+    expect(updated.templateType).toBe('BOTH');
+    expect(updated.htmlContent).toBe('<div class="orig"><h1>{{displayName}}</h1></div>');
+    expect(updated.cssContent).toBe('.orig { color: gold; }');
+    expect(updated.currentVersion).toBe(1);
+    expect(updated.publishedVersion).toBe(1);
+    expect((updated.compiledPackage as any).sanitizedHtml).toContain('class="orig"');
+  });
 });

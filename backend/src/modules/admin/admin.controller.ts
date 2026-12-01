@@ -893,6 +893,7 @@ export class AdminController {
   async getTickets(
     @Query('q') q?: string,
     @Query('status') status?: string,
+    @Query('category') category?: string,
     @Query('priority') priority?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
@@ -900,10 +901,25 @@ export class AdminController {
     return this.adminService.getTickets({
       q,
       status,
+      category,
       priority,
       page: page ? Number(page) : 1,
       pageSize: pageSize ? Number(pageSize) : 20,
     });
+  }
+
+  @Get('tickets/customers')
+  @RequirePermissions('tickets.view')
+  @ApiOperation({ summary: 'Search customers for admin ticket creation' })
+  async searchTicketCustomers(@Query('q') q?: string) {
+    return this.adminService.searchTicketCustomers(q);
+  }
+
+  @Get('tickets/customers/:userId/context')
+  @RequirePermissions('tickets.view')
+  @ApiOperation({ summary: 'Get customer orders and NFC cards for ticket linking' })
+  async getTicketCustomerContext(@Param('userId') userId: string) {
+    return this.adminService.getTicketCustomerContext(userId);
   }
 
   @Post('tickets')
@@ -911,11 +927,27 @@ export class AdminController {
   @ApiOperation({ summary: 'Create a support ticket' })
   async createTicket(@Body() body: any, @CurrentActor() actor: ActorContext) {
     const schema = z.object({
-      subject: z.string().trim().min(3).max(255),
-      category: z.enum(['general', 'order', 'card', 'billing', 'profile']).optional(),
+      userId: z.string().trim().min(1, 'Customer selection is required.'),
+      subject: z.string().trim().min(3, 'Subject must be at least 3 characters.').max(255),
+      category: z.enum([
+        'order',
+        'payment',
+        'delivery',
+        'card',
+        'activation',
+        'profile',
+        'account',
+        'business',
+        'billing',
+        'technical',
+        'refund',
+        'general',
+        'other',
+      ]),
       priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
-      message: z.string().trim().min(2).max(4000),
-      userId: z.string().optional(),
+      message: z.string().trim().min(3, 'Description must be at least 3 characters.').max(4000),
+      orderId: z.string().max(64).optional(),
+      cardId: z.string().max(64).optional(),
     });
     const validated = parseWithZod(schema, body, 'Support ticket');
     return this.adminService.createTicket(validated as any, actor);
@@ -946,10 +978,28 @@ export class AdminController {
   @ApiOperation({ summary: 'Update support ticket status' })
   async updateTicketStatus(
     @Param('id') id: string,
-    @Body() body: { status: 'open' | 'in_progress' | 'resolved' | 'closed' },
+    @Body()
+    body: {
+      status:
+      | 'open'
+      | 'in_progress'
+      | 'awaiting_customer'
+      | 'awaiting_support'
+      | 'resolved'
+      | 'closed';
+    },
     @CurrentActor() actor: ActorContext,
   ) {
-    const schema = z.object({ status: z.enum(['open', 'in_progress', 'resolved', 'closed']) });
+    const schema = z.object({
+      status: z.enum([
+        'open',
+        'in_progress',
+        'awaiting_customer',
+        'awaiting_support',
+        'resolved',
+        'closed',
+      ]),
+    });
     const validated = parseWithZod(schema, body, 'Ticket status');
     return this.adminService.updateTicketStatus(id, validated.status, actor);
   }

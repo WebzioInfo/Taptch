@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_blank" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base { html, body { margin: 0; padding: 0; } body { overscroll-behavior: none; } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; }</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "on-primary-container": "#858384", "surface-container": "#edeeef", "on-background": "#191c1d", "on-tertiary-container": "#80848b", "on-tertiary": "#ffffff", "outline-variant": "#c7c6ca", "on-secondary": "#ffffff", "error": "#ba1a1a", "surface-container-lowest": "#ffffff", "surface-container-highest": "#e1e3e4", "on-tertiary-fixed": "#181c22", "primary-fixed-dim": "#c8c6c7", "on-primary-fixed": "#1c1b1c", "primary-fixed": "#e5e2e3", "inverse-primary": "#c8c6c7", "secondary-fixed-dim": "#c8c5ca", "on-surface": "#191c1d", "surface-tint": "#5f5e5f", "on-secondary-fixed-variant": "#47464a", "on-secondary-container": "#656467", "surface-container-low": "#f3f4f5", "tertiary-fixed-dim": "#c3c6ce", "secondary-fixed": "#e4e1e6", "inverse-surface": "#2e3132", "error-container": "#ffdad6", "on-secondary-fixed": "#1b1b1e", "on-tertiary-fixed-variant": "#43474d", "outline": "#77777b", "tertiary": "#000000", "tertiary-container": "#181c22", "surface-dim": "#d9dadb", "secondary": "#5f5e61", "inverse-on-surface": "#f0f1f2", "secondary-container": "#e4e1e6", "surface-variant": "#e1e3e4", "surface": "#f8f9fa", "on-primary": "#ffffff", "on-error": "#ffffff", "tertiary-fixed": "#dfe2ea", "primary-container": "#1c1b1c", "surface-bright": "#f8f9fa", "primary": "#000000", "on-surface-variant": "#46464a", "on-error-container": "#93000a", "surface-container-high": "#e7e8e9", "background": "#f8f9fa", "on-primary-fixed-variant": "#474647" }, "borderRadius": { "DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px" }, "spacing": { "space-sm": "1rem", "gutter": "2rem", "space-lg": "4rem", "space-md": "2rem", "space-xl": "8rem", "space-xs": "0.5rem", "margin": "5rem" }, "fontFamily": { "headline-lg": [ "Geist" ], "editorial-accent": [ "Newsreader" ], "headline-md": [ "Geist" ], "display-hero-mobile": [ "Geist" ], "body-md": [ "Geist" ], "editorial-accent-mobile": [ "Newsreader" ], "label-caps": [ "Geist" ], "body-lg": [ "Geist" ], "display-hero": [ "Geist" ], "headline-lg-mobile": [ "Geist" ], "editorial-inline": [ "Newsreader" ] }, "fontSize": { "headline-lg": [ "56px", { "lineHeight": "64px", "letterSpacing": "-0.03em", "fontWeight": "400" } ], "editorial-accent": [ "104px", { "lineHeight": "96px", "letterSpacing": "-0.02em", "fontWeight": "400" } ], "headline-md": [ "32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "500" } ], "display-hero-mobile": [ "48px", { "lineHeight": "52px", "letterSpacing": "-0.03em", "fontWeight": "400" } ], "body-md": [ "16px", { "lineHeight": "26px", "letterSpacing": "-0.005em", "fontWeight": "400" } ], "editorial-accent-mobile": [ "52px", { "lineHeight": "52px", "letterSpacing": "-0.01em", "fontWeight": "400" } ], "label-caps": [ "12px", { "lineHeight": "16px", "letterSpacing": "0.12em", "fontWeight": "500" } ], "body-lg": [ "20px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "400" } ], "display-hero": [ "96px", { "lineHeight": "96px", "letterSpacing": "-0.04em", "fontWeight": "400" } ], "headline-lg-mobile": [ "36px", { "lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "400" } ], "editorial-inline": [ "36px", { "lineHeight": "40px", "letterSpacing": "-0.01em", "fontWeight": "400" } ] } } } };</script></head><body class="bg-surface-container-low text-on-surface antialiased"><main class="w-full bg-surface-container-low min-h-screen flex items-center justify-center p-6"><div class="flex flex-col w-full relative">
+<!-- Mocked Ambient Underlay (Simulated Checkout Canvas behind Modal) -->
+<div class="w-full max-w-6xl mx-auto opacity-40 pointer-events-none select-none py-12 px-6 flex flex-col gap-12">
+<div class="flex items-center justify-between pb-8">
+<div class="flex items-center gap-3">
+<span class="w-7 h-7 rounded-full bg-primary flex items-center justify-center text-on-primary font-headline-md text-body-md">T</span>
+<span class="font-headline-md text-body-lg tracking-tight text-on-surface">TAPTCH</span>
+</div>
+<span class="font-label-caps text-label-caps text-secondary uppercase tracking-widest">Express Checkout</span>
+</div>
+<div class="grid grid-cols-12 gap-8">
+<div class="col-span-7 flex flex-col gap-8">
+<div>
+<span class="font-label-caps text-label-caps text-secondary uppercase tracking-widest">01 / Shipping Address</span>
+<div class="mt-4 p-6 rounded-lg bg-surface-container flex justify-between items-start">
+<div class="flex flex-col gap-1">
+<span class="font-headline-md text-body-md text-on-surface">Webzio Technology</span>
+<span class="font-body-md text-body-md text-secondary">Door 4B, Calicut Road, Kottakkal, Kerala - 676317</span>
+<span class="font-body-md text-body-md text-secondary mt-1">+91 7907770534</span>
+</div>
+<button class="font-body-md text-body-md text-primary underline">Edit</button>
+</div>
+</div>
+<div>
+<span class="font-label-caps text-label-caps text-secondary uppercase tracking-widest">02 / Shipping Method</span>
+<div class="mt-4 p-6 rounded-lg bg-surface-container flex justify-between items-center">
+<span class="font-body-md text-body-md text-on-surface">Courier Priority Express (Next-Day)</span>
+<span class="font-headline-md text-body-md text-on-surface">Complimentary</span>
+</div>
+</div>
+</div>
+<div class="col-span-5 flex flex-col gap-6">
+<div class="p-8 rounded-lg bg-surface-container-high flex flex-col gap-6">
+<span class="font-label-caps text-label-caps text-secondary uppercase tracking-widest">Cart Summary</span>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="w-16 h-10 rounded-md bg-primary-container"></div>
+<div>
+<p class="font-headline-md text-body-md text-on-surface">Taptch Titanium Pro</p>
+<p class="font-body-md text-label-caps text-secondary">Brushed Obsidian • NFC 216</p>
+</div>
+</div>
+<span class="font-headline-md text-body-md text-on-surface">$185.00</span>
+</div>
+<div class="h-px bg-outline-variant/30 my-2"></div>
+<div class="flex justify-between font-headline-md text-body-lg text-on-surface">
+<span>Total</span>
+<span>$185.00</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Modal Overlay / Backdrop -->
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0C0C0D]/55 backdrop-blur-md transition-opacity duration-300" id="address-modal-backdrop">
+<!-- Modal Card (Strict 520px max width, 24px/1.5rem radius, #F3F4F5 / surface-container-low fill) -->
+<div aria-labelledby="modal-title" aria-modal="true" class="relative w-full max-w-[520px] bg-surface-container-low rounded-[24px] shadow-2xl overflow-hidden transform transition-all duration-300 flex flex-col" id="address-modal-container" role="dialog">
+<!-- Modal Header -->
+<div class="px-8 pt-8 pb-4 flex items-center justify-between">
+<h2 class="font-headline-md text-[20px] leading-[28px] font-semibold text-on-surface tracking-tight" id="modal-title">Add address</h2>
+<!-- 36px Round Close Button -->
+<button aria-label="Close dialog" class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-highest transition-colors flex items-center justify-center text-on-surface group" id="close-modal-btn">
+<span class="material-symbols-outlined text-[18px] transition-transform duration-200 group-hover:scale-110">close</span>
+</button>
+</div>
+<!-- Modal Body / Form -->
+<form class="px-8 py-2 flex flex-col gap-4" id="address-form" onsubmit="event.preventDefault();">
+<!-- Full Name -->
+<div class="flex flex-col gap-1.5">
+<label class="font-body-md text-[13px] leading-[18px] font-medium text-on-surface-variant" for="full_name">Full name *</label>
+<input class="w-full bg-[#EAEBED] text-on-surface rounded-[12px] px-4 py-3 text-[15px] font-body-md focus:outline-none focus:ring-1 focus:ring-primary placeholder-outline transition-all" id="full_name" name="fullName" required="" type="text" value="Webzio Technology"/>
+</div>
+<!-- Phone Number -->
+<div class="flex flex-col gap-1.5">
+<label class="font-body-md text-[13px] leading-[18px] font-medium text-on-surface-variant" for="phone_number">Phone number *</label>
+<input class="w-full bg-[#EAEBED] text-on-surface rounded-[12px] px-4 py-3 text-[15px] font-body-md focus:outline-none focus:ring-1 focus:ring-primary placeholder-outline transition-all" id="phone_number" name="phone" required="" type="tel" value="+91 7907770534"/>
+</div>
+<!-- Address Line 1 -->
+<div class="flex flex-col gap-1.5">
+<label class="font-body-md text-[13px] leading-[18px] font-medium text-on-surface-variant" for="address_line_1">Address line 1 *</label>
+<input class="w-full bg-[#EAEBED] text-on-surface rounded-[12px] px-4 py-3 text-[15px] font-body-md focus:outline-none focus:ring-1 focus:ring-primary placeholder-outline transition-all" id="address_line_1" name="address1" required="" type="text" value="Door 4B, Calicut Road"/>
+</div>
+<!-- Address Line 2 -->
+<div class="flex flex-col gap-1.5">
+<label class="font-body-md text-[13px] leading-[18px] font-medium text-on-surface-variant" for="address_line_2">Address line 2</label>
+<input class="w-full bg-[#EAEBED] text-on-surface rounded-[12px] px-4 py-3 text-[15px] font-body-md focus:outline-none focus:ring-1 focus:ring-primary placeholder-outline transition-all" id="address_line_2" name="address2" type="text" value="Near Apollo Junction, Kottakkal"/>
+</div>
+<!-- 2-column row: City and State -->
+<div class="grid grid-cols-2 gap-3">
+<div class="flex flex-col gap-1.5">
+<label class="font-body-md text-[13px] leading-[18px] font-medium text-on-surface-variant" for="city_field">City *</label>
+<input class="w-full bg-[#EAEBED] text-on-surface rounded-[12px] px-4 py-3 text-[15px] font-body-md focus:outline-none focus:ring-1 focus:ring-primary placeholder-outline transition-all" id="city_field" name="city" required="" type="text" value="Malappuram"/>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-body-md text-[13px] leading-[18px] font-medium text-on-surface-variant" for="state_field">State *</label>
+<input class="w-full bg-[#EAEBED] text-on-surface rounded-[12px] px-4 py-3 text-[15px] font-body-md focus:outline-none focus:ring-1 focus:ring-primary placeholder-outline transition-all" id="state_field" name="state" required="" type="text" value="Kerala"/>
+</div>
+</div>
+<!-- 2-column row: Pincode and Segmented Label -->
+<div class="grid grid-cols-2 gap-3 items-end">
+<div class="flex flex-col gap-1.5">
+<label class="font-body-md text-[13px] leading-[18px] font-medium text-on-surface-variant" for="pincode_field">Pincode *</label>
+<input class="w-full bg-[#EAEBED] text-on-surface rounded-[12px] px-4 py-3 text-[15px] font-body-md focus:outline-none focus:ring-1 focus:ring-primary placeholder-outline transition-all" id="pincode_field" name="pincode" required="" type="text" value="676317"/>
+</div>
+<!-- Segmented Text Toggle -->
+<div class="flex flex-col gap-1.5">
+<span class="font-body-md text-[13px] leading-[18px] font-medium text-on-surface-variant">Label</span>
+<div class="bg-[#EAEBED] rounded-[12px] p-1 flex items-center h-[48px] justify-between">
+<button class="label-toggle-btn flex-1 h-full rounded-[9999px] text-[13px] font-medium transition-all duration-200 bg-primary text-on-primary shadow-sm" data-label="Home" type="button">Home</button>
+<button class="label-toggle-btn flex-1 h-full rounded-[9999px] text-[13px] font-medium transition-all duration-200 text-secondary hover:text-on-surface" data-label="Work" type="button">Work</button>
+<button class="label-toggle-btn flex-1 h-full rounded-[9999px] text-[13px] font-medium transition-all duration-200 text-secondary hover:text-on-surface" data-label="Other" type="button">Other</button>
+</div>
+</div>
+</div>
+<!-- Toggle Row: Set as default delivery address -->
+<div class="pt-2 pb-1 flex items-center justify-between cursor-pointer select-none" id="default-toggle-row">
+<span class="font-body-md text-[14px] font-medium text-on-surface">Set as default delivery address</span>
+<button aria-checked="true" class="w-12 h-7 bg-primary rounded-full relative p-0.5 transition-colors duration-200 flex items-center" id="default-toggle-btn" role="switch" type="button">
+<span class="w-6 h-6 rounded-full bg-surface shadow transform translate-x-5 transition-transform duration-200 pointer-events-none" id="toggle-thumb"></span>
+</button>
+</div>
+<!-- Footer Actions -->
+<div class="pt-5 pb-8 flex items-center justify-end gap-3">
+<button class="px-7 py-3 rounded-full bg-surface-container text-on-surface text-[15px] font-body-md font-medium hover:bg-surface-container-highest transition-all active:scale-[0.98]" id="cancel-modal-btn" type="button">
+            Cancel
+          </button>
+<button class="px-8 py-3 rounded-full bg-primary text-on-primary text-[15px] font-body-md font-medium hover:bg-primary/90 transition-all active:scale-[0.98] shadow-md" id="save-address-btn" type="submit">
+            Save address
+          </button>
+</div>
+</form>
+</div>
+</div>
+<script>
+    (function initAddressModal() {
+      // Label Segmented Toggle Handling
+      const labelButtons = document.querySelectorAll('.label-toggle-btn');
+      labelButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          labelButtons.forEach(b => {
+            b.classList.remove('bg-primary', 'text-on-primary', 'shadow-sm');
+            b.classList.add('text-secondary');
+          });
+          btn.classList.add('bg-primary', 'text-on-primary', 'shadow-sm');
+          btn.classList.remove('text-secondary');
+        });
+      });
+
+      // Default Checkbox / Toggle Handler
+      const toggleRow = document.getElementById('default-toggle-row');
+      const toggleBtn = document.getElementById('default-toggle-btn');
+      const toggleThumb = document.getElementById('toggle-thumb');
+      let isDefault = true;
+
+      function updateToggleState() {
+        toggleBtn.setAttribute('aria-checked', isDefault ? 'true' : 'false');
+        if (isDefault) {
+          toggleBtn.classList.remove('bg-surface-container-highest');
+          toggleBtn.classList.add('bg-primary');
+          toggleThumb.classList.remove('translate-x-0');
+          toggleThumb.classList.add('translate-x-5');
+        } else {
+          toggleBtn.classList.remove('bg-primary');
+          toggleBtn.classList.add('bg-surface-container-highest');
+          toggleThumb.classList.remove('translate-x-5');
+          toggleThumb.classList.add('translate-x-0');
+        }
+      }
+
+      toggleRow.addEventListener('click', () => {
+        isDefault = !isDefault;
+        updateToggleState();
+      });
+
+      // Close / Dismiss Actions
+      const backdrop = document.getElementById('address-modal-backdrop');
+      const closeBtn = document.getElementById('close-modal-btn');
+      const cancelBtn = document.getElementById('cancel-modal-btn');
+      const modalContainer = document.getElementById('address-modal-container');
+
+      function dismissModal() {
+        modalContainer.classList.add('scale-95', 'opacity-0');
+        backdrop.classList.add('opacity-0', 'pointer-events-none');
+        setTimeout(() => {
+          backdrop.style.display = 'none';
+        }, 300);
+      }
+
+      closeBtn.addEventListener('click', dismissModal);
+      cancelBtn.addEventListener('click', dismissModal);
+      
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) {
+          dismissModal();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && backdrop.style.display !== 'none') {
+          dismissModal();
+        }
+      });
+
+      // Form Save Micro-interaction
+      const form = document.getElementById('address-form');
+      const saveBtn = document.getElementById('save-address-btn');
+      form.addEventListener('submit', () => {
+        const originalText = saveBtn.textContent;
+        saveBtn.textContent = 'Saved';
+        saveBtn.classList.add('bg-secondary');
+        setTimeout(() => {
+          dismissModal();
+          setTimeout(() => {
+            saveBtn.textContent = originalText;
+            saveBtn.classList.remove('bg-secondary');
+          }, 300);
+        }, 500);
+      });
+    })();
+  </script>
+</div></main></body></html>

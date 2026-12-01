@@ -141,6 +141,7 @@ export class RazorpayWebhookController {
     });
 
     if (this.ordersService && updatedOrder) {
+      await this.ordersService.redeemCouponForOrder(tx, updatedOrder);
       await this.ordersService.allocateCardsForOrder(tx, updatedOrder);
     }
 

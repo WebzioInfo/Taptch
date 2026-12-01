@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-primary":"#ffffff","surface-container-highest":"#e1e3e4","surface-variant":"#e1e3e4","secondary-container":"#e4e1e6","on-error-container":"#93000a","surface":"#f8f9fa","surface-container-low":"#f3f4f5","on-secondary-fixed-variant":"#47464a","inverse-primary":"#c8c6c7","inverse-on-surface":"#f0f1f2","surface-tint":"#5f5e5f","secondary":"#5f5e61","tertiary":"#000000","on-primary-fixed-variant":"#474647","on-tertiary":"#ffffff","on-secondary-container":"#656467","outline":"#77777b","tertiary-container":"#181c22","on-primary-fixed":"#1c1b1c","secondary-fixed":"#e4e1e6","background":"#f8f9fa","tertiary-fixed":"#dfe2ea","tertiary-fixed-dim":"#c3c6ce","on-error":"#ffffff","on-surface":"#191c1d","surface-container":"#edeeef","surface-dim":"#d9dadb","on-surface-variant":"#46464a","on-primary-container":"#858384","surface-bright":"#f8f9fa","error-container":"#ffdad6","primary":"#000000","on-background":"#191c1d","on-tertiary-container":"#80848b","secondary-fixed-dim":"#c8c5ca","surface-container-lowest":"#ffffff","primary-fixed":"#e5e2e3","outline-variant":"#c7c6ca","on-tertiary-fixed-variant":"#43474d","primary-container":"#1c1b1c","on-secondary-fixed":"#1b1b1e","on-secondary":"#ffffff","primary-fixed-dim":"#c8c6c7","on-tertiary-fixed":"#181c22","surface-container-high":"#e7e8e9","inverse-surface":"#2e3132","error":"#ba1a1a"},"borderRadius":{"DEFAULT":"1rem","lg":"2rem","xl":"3rem","full":"9999px"},"spacing":{"gutter":"2rem","space-lg":"4rem","space-sm":"1rem","space-md":"2rem","space-xs":"0.5rem","space-xl":"8rem","margin":"5rem"},"fontFamily":{"headline-lg-mobile":["Geist"],"display-hero-mobile":["Geist"],"body-md":["Geist"],"display-hero":["Geist"],"headline-lg":["Geist"],"editorial-accent":["Newsreader"],"editorial-inline":["Newsreader"],"body-lg":["Geist"],"editorial-accent-mobile":["Newsreader"],"label-caps":["Geist"],"headline-md":["Geist"]},"fontSize":{"headline-lg-mobile":["36px",{"lineHeight":"42px","letterSpacing":"-0.02em","fontWeight":"400"}],"display-hero-mobile":["48px",{"lineHeight":"52px","letterSpacing":"-0.03em","fontWeight":"400"}],"body-md":["16px",{"lineHeight":"26px","letterSpacing":"-0.005em","fontWeight":"400"}],"display-hero":["96px",{"lineHeight":"96px","letterSpacing":"-0.04em","fontWeight":"400"}],"headline-lg":["56px",{"lineHeight":"64px","letterSpacing":"-0.03em","fontWeight":"400"}],"editorial-accent":["104px",{"lineHeight":"96px","letterSpacing":"-0.02em","fontWeight":"400"}],"editorial-inline":["36px",{"lineHeight":"40px","letterSpacing":"-0.01em","fontWeight":"400"}],"body-lg":["20px",{"lineHeight":"32px","letterSpacing":"-0.01em","fontWeight":"400"}],"editorial-accent-mobile":["52px",{"lineHeight":"52px","letterSpacing":"-0.01em","fontWeight":"400"}],"label-caps":["12px",{"lineHeight":"16px","letterSpacing":"0.12em","fontWeight":"500"}],"headline-md":["32px",{"lineHeight":"40px","letterSpacing":"-0.02em","fontWeight":"500"}]}}}};</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface-container-low font-body-md text-on-surface flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 pt-safe bg-surface-container-low/80 backdrop-blur-xl transition-colors duration-300"><div class="h-16 px-6 flex items-center justify-between"><a class="font-headline-md text-headline-md text-primary tracking-tight flex items-center min-h-[44px]" data-path="pricing" href="#">taptch.</a><div class="flex items-center gap-space-xs"><a class="bg-primary text-on-primary font-body-md text-body-md px-5 h-11 rounded-full flex items-center justify-center hover:bg-primary-container transition-transform active:scale-95" data-path="get-yours" href="#">Get yours</a><button aria-label="Menu" class="w-11 h-11 flex items-center justify-center text-primary hover:text-on-surface-variant transition-colors" type="button"><span class="material-symbols-outlined">menu</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 bg-surface-container-low flex-1"><div class="flex flex-col w-full">
+<!-- 1. PAGE HEADER -->
+<section class="relative px-6 pt-10 pb-12 overflow-hidden">
+<!-- Faint ripple arc behind -->
+<svg aria-hidden="true" class="absolute -top-12 -right-20 w-80 h-80 text-primary opacity-[0.07] pointer-events-none" fill="none" viewbox="0 0 320 320">
+<circle cx="160" cy="160" r="56" stroke="currentColor" stroke-width="1"></circle>
+<circle cx="160" cy="160" r="96" stroke="currentColor" stroke-width="1"></circle>
+<circle cx="160" cy="160" r="136" stroke="currentColor" stroke-width="1"></circle>
+<circle cx="160" cy="160" r="158" stroke="currentColor" stroke-width="1"></circle>
+</svg>
+<div class="relative z-10 flex flex-col gap-5">
+<p class="font-label-caps text-label-caps uppercase text-on-surface-variant">(Pricing) 4 plans</p>
+<h1 class="font-display-hero-mobile text-display-hero-mobile text-on-surface">
+        Simple yearly plans. <em class="font-editorial-accent-mobile text-editorial-accent-mobile italic font-normal">Endless taps.</em>
+</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant">
+        No hidden fees. Unlimited taps and profile scans on every plan.
+      </p>
+<a class="inline-flex items-center gap-2 font-body-md text-body-md text-primary w-fit py-1 group" data-path="get-yours" href="#">
+<span class="underline underline-offset-4 decoration-outline-variant group-hover:decoration-primary transition-colors">Looking for the physical card? Browse NFC cards</span>
+<span class="font-editorial-inline italic text-lg leading-none transition-transform group-hover:translate-x-1">→</span>
+</a>
+</div>
+</section>
+<!-- 2. PLANS CAROUSEL -->
+<section class="flex flex-col gap-6 pb-16">
+<!-- Plain text tabs -->
+<div aria-label="Pricing plans" class="px-6 flex items-center gap-5" id="plan-tabs" role="tablist">
+<button aria-selected="false" class="plan-tab relative pb-2 font-label-caps text-label-caps uppercase text-on-surface-variant transition-colors" data-index="0" role="tab" type="button">
+        NANO
+        <span class="tab-underline absolute left-0 right-0 bottom-0 h-[2px] bg-primary scale-x-0 transition-transform origin-left"></span>
+</button>
+<span class="text-outline-variant text-xs select-none pb-2">·</span>
+<button aria-selected="false" class="plan-tab relative pb-2 font-label-caps text-label-caps uppercase text-on-surface-variant transition-colors" data-index="1" role="tab" type="button">
+        MICRO
+        <span class="tab-underline absolute left-0 right-0 bottom-0 h-[2px] bg-primary scale-x-0 transition-transform origin-left"></span>
+</button>
+<span class="text-outline-variant text-xs select-none pb-2">·</span>
+<button aria-selected="true" class="plan-tab relative pb-2 font-label-caps text-label-caps uppercase text-primary transition-colors" data-index="2" role="tab" type="button">
+        MINI
+        <span class="tab-underline absolute left-0 right-0 bottom-0 h-[2px] bg-primary scale-x-100 transition-transform origin-left"></span>
+</button>
+<span class="text-outline-variant text-xs select-none pb-2">·</span>
+<button aria-selected="false" class="plan-tab relative pb-2 font-label-caps text-label-caps uppercase text-on-surface-variant transition-colors" data-index="3" role="tab" type="button">
+        MAX
+        <span class="tab-underline absolute left-0 right-0 bottom-0 h-[2px] bg-primary scale-x-0 transition-transform origin-left"></span>
+</button>
+</div>
+<!-- Horizontal snap carousel with right-edge fade -->
+<div class="relative w-full">
+<div class="flex gap-4 overflow-x-auto snap-x snap-mandatory px-6 scroll-smooth" id="plans-carousel">
+<!-- Plan 0: Nano (on #F3F4F5, no box) -->
+<article class="plan-slide w-[80vw] shrink-0 snap-center flex flex-col justify-between py-8 pr-4">
+<div class="flex flex-col gap-5">
+<div class="flex flex-col gap-1">
+<span class="font-label-caps text-label-caps uppercase text-on-surface-variant">Nano</span>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">₹0</span>
+<span class="font-body-md text-body-md text-on-surface-variant">forever</span>
+</div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Essential digital identity for individuals getting started with NFC sharing.
+            </p>
+<ul class="flex flex-col gap-3 pt-2 font-body-md text-body-md text-on-surface">
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">check</span>
+<span>1 digital profile</span>
+</li>
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">check</span>
+<span>Unlimited taps &amp; QR scans</span>
+</li>
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">check</span>
+<span>Standard contact save</span>
+</li>
+</ul>
+</div>
+<div class="pt-8">
+<a class="w-full h-12 rounded-full bg-primary text-on-primary font-body-md text-body-md flex items-center justify-center active:scale-[0.98] transition-transform" data-path="get-yours" href="#">
+              Start Free
+            </a>
+</div>
+</article>
+<!-- Plan 1: Micro (on #F3F4F5, no box) -->
+<article class="plan-slide w-[80vw] shrink-0 snap-center flex flex-col justify-between py-8 pr-4">
+<div class="flex flex-col gap-5">
+<div class="flex flex-col gap-1">
+<span class="font-label-caps text-label-caps uppercase text-on-surface-variant">Micro</span>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">₹499</span>
+<span class="font-body-md text-body-md text-on-surface-variant">/year</span>
+</div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Custom styling and essential links for freelancers and independent creators.
+            </p>
+<ul class="flex flex-col gap-3 pt-2 font-body-md text-body-md text-on-surface">
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">check</span>
+<span>Up to 2 digital profiles</span>
+</li>
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">check</span>
+<span>Custom accent &amp; layout themes</span>
+</li>
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">check</span>
+<span>Basic tap &amp; link analytics</span>
+</li>
+</ul>
+</div>
+<div class="pt-8">
+<a class="w-full h-12 rounded-full bg-primary text-on-primary font-body-md text-body-md flex items-center justify-center active:scale-[0.98] transition-transform" data-path="get-yours" href="#">
+              Get Micro
+            </a>
+</div>
+</article>
+<!-- Plan 2: Mini (Solid #0C0C0D black panel, MOST POPULAR) -->
+<article class="plan-slide w-[80vw] shrink-0 snap-center relative overflow-hidden bg-primary text-on-primary rounded-lg p-8 flex flex-col justify-between">
+<!-- Faint ripple arc inside -->
+<svg aria-hidden="true" class="absolute -bottom-16 -right-16 w-64 h-64 text-on-primary opacity-[0.08] pointer-events-none" fill="none" viewbox="0 0 256 256">
+<circle cx="128" cy="128" r="40" stroke="currentColor" stroke-width="1"></circle>
+<circle cx="128" cy="128" r="72" stroke="currentColor" stroke-width="1"></circle>
+<circle cx="128" cy="128" r="104" stroke="currentColor" stroke-width="1"></circle>
+</svg>
+<div class="relative z-10 flex flex-col gap-5">
+<div class="flex flex-col gap-2">
+<span class="font-label-caps text-label-caps uppercase text-on-primary-container">MOST POPULAR</span>
+<span class="font-headline-md text-headline-md text-on-primary">Mini</span>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg-mobile text-headline-lg-mobile text-on-primary">₹1,499</span>
+<span class="font-body-md text-body-md text-on-primary-container">/year</span>
+</div>
+</div>
+<p class="font-body-md text-body-md text-on-primary-container">
+              Built for founders and executives who network daily and capture leads on the spot.
+            </p>
+<ul class="flex flex-col gap-3 pt-2 font-body-md text-body-md text-on-primary">
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[18px] text-on-primary-container">check</span>
+<span>Up to 5 digital profiles</span>
+</li>
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[18px] text-on-primary-container">check</span>
+<span>Lead capture &amp; CRM export</span>
+</li>
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[18px] text-on-primary-container">check</span>
+<span>Real-time tap analytics</span>
+</li>
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[18px] text-on-primary-container">check</span>
+<span>Remove Taptch branding</span>
+</li>
+</ul>
+</div>
+<div class="relative z-10 pt-8">
+<a class="w-full h-12 rounded-full bg-surface-container-low text-primary font-body-md text-body-md font-medium flex items-center justify-center active:scale-[0.98] transition-transform" data-path="get-yours" href="#">
+              Get Mini
+            </a>
+</div>
+</article>
+<!-- Plan 3: Max (on #F3F4F5, no box) -->
+<article class="plan-slide w-[80vw] shrink-0 snap-center flex flex-col justify-between py-8 pr-4">
+<div class="flex flex-col gap-5">
+<div class="flex flex-col gap-1">
+<span class="font-label-caps text-label-caps uppercase text-on-surface-variant">Max</span>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">₹2,999</span>
+<span class="font-body-md text-body-md text-on-surface-variant">/year</span>
+</div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+              Full-scale identity suite for teams, agencies, and multi-brand professionals.
+            </p>
+<ul class="flex flex-col gap-3 pt-2 font-body-md text-body-md text-on-surface">
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">check</span>
+<span>Unlimited digital profiles</span>
+</li>
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">check</span>
+<span>Custom domain &amp; team directory</span>
+</li>
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">check</span>
+<span>Priority concierge support</span>
+</li>
+</ul>
+</div>
+<div class="pt-8">
+<a class="w-full h-12 rounded-full bg-primary text-on-primary font-body-md text-body-md flex items-center justify-center active:scale-[0.98] transition-transform" data-path="get-yours" href="#">
+              Get Max
+            </a>
+</div>
+</article>
+</div>
+<!-- Soft right-edge fade -->
+<div class="pointer-events-none absolute top-0 right-0 bottom-0 w-10 bg-gradient-to-l from-surface-container-low to-transparent"></div>
+</div>
+<!-- Progress line + counter + prev/next -->
+<div class="px-6 flex items-center justify-between gap-4">
+<div class="flex-1 h-[2px] bg-surface-container-highest overflow-hidden">
+<div class="h-full bg-primary transition-all duration-300" id="carousel-progress" style="width: 75%;"></div>
+</div>
+<div class="flex items-center gap-3">
+<span class="font-label-caps text-label-caps text-on-surface-variant tabular-nums" id="carousel-counter">03 / 04</span>
+<div class="flex items-center gap-2">
+<button aria-label="Previous plan" class="w-9 h-9 rounded-full bg-surface-container-high text-primary flex items-center justify-center active:scale-95 transition-transform" id="carousel-prev" type="button">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+</button>
+<button aria-label="Next plan" class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center active:scale-95 transition-transform" id="carousel-next" type="button">
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. COMPARISON -->
+<section class="flex flex-col gap-8 py-12">
+<div class="px-6 flex flex-col gap-3">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">
+        Every plan, <em class="font-editorial-inline text-editorial-inline italic font-normal">side by side.</em>
+</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">
+        A full breakdown of what each plan includes.
+      </p>
+</div>
+<!-- Horizontally scrollable borderless table with sticky first column & right-edge fade -->
+<div class="relative w-full">
+<div class="overflow-x-auto px-6">
+<table class="w-full min-w-[540px] border-collapse text-left">
+<thead class="sticky top-0 z-20 bg-surface-container-low">
+<tr>
+<th class="sticky left-0 z-30 bg-surface-container-low py-4 pr-4 font-label-caps text-label-caps uppercase text-on-surface-variant w-[170px]">Features</th>
+<th class="py-4 px-3 font-label-caps text-label-caps uppercase text-on-surface-variant text-center w-[90px]">Nano</th>
+<th class="py-4 px-3 font-label-caps text-label-caps uppercase text-on-surface-variant text-center w-[90px]">Micro</th>
+<th class="py-4 px-3 font-label-caps text-label-caps uppercase text-primary text-center w-[95px] bg-surface-container-high rounded-t-2xl">Mini</th>
+<th class="py-4 px-3 font-label-caps text-label-caps uppercase text-on-surface-variant text-center w-[90px]">Max</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md text-on-surface">
+<!-- Group: Profiles -->
+<tr>
+<td class="sticky left-0 z-10 bg-surface-container-low pt-6 pb-2 pr-4 font-label-caps text-label-caps uppercase text-on-surface-variant">Profiles</td>
+<td class="pt-6 pb-2"></td>
+<td class="pt-6 pb-2"></td>
+<td class="pt-6 pb-2 bg-surface-container-high"></td>
+<td class="pt-6 pb-2"></td>
+</tr>
+<tr>
+<td class="sticky left-0 z-10 bg-surface-container-low py-3 pr-4 text-on-surface">Digital profiles</td>
+<td class="py-3 px-3 text-center text-on-surface-variant">1</td>
+<td class="py-3 px-3 text-center text-on-surface-variant">2</td>
+<td class="py-3 px-3 text-center text-primary font-medium bg-surface-container-high">5</td>
+<td class="py-3 px-3 text-center text-on-surface-variant">Unlimited</td>
+</tr>
+<tr>
+<td class="sticky left-0 z-10 bg-surface-container-low py-3 pr-4 text-on-surface">Taps &amp; QR scans</td>
+<td class="py-3 px-3 text-center text-on-surface-variant">Unlimited</td>
+<td class="py-3 px-3 text-center text-on-surface-variant">Unlimited</td>
+<td class="py-3 px-3 text-center text-primary font-medium bg-surface-container-high">Unlimited</td>
+<td class="py-3 px-3 text-center text-on-surface-variant">Unlimited</td>
+</tr>
+<!-- Group: Design -->
+<tr>
+<td class="sticky left-0 z-10 bg-surface-container-low pt-7 pb-2 pr-4 font-label-caps text-label-caps uppercase text-on-surface-variant">Design</td>
+<td class="pt-7 pb-2"></td>
+<td class="pt-7 pb-2"></td>
+<td class="pt-7 pb-2 bg-surface-container-high"></td>
+<td class="pt-7 pb-2"></td>
+</tr>
+<tr>
+<td class="sticky left-0 z-10 bg-surface-container-low py-3 pr-4 text-on-surface">Custom themes</td>
+<td class="py-3 px-3 text-center text-on-surface-variant">—</td>
+<td class="py-3 px-3 text-center"><span class="material-symbols-outlined text-[18px]">check</span></td>
+<td class="py-3 px-3 text-center bg-surface-container-high"><span class="material-symbols-outlined text-[18px]">check</span></td>
+<td class="py-3 px-3 text-center"><span class="material-symbols-outlined text-[18px]">check</span></td>
+</tr>
+<tr>
+<td class="sticky left-0 z-10 bg-surface-container-low py-3 pr-4 text-on-surface">Remove branding</td>
+<td class="py-3 px-3 text-center text-on-surface-variant">—</td>
+<td class="py-3 px-3 text-center text-on-surface-variant">—</td>
+<td class="py-3 px-3 text-center bg-surface-container-high"><span class="material-symbols-outlined text-[18px]">check</span></td>
+<td class="py-3 px-3 text-center"><span class="material-symbols-outlined text-[18px]">check</span></td>
+</tr>
+<!-- Group: Business tools -->
+<tr>
+<td class="sticky left-0 z-10 bg-surface-container-low pt-7 pb-2 pr-4 font-label-caps text-label-caps uppercase text-on-surface-variant">Business tools</td>
+<td class="pt-7 pb-2"></td>
+<td class="pt-7 pb-2"></td>
+<td class="pt-7 pb-2 bg-surface-container-high"></td>
+<td class="pt-7 pb-2"></td>
+</tr>
+<tr>
+<td class="sticky left-0 z-10 bg-surface-container-low py-3 pr-4 text-on-surface">Lead capture form</td>
+<td class="py-3 px-3 text-center text-on-surface-variant">—</td>
+<td class="py-3 px-3 text-center text-on-surface-variant">—</td>
+<td class="py-3 px-3 text-center bg-surface-container-high"><span class="material-symbols-outlined text-[18px]">check</span></td>
+<td class="py-3 px-3 text-center"><span class="material-symbols-outlined text-[18px]">check</span></td>
+</tr>
+<tr>
+<td class="sticky left-0 z-10 bg-surface-container-low py-3 pr-4 text-on-surface">Custom domain</td>
+<td class="py-3 px-3 text-center text-on-surface-variant">—</td>
+<td class="py-3 px-3 text-center text-on-surface-variant">—</td>
+<td class="py-3 px-3 text-center text-on-surface-variant bg-surface-container-high">—</td>
+<td class="py-3 px-3 text-center"><span class="material-symbols-outlined text-[18px]">check</span></td>
+</tr>
+<!-- Group: Analytics -->
+<tr>
+<td class="sticky left-0 z-10 bg-surface-container-low pt-7 pb-2 pr-4 font-label-caps text-label-caps uppercase text-on-surface-variant">Analytics</td>
+<td class="pt-7 pb-2"></td>
+<td class="pt-7 pb-2"></td>
+<td class="pt-7 pb-2 bg-surface-container-high"></td>
+<td class="pt-7 pb-2"></td>
+</tr>
+<tr>
+<td class="sticky left-0 z-10 bg-surface-container-low py-3 pr-4 text-on-surface">Tap &amp; link insights</td>
+<td class="py-3 px-3 text-center text-on-surface-variant">—</td>
+<td class="py-3 px-3 text-center text-on-surface-variant">Basic</td>
+<td class="py-3 px-3 text-center text-primary font-medium bg-surface-container-high">Real-time</td>
+<td class="py-3 px-3 text-center text-on-surface-variant">Real-time</td>
+</tr>
+<!-- Group: Support -->
+<tr>
+<td class="sticky left-0 z-10 bg-surface-container-low pt-7 pb-2 pr-4 font-label-caps text-label-caps uppercase text-on-surface-variant">Support</td>
+<td class="pt-7 pb-2"></td>
+<td class="pt-7 pb-2"></td>
+<td class="pt-7 pb-2 bg-surface-container-high"></td>
+<td class="pt-7 pb-2"></td>
+</tr>
+<tr>
+<td class="sticky left-0 z-10 bg-surface-container-low py-3 pb-5 pr-4 text-on-surface">Support tier</td>
+<td class="py-3 pb-5 px-3 text-center text-on-surface-variant">Email</td>
+<td class="py-3 pb-5 px-3 text-center text-on-surface-variant">Email</td>
+<td class="py-3 pb-5 px-3 text-center text-primary font-medium bg-surface-container-high rounded-b-2xl">Priority</td>
+<td class="py-3 pb-5 px-3 text-center text-on-surface-variant">Concierge</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Right-edge fade -->
+<div class="pointer-events-none absolute top-0 right-0 bottom-0 w-8 bg-gradient-to-l from-surface-container-low to-transparent"></div>
+</div>
+</section>
+<!-- 4. CLOSING BLACK SECTION -->
+<section class="relative w-full bg-primary text-on-primary px-6 pt-16 pb-12 overflow-hidden flex flex-col gap-10">
+<div class="flex flex-col gap-6 relative z-10">
+<h2 class="font-display-hero-mobile text-display-hero-mobile text-on-primary">
+        Start free. <em class="font-editorial-accent-mobile text-editorial-accent-mobile italic font-normal">Upgrade</em> when you grow.
+      </h2>
+<a class="w-full h-14 rounded-full bg-surface-container-low text-primary font-body-md text-body-md font-medium flex items-center justify-center gap-2 active:scale-[0.98] transition-transform" data-path="get-yours" href="#">
+<span>Start Free</span>
+<span class="font-editorial-inline italic text-lg leading-none">→</span>
+</a>
+<p class="font-body-md text-body-md text-on-primary-container text-center">
+        Nano is free forever.
+      </p>
+</div>
+<!-- Giant lowercase "taptch." wordmark with concentric ripple arcs emitting from "." -->
+<div class="relative pt-6 pb-2 flex items-center justify-center select-none">
+<svg aria-label="taptch." class="w-full h-auto overflow-visible text-on-primary" fill="none" viewbox="0 0 342 96">
+<!-- Concentric ripple arcs emitting from the dot at (318, 72) -->
+<circle cx="318" cy="72" r="18" stroke="currentColor" stroke-opacity="0.16" stroke-width="1"></circle>
+<circle cx="318" cy="72" r="36" stroke="currentColor" stroke-opacity="0.11" stroke-width="1"></circle>
+<circle cx="318" cy="72" r="56" stroke="currentColor" stroke-opacity="0.07" stroke-width="1"></circle>
+<circle cx="318" cy="72" r="78" stroke="currentColor" stroke-opacity="0.04" stroke-width="1"></circle>
+<text fill="currentColor" font-family="Geist, sans-serif" font-size="88" font-weight="500" letter-spacing="-0.05em" x="0" y="76">taptch.</text>
+</svg>
+</div>
+</section>
+</div>
+<script>
+  (function () {
+    const carousel = document.getElementById('plans-carousel');
+    const slides = Array.from(document.querySelectorAll('.plan-slide'));
+    const tabs = Array.from(document.querySelectorAll('.plan-tab'));
+    const progress = document.getElementById('carousel-progress');
+    const counter = document.getElementById('carousel-counter');
+    const prevBtn = document.getElementById('carousel-prev');
+    const nextBtn = document.getElementById('carousel-next');
+
+    if (!carousel || !slides.length) return;
+
+    let currentIndex = 2; // Open on Mini by default
+
+    function updateUI(index) {
+      currentIndex = Math.max(0, Math.min(index, slides.length - 1));
+      tabs.forEach((tab, i) => {
+        const isActive = i === currentIndex;
+        tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        tab.classList.toggle('text-primary', isActive);
+        tab.classList.toggle('text-on-surface-variant', !isActive);
+        const underline = tab.querySelector('.tab-underline');
+        if (underline) {
+          underline.classList.toggle('scale-x-100', isActive);
+          underline.classList.toggle('scale-x-0', !isActive);
+        }
+      });
+
+      const pct = ((currentIndex + 1) / slides.length) * 100;
+      if (progress) progress.style.width = pct + '%';
+      if (counter) counter.textContent = '0' + (currentIndex + 1) + ' / 0' + slides.length;
+    }
+
+    function scrollToSlide(index, smooth = true) {
+      const target = slides[index];
+      if (!target) return;
+      const offset = target.offsetLeft - 24; // match px-6
+      carousel.scrollTo({
+        left: offset,
+        behavior: smooth ? 'smooth' : 'auto'
+      });
+      updateUI(index);
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const idx = parseInt(tab.getAttribute('data-index'), 10);
+        scrollToSlide(idx, true);
+      });
+    });
+
+    if (prevBtn) {
+      prevBtn.addEventListener('click', () => {
+        scrollToSlide(Math.max(0, currentIndex - 1), true);
+      });
+    }
+
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => {
+        scrollToSlide(Math.min(slides.length - 1, currentIndex + 1), true);
+      });
+    }
+
+    let scrollTimer;
+    carousel.addEventListener('scroll', () => {
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => {
+        const center = carousel.scrollLeft + carousel.clientWidth / 2;
+        let closest = 0;
+        let minDist = Infinity;
+        slides.forEach((slide, i) => {
+          const slideCenter = slide.offsetLeft + slide.offsetWidth / 2;
+          const dist = Math.abs(center - slideCenter);
+          if (dist < minDist) {
+            minDist = dist;
+            closest = i;
+          }
+        });
+        updateUI(closest);
+      }, 60);
+    }, { passive: true });
+
+    // Initialize on Mini without animation
+    scrollToSlide(2, false);
+  })();
+</script></main><footer class="w-full bg-primary text-on-primary px-6 py-space-lg pb-safe"><div class="flex flex-col gap-space-md"><div class="flex flex-col gap-space-sm"><details class="group"><summary class="flex items-center justify-between min-h-[44px] cursor-pointer list-none font-label-caps text-label-caps uppercase text-on-primary-container"><span>Product</span><span class="material-symbols-outlined text-[20px] transition-transform group-open:rotate-180">expand_more</span></summary><div class="flex flex-col gap-space-xs pt-space-xs pb-space-sm font-body-md text-body-md text-on-primary"><a class="min-h-[44px] flex items-center hover:text-on-primary-container transition-colors" data-path="pricing" href="#">Pricing</a><a class="min-h-[44px] flex items-center hover:text-on-primary-container transition-colors" data-path="get-yours" href="#">Get yours</a></div></details><details class="group"><summary class="flex items-center justify-between min-h-[44px] cursor-pointer list-none font-label-caps text-label-caps uppercase text-on-primary-container"><span>Guides</span><span class="material-symbols-outlined text-[20px] transition-transform group-open:rotate-180">expand_more</span></summary><div class="flex flex-col gap-space-xs pt-space-xs pb-space-sm font-body-md text-body-md text-on-primary"><a class="min-h-[44px] flex items-center hover:text-on-primary-container transition-colors" data-path="nfc-setup" href="#">NFC Setup</a></div></details><details class="group"><summary class="flex items-center justify-between min-h-[44px] cursor-pointer list-none font-label-caps text-label-caps uppercase text-on-primary-container"><span>Account</span><span class="material-symbols-outlined text-[20px] transition-transform group-open:rotate-180">expand_more</span></summary><div class="flex flex-col gap-space-xs pt-space-xs pb-space-sm font-body-md text-body-md text-on-primary"><a class="min-h-[44px] flex items-center hover:text-on-primary-container transition-colors" data-path="login" href="#">Sign in</a></div></details><details class="group"><summary class="flex items-center justify-between min-h-[44px] cursor-pointer list-none font-label-caps text-label-caps uppercase text-on-primary-container"><span>Legal</span><span class="material-symbols-outlined text-[20px] transition-transform group-open:rotate-180">expand_more</span></summary><div class="flex flex-col gap-space-xs pt-space-xs pb-space-sm font-body-md text-body-md text-on-primary"><a class="min-h-[44px] flex items-center hover:text-on-primary-container transition-colors" data-path="privacy" href="#">Privacy Policy</a><a class="min-h-[44px] flex items-center hover:text-on-primary-container transition-colors" data-path="terms" href="#">Terms of Service</a></div></details></div><div class="flex flex-col gap-space-xs pt-space-sm"><a class="font-body-md text-body-md text-on-primary min-h-[44px] flex items-center hover:text-on-primary-container transition-colors" href="mailto:support@taptch.com">support@taptch.com</a><p class="font-label-caps text-label-caps text-on-primary-container">© Taptch · by Webzio Technology Private Limited</p></div></div></footer></body></html>

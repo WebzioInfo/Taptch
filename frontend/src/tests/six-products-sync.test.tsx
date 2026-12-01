@@ -183,7 +183,8 @@ describe('6-Product State Synchronization (Studio Skeleton -> Studio -> Checkout
       expect(html).toContain('Selected NFC Smart Card');
       expect(html).toContain(prod.name);
       expect(html).toContain(prod.colorName);
-      expect(html).toContain(prod.imageUrl);
+      expect(html).toContain(prod.color);
+      expect(html).not.toContain('TAPTCH NFC');
       expect(html).toContain(prod.basePrice.toLocaleString('en-IN'));
       expect(html).not.toContain('Choose Your NFC Smart Card');
     },

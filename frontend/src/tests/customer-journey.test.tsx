@@ -52,19 +52,17 @@ describe('Customer Purchase Journey & Public Exploration', () => {
     expect(html).toContain('Customize');
   });
 
-  it('renders Personal vs Business Account Type selection on RegisterPage', () => {
+  it('renders RegisterPage without Account Type selection (moved to post-auth AccountTypeModal)', () => {
     const html = renderWithProviders(<RegisterPage />, '/register?redirect=%2Fcheckout');
-    expect(html).toContain('Account Type');
-    expect(html).toContain('Personal');
-    expect(html).toContain('Business');
-    expect(html).toContain('1 Profile');
-    expect(html).toContain('Multi-Profile');
+    expect(html).toContain('Make it');
+    expect(html).toContain('Sign up with Google');
+    expect(html).not.toContain('Account Type');
   });
 
   it('renders My NFC Cards management shell', () => {
     const html = renderWithProviders(<CardsPage />, '/cards');
     expect(html).toContain('My NFC Cards');
-    expect(html).toContain('Order New NFC Card');
+    expect(html).toContain('Order new card');
   });
 
   it('enforces 3-state auth lifecycle and blocks unauthenticated ProtectedRoute rendering', () => {
