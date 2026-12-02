@@ -20,31 +20,95 @@ import { parseWithZod } from '../../common/validation/zod-validate';
 import type { ActorContext } from '../../common/types';
 import { CouponsService, type CreateCouponInput, type UpdateCouponInput } from './coupons.service';
 
-const createCouponSchema = z.object({
-  code: z.string().min(3).max(32),
-  description: z.string().max(500).nullable().optional(),
-  discountType: z.enum(['PERCENTAGE', 'FIXED_AMOUNT']).optional().default('PERCENTAGE'),
-  discountValue: z.number().positive(),
-  maxDiscountAmount: z.number().positive().nullable().optional(),
-  minOrderAmount: z.number().nonnegative().nullable().optional(),
-  usageType: z.enum(['SINGLE_USE', 'MULTIPLE_USE']),
-  usageLimit: z.number().int().positive().nullable().optional(),
-  expiresAt: z.string().min(1),
-  isActive: z.boolean().optional().default(true),
-});
+const CODE_REGEX = /^[A-Z0-9-]+$/;
 
-const updateCouponSchema = z.object({
-  code: z.string().min(3).max(32).optional(),
-  description: z.string().max(500).nullable().optional(),
-  discountType: z.enum(['PERCENTAGE', 'FIXED_AMOUNT']).optional(),
-  discountValue: z.number().positive().optional(),
-  maxDiscountAmount: z.number().positive().nullable().optional(),
-  minOrderAmount: z.number().nonnegative().nullable().optional(),
-  usageType: z.enum(['SINGLE_USE', 'MULTIPLE_USE']).optional(),
-  usageLimit: z.number().int().positive().nullable().optional(),
-  expiresAt: z.string().min(1).optional(),
-  isActive: z.boolean().optional(),
-});
+const createCouponSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .transform((v) => v.toUpperCase())
+      .refine((v) => v.length >= 3 && v.length <= 32, {
+        message: 'Coupon code must be between 3 and 32 characters.',
+      })
+      .refine((v) => CODE_REGEX.test(v), {
+        message: 'Coupon code may only contain A-Z, 0-9, and hyphens.',
+      }),
+    description: z.string().trim().max(500).nullable().optional(),
+    discountType: z.enum(['PERCENTAGE', 'FIXED_AMOUNT']).optional().default('PERCENTAGE'),
+    discountValue: z.number().min(1, 'Discount must be at least 1%.'),
+    maxDiscountAmount: z.number().nonnegative().nullable().optional(),
+    minOrderAmount: z.number().nonnegative().nullable().optional(),
+    usageType: z.enum(['SINGLE_USE', 'MULTIPLE_USE']),
+    usageLimit: z.number().int().positive().nullable().optional(),
+    expiresAt: z.string().min(1),
+    isActive: z.boolean().optional().default(true),
+  })
+  .superRefine((data, ctx) => {
+    if (data.discountType === 'PERCENTAGE' && data.discountValue > 100) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['discountValue'],
+        message: 'Percentage discount cannot exceed 100%.',
+      });
+    }
+    if (data.usageType === 'SINGLE_USE' && data.usageLimit != null && data.usageLimit !== 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['usageLimit'],
+        message: 'Single-use coupons must have a usage limit of 1.',
+      });
+    }
+    const exp = new Date(data.expiresAt);
+    if (Number.isNaN(exp.getTime()) || exp.getTime() <= Date.now()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['expiresAt'],
+        message: 'Expiry date & time must be in the future.',
+      });
+    }
+  });
+
+const updateCouponSchema = z
+  .object({
+    code: z.unknown().optional(),
+    description: z.string().trim().max(500).nullable().optional(),
+    discountType: z.enum(['PERCENTAGE', 'FIXED_AMOUNT']).optional(),
+    discountValue: z.number().min(1).optional(),
+    maxDiscountAmount: z.number().nonnegative().nullable().optional(),
+    minOrderAmount: z.number().nonnegative().nullable().optional(),
+    usageType: z.enum(['SINGLE_USE', 'MULTIPLE_USE']).optional(),
+    usageLimit: z.number().int().positive().nullable().optional(),
+    expiresAt: z.string().min(1).optional(),
+    isActive: z.boolean().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.code !== undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['code'],
+        message: 'Coupon code cannot be changed after creation.',
+      });
+    }
+    if (
+      (data.discountType === undefined || data.discountType === 'PERCENTAGE') &&
+      data.discountValue !== undefined &&
+      data.discountValue > 100
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['discountValue'],
+        message: 'Percentage discount cannot exceed 100%.',
+      });
+    }
+    if (data.usageType === 'SINGLE_USE' && data.usageLimit != null && data.usageLimit !== 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['usageLimit'],
+        message: 'Single-use coupons must have a usage limit of 1.',
+      });
+    }
+  });
 
 @ApiTags('Admin Coupons')
 @ApiBearerAuth()

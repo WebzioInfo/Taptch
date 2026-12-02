@@ -1,421 +1,524 @@
-import React, { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Eye, Truck, Package, AlertCircle, CreditCard, CheckCircle2 } from 'lucide-react';
+import React, { memo, useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
+  Package,
+  RefreshCw,
+  Search,
+} from 'lucide-react';
 import { ApiClient } from '../../services/api';
 import { useAdminPermissions } from '../../hooks/useAdminPermissions';
-import { AdminPageHeader } from '../../components/common/AdminPageHeader';
-import { DataTable, type ColumnDef } from '../../components/ui/data-table';
-import { Button } from '../../components/ui/button';
-import { StatusBadge } from '../../components/ui/status-badge';
+import { useDebouncedValue } from './cards/useAdminCardLookups';
+import { CancelOrderModal } from './orders/CancelOrderModal';
 import {
-  OrderDetailsModal,
-  type OrderDetailsData,
-} from '../../components/admin/OrderDetailsModal';
-import { OrderStatusUpdateModal } from '../../components/admin/OrderStatusUpdateModal';
-import { CARD_STATUS_LABELS, normalizeCardStatus } from '../../lib/card-status';
+  formatCurrencyInr,
+  formatOrderDate,
+  formatOrderStatusLabel,
+  getStatusPillClass,
+} from './orders/orderLabels';
+import { OrderViewModal } from './orders/OrderViewModal';
+import type { AdminOrderRow, OrdersResponse } from './orders/types';
+import { UpdateFulfillmentModal } from './orders/UpdateFulfillmentModal';
 
-interface AdminOrderRow {
-  id: string;
-  orderNumber: string;
-  material: string;
-  quantity: number;
-  totalAmount: number;
-  currency: string;
-  orderStatus: string;
-  paymentStatus: string;
-  paymentMethod?: string;
-  courierName: string | null;
-  trackingNumber: string | null;
-  createdAt: string;
-  user: { id: string; name: string; email: string; phoneNumber?: string | null };
-  items: Array<{ id: string; productName?: string; quantity: number }>;
-  assignedCards?: Array<{ id: string; cardCode: string | null; status: string }>;
+interface OrderTableRowProps {
+  order: AdminOrderRow;
+  canManage: boolean;
+  onView: (order: AdminOrderRow) => void;
+  onUpdate: (e: React.MouseEvent, order: AdminOrderRow) => void;
+  onCancel: (e: React.MouseEvent, order: AdminOrderRow) => void;
 }
 
-interface OrdersResponse {
-  items: AdminOrderRow[];
-  total: number;
-  page: number;
-  pageSize: number;
-}
+const OrderTableRow = memo(function OrderTableRow({
+  order,
+  canManage,
+  onView,
+  onUpdate,
+  onCancel,
+}: OrderTableRowProps) {
+  const cards = order.cards || [];
+  const visibleCards = cards.slice(0, 3);
+  const extraCards = Math.max(0, cards.length - 3);
+  const normalizedStatus = (order.orderStatus || '').toUpperCase();
+  const isTerminal = normalizedStatus === 'CANCELLED' || normalizedStatus === 'DELIVERED';
+
+  return (
+    <tr
+      onClick={() => onView(order)}
+      className="cursor-pointer transition-colors hover:bg-[#f7f7f5]"
+    >
+      <td className="py-4 px-4">
+        <div className="font-mono text-xs font-semibold text-[#111111]">
+          #{order.orderNumber}
+        </div>
+        <div className="mt-0.5 font-mono text-[11px] text-[#77777b]">
+          {formatOrderDate(order.createdAt)}
+        </div>
+      </td>
+      <td className="py-4 px-4">
+        <div className="text-xs font-medium text-[#111111]">
+          {order.customerName || order.user?.name || '—'}
+        </div>
+        <div className="mt-0.5 max-w-[190px] truncate font-mono text-[11px] text-[#5f5e61]">
+          {order.customerEmail || order.user?.email || '—'}
+        </div>
+      </td>
+      <td className="py-4 px-4">
+        <div className="text-xs font-medium text-[#111111]">
+          {order.productName || 'NFC Card'} × {order.quantity}
+        </div>
+        {cards.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1">
+            {visibleCards.map((c) => (
+              <span
+                key={c.id}
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center rounded-md bg-[#f3f4f5] px-2 py-0.5 font-mono text-[10px] text-[#111111]"
+              >
+                {c.cardCode || c.id.slice(0, 8)}
+              </span>
+            ))}
+            {extraCards > 0 && (
+              <span
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center rounded-md bg-[#ececef] px-2 py-0.5 font-mono text-[10px] text-[#5f5e61]"
+              >
+                +{extraCards} more
+              </span>
+            )}
+          </div>
+        )}
+      </td>
+      <td className="py-4 px-4 font-mono text-xs font-medium text-[#111111]">
+        {formatCurrencyInr(order.totalAmount)}
+      </td>
+      <td className="py-4 px-4">
+        <span
+          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${getStatusPillClass(
+            order.paymentStatus,
+          )}`}
+        >
+          {formatOrderStatusLabel(order.paymentStatus)}
+        </span>
+      </td>
+      <td className="py-4 px-4">
+        <span
+          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${getStatusPillClass(
+            order.orderStatus,
+          )}`}
+        >
+          {formatOrderStatusLabel(order.orderStatus)}
+        </span>
+      </td>
+      <td className="py-4 px-4 text-right">
+        <div className="inline-flex items-center justify-end gap-1.5">
+          {canManage && !isTerminal && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => onUpdate(e, order)}
+                className="inline-flex h-8 items-center rounded-lg bg-[#111111] px-3 text-[11px] font-medium text-white transition-colors hover:bg-[#2a2a2d]"
+              >
+                Update
+              </button>
+              <button
+                type="button"
+                onClick={(e) => onCancel(e, order)}
+                className="inline-flex h-8 items-center rounded-lg bg-[#f3f4f5] px-3 text-[11px] font-medium text-[#991b1b] transition-colors hover:bg-[#fee2e2]"
+              >
+                Cancel
+              </button>
+            </>
+          )}
+        </div>
+      </td>
+    </tr>
+  );
+});
 
 export function AdminOrdersPage() {
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { can } = useAdminPermissions();
   const canManage = can('orders.manage');
 
-  const [q, setQ] = useState(searchParams.get('q') || '');
-  const [orderStatusFilter, setOrderStatusFilter] = useState('ALL');
-  const [page, setPage] = useState(1);
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
-  const [fulfillTarget, setFulfillTarget] = useState<AdminOrderRow | null>(null);
-  const [modalError, setModalError] = useState<string | null>(null);
-  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [searchInput, setSearchInput] = useState(searchParams.get('q') || '');
+  const debouncedSearch = useDebouncedValue(searchInput.trim(), 300);
 
-    const { data, isLoading, isFetching, isError, error, refetch } = useQuery<OrdersResponse>({
-      queryKey: ['admin-orders', q, orderStatusFilter, page],
-      queryFn: () => {
-        const params = new URLSearchParams();
-        if (q.trim()) params.set('q', q.trim());
-        if (orderStatusFilter !== 'ALL') params.set('orderStatus', orderStatusFilter);
-        params.set('page', String(page));
-        params.set('pageSize', '20');
-        return ApiClient.get<OrdersResponse>(`/api/v1/admin/orders?${params.toString()}`);
-      },
-    });
+  const statusFilter = searchParams.get('status') || 'ALL';
+  const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1);
 
-    const {
-      data: detailData,
-      isLoading: detailLoading,
-      isError: detailIsError,
-      error: detailError,
-      refetch: refetchDetail,
-    } = useQuery<OrderDetailsData>({
-      queryKey: ['admin-order-detail', selectedOrderId],
-      queryFn: () => ApiClient.get<OrderDetailsData>(`/api/v1/admin/orders/${selectedOrderId}`),
-      enabled: Boolean(selectedOrderId),
-    });
+  const [viewOrderId, setViewOrderId] = useState<string | null>(null);
+  const [updateOrder, setUpdateOrder] = useState<AdminOrderRow | null>(null);
+  const [cancelOrder, setCancelOrder] = useState<AdminOrderRow | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
-    const fulfillmentMutation = useMutation({
-      mutationFn: (payload: {
-        orderId: string;
-        orderStatus: string;
-        expectedCurrentStatus?: string;
-        courierName?: string;
-        trackingNumber?: string;
-      }) =>
-        ApiClient.patch(`/api/v1/admin/orders/${payload.orderId}/fulfillment`, {
-          orderStatus: payload.orderStatus,
-          expectedCurrentStatus: payload.expectedCurrentStatus,
-          courierName: payload.courierName || undefined,
-          trackingNumber: payload.trackingNumber || undefined,
-        }),
-      onSuccess: (_data, variables) => {
-        setModalError(null);
-        setActionError(null);
-        setActionSuccess(`Order updated to ${variables.orderStatus}.`);
-        setFulfillTarget(null);
-        queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
-        queryClient.invalidateQueries({ queryKey: ['admin-order-detail'] });
-        queryClient.invalidateQueries({ queryKey: ['admin-overview'] });
-      },
-      onError: (err: Error) => {
-        const msg = err.message || 'Failed to update order status.';
-        setModalError(msg);
-        setActionError(msg);
-      },
-    });
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => setToast(null), 2600);
+  }, []);
 
-    const cancelMutation = useMutation({
-      mutationFn: (payload: {
-        orderId: string;
-        reason: string;
-        confirmDispatchedReturn: boolean;
-        expectedCurrentStatus: string;
-      }) =>
-        ApiClient.post(`/api/v1/admin/orders/${payload.orderId}/cancel`, {
-          reason: payload.reason,
-          confirmDispatchedReturn: payload.confirmDispatchedReturn,
-          expectedCurrentStatus: payload.expectedCurrentStatus,
-        }),
-      onSuccess: () => {
-        setModalError(null);
-        setActionError(null);
-        setActionSuccess('Order cancelled successfully.');
-        setFulfillTarget(null);
-        queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
-        queryClient.invalidateQueries({ queryKey: ['admin-order-detail'] });
-        queryClient.invalidateQueries({ queryKey: ['admin-overview'] });
-      },
-      onError: (err: Error) => {
-        const msg = err.message || 'Failed to cancel order.';
-        setModalError(msg);
-        setActionError(msg);
-      },
-    });
+  const updateFilterParam = useCallback(
+    (updates: Record<string, string | null>) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          Object.entries(updates).forEach(([key, value]) => {
+            if (!value || value === 'ALL') {
+              next.delete(key);
+            } else {
+              next.set(key, value);
+            }
+          });
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
 
-    const columns: ColumnDef<AdminOrderRow>[] = [
-      {
-        key: 'orderNumber',
-        header: 'Order ID',
-        render: (o) => (
+  useEffect(() => {
+    const currentQ = searchParams.get('q') || '';
+    if (debouncedSearch !== currentQ) {
+      updateFilterParam({ q: debouncedSearch || null, page: null });
+    }
+  }, [debouncedSearch, searchParams, updateFilterParam]);
+
+  const { data, isLoading, isFetching, isError, error, refetch } = useQuery<OrdersResponse>({
+    queryKey: ['admin-orders', debouncedSearch, statusFilter, page],
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams();
+      if (debouncedSearch) params.set('q', debouncedSearch);
+      if (statusFilter !== 'ALL') params.set('status', statusFilter);
+      params.set('page', String(page));
+      return ApiClient.get<OrdersResponse>(`/api/v1/admin/orders?${params.toString()}`, {
+        signal,
+      });
+    },
+  });
+
+  const invalidateOrders = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+    queryClient.invalidateQueries({ queryKey: ['admin-order-detail'] });
+    queryClient.invalidateQueries({ queryKey: ['orders'] });
+    queryClient.invalidateQueries({ queryKey: ['order-tracking'] });
+  }, [queryClient]);
+
+  const handleViewOrder = useCallback((order: AdminOrderRow) => {
+    setViewOrderId(order.id);
+  }, []);
+
+  const handleOpenUpdate = useCallback((e: React.MouseEvent, order: AdminOrderRow) => {
+    e.stopPropagation();
+    setUpdateOrder(order);
+  }, []);
+
+  const handleOpenCancel = useCallback((e: React.MouseEvent, order: AdminOrderRow) => {
+    e.stopPropagation();
+    setCancelOrder(order);
+  }, []);
+
+  const handleClearFilters = () => {
+    setSearchInput('');
+    setSearchParams({}, { replace: true });
+  };
+
+  const items = data?.items || [];
+  const total = data?.total ?? 0;
+  const pageSize = data?.pageSize ?? 20;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const hasActiveFilters = Boolean(debouncedSearch) || statusFilter !== 'ALL';
+
+  return (
+    <div className="min-h-screen bg-[#f7f7f5] pb-12">
+      <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-8 sm:py-8">
+        {/* Editorial Header */}
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="font-mono font-semibold text-[var(--ink)]">#{o.orderNumber}</div>
-            <div className="text-[11px] text-[var(--ink-muted)]">
-              {new Date(o.createdAt).toLocaleDateString('en-IN')}
-            </div>
+            <h1 className="text-2xl font-semibold tracking-tight text-[#111111] sm:text-3xl">
+              Orders
+            </h1>
+            <p className="mt-1 text-sm text-[#5f5e61]">
+              Manage every customer order, payment verification, shipment status, and assigned NFC
+              cards
+            </p>
           </div>
-        ),
-      },
-      {
-        key: 'customer',
-        header: 'Customer',
-        render: (o) => (
-          <div>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                navigate(`/admin/users?q=${encodeURIComponent(o.user?.email || '')}`);
-              }}
-              className="font-semibold text-[var(--ink)] hover:text-[var(--accent-text)] text-left"
+
+          <button
+            type="button"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-white px-4 text-xs font-medium text-[#111111] transition-colors hover:bg-[#ececef] disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+            Refresh Orders
+          </button>
+        </header>
+
+        {/* Filter Bar */}
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#77777b]" />
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Search order #, customer name, email, or card code..."
+              aria-label="Search orders"
+              className="h-10 w-full rounded-xl bg-white pl-10 pr-3 text-sm text-[#111111] placeholder:text-[#77777b] focus:outline-none focus:ring-1 focus:ring-[#111111]"
+            />
+          </div>
+
+          <select
+            aria-label="Filter by order status"
+            value={statusFilter}
+            onChange={(e) => updateFilterParam({ status: e.target.value, page: null })}
+            className="h-10 rounded-xl bg-white px-3 text-xs font-medium text-[#111111] focus:outline-none focus:ring-1 focus:ring-[#111111]"
+          >
+            <option value="ALL">All Statuses</option>
+            <option value="ORDER_CONFIRMED">Confirmed</option>
+            <option value="CARD_PRODUCTION">Processing</option>
+            <option value="CARD_READY">Ready for Dispatch</option>
+            <option value="DISPATCHED">Shipped</option>
+            <option value="DELIVERED">Delivered</option>
+            <option value="CANCELLED">Cancelled</option>
+          </select>
+        </div>
+
+        {/* Main Content Surface */}
+        <div className="mt-6 overflow-hidden rounded-2xl bg-white">
+          {isLoading ? (
+            <div aria-live="polite" className="divide-y divide-[#ececef] p-4 sm:p-6">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div key={idx} className="flex items-center justify-between py-4">
+                  <div className="space-y-2">
+                    <div className="h-3.5 w-28 animate-pulse rounded bg-[#ececef]" />
+                    <div className="h-3 w-48 animate-pulse rounded bg-[#f3f4f5]" />
+                  </div>
+                  <div className="h-6 w-24 animate-pulse rounded-full bg-[#f3f4f5]" />
+                </div>
+              ))}
+            </div>
+          ) : isError ? (
+            <div
+              role="alert"
+              className="flex flex-col items-center justify-center px-6 py-16 text-center"
             >
-              {o.user?.name || 'Customer'}
-            </button>
-            <div className="text-[11px] text-[var(--ink-muted)]">
-              {o.user?.email}
-              {o.user?.phoneNumber ? ` · ${o.user.phoneNumber}` : ''}
+              <AlertCircle className="h-8 w-8 text-[#991b1b]" />
+              <h2 className="mt-3 text-base font-semibold text-[#111111]">
+                Unable to load orders
+              </h2>
+              <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
+                {error instanceof Error
+                  ? error.message
+                  : 'An unexpected error occurred while fetching orders.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => refetch()}
+                className="mt-5 inline-flex h-10 items-center rounded-lg bg-[#111111] px-5 text-xs font-medium text-white hover:bg-[#2a2a2d]"
+              >
+                Try again
+              </button>
             </div>
-          </div>
-        ),
-      },
-      {
-        key: 'items',
-        header: 'Items & Cards',
-        render: (o) => (
-          <div className="space-y-1">
-            <div className="text-[var(--ink)]">
-              {o.items?.length
-                ? o.items.map((it) => `${it.productName || 'NFC Card'} ×${it.quantity}`).join(', ')
-                : `${o.material?.toUpperCase()} ×${o.quantity}`}
+          ) : items.length === 0 ? (
+            <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+              <Package className="h-8 w-8 text-[#77777b]" />
+              <h2 className="mt-3 text-base font-semibold text-[#111111]">
+                {hasActiveFilters ? 'No matching orders' : 'No orders yet'}
+              </h2>
+              <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
+                {hasActiveFilters
+                  ? 'Try adjusting your search or status filter.'
+                  : 'Customer and admin-issued orders will appear here.'}
+              </p>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="mt-5 inline-flex h-10 items-center rounded-lg bg-[#111111] px-5 text-xs font-medium text-white hover:bg-[#2a2a2d]"
+                >
+                  Clear filters
+                </button>
+              )}
             </div>
-            {(o.assignedCards ?? []).length > 0 && (
-              <div className="flex flex-wrap gap-1">
-                {o.assignedCards!.map((c) => {
-                  const st = normalizeCardStatus(c.status);
+          ) : (
+            <div className={isFetching ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+              {/* Desktop Table */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-[#ececef] text-[11px] font-medium uppercase tracking-wider text-[#77777b]">
+                      <th className="py-3.5 px-4">Order #</th>
+                      <th className="py-3.5 px-4">Customer</th>
+                      <th className="py-3.5 px-4">Items &amp; Cards</th>
+                      <th className="py-3.5 px-4">Amount</th>
+                      <th className="py-3.5 px-4">Payment</th>
+                      <th className="py-3.5 px-4">Fulfillment</th>
+                      <th className="py-3.5 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#ececef]">
+                    {items.map((order) => (
+                      <OrderTableRow
+                        key={order.id}
+                        order={order}
+                        canManage={canManage}
+                        onView={handleViewOrder}
+                        onUpdate={handleOpenUpdate}
+                        onCancel={handleOpenCancel}
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Stacked List */}
+              <div className="divide-y divide-[#ececef] md:hidden">
+                {items.map((order) => {
+                  const normalizedStatus = (order.orderStatus || '').toUpperCase();
+                  const isTerminal =
+                    normalizedStatus === 'CANCELLED' || normalizedStatus === 'DELIVERED';
                   return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(`/admin/cards?q=${encodeURIComponent(c.cardCode || c.id)}`);
-                      }}
-                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--bg-raised)] border border-[var(--border)] font-mono text-[10px] text-[var(--ink)] hover:border-[var(--accent)]"
-                      title={CARD_STATUS_LABELS[st]}
+                    <div
+                      key={order.id}
+                      onClick={() => handleViewOrder(order)}
+                      className="cursor-pointer p-4 transition-colors active:bg-[#f7f7f5]"
                     >
-                      <CreditCard className="w-2.5 h-2.5 text-[var(--accent-text)]" />
-                      {c.cardCode || c.id.slice(0, 8)}
-                    </button>
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="font-mono text-xs font-semibold text-[#111111]">
+                            #{order.orderNumber}
+                          </div>
+                          <div className="mt-0.5 text-xs text-[#5f5e61]">
+                            {order.customerName ||
+                              order.user?.name ||
+                              order.customerEmail ||
+                              order.user?.email ||
+                              '—'}
+                          </div>
+                        </div>
+                        <div className="font-mono text-xs font-semibold text-[#111111]">
+                          {formatCurrencyInr(order.totalAmount)}
+                        </div>
+                      </div>
+
+                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${getStatusPillClass(
+                            order.paymentStatus,
+                          )}`}
+                        >
+                          {formatOrderStatusLabel(order.paymentStatus)}
+                        </span>
+                        <span
+                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${getStatusPillClass(
+                            order.orderStatus,
+                          )}`}
+                        >
+                          {formatOrderStatusLabel(order.orderStatus)}
+                        </span>
+                      </div>
+
+                      {canManage && !isTerminal && (
+                        <div className="mt-3 flex items-center justify-end gap-2 border-t border-[#f3f4f5] pt-2.5">
+                          <button
+                            type="button"
+                            onClick={(e) => handleOpenCancel(e, order)}
+                            className="inline-flex h-8 items-center rounded-lg bg-[#f3f4f5] px-3 text-[11px] font-medium text-[#991b1b]"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => handleOpenUpdate(e, order)}
+                            className="inline-flex h-8 items-center rounded-lg bg-[#111111] px-3 text-[11px] font-medium text-white"
+                          >
+                            Update
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   );
                 })}
               </div>
-            )}
-          </div>
-        ),
-      },
-      {
-        key: 'totalAmount',
-        header: 'Amount',
-        render: (o) => (
-          <span className="font-semibold text-[var(--ink)] tabular-nums">
-            ₹{Number(o.totalAmount || 0).toLocaleString('en-IN')}
-          </span>
-        ),
-      },
-      {
-        key: 'paymentStatus',
-        header: 'Payment',
-        render: (o) => <StatusBadge status={o.paymentStatus} />,
-      },
-      {
-        key: 'orderStatus',
-        header: 'Shipment',
-        render: (o) => <StatusBadge status={o.orderStatus} />,
-      },
-    ];
 
-    return(
-    <div className = "w-full px-4 md:px-6 lg:px-8 py-5 sm:py-6 space-y-5" >
-        <AdminPageHeader
-          title="Orders"
-          subtitle="Manage every customer order, payment verification, shipment status, and assigned NFC cards"
-          action={
-              <Button
-                variant="accent"
-                size="sm"
-                loading={isFetching && !isLoading}
-                loadingText="Refreshing..."
-                onClick={() => refetch()}
-                className="min-h-[44px] md:min-h-[36px]"
-              >
-                Refresh Orders
-              </Button>
-        }
+              {/* Pagination */}
+              <div className="flex items-center justify-between border-t border-[#ececef] px-4 py-3.5 text-xs text-[#5f5e61]">
+                <span>
+                  Page <span className="font-mono font-medium text-[#111111]">{page}</span> of{' '}
+                  <span className="font-mono font-medium text-[#111111]">{totalPages}</span> (
+                  {total} total)
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={page <= 1}
+                    onClick={() => updateFilterParam({ page: String(page - 1) })}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#f3f4f5] px-3 font-medium text-[#111111] disabled:opacity-40"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    Prev
+                  </button>
+                  <button
+                    type="button"
+                    disabled={page >= totalPages}
+                    onClick={() => updateFilterParam({ page: String(page + 1) })}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#f3f4f5] px-3 font-medium text-[#111111] disabled:opacity-40"
+                  >
+                    Next
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Modals */}
+      <OrderViewModal
+        orderId={viewOrderId}
+        canManage={canManage}
+        onClose={() => setViewOrderId(null)}
+        onOpenUpdate={(order) => {
+          setViewOrderId(null);
+          setUpdateOrder(order);
+        }}
       />
 
-              {actionSuccess && (
-                <div className="p-3 rounded-[12px] bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-500 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" />
-                    <span>{actionSuccess}</span>
-                  </div>
-                  <button type="button" onClick={() => setActionSuccess(null)} className="font-semibold">
-                    Dismiss
-                  </button>
-                </div>
-              )}
+      <UpdateFulfillmentModal
+        order={updateOrder}
+        onClose={() => setUpdateOrder(null)}
+        onUpdated={(msg) => {
+          invalidateOrders();
+          showToast(msg);
+        }}
+      />
 
-              {actionError && (
-                <div className="p-3 rounded-[12px] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-xs text-[var(--danger-text)] flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0" />
-                    <span>{actionError}</span>
-                  </div>
-                  <button type="button" onClick={() => setActionError(null)} className="font-semibold">
-                    Dismiss
-                  </button>
-                </div>
-              )}
+      <CancelOrderModal
+        order={cancelOrder}
+        onClose={() => setCancelOrder(null)}
+        onCancelled={(msg) => {
+          setCancelOrder(null);
+          invalidateOrders();
+          showToast(msg);
+        }}
+      />
 
-              {
-                isError && (
-                  <div className="p-4 rounded-[12px] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-xs text-[var(--danger-text)]">
-                    {(error as Error)?.message || 'Failed to load orders.'}
-                  </div>
-                )
-              }
-
-              <DataTable
-                columns={columns}
-                data={data?.items ?? []}
-                loading={isLoading}
-                keyExtractor={(o) => o.id}
-                searchValue={q}
-                onSearchChange={(val) => {
-                  setQ(val);
-                  setPage(1);
-                }}
-                searchPlaceholder="Search order number, customer name, or email..."
-                filters={[
-                  {
-                    key: 'orderStatus',
-                    label: 'Filter by order status',
-                    value: orderStatusFilter,
-                    onChange: (v) => {
-                      setOrderStatusFilter(v);
-                      setPage(1);
-                    },
-                    options: [
-                      { label: 'All Statuses', value: 'ALL' },
-                      { label: 'Placed', value: 'ORDER_PLACED' },
-                      { label: 'Confirmed', value: 'ORDER_CONFIRMED' },
-                      { label: 'Processing', value: 'CARD_PRODUCTION' },
-                      { label: 'Ready', value: 'CARD_READY' },
-                      { label: 'Shipped', value: 'DISPATCHED' },
-                      { label: 'Delivered', value: 'DELIVERED' },
-                      { label: 'Cancelled', value: 'CANCELLED' },
-                    ],
-                  },
-                ]}
-                page={page}
-                pageSize={data?.pageSize ?? 20}
-                total={data?.total ?? 0}
-                onPageChange={setPage}
-                emptyIcon={<Package className="w-7 h-7" />}
-                emptyTitle="No orders found"
-                emptyDescription="There are no orders matching your current filters."
-                rowActions={(o) => (
-                  <>
-                    <Button variant="secondary" size="sm" onClick={() => setSelectedOrderId(o.id)}>
-                      <Eye className="w-3.5 h-3.5 mr-1" />
-                      View
-                    </Button>
-                    {canManage && (
-                      <Button
-                        variant="accent"
-                        size="sm"
-                        onClick={() => {
-                          setModalError(null);
-                          setFulfillTarget(o);
-                        }}
-                      >
-                        <Truck className="w-3.5 h-3.5 mr-1" />
-                        Update
-                      </Button>
-                    )}
-                  </>
-                )}
-              />
-
-              {/* Centered Order Details Modal */}
-              <OrderDetailsModal
-                open={Boolean(selectedOrderId)}
-                onClose={() => setSelectedOrderId(null)}
-                order={detailData}
-                isLoading={detailLoading}
-                isError={detailIsError}
-                errorMessage={(detailError as Error)?.message || null}
-                onRetry={() => refetchDetail()}
-                onViewCustomer={(u) => {
-                  setSelectedOrderId(null);
-                  const params = new URLSearchParams();
-                  if (u.email) params.set('q', u.email);
-                  if (u.id) params.set('userId', u.id);
-                  navigate(`/admin/users?${params.toString()}`);
-                }}
-                onViewCard={(cardQuery) => {
-                  setSelectedOrderId(null);
-                  navigate(`/admin/cards?q=${encodeURIComponent(cardQuery)}`);
-                }}
-                onOpenFulfillment={
-                  canManage && detailData
-                    ? () => {
-                      const target = detailData;
-                      setSelectedOrderId(null);
-                      setModalError(null);
-                      setFulfillTarget({
-                        id: target.id,
-                        orderNumber: target.orderNumber,
-                        material: target.material,
-                        quantity: target.quantity,
-                        totalAmount: target.totalAmount,
-                        currency: target.currency,
-                        orderStatus: target.orderStatus,
-                        paymentStatus: target.paymentStatus,
-                        paymentMethod: target.paymentMethod,
-                        courierName: target.courierName,
-                        trackingNumber: target.trackingNumber,
-                        createdAt: target.createdAt,
-                        user: {
-                          id: target.user?.id || '',
-                          name: target.user?.name || 'Customer',
-                          email: target.user?.email || '',
-                          phoneNumber: target.user?.phoneNumber,
-                        },
-                        items: (target.items ?? []).map((it) => ({
-                          id: it.id,
-                          productName: it.productName,
-                          quantity: it.quantity,
-                        })),
-                        assignedCards: (target.assignedCards ?? []).map((c) => ({
-                          id: c.id,
-                          cardCode: c.cardCode,
-                          status: c.status,
-                        })),
-                      });
-                    }
-                    : undefined
-                }
-              />
-
-              {/* Sequential Order Status Update Modal */}
-              <OrderStatusUpdateModal
-                order={fulfillTarget}
-                onClose={() => {
-                  setModalError(null);
-                  setFulfillTarget(null);
-                }}
-                onAdvanceStage={(payload) => fulfillmentMutation.mutate(payload)}
-                onCancelOrder={(payload) => cancelMutation.mutate(payload)}
-                isAdvancing={fulfillmentMutation.isPending}
-                isCancelling={cancelMutation.isPending}
-                errorMessage={modalError}
-              />
-            </div >
+      {/* Bottom-center Toast */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#111111] px-4 py-2 text-xs font-medium text-white shadow-lg"
+        >
+          {toast}
+        </div>
+      )}
+    </div>
   );
-  }
+}

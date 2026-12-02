@@ -1,6 +1,10 @@
 import { Controller, Get, Post, Patch, Delete, Param, Body, Query, UseGuards, Optional } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { z } from 'zod';
+import {
+  createAdminProductSchema,
+  updateAdminProductSchema,
+} from './admin-product.validation';
 import { AuthGuard } from '../../common/guards/auth.guard';
 import { RolesGuard, Roles } from '../../common/guards/roles.guard';
 import {
@@ -596,23 +600,18 @@ export class AdminController {
     return this.adminService.getAllProductsAdmin({ q, material, sort });
   }
 
+  @Get('products/:id')
+  @RequirePermissions('products.view')
+  @ApiOperation({ summary: 'Get a single NFC card product by ID' })
+  async getProductById(@Param('id') id: string) {
+    return this.adminService.getProductByIdAdmin(id);
+  }
+
   @Post('products')
   @RequirePermissions('products.manage')
   @ApiOperation({ summary: 'Create a new NFC card product' })
   async createProduct(@Body() body: any, @CurrentActor() actor: ActorContext) {
-    const schema = z.object({
-      name: z.string().trim().min(2).max(128),
-      material: z.enum(['pvc', 'metal']),
-      finish: z.string().max(64).optional(),
-      colorName: z.string().trim().min(1).max(64),
-      color: z.string().trim().min(1).max(32),
-      basePrice: z.coerce.number().positive(),
-      description: z.string().trim().min(2).max(2000),
-      imageUrl: z.string().max(1000).optional(),
-      stockStatus: z.enum(['IN_STOCK', 'OUT_OF_STOCK']).optional(),
-      isActive: z.boolean().optional(),
-    });
-    const validated = parseWithZod(schema, body, 'Create product');
+    const validated = parseWithZod(createAdminProductSchema, body, 'Create product');
     return this.adminService.createProductAdmin(validated as any, actor);
   }
 
@@ -624,19 +623,7 @@ export class AdminController {
     @Body() body: any,
     @CurrentActor() actor: ActorContext,
   ) {
-    const schema = z.object({
-      name: z.string().trim().min(2).max(128).optional(),
-      material: z.enum(['pvc', 'metal']).optional(),
-      finish: z.string().max(64).optional(),
-      colorName: z.string().trim().min(1).max(64).optional(),
-      color: z.string().trim().min(1).max(32).optional(),
-      basePrice: z.coerce.number().positive().optional(),
-      description: z.string().trim().min(2).max(2000).optional(),
-      imageUrl: z.string().max(1000).nullable().optional(),
-      stockStatus: z.enum(['IN_STOCK', 'OUT_OF_STOCK']).optional(),
-      isActive: z.boolean().optional(),
-    });
-    const validated = parseWithZod(schema, body, 'Update product');
+    const validated = parseWithZod(updateAdminProductSchema, body, 'Update product');
     return this.adminService.updateProductAdmin(id, validated as any, actor);
   }
 

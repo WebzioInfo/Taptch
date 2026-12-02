@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -6,18 +6,18 @@ import {
   ExternalLink,
   RefreshCw,
   AlertCircle,
-  User,
-  Package,
-  CreditCard,
-  Link2,
+  Search,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  Loader2,
   Unlink,
+  Link2,
 } from 'lucide-react';
 import { ApiClient } from '../../services/api';
-import { AdminPageHeader } from '../../components/common/AdminPageHeader';
-import { DataTable, type ColumnDef } from '../../components/ui/data-table';
 import { Button } from '../../components/ui/button';
 import { StatusBadge } from '../../components/ui/status-badge';
-import { Modal } from '../../components/ui/modal';
 import { CARD_STATUS_LABELS, normalizeCardStatus } from '../../lib/card-status';
 
 interface AttachedCardSummary {
@@ -56,6 +56,13 @@ interface ProfilesResponse {
   pageSize: number;
 }
 
+function getInitials(name?: string | null, email?: string | null): string {
+  const src = (name || email || '?').trim();
+  const parts = src.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  return src.slice(0, 2).toUpperCase();
+}
+
 export function AdminProfilesPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -71,499 +78,837 @@ export function AdminProfilesPage() {
   const [selectedProfile, setSelectedProfile] = useState<AdminProfileRow | null>(null);
   const [attachCardId, setAttachCardId] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<
+    | { type: 'suspend'; profileId: string; name: string; slug: string }
+    | { type: 'detach'; cardId: string; cardCode: string | null }
+    | null
+  >(null);
 
-    const { data, isLoading, isFetching, isError, error, refetch } = useQuery<ProfilesResponse>({
-      queryKey: [
-        'admin-profiles',
-        q,
-        typeFilter,
-        templateFilter,
-        planFilter,
-        statusFilter,
-        hasCardFilter,
-        page,
-      ],
-      queryFn: () => {
-        const params = new URLSearchParams();
-        if (q.trim()) params.set('q', q.trim());
-        if (typeFilter !== 'ALL') params.set('type', typeFilter);
-        if (templateFilter !== 'ALL') params.set('template', templateFilter);
-        if (planFilter !== 'ALL') params.set('plan', planFilter);
-        if (statusFilter !== 'ALL') params.set('status', statusFilter);
-        if (hasCardFilter !== 'ALL') params.set('hasCard', hasCardFilter);
-        params.set('page', String(page));
-        params.set('pageSize', '20');
-        return ApiClient.get<ProfilesResponse>(`/api/v1/admin/profiles?${params.toString()}`);
-      },
-    });
+  useEffect(() => {
+    if (!toastMsg) return;
+    const t = window.setTimeout(() => setToastMsg(null), 3000);
+    return () => window.clearTimeout(t);
+  }, [toastMsg]);
 
-    const unassignedCardsQuery = useQuery<{ items: Array<{ id: string; cardCode: string | null; productName: string | null }> }>({
-      queryKey: ['admin-unassigned-cards'],
-      queryFn: () => ApiClient.get('/api/v1/admin/cards?assigned=unassigned&pageSize=50'),
-      enabled: Boolean(selectedProfile),
-    });
+  const { data, isLoading, isFetching, isError, error, refetch } = useQuery<ProfilesResponse>({
+    queryKey: [
+      'admin-profiles',
+      q,
+      typeFilter,
+      templateFilter,
+      planFilter,
+      statusFilter,
+      hasCardFilter,
+      page,
+    ],
+    queryFn: () => {
+      const params = new URLSearchParams();
+      if (q.trim()) params.set('q', q.trim());
+      if (typeFilter !== 'ALL') params.set('type', typeFilter);
+      if (templateFilter !== 'ALL') params.set('template', templateFilter);
+      if (planFilter !== 'ALL') params.set('plan', planFilter);
+      if (statusFilter !== 'ALL') params.set('status', statusFilter);
+      if (hasCardFilter !== 'ALL') params.set('hasCard', hasCardFilter);
+      params.set('page', String(page));
+      params.set('pageSize', '20');
+      return ApiClient.get<ProfilesResponse>(`/api/v1/admin/profiles?${params.toString()}`);
+    },
+  });
 
-    const statusMutation = useMutation({
-      mutationFn: ({ id, status }: { id: string; status: 'PUBLISHED' | 'DRAFT' | 'SUSPENDED' }) =>
-        ApiClient.patch(`/api/v1/admin/profiles/${id}/status`, { status }),
-      onSuccess: (_res, vars) => {
-        setErrorMsg(null);
-        if (selectedProfile && selectedProfile.id === vars.id) {
-          setSelectedProfile({ ...selectedProfile, status: vars.status });
-        }
-        queryClient.invalidateQueries({ queryKey: ['admin-profiles'] });
-      },
-      onError: (err: Error) => setErrorMsg(err.message || 'Failed to update profile status.'),
-    });
+  const unassignedCardsQuery = useQuery<{
+    items: Array<{ id: string; cardCode: string | null; productName: string | null }>;
+  }>({
+    queryKey: ['admin-unassigned-cards'],
+    queryFn: () => ApiClient.get('/api/v1/admin/cards?assigned=unassigned&pageSize=50'),
+    enabled: Boolean(selectedProfile),
+  });
 
-    const attachCardMutation = useMutation({
-      mutationFn: ({ cardId, profileId }: { cardId: string; profileId: string | null }) =>
-        ApiClient.patch(`/api/v1/admin/cards/${cardId}`, { profileId }),
-      onSuccess: () => {
-        setErrorMsg(null);
-        setAttachCardId('');
-        queryClient.invalidateQueries({ queryKey: ['admin-profiles'] });
-        queryClient.invalidateQueries({ queryKey: ['admin-unassigned-cards'] });
-        queryClient.invalidateQueries({ queryKey: ['admin-cards'] });
-      },
-      onError: (err: Error) => setErrorMsg(err.message || 'Failed to update card attachment.'),
-    });
+  const statusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: 'PUBLISHED' | 'DRAFT' | 'SUSPENDED' }) =>
+      ApiClient.patch(`/api/v1/admin/profiles/${id}/status`, { status }),
+    onSuccess: (_res, vars) => {
+      setErrorMsg(null);
+      setConfirmAction(null);
+      if (selectedProfile && selectedProfile.id === vars.id) {
+        setSelectedProfile({ ...selectedProfile, status: vars.status });
+      }
+      setToastMsg(
+        vars.status === 'SUSPENDED'
+          ? 'Profile suspended'
+          : vars.status === 'PUBLISHED'
+            ? 'Profile published'
+            : 'Profile unpublished',
+      );
+      queryClient.invalidateQueries({ queryKey: ['admin-profiles'] });
+    },
+    onError: (err: Error) => {
+      setConfirmAction(null);
+      setErrorMsg(err.message || 'Failed to update profile status.');
+    },
+  });
 
-    const columns: ColumnDef<AdminProfileRow>[] = [
-      {
-        key: 'profile',
-        header: 'Profile',
-        render: (p) => (
-          <div className="flex items-center gap-2.5 min-w-0">
-            {p.avatarUrl ? (
-              <img
-                src={p.avatarUrl}
-                alt={p.displayName}
-                className="w-8 h-8 rounded-full object-cover border border-[var(--border)] shrink-0"
-              />
-            ) : (
-              <div className="w-8 h-8 rounded-full bg-[var(--accent-tint)] text-[var(--accent-text)] flex items-center justify-center text-xs font-bold shrink-0">
-                {(p.displayName || 'P').slice(0, 1).toUpperCase()}
-              </div>
-            )}
-            <div className="min-w-0">
-              <div className="font-semibold text-[var(--ink)] truncate">{p.displayName}</div>
-              <div className="text-[11px] text-[var(--ink-muted)] truncate">/{p.slug}</div>
-            </div>
-          </div>
-        ),
-      },
-      {
-        key: 'type',
-        header: 'Type & Template',
-        render: (p) => (
-          <div>
-            <div className="capitalize font-medium text-[var(--ink)]">{p.profileType}</div>
-            <div className="text-[11px] text-[var(--ink-muted)]">{p.templateId}</div>
-          </div>
-        ),
-      },
-      {
-        key: 'owner',
-        header: 'Owner',
-        render: (p) => (
-          <div>
-            <div className="font-medium text-[var(--ink)] flex items-center gap-1.5">
-              <span>{p.ownerName || '—'}</span>
-              {p.ownerAccountType && (
-                <span
-                  className={`px-1.5 py-0.2 rounded text-[9px] font-semibold uppercase tracking-wider border ${p.ownerAccountType === 'business'
-                    ? 'bg-blue-50 text-blue-700 border-blue-200'
-                    : 'bg-[#FFF3E9] text-[#FF6A00] border-[#FF6A00]/25'
-                    }`}
-                >
-                  {p.ownerAccountType === 'business' ? 'BUSINESS' : 'PERSONAL'}
-                </span>
-              )}
-            </div>
-            <div className="text-[11px] text-[var(--ink-muted)]">
-              {p.ownerEmail}
-              {p.ownerPhone ? ` · ${p.ownerPhone}` : ''}
-            </div>
-          </div>
-        ),
-      },
-      {
-        key: 'cards',
-        header: 'Attached Card(s)',
-        render: (p) =>
-          (p.attachedCards ?? []).length === 0 ? (
-            <span className="text-[var(--ink-subtle)]">No card</span>
-          ) : (
-            <div className="space-y-1">
-              {p.attachedCards.map((c) => {
-                const st = normalizeCardStatus(c.status);
-                return (
-                  <div key={c.id} className="flex items-center gap-1.5">
-                    <span className="font-mono text-[11px] font-semibold text-[var(--ink)]">
-                      {c.cardCode || c.id.slice(0, 8)}
-                    </span>
-                    <StatusBadge status={st} label={CARD_STATUS_LABELS[st]} />
-                  </div>
-                );
-              })}
-            </div>
-          ),
-      },
-      {
-        key: 'orders',
-        header: 'Order ID(s)',
-        render: (p) => {
-          const orderNums = (p.attachedCards ?? [])
-            .map((c) => c.orderNumber || c.orderId)
-            .filter(Boolean);
-          return orderNums.length === 0 ? (
-            <span className="text-[var(--ink-subtle)]">—</span>
-          ) : (
-            <span className="font-mono text-[11px] text-[var(--ink)]">{orderNums.join(', ')}</span>
-          );
-        },
-      },
-      {
-        key: 'plan',
-        header: 'Plan & Status',
-        render: (p) => (
-          <div className="space-y-1">
-            <StatusBadge status={p.status} />
-            <div className="text-[11px] uppercase font-semibold text-[var(--ink-muted)]">
-              {p.plan || 'nano'}
-            </div>
-          </div>
-        ),
-      },
-      {
-        key: 'metrics',
-        header: 'Views / Taps',
-        render: (p) => (
-          <div className="text-[11px] text-[var(--ink-muted)] tabular-nums">
-            <div>{p.views} views · {p.taps} taps</div>
-            <div>{new Date(p.createdAt).toLocaleDateString('en-IN')}</div>
-          </div>
-        ),
-      },
-    ];
+  const attachCardMutation = useMutation({
+    mutationFn: ({ cardId, profileId }: { cardId: string; profileId: string | null }) =>
+      ApiClient.patch(`/api/v1/admin/cards/${cardId}`, { profileId }),
+    onSuccess: (_res, vars) => {
+      setErrorMsg(null);
+      setConfirmAction(null);
+      setAttachCardId('');
+      setToastMsg(vars.profileId ? 'Card attached' : 'Card detached');
+      queryClient.invalidateQueries({ queryKey: ['admin-profiles'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-unassigned-cards'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-cards'] });
+    },
+    onError: (err: Error) => {
+      setConfirmAction(null);
+      setErrorMsg(err.message || 'Failed to update card attachment.');
+    },
+  });
 
-    return(
-    <div className = "w-full px-4 md:px-6 lg:px-8 py-5 sm:py-6 space-y-5" >
-        <AdminPageHeader
-          title="Profiles"
-          subtitle="Inspect every digital profile, attached NFC cards, linked orders, and moderation status"
-          action={
-            <Button variant="accent" size="sm" onClick={() => refetch()} className="min-h-[44px] md:min-h-[36px]">
-              <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
-              Refresh
-            </Button>
-          }
-        />
+  const hasActiveFilters =
+    Boolean(q.trim()) ||
+    typeFilter !== 'ALL' ||
+    templateFilter !== 'ALL' ||
+    planFilter !== 'ALL' ||
+    statusFilter !== 'ALL' ||
+    hasCardFilter !== 'ALL';
 
-      { errorMsg && (
-      <div className="p-3 rounded-[12px] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-xs text-[var(--danger-text)] flex items-center gap-2">
-        <AlertCircle className="w-4 h-4 shrink-0" />
-        <span>{errorMsg}</span>
-      </div>
-    )}
-
-{
-  isError && (
-    <div className="p-4 rounded-[12px] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-xs text-[var(--danger-text)]">
-      {(error as Error)?.message || 'Failed to load profiles.'}
-    </div>
-  )
-}
-
-<DataTable
-  columns={columns}
-  data={data?.items ?? []}
-  loading={isLoading}
-  keyExtractor={(p) => p.id}
-  onRowClick={(p) => setSelectedProfile(p)}
-  searchValue={q}
-  onSearchChange={(v) => {
-    setQ(v);
+  const clearFilters = () => {
+    setQ('');
+    setTypeFilter('ALL');
+    setTemplateFilter('ALL');
+    setPlanFilter('ALL');
+    setStatusFilter('ALL');
+    setHasCardFilter('ALL');
     setPage(1);
-  }}
-  searchPlaceholder="Search name, username, email, card code, or order ID..."
-  filters={[
-    {
-      key: 'type',
-      label: 'Profile Type',
-      value: typeFilter,
-      onChange: (v) => {
-        setTypeFilter(v);
-        setPage(1);
-      },
-      options: [
-        { label: 'All Types', value: 'ALL' },
-        { label: 'Personal', value: 'personal' },
-        { label: 'Business', value: 'business' },
-      ],
-    },
-    {
-      key: 'template',
-      label: 'Template',
-      value: templateFilter,
-      onChange: (v) => {
-        setTemplateFilter(v);
-        setPage(1);
-      },
-      options: [
-        { label: 'All Templates', value: 'ALL' },
-        { label: 'Cinematic Noir', value: 'cinematic-noir' },
-        { label: 'Dark Premium', value: 'dark-premium' },
-        { label: 'Modern Business', value: 'modern-business' },
-        { label: 'Corporate Business', value: 'corporate-business' },
-      ],
-    },
-    {
-      key: 'plan',
-      label: 'Plan',
-      value: planFilter,
-      onChange: (v) => {
-        setPlanFilter(v);
-        setPage(1);
-      },
-      options: [
-        { label: 'All Plans', value: 'ALL' },
-        { label: 'Nano', value: 'nano' },
-        { label: 'Micro', value: 'micro' },
-        { label: 'Mini', value: 'mini' },
-        { label: 'Max', value: 'max' },
-      ],
-    },
-    {
-      key: 'status',
-      label: 'Status',
-      value: statusFilter,
-      onChange: (v) => {
-        setStatusFilter(v);
-        setPage(1);
-      },
-      options: [
-        { label: 'All Statuses', value: 'ALL' },
-        { label: 'Published', value: 'PUBLISHED' },
-        { label: 'Draft', value: 'DRAFT' },
-        { label: 'Suspended', value: 'SUSPENDED' },
-      ],
-    },
-    {
-      key: 'hasCard',
-      label: 'Card Attachment',
-      value: hasCardFilter,
-      onChange: (v) => {
-        setHasCardFilter(v);
-        setPage(1);
-      },
-      options: [
-        { label: 'Any Card State', value: 'ALL' },
-        { label: 'Has Card', value: 'yes' },
-        { label: 'No Card', value: 'no' },
-      ],
-    },
-  ]}
-  page={page}
-  pageSize={data?.pageSize ?? 20}
-  total={data?.total ?? 0}
-  onPageChange={setPage}
-  emptyIcon={<IdCard className="w-7 h-7" />}
-  emptyTitle="No profiles found"
-  emptyDescription="Try adjusting your search query or profile filters."
-/>
+  };
 
-{/* Profile Detail Modal (lg) */ }
-<Modal
-  open={Boolean(selectedProfile)}
-  onClose={() => setSelectedProfile(null)}
-  title={selectedProfile?.displayName || 'Profile'}
-  subtitle={selectedProfile ? `/${selectedProfile.slug}` : undefined}
-  headerBadge={selectedProfile ? <StatusBadge status={selectedProfile.status} /> : undefined}
-  size="lg"
-  footer={
-    <div className="flex justify-end w-full">
-      <Button variant="secondary" size="sm" onClick={() => setSelectedProfile(null)}>
-        Close
-      </Button>
-    </div>
-  }
->
-  {selectedProfile && (
-    <div className="space-y-5 text-xs">
-      {/* Status & Quick Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-[12px] bg-[var(--bg-raised)] border border-[var(--border)]">
-        <StatusBadge status={selectedProfile.status} />
-        <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={`/${selectedProfile.slug}`}
-            target="_blank"
-            rel="noreferrer"
-            className="min-h-[36px] inline-flex items-center gap-1 px-3 py-1.5 rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink)] font-semibold hover:bg-[var(--bg-raised)]"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-            <span>Open Public Page</span>
-          </a>
-          {selectedProfile.status !== 'SUSPENDED' ? (
-            <Button
-              variant="destructive"
-              size="sm"
-              disabled={statusMutation.isPending}
-              onClick={() =>
-                statusMutation.mutate({ id: selectedProfile.id, status: 'SUSPENDED' })
-              }
-            >
-              Suspend
-            </Button>
-          ) : (
-            <Button
-              variant="accent"
-              size="sm"
-              disabled={statusMutation.isPending}
-              onClick={() =>
-                statusMutation.mutate({ id: selectedProfile.id, status: 'PUBLISHED' })
-              }
-            >
-              Restore
-            </Button>
-          )}
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={statusMutation.isPending}
-            onClick={() =>
-              statusMutation.mutate({
-                id: selectedProfile.id,
-                status: selectedProfile.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED',
-              })
-            }
-          >
-            {selectedProfile.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'}
+  const items = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const pageSize = data?.pageSize ?? 20;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+  return (
+    <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pb-12 flex flex-col">
+      {/* Editorial Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 py-6 sm:py-8">
+        <div className="flex flex-col gap-1.5 min-w-0">
+          <h1 className="text-[32px] leading-[40px] tracking-[-0.02em] font-medium text-[#111111]">
+            Profiles
+          </h1>
+          <p className="text-sm sm:text-base text-[#5f5e61]">
+            Inspect every digital profile, attached NFC cards, linked orders, and moderation status
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          disabled={isLoading || isFetching}
+          aria-busy={isLoading || isFetching}
+          className="inline-flex items-center gap-2.5 bg-[#111111] text-[#ffffff] rounded-full px-6 py-3 text-sm font-medium hover:bg-[#2a2a2a] active:scale-[0.98] transition-all self-start sm:self-auto shrink-0 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+        >
+          <RefreshCw className={`w-4 h-4 ${isLoading || isFetching ? 'animate-spin' : ''}`} />
+          <span>Refresh</span>
+        </button>
+      </div>
+
+      <div className="h-px w-full bg-[#e7e8e9]" />
+
+      {/* Single-Row Filter Bar (no box around it) */}
+      {isLoading ? (
+        <div className="py-5 flex flex-wrap items-center gap-3">
+          <div className="h-10 flex-1 min-w-[240px] rounded-full bg-[#e7e8e9] animate-pulse" />
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="h-10 w-32 rounded-full bg-[#f3f4f5] animate-pulse" />
+          ))}
+        </div>
+      ) : (
+        <div className="py-5 flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 min-w-[240px]">
+            <Search className="w-4 h-4 text-[#5f5e61] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search name, username, email, card code, or order ID..."
+              className="w-full h-10 pl-10 pr-4 rounded-full bg-[#ffffff] text-sm text-[#111111] placeholder:text-[#77777b] focus:outline-none focus:ring-2 focus:ring-[#111111]/15"
+            />
+          </div>
+
+          {[
+            {
+              value: typeFilter,
+              onChange: (v: string) => {
+                setTypeFilter(v);
+                setPage(1);
+              },
+              options: [
+                ['ALL', 'All Types'],
+                ['personal', 'Personal'],
+                ['business', 'Business'],
+              ],
+            },
+            {
+              value: templateFilter,
+              onChange: (v: string) => {
+                setTemplateFilter(v);
+                setPage(1);
+              },
+              options: [
+                ['ALL', 'All Templates'],
+                ['cinematic-noir', 'cinematic-noir'],
+                ['dark-premium', 'dark-premium'],
+                ['minimal-light', 'minimal-light'],
+              ],
+            },
+            {
+              value: planFilter,
+              onChange: (v: string) => {
+                setPlanFilter(v);
+                setPage(1);
+              },
+              options: [
+                ['ALL', 'All Plans'],
+                ['nano', 'NANO'],
+                ['micro', 'MICRO'],
+                ['mini', 'MINI'],
+                ['max', 'MAX'],
+              ],
+            },
+            {
+              value: statusFilter,
+              onChange: (v: string) => {
+                setStatusFilter(v);
+                setPage(1);
+              },
+              options: [
+                ['ALL', 'All Statuses'],
+                ['PUBLISHED', 'Published'],
+                ['DRAFT', 'Draft'],
+                ['SUSPENDED', 'Suspended'],
+              ],
+            },
+            {
+              value: hasCardFilter,
+              onChange: (v: string) => {
+                setHasCardFilter(v);
+                setPage(1);
+              },
+              options: [
+                ['ALL', 'Any Card State'],
+                ['true', 'Has Card'],
+                ['false', 'No Card'],
+              ],
+            },
+          ].map((sel, idx) => (
+            <div key={idx} className="relative">
+              <select
+                value={sel.value}
+                onChange={(e) => sel.onChange(e.target.value)}
+                className="appearance-none h-10 pl-4 pr-9 rounded-full bg-[#ffffff] text-xs font-medium text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#111111]/15 cursor-pointer"
+              >
+                {sel.options.map(([val, label]) => (
+                  <option key={val} value={val}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-[#5f5e61] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Table / States */}
+      {isLoading ? (
+        <div className="bg-[#ffffff] rounded-2xl overflow-hidden">
+          <div className="divide-y divide-[#e7e8e9]">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="px-5 py-4 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-[#e7e8e9] animate-pulse shrink-0" />
+                  <div className="space-y-2">
+                    <div className="h-4 w-28 rounded-full bg-[#e7e8e9] animate-pulse" />
+                    <div className="h-3 w-20 rounded-full bg-[#f3f4f5] animate-pulse" />
+                  </div>
+                </div>
+                <div className="h-4 w-24 rounded-full bg-[#f3f4f5] animate-pulse hidden sm:block" />
+                <div className="h-4 w-36 rounded-full bg-[#e7e8e9] animate-pulse hidden md:block" />
+                <div className="h-6 w-24 rounded-full bg-[#e7e8e9] animate-pulse" />
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : isError ? (
+        <div className="rounded-2xl bg-[#ffffff] p-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5 text-sm text-[#991b1b]">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{(error as Error)?.message || 'Unable to load profiles. Please try again.'}</span>
+          </div>
+          <Button variant="secondary" size="sm" onClick={() => refetch()}>
+            Retry
           </Button>
         </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Owner Details */}
-        <div className="p-4 rounded-[12px] border border-[var(--border)] space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="font-bold text-[var(--ink)] flex items-center gap-1.5">
-              <User className="w-4 h-4 text-[var(--accent-text)]" />
-              Owner Details
-            </span>
-            {selectedProfile.ownerEmail && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  const email = selectedProfile.ownerEmail;
-                  setSelectedProfile(null);
-                  navigate(`/admin/users?q=${encodeURIComponent(email || '')}`);
-                }}
-              >
-                Jump to Owner
-              </Button>
-            )}
+      ) : items.length === 0 ? (
+        <div className="rounded-2xl bg-[#ffffff] py-16 px-6 flex flex-col items-center justify-center text-center gap-4">
+          <div className="w-12 h-12 rounded-full bg-[#f3f4f5] flex items-center justify-center text-[#5f5e61]">
+            <IdCard className="w-5 h-5" />
           </div>
-          <div className="text-[var(--ink-muted)]">
-            <div>{selectedProfile.ownerName || '—'}</div>
-            <div>{selectedProfile.ownerEmail || '—'}</div>
-            {selectedProfile.ownerPhone && <div>{selectedProfile.ownerPhone}</div>}
+          <div className="space-y-1">
+            <p className="text-base font-medium text-[#111111]">No profiles found</p>
+            <p className="text-sm text-[#5f5e61]">
+              {hasActiveFilters
+                ? 'Try adjusting your search or filter criteria.'
+                : 'No digital profiles have been created yet.'}
+            </p>
           </div>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="px-5 py-2 rounded-full bg-[#f3f4f5] hover:bg-[#e7e8e9] text-xs font-medium text-[#111111] transition-colors cursor-pointer"
+            >
+              Clear filters
+            </button>
+          )}
         </div>
-
-        {/* Attached Cards & Orders */}
-        <div className="p-4 rounded-[12px] border border-[var(--border)] space-y-3">
-          <div className="font-bold text-[var(--ink)] flex items-center gap-1.5">
-            <CreditCard className="w-4 h-4 text-[var(--accent-text)]" />
-            Attached NFC Cards ({(selectedProfile.attachedCards ?? []).length})
-          </div>
-
-          {(selectedProfile.attachedCards ?? []).length === 0 ? (
-            <p className="text-[var(--ink-muted)]">No physical NFC cards attached.</p>
-          ) : (
-            <div className="space-y-2">
-              {selectedProfile.attachedCards.map((c) => {
-                const st = normalizeCardStatus(c.status);
-                return (
-                  <div
-                    key={c.id}
-                    className="p-2.5 rounded-[8px] bg-[var(--bg-raised)] border border-[var(--border)] flex items-center justify-between gap-2"
-                  >
-                    <div>
-                      <div className="font-mono font-semibold text-[var(--ink)]">
-                        {c.cardCode || c.id}
-                      </div>
-                      <div className="flex items-center gap-2 mt-1">
-                        <StatusBadge status={st} label={CARD_STATUS_LABELS[st]} />
-                        {(c.orderNumber || c.orderId) && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const ord = c.orderNumber || c.orderId || '';
-                              setSelectedProfile(null);
-                              navigate(`/admin/orders?q=${encodeURIComponent(ord)}`);
-                            }}
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent-text)] hover:underline"
-                          >
-                            <Package className="w-3 h-3" />
-                            #{c.orderNumber || c.orderId}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={attachCardMutation.isPending}
-                      onClick={() =>
-                        attachCardMutation.mutate({ cardId: c.id, profileId: null })
-                      }
-                    >
-                      <Unlink className="w-3.5 h-3.5 mr-1" />
-                      Detach
-                    </Button>
-                  </div>
-                );
-              })}
+      ) : (
+        <div className="relative bg-[#ffffff] rounded-2xl overflow-hidden">
+          {isFetching && (
+            <div className="absolute top-0 left-0 right-0 h-0.5 bg-[#111111]/20 overflow-hidden z-10">
+              <div className="h-full w-1/3 bg-[#111111] animate-pulse" />
             </div>
           )}
 
-          <div className="pt-2 border-t border-[var(--border)] flex gap-2">
-            <select
-              value={attachCardId}
-              onChange={(e) => setAttachCardId(e.target.value)}
-              className="flex-1 min-h-[38px] px-2.5 py-1.5 bg-[var(--bg-surface)] text-[var(--ink)] border border-[var(--border-strong)] rounded-[8px]"
-            >
-              <option value="">Select unassigned card...</option>
-              {(unassignedCardsQuery.data?.items ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.cardCode || c.id} — {c.productName || 'NFC Card'}
-                </option>
-              ))}
-            </select>
-            <Button
-              variant="accent"
-              size="sm"
-              disabled={!attachCardId || attachCardMutation.isPending}
-              onClick={() =>
-                attachCardMutation.mutate({
-                  cardId: attachCardId,
-                  profileId: selectedProfile.id,
-                })
-              }
-            >
-              <Link2 className="w-3.5 h-3.5 mr-1" />
-              Attach
-            </Button>
+          {/* Desktop Table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className={`w-full text-left border-collapse ${isFetching ? 'opacity-55 transition-opacity' : ''}`}>
+              <thead className="sticky top-0 bg-[#ffffff] border-b border-[#e7e8e9]">
+                <tr className="text-[11px] font-medium uppercase tracking-[0.1em] text-[#5f5e61]">
+                  <th className="py-3.5 px-5 font-medium">Profile</th>
+                  <th className="py-3.5 px-4 font-medium">Type &amp; Template</th>
+                  <th className="py-3.5 px-4 font-medium">Owner</th>
+                  <th className="py-3.5 px-4 font-medium">Attached Card(s)</th>
+                  <th className="py-3.5 px-4 font-medium">Order ID(s)</th>
+                  <th className="py-3.5 px-4 font-medium">Plan &amp; Status</th>
+                  <th className="py-3.5 px-5 font-medium text-right">Views / Taps</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#e7e8e9]">
+                {items.map((p) => {
+                  const cards = p.attachedCards || [];
+                  const orderNums = Array.from(
+                    new Set(cards.map((c) => c.orderNumber).filter(Boolean) as string[]),
+                  );
+                  return (
+                    <tr
+                      key={p.id}
+                      tabIndex={0}
+                      onClick={() => {
+                        setErrorMsg(null);
+                        setSelectedProfile(p);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setErrorMsg(null);
+                          setSelectedProfile(p);
+                        }
+                      }}
+                      className="hover:bg-[#f7f7f5] focus:bg-[#f7f7f5] focus:outline-none transition-colors cursor-pointer"
+                    >
+                      <td className="py-4 px-5">
+                        <div className="flex items-center gap-3 min-w-0">
+                          {p.avatarUrl ? (
+                            <img
+                              src={p.avatarUrl}
+                              alt={p.displayName}
+                              className="w-9 h-9 rounded-full object-cover shrink-0"
+                            />
+                          ) : (
+                            <div className="w-9 h-9 rounded-full bg-[#e7e8e9] text-[#111111] flex items-center justify-center text-xs font-medium shrink-0">
+                              {getInitials(p.displayName, p.ownerEmail)}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <div className="text-sm font-medium text-[#111111] truncate">
+                              {p.displayName}
+                            </div>
+                            <div className="font-mono text-xs text-[#5f5e61] truncate">
+                              /{p.slug}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-4 px-4">
+                        <div className="text-xs font-medium text-[#111111] capitalize">
+                          {p.profileType}
+                        </div>
+                        <div className="font-mono text-xs text-[#5f5e61] truncate max-w-[140px]">
+                          {p.templateId}
+                        </div>
+                      </td>
+                      <td className="py-4 px-4">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-sm text-[#111111] truncate max-w-[140px]">
+                            {p.ownerName || '—'}
+                          </span>
+                          {p.ownerAccountType && (
+                            <span className="px-1.5 py-0.5 rounded bg-[#f3f4f5] text-[10px] font-medium uppercase tracking-wider text-[#5f5e61]">
+                              {p.ownerAccountType}
+                            </span>
+                          )}
+                        </div>
+                        <div className="font-mono text-xs text-[#5f5e61] truncate max-w-[190px]">
+                          {p.ownerEmail || '—'}
+                        </div>
+                      </td>
+                      <td className="py-4 px-4">
+                        {cards.length === 0 ? (
+                          <span className="text-xs text-[#77777b]">No card</span>
+                        ) : (
+                          <div className="flex flex-col gap-1">
+                            {cards.slice(0, 2).map((c) => {
+                              const st = normalizeCardStatus(c.status);
+                              const isAssigned = st === 'ASSIGNED';
+                              return (
+                                <div key={c.id} className="flex items-center gap-2">
+                                  <span className="font-mono text-xs text-[#111111]">
+                                    {c.cardCode || c.id.slice(0, 8)}
+                                  </span>
+                                  <span
+                                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                                      isAssigned
+                                        ? 'bg-[#dcfce7] text-[#166534]'
+                                        : 'bg-[#f3f4f5] text-[#5f5e61]'
+                                    }`}
+                                  >
+                                    <span
+                                      className={`w-1.5 h-1.5 rounded-full ${
+                                        isAssigned ? 'bg-[#166534]' : 'bg-[#77777b]'
+                                      }`}
+                                    />
+                                    {CARD_STATUS_LABELS[st] || c.status}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-4 px-4">
+                        {orderNums.length === 0 ? (
+                          <span className="text-xs text-[#77777b]">—</span>
+                        ) : (
+                          <div className="flex flex-col gap-0.5">
+                            {orderNums.slice(0, 2).map((num) => (
+                              <span key={num} className="font-mono text-xs text-[#111111]">
+                                {num}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-4 px-4">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <StatusBadge status={p.status} />
+                          <span className="font-mono text-[11px] uppercase text-[#5f5e61]">
+                            {p.plan || 'NANO'}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-4 px-5 text-right">
+                        <div className="text-xs text-[#111111] tabular-nums">
+                          {p.views ?? 0} views · {p.taps ?? 0} taps
+                        </div>
+                        <div className="text-[11px] text-[#5f5e61]">
+                          {new Date(p.createdAt).toLocaleDateString('en-IN')}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Stacked Rows */}
+          <div className={`md:hidden divide-y divide-[#e7e8e9] ${isFetching ? 'opacity-55' : ''}`}>
+            {items.map((p) => {
+              const cards = p.attachedCards || [];
+              const firstCard = cards[0];
+              const cardSt = firstCard ? normalizeCardStatus(firstCard.status) : null;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setSelectedProfile(p);
+                  }}
+                  className="w-full text-left px-4 py-4 flex items-center justify-between gap-3 hover:bg-[#f7f7f5] transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-full bg-[#e7e8e9] text-[#111111] flex items-center justify-center text-xs font-medium shrink-0">
+                      {getInitials(p.displayName, p.ownerEmail)}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-[#111111] truncate">
+                        {p.displayName}
+                      </div>
+                      <div className="font-mono text-xs text-[#5f5e61] truncate">
+                        /{p.slug}
+                        {firstCard?.cardCode ? ` · ${firstCard.cardCode}` : ''}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    <StatusBadge status={p.status} />
+                    {cardSt && (
+                      <span className="text-[10px] text-[#5f5e61]">
+                        {CARD_STATUS_LABELS[cardSt] || firstCard.status}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
-      </div>
+      )}
+
+      {/* Pagination */}
+      {!isLoading && !isError && items.length > 0 && (
+        <div className="pt-5 flex items-center justify-between text-xs text-[#5f5e61]">
+          <span>
+            Page {page} of {totalPages} · {total} total
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#ffffff] text-[#111111] font-medium disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              Prev
+            </button>
+            <button
+              type="button"
+              disabled={page >= totalPages}
+              onClick={() => setPage((p) => p + 1)}
+              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#ffffff] text-[#111111] font-medium disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            >
+              Next
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Centered Profile Detail Modal (~880px) */}
+      {selectedProfile && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-[#111111]/35 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setSelectedProfile(null)}
+        >
+          <div
+            className="w-full max-w-[880px] bg-[#ffffff] rounded-3xl overflow-hidden max-h-[90dvh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="px-6 sm:px-8 py-6 flex items-start justify-between gap-4 border-b border-[#e7e8e9]">
+              <div className="min-w-0">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <h2 className="text-xl sm:text-2xl font-medium text-[#111111] truncate">
+                    {selectedProfile.displayName}
+                  </h2>
+                  <StatusBadge status={selectedProfile.status} />
+                </div>
+                <p className="font-mono text-xs text-[#5f5e61] mt-1">/{selectedProfile.slug}</p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close modal"
+                onClick={() => setSelectedProfile(null)}
+                className="w-9 h-9 rounded-full hover:bg-[#f3f4f5] flex items-center justify-center text-[#5f5e61] hover:text-[#111111] cursor-pointer shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Status Strip */}
+            <div className="px-6 sm:px-8 py-4 bg-[#f7f7f5] flex flex-wrap items-center justify-between gap-3">
+              <StatusBadge status={selectedProfile.status} />
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={`/p/${selectedProfile.slug}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d4d4cf] bg-[#ffffff] text-xs font-medium text-[#111111] hover:bg-[#f3f4f5]"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Open Public Page
+                </a>
+
+                {selectedProfile.status === 'SUSPENDED' ? (
+                  <button
+                    type="button"
+                    disabled={statusMutation.isPending}
+                    onClick={() =>
+                      statusMutation.mutate({ id: selectedProfile.id, status: 'PUBLISHED' })
+                    }
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d4d4cf] bg-[#ffffff] text-xs font-medium text-[#111111] hover:bg-[#f3f4f5] disabled:opacity-50 cursor-pointer"
+                  >
+                    {statusMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    Reinstate
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={statusMutation.isPending}
+                    onClick={() =>
+                      setConfirmAction({
+                        type: 'suspend',
+                        profileId: selectedProfile.id,
+                        name: selectedProfile.displayName,
+                        slug: selectedProfile.slug,
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#fee2e2] text-xs font-medium text-[#991b1b] hover:bg-[#fecaca] disabled:opacity-50 cursor-pointer"
+                  >
+                    {statusMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    Suspend
+                  </button>
+                )}
+
+                {selectedProfile.status === 'PUBLISHED' ? (
+                  <button
+                    type="button"
+                    disabled={statusMutation.isPending}
+                    onClick={() =>
+                      statusMutation.mutate({ id: selectedProfile.id, status: 'DRAFT' })
+                    }
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d4d4cf] bg-[#ffffff] text-xs font-medium text-[#111111] hover:bg-[#f3f4f5] disabled:opacity-50 cursor-pointer"
+                  >
+                    {statusMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    Unpublish
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={statusMutation.isPending}
+                    onClick={() =>
+                      statusMutation.mutate({ id: selectedProfile.id, status: 'PUBLISHED' })
+                    }
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d4d4cf] bg-[#ffffff] text-xs font-medium text-[#111111] hover:bg-[#f3f4f5] disabled:opacity-50 cursor-pointer"
+                  >
+                    {statusMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                    Publish
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Modal Body (2 Columns) */}
+            <div className="p-6 sm:p-8 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-8">
+              {/* Left: Owner Details */}
+              <div className="space-y-4">
+                <h3 className="text-xs font-medium uppercase tracking-[0.1em] text-[#5f5e61]">
+                  Owner Details
+                </h3>
+                <div className="space-y-1">
+                  <p className="text-base font-medium text-[#111111]">
+                    {selectedProfile.ownerName || '—'}
+                  </p>
+                  <p className="font-mono text-xs text-[#5f5e61]">
+                    {selectedProfile.ownerEmail || '—'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const email = selectedProfile.ownerEmail || '';
+                    setSelectedProfile(null);
+                    navigate(`/admin/users${email ? `?q=${encodeURIComponent(email)}` : ''}`);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d4d4cf] text-xs font-medium text-[#111111] hover:bg-[#f3f4f5] cursor-pointer"
+                >
+                  Jump to Owner
+                </button>
+              </div>
+
+              {/* Right: Attached NFC Cards */}
+              <div className="space-y-4">
+                <h3 className="text-xs font-medium uppercase tracking-[0.1em] text-[#5f5e61]">
+                  Attached NFC Cards ({(selectedProfile.attachedCards || []).length})
+                </h3>
+
+                {(selectedProfile.attachedCards || []).length === 0 ? (
+                  <p className="text-sm text-[#77777b] py-2">No card attached</p>
+                ) : (
+                  <div className="divide-y divide-[#e7e8e9]">
+                    {(selectedProfile.attachedCards || []).map((c) => {
+                      const st = normalizeCardStatus(c.status);
+                      return (
+                        <div key={c.id} className="py-3 flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-xs font-medium text-[#111111]">
+                                {c.cardCode || c.id}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-full bg-[#f3f4f5] text-[10px] font-medium text-[#5f5e61]">
+                                {CARD_STATUS_LABELS[st] || c.status}
+                              </span>
+                            </div>
+                            {c.orderNumber && (
+                              <p className="font-mono text-[11px] text-[#5f5e61] mt-0.5">
+                                #{c.orderNumber}
+                              </p>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            disabled={attachCardMutation.isPending}
+                            onClick={() =>
+                              setConfirmAction({
+                                type: 'detach',
+                                cardId: c.id,
+                                cardCode: c.cardCode,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#d4d4cf] text-xs font-medium text-[#111111] hover:bg-[#f3f4f5] disabled:opacity-50 cursor-pointer shrink-0"
+                          >
+                            <Unlink className="w-3 h-3" />
+                            Detach
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Attach Unassigned Card */}
+                <div className="pt-2 flex items-center gap-2">
+                  <select
+                    value={attachCardId}
+                    onChange={(e) => setAttachCardId(e.target.value)}
+                    disabled={unassignedCardsQuery.isLoading || attachCardMutation.isPending}
+                    className="flex-1 h-10 px-3 rounded-full bg-[#f7f7f5] text-xs text-[#111111] focus:outline-none"
+                  >
+                    <option value="">
+                      {unassignedCardsQuery.isLoading
+                        ? 'Loading unassigned cards...'
+                        : 'Select unassigned card...'}
+                    </option>
+                    {(unassignedCardsQuery.data?.items || []).map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.cardCode || c.id} {c.productName ? `(${c.productName})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={!attachCardId || attachCardMutation.isPending}
+                    onClick={() =>
+                      attachCardMutation.mutate({
+                        cardId: attachCardId,
+                        profileId: selectedProfile.id,
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-[#111111] text-[#ffffff] text-xs font-medium disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
+                  >
+                    {attachCardMutation.isPending ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Link2 className="w-3.5 h-3.5" />
+                    )}
+                    {attachCardMutation.isPending ? 'Attaching…' : 'Attach'}
+                  </button>
+                </div>
+
+                {errorMsg && (
+                  <p className="text-xs text-[#991b1b] pt-1" role="alert">
+                    {errorMsg}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 sm:px-8 py-4 border-t border-[#e7e8e9] flex justify-end">
+              <button
+                type="button"
+                onClick={() => setSelectedProfile(null)}
+                className="px-5 py-2 rounded-full bg-[#f3f4f5] hover:bg-[#e7e8e9] text-xs font-medium text-[#111111] cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Dialog for Suspend / Detach */}
+      {confirmAction && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[60] bg-[#111111]/40 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div className="w-full max-w-md bg-[#ffffff] rounded-2xl p-6 space-y-4">
+            <h3 className="text-lg font-medium text-[#111111]">
+              {confirmAction.type === 'suspend'
+                ? `Suspend ${confirmAction.name}?`
+                : `Detach card ${confirmAction.cardCode || confirmAction.cardId}?`}
+            </h3>
+            <p className="text-sm text-[#5f5e61]">
+              {confirmAction.type === 'suspend'
+                ? `This will immediately hide /${confirmAction.slug} from public view until reinstated.`
+                : 'This card will be unlinked from the profile and returned to unassigned inventory.'}
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmAction(null)}
+                className="px-4 py-2 rounded-full border border-[#d4d4cf] text-xs font-medium text-[#111111] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={statusMutation.isPending || attachCardMutation.isPending}
+                onClick={() => {
+                  if (confirmAction.type === 'suspend') {
+                    statusMutation.mutate({ id: confirmAction.profileId, status: 'SUSPENDED' });
+                  } else {
+                    attachCardMutation.mutate({ cardId: confirmAction.cardId, profileId: null });
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#dc2626] text-[#ffffff] text-xs font-medium disabled:opacity-50 cursor-pointer"
+              >
+                {(statusMutation.isPending || attachCardMutation.isPending) && (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                )}
+                {confirmAction.type === 'suspend' ? 'Confirm Suspend' : 'Confirm Detach'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bottom-center Toast */}
+      {toastMsg && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] px-5 py-2.5 rounded-full bg-[#111111] text-[#ffffff] text-xs font-medium shadow-lg">
+          {toastMsg}
+        </div>
+      )}
     </div>
-  )
-  }
-</Modal >
-    </div >
   );
 }

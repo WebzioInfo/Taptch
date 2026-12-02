@@ -173,7 +173,13 @@ export function AppLayout() {
 
   const visibleNavItems = isAdminRole
     ? ADMIN_NAV_ITEMS.filter((item) => !item.allowedRoles || item.allowedRoles.includes(userRole))
-    : USER_NAV_ITEMS;
+    : session?.user?.accountType?.toLowerCase() === 'business'
+      ? [
+        USER_NAV_ITEMS[0],
+        { to: '/dashboard/teams', label: 'Teams', mobileLabel: 'Teams', icon: Users },
+        ...USER_NAV_ITEMS.slice(1),
+      ]
+      : USER_NAV_ITEMS;
 
   const isNavItemActive = (to: string) => {
     if (to === '/dashboard') {
@@ -234,29 +240,31 @@ export function AppLayout() {
               </div>
 
               <nav className="space-y-1.5" aria-label="Sidebar navigation">
-                {USER_NAV_ITEMS.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = isNavItemActive(item.to);
-                  return (
-                    <Link
-                      key={item.to}
-                      to={item.to}
-                      aria-current={isActive ? 'page' : undefined}
-                      className={`flex items-center justify-between gap-2.5 px-3.5 min-h-[44px] py-2.5 rounded-xl text-sm transition-colors ${isActive
-                          ? 'bg-[#181c22] text-[#ffffff] font-medium'
-                          : 'text-[#80848b] hover:text-[#ffffff] hover:bg-white/5'
-                        }`}
-                    >
-                      <span className="flex items-center gap-3 min-w-0">
-                        <Icon className="w-4 h-4 shrink-0" />
-                        <span className="truncate">{item.label}</span>
-                      </span>
-                      {isActive && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#ffffff] shrink-0" />
-                      )}
-                    </Link>
-                  );
-                })}
+                  {
+                    visibleNavItems.map((item) => {
+                      const Icon = item.icon;
+                      const isActive = isNavItemActive(item.to);
+                      return (
+                        <Link
+                          key={item.to}
+                          to={item.to}
+                          aria-current={isActive ? 'page' : undefined}
+                          className={`flex items-center justify-between gap-2.5 px-3.5 min-h-[44px] py-2.5 rounded-xl text-sm transition-colors ${isActive
+                            ? 'bg-[#181c22] text-[#ffffff] font-medium'
+                            : 'text-[#80848b] hover:text-[#ffffff] hover:bg-white/5'
+                            }`}
+                        >
+                          <span className="flex items-center gap-3 min-w-0">
+                            <Icon className="w-4 h-4 shrink-0" />
+                            <span className="truncate">{item.label}</span>
+                          </span>
+                          {isActive && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#ffffff] shrink-0" />
+                          )}
+                        </Link>
+                      );
+                    })
+                  }
               </nav>
             </div>
 
@@ -442,27 +450,29 @@ export function AppLayout() {
             className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#181c22] pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.18)]"
           >
             <div className="grid grid-cols-5 h-16 px-1">
-              {USER_NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const isActive = isNavItemActive(item.to);
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={`relative flex flex-col items-center justify-center min-h-[44px] gap-1 transition-colors ${isActive ? 'text-[#f8f9fa] font-medium' : 'text-[#80848b] hover:text-[#f8f9fa]'
-                      }`}
-                  >
-                    <Icon className="w-[20px] h-[20px] shrink-0" />
-                    <span className="font-label-caps text-[10px] uppercase tracking-wider truncate max-w-full px-1">
-                      {item.mobileLabel}
-                    </span>
-                    {isActive && (
-                      <span className="absolute bottom-1 w-1 h-1 rounded-full bg-[#f8f9fa]" />
-                    )}
-                  </Link>
-                );
-              })}
+                {
+                  visibleNavItems.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = isNavItemActive(item.to);
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={`relative flex flex-col items-center justify-center min-h-[44px] gap-1 transition-colors ${isActive ? 'text-[#f8f9fa] font-medium' : 'text-[#80848b] hover:text-[#f8f9fa]'
+                          }`}
+                      >
+                        <Icon className="w-[20px] h-[20px] shrink-0" />
+                        <span className="font-label-caps text-[10px] uppercase tracking-wider truncate max-w-full px-1">
+                          {item.mobileLabel}
+                        </span>
+                        {isActive && (
+                          <span className="absolute bottom-1 w-1 h-1 rounded-full bg-[#f8f9fa]" />
+                        )}
+                      </Link>
+                    );
+                  })
+                }
             </div>
           </nav>
 
@@ -704,23 +714,25 @@ export function AppLayout() {
             aria-label="Mobile bottom navigation"
             className="lg:hidden fixed bottom-0 left-0 right-0 z-40 w-full bg-[var(--bg-surface)]/95 backdrop-blur-md border-t border-[var(--border)] grid grid-cols-4 pb-[env(safe-area-inset-bottom)]"
           >
-            {USER_NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isActive = isNavItemActive(item.to);
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={`flex flex-col items-center justify-center h-14 px-1 min-w-0 text-[11px] leading-none gap-1 whitespace-nowrap transition-colors ${isActive
-                    ? 'text-[var(--accent-text)] font-semibold'
-                    : 'text-[#3A3A36] font-medium hover:text-[var(--ink)]'
-                    }`}
-                >
-                  <Icon className="w-5 h-5 shrink-0" />
-                  <span className="truncate max-w-full">{item.mobileLabel}</span>
-                </Link>
-              );
-            })}
+              {
+                visibleNavItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = isNavItemActive(item.to);
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      className={`flex flex-col items-center justify-center h-14 px-1 min-w-0 text-[11px] leading-none gap-1 whitespace-nowrap transition-colors ${isActive
+                        ? 'text-[var(--accent-text)] font-semibold'
+                        : 'text-[#3A3A36] font-medium hover:text-[var(--ink)]'
+                        }`}
+                    >
+                      <Icon className="w-5 h-5 shrink-0" />
+                      <span className="truncate max-w-full">{item.mobileLabel}</span>
+                    </Link>
+                  );
+                })
+              }
           </nav>
         )}
       </div>

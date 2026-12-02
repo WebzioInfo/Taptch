@@ -314,6 +314,10 @@ export function TemplateStudioModal({
       setPreviewErrors(['HTML template content is required to generate a preview.']);
       return;
     }
+    const cleanedHtml = sanitizeInlineHandlers(htmlContent);
+    if (cleanedHtml !== htmlContent) {
+      setHtmlContent(cleanedHtml);
+    }
     setIsCompiling(true);
     setPreviewErrors([]);
     setPreviewWarnings([]);
@@ -323,7 +327,7 @@ export function TemplateStudioModal({
         errors: string[];
         warnings: string[];
       }>('/api/v1/admin/templates/preview', {
-        html: htmlContent,
+        html: cleanedHtml,
         css: cssContent,
       });
       setCompiledPreview(res.compiledPackage);
@@ -356,6 +360,10 @@ export function TemplateStudioModal({
       .map((s) => s.trim())
       .filter(Boolean);
 
+    const cleanedHtml = sanitizeInlineHandlers(htmlContent);
+    if (cleanedHtml !== htmlContent) {
+      setHtmlContent(cleanedHtml);
+    }
     setSubmitting(true);
     try {
       await ApiClient.patch(`/api/v1/admin/templates/${editingTemplate.id}`, {
@@ -376,6 +384,9 @@ export function TemplateStudioModal({
     }
   };
 
+  const sanitizeInlineHandlers = (rawHtml: string) =>
+    rawHtml.replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+
   const handleSave = async (publishImmediately: boolean) => {
     setFormError(null);
     if (!name.trim()) {
@@ -383,38 +394,42 @@ export function TemplateStudioModal({
       return;
     }
 
-      const htmlChanged = isEditing
-        ? htmlContent !== (editingTemplate?.htmlContent || '')
-        : true;
-      const cssChanged = isEditing
-        ? cssContent !== (editingTemplate?.cssContent || '')
-        : true;
+    const htmlChanged = isEditing
+      ? htmlContent !== (editingTemplate?.htmlContent || '')
+      : true;
+    const cssChanged = isEditing
+      ? cssContent !== (editingTemplate?.cssContent || '')
+      : true;
 
-      if (!isEditing && !htmlContent.trim()) {
-        setFormError('HTML template content is required.');
-        return;
-      }
-      if (isEditing && htmlChanged && !htmlContent.trim()) {
-        setFormError('HTML template content cannot be empty when modifying the design.');
-        return;
-      }
+    if (!isEditing && !htmlContent.trim()) {
+      setFormError('HTML template content is required.');
+      return;
+    }
+    if (isEditing && htmlChanged && !htmlContent.trim()) {
+      setFormError('HTML template content cannot be empty when modifying the design.');
+      return;
+    }
 
-      const tags = tagsText
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
+    const tags = tagsText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
 
-      setSubmitting(true);
-      try {
-        if (isEditing && editingTemplate) {
-            const patchPayload: Record<string, unknown> = {
-            name: name.trim(),
-            description: description.trim(),
-            category,
-            templateType,
-            thumbnailUrl: thumbnailUrl.trim(),
-            tags,
-            changeNotes: changeNotes.trim() || undefined,
+    const cleanedHtml = sanitizeInlineHandlers(htmlContent);
+    if (cleanedHtml !== htmlContent) {
+      setHtmlContent(cleanedHtml);
+    }
+    setSubmitting(true);
+    try {
+      if (isEditing && editingTemplate) {
+        const patchPayload: Record<string, unknown> = {
+          name: name.trim(),
+          description: description.trim(),
+          category,
+          templateType,
+          thumbnailUrl: thumbnailUrl.trim(),
+          tags,
+          changeNotes: changeNotes.trim() || undefined,
         };
         if (htmlChanged) patchPayload.htmlContent = htmlContent;
         if (cssChanged) patchPayload.cssContent = cssContent;
@@ -524,451 +539,455 @@ export function TemplateStudioModal({
         {isLoadingTemplate ? (
           <ModalContentSkeleton rows={5} />
         ) : (
-        <>
-        {formError && (
-          <div className="p-3 rounded-[10px] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-[var(--danger-text)] flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{formError}</span>
-          </div>
-        )}
-
-        {/* Step 1: Metadata */}
-        <section className="p-4 rounded-[12px] border border-[var(--border)] bg-[var(--bg-raised)] space-y-3">
-          <div className="font-semibold text-[var(--ink)]">Step 1 — Template Information</div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            <div>
-              <label className="block font-medium text-[var(--ink)] mb-1">
-                Template Name <span className="text-[var(--danger-text)]">*</span>
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Executive Noir HTML"
-                className="w-full min-h-[38px] px-3 py-1.5 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--ink)]"
-              />
-            </div>
-
-            <div>
-              <label className="block font-medium text-[var(--ink)] mb-1">Category</label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full min-h-[38px] px-3 py-1.5 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--ink)]"
-              >
-                <option value="luxury">Luxury</option>
-                <option value="minimal">Minimal</option>
-                <option value="corporate">Corporate</option>
-                <option value="creative">Creative</option>
-                <option value="business">Business</option>
-                <option value="retail">Retail</option>
-                <option value="food">Food &amp; Hospitality</option>
-                <option value="industrial">Industrial</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block font-medium text-[var(--ink)] mb-1">
-                Compatible Account Type
-              </label>
-              <select
-                value={templateType}
-                onChange={(e) => setTemplateType(e.target.value as 'PERSONAL' | 'BUSINESS' | 'BOTH')}
-                className="w-full min-h-[38px] px-3 py-1.5 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--ink)]"
-              >
-                <option value="PERSONAL">Personal Profile Only</option>
-                <option value="BUSINESS">Business Profile Only</option>
-                <option value="BOTH">Both Personal &amp; Business</option>
-              </select>
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="block font-medium text-[var(--ink)] mb-1">Description</label>
-              <input
-                type="text"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Short summary shown to users in Profile Studio"
-                className="w-full min-h-[38px] px-3 py-1.5 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--ink)]"
-              />
-            </div>
-
-            <div>
-              <label className="block font-medium text-[var(--ink)] mb-1">
-                Thumbnail URL (Optional)
-              </label>
-              <input
-                type="url"
-                value={thumbnailUrl}
-                onChange={(e) => setThumbnailUrl(e.target.value)}
-                placeholder="https://..."
-                className="w-full min-h-[38px] px-3 py-1.5 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--ink)]"
-              />
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="block font-medium text-[var(--ink)] mb-1">
-                Tags (comma-separated, optional)
-              </label>
-              <input
-                type="text"
-                value={tagsText}
-                onChange={(e) => setTagsText(e.target.value)}
-                placeholder="dark, gold, executive"
-                className="w-full min-h-[38px] px-3 py-1.5 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--ink)]"
-              />
-            </div>
-
-            {isEditing && (
-              <div>
-                <label className="block font-medium text-[var(--ink)] mb-1">
-                  Version Change Notes
-                </label>
-                <input
-                  type="text"
-                  value={changeNotes}
-                  onChange={(e) => setChangeNotes(e.target.value)}
-                  placeholder="e.g. Updated hero spacing"
-                  className="w-full min-h-[38px] px-3 py-1.5 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--ink)]"
-                />
+          <>
+            {formError && (
+              <div className="p-3 rounded-[10px] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-[var(--danger-text)] flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{formError}</span>
               </div>
             )}
-          </div>
-        </section>
 
-        {/* Section B: Optional Template Design (HTML + CSS) */}
-        <section className="p-4 rounded-[12px] border border-[var(--border)] bg-[var(--bg-surface)] space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div className="font-semibold text-[var(--ink)] flex items-center gap-1.5">
-                  <Code2 className="w-4 h-4 text-[var(--accent-text)]" />
-                  <span>Section B — Template Design (HTML &amp; CSS){isEditing ? ' (Optional)' : ''}</span>
+            {/* Step 1: Metadata */}
+            <section className="p-4 rounded-[12px] border border-[var(--border)] bg-[var(--bg-raised)] space-y-3">
+              <div className="font-semibold text-[var(--ink)]">Step 1 — Template Information</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-medium text-[var(--ink)] mb-1">
+                    Template Name <span className="text-[var(--danger-text)]">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Executive Noir HTML"
+                    className="w-full min-h-[38px] px-3 py-1.5 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--ink)]"
+                  />
                 </div>
-                {isEditing && !showDesignEditor && (
-                  <p className="text-[11px] text-[var(--ink-muted)] mt-0.5">
-                    {editingTemplate?.htmlContent
-                      ? 'Existing HTML & CSS design is preserved. Open design editor only if you want to modify the layout.'
-                      : 'No custom HTML/CSS source stored for this template. Metadata updates will preserve its current rendering.'}
-                  </p>
-                )}
-              </div>
-              <div className="flex items-center gap-2">
+
+                <div>
+                  <label className="block font-medium text-[var(--ink)] mb-1">Category</label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="w-full min-h-[38px] px-3 py-1.5 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--ink)]"
+                  >
+                    <option value="luxury">Luxury</option>
+                    <option value="minimal">Minimal</option>
+                    <option value="corporate">Corporate</option>
+                    <option value="creative">Creative</option>
+                    <option value="business">Business</option>
+                    <option value="retail">Retail</option>
+                    <option value="food">Food &amp; Hospitality</option>
+                    <option value="industrial">Industrial</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-medium text-[var(--ink)] mb-1">
+                    Compatible Account Type
+                  </label>
+                  <select
+                    value={templateType}
+                    onChange={(e) => setTemplateType(e.target.value as 'PERSONAL' | 'BUSINESS' | 'BOTH')}
+                    className="w-full min-h-[38px] px-3 py-1.5 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--ink)]"
+                  >
+                    <option value="PERSONAL">Personal Profile Only</option>
+                    <option value="BUSINESS">Business Profile Only</option>
+                    <option value="BOTH">Both Personal &amp; Business</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block font-medium text-[var(--ink)] mb-1">Description</label>
+                  <input
+                    type="text"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Short summary shown to users in Profile Studio"
+                    className="w-full min-h-[38px] px-3 py-1.5 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--ink)]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-medium text-[var(--ink)] mb-1">
+                    Thumbnail URL (Optional)
+                  </label>
+                  <input
+                    type="url"
+                    value={thumbnailUrl}
+                    onChange={(e) => setThumbnailUrl(e.target.value)}
+                    placeholder="https://..."
+                    className="w-full min-h-[38px] px-3 py-1.5 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--ink)]"
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block font-medium text-[var(--ink)] mb-1">
+                    Tags (comma-separated, optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={tagsText}
+                    onChange={(e) => setTagsText(e.target.value)}
+                    placeholder="dark, gold, executive"
+                    className="w-full min-h-[38px] px-3 py-1.5 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--ink)]"
+                  />
+                </div>
+
                 {isEditing && (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setShowDesignEditor((v) => !v)}
-                  >
-                    {showDesignEditor ? 'Hide Design Editor' : 'Edit Template Design'}
-                  </Button>
-                )}
-                {showDesignEditor && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setHtmlContent(STARTER_HTML);
-                      setCssContent(STARTER_CSS);
-                      setHtmlFileName('starter-template.html');
-                      setCssFileName('starter-template.css');
-                    }}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent-text)] hover:underline"
-                  >
-                    <Sparkles className="w-3 h-3" />
-                    Load Starter HTML + CSS Example
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {showDesignEditor && (
-              <>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  {/* HTML Upload & Editor */}
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <label className="font-medium text-[var(--ink)]">
-                        HTML Template (.html) <span className="text-[var(--danger-text)]">*</span>
-                      </label>
-                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-raised)] text-[11px] font-medium text-[var(--ink)] cursor-pointer hover:border-[var(--accent)]">
-                        <Upload className="w-3 h-3" />
-                        <span>{htmlFileName ? 'Replace HTML' : 'Upload .html'}</span>
-                        <input
-                          type="file"
-                          accept=".html,.htm,text/html"
-                          className="hidden"
-                          onChange={(e) => handleFileUpload(e.target.files?.[0], '.html')}
-                        />
-                      </label>
-                    </div>
-                    {htmlFileName && (
-                      <div className="flex items-center gap-1.5 text-[11px] text-emerald-500">
-                        <FileCode className="w-3.5 h-3.5" />
-                        <span>Loaded: {htmlFileName}</span>
-                      </div>
-                    )}
-                    {isEditing && !editingTemplate?.htmlContent && (
-                      <div className="p-2.5 rounded-[8px] bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-400">
-                        No stored HTML/CSS source was found for this legacy template. Upload or paste HTML &amp; CSS below to convert it into an editable custom template.
-                      </div>
-                    )}
-                    <CodeEditor
-                      language="html"
-                      value={htmlContent}
-                      onChange={setHtmlContent}
-                      rows={12}
-                      ariaLabel="HTML template code editor"
-                      placeholder={isEditing ? 'Enter or upload HTML template source...' : undefined}
+                  <div>
+                    <label className="block font-medium text-[var(--ink)] mb-1">
+                      Version Change Notes
+                    </label>
+                    <input
+                      type="text"
+                      value={changeNotes}
+                      onChange={(e) => setChangeNotes(e.target.value)}
+                      placeholder="e.g. Updated hero spacing"
+                      className="w-full min-h-[38px] px-3 py-1.5 rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--ink)]"
                     />
                   </div>
-
-                  {/* CSS Upload & Editor */}
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <label className="font-medium text-[var(--ink)]">CSS Stylesheet (.css)</label>
-                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-raised)] text-[11px] font-medium text-[var(--ink)] cursor-pointer hover:border-[var(--accent)]">
-                        <Upload className="w-3 h-3" />
-                        <span>{cssFileName ? 'Replace CSS' : 'Upload .css'}</span>
-                        <input
-                          type="file"
-                          accept=".css,text/css"
-                          className="hidden"
-                          onChange={(e) => handleFileUpload(e.target.files?.[0], '.css')}
-                        />
-                      </label>
-                    </div>
-                    {cssFileName && (
-                      <div className="flex items-center gap-1.5 text-[11px] text-emerald-500">
-                        <FileCode className="w-3.5 h-3.5" />
-                        <span>Loaded: {cssFileName}</span>
-                      </div>
-                    )}
-                    <CodeEditor
-                      language="css"
-                      value={cssContent}
-                      onChange={setCssContent}
-                      rows={12}
-                      ariaLabel="CSS stylesheet code editor"
-                      placeholder={isEditing ? 'Enter or upload CSS stylesheet...' : undefined}
-                    />
-                  </div>
-                </div>
-
-                <div className="p-2.5 rounded-[8px] bg-[var(--bg-raised)] border border-[var(--border)] text-[11px] text-[var(--ink-muted)]">
-                  <strong className="text-[var(--ink)]">Dynamic Bindings:</strong>{' '}
-                  <code>{'{{displayName}}'}</code>, <code>{'{{headline}}'}</code>,{' '}
-                  <code>{'{{bio}}'}</code>, <code>{'{{avatarUrl}}'}</code>, <code>{'{{phone}}'}</code>,{' '}
-                  <code>{'{{whatsappUrl}}'}</code>, <code>{'{{email}}'}</code>,{' '}
-                  <code>{'{{website}}'}</code>, <code>{'{{location}}'}</code>,{' '}
-                  <code>{'{{#if field}}...{{/if}}'}</code>,{' '}
-                  <code>{'{{#each socialLinks}}...{{/each}}'}</code>,{' '}
-                  <code>{'{{#each ventures}}...{{/each}}'}</code>,{' '}
-                  <code>{'{{#each products}}...{{/each}}'}</code>
-                </div>
-              </>
-            )}
-        </section>
-
-        {/* Step 3: Isolated Live Preview */}
-        <section className="p-4 rounded-[12px] border border-[var(--border)] bg-[var(--bg-surface)] space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="font-semibold text-[var(--ink)] flex items-center gap-1.5">
-              <Eye className="w-4 h-4 text-[var(--accent-text)]" />
-              <span>Step 3 — Isolated Live Preview</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {templateType === 'BOTH' && (
-                <div className="inline-flex rounded-[8px] border border-[var(--border)] p-0.5 bg-[var(--bg-raised)]">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewSample('personal')}
-                    className={`px-2.5 py-1 rounded-[6px] text-[11px] font-medium ${previewSample === 'personal'
-                      ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                      : 'text-[var(--ink-muted)]'
-                      }`}
-                  >
-                    Personal Sample
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewSample('business')}
-                    className={`px-2.5 py-1 rounded-[6px] text-[11px] font-medium ${previewSample === 'business'
-                      ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                      : 'text-[var(--ink-muted)]'
-                      }`}
-                  >
-                    Business Sample
-                  </button>
-                </div>
-              )}
-              <div className="inline-flex rounded-[8px] border border-[var(--border)] p-0.5 bg-[var(--bg-raised)]">
-                <button
-                  type="button"
-                  onClick={() => setPreviewDevice('mobile')}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-[11px] font-medium ${previewDevice === 'mobile'
-                    ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                    : 'text-[var(--ink-muted)]'
-                    }`}
-                >
-                  <Smartphone className="w-3 h-3" />
-                  Mobile
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewDevice('desktop')}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-[11px] font-medium ${previewDevice === 'desktop'
-                    ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                    : 'text-[var(--ink-muted)]'
-                    }`}
-                >
-                  <Monitor className="w-3 h-3" />
-                  Desktop
-                </button>
+                )}
               </div>
-            </div>
-          </div>
+            </section>
 
-          {previewErrors.length > 0 && (
-            <div className="p-3 rounded-[8px] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-[var(--danger-text)] space-y-1">
-              {previewErrors.map((err, i) => (
-                <div key={i} className="flex items-center gap-1.5">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>{err}</span>
+            {/* Section B: Optional Template Design (HTML + CSS) */}
+            <section className="p-4 rounded-[12px] border border-[var(--border)] bg-[var(--bg-surface)] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="font-semibold text-[var(--ink)] flex items-center gap-1.5">
+                    <Code2 className="w-4 h-4 text-[var(--accent-text)]" />
+                    <span>Section B — Template Design (HTML &amp; CSS){isEditing ? ' (Optional)' : ''}</span>
+                  </div>
+                  {isEditing && !showDesignEditor && (
+                    <p className="text-[11px] text-[var(--ink-muted)] mt-0.5">
+                      {editingTemplate?.htmlContent
+                        ? 'Existing HTML & CSS design is preserved. Open design editor only if you want to modify the layout.'
+                        : 'No custom HTML/CSS source stored for this template. Metadata updates will preserve its current rendering.'}
+                    </p>
+                  )}
                 </div>
-              ))}
-            </div>
-          )}
-
-          {previewWarnings.length > 0 && (
-            <div className="p-3 rounded-[8px] bg-amber-500/10 border border-amber-500/30 text-amber-400 space-y-1">
-              {previewWarnings.map((w, i) => (
-                <div key={i} className="flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                  <span>{w}</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {compiledPreview ? (
-            <div className="space-y-2">
-              {compiledPreview.detectedBindings.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--ink-muted)]">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                  <span>Detected bindings:</span>
-                  {compiledPreview.detectedBindings.map((b) => (
-                    <span
-                      key={b}
-                      className="px-1.5 py-0.5 rounded bg-[var(--bg-raised)] border border-[var(--border)] font-mono text-[10px] text-[var(--ink)]"
+                <div className="flex items-center gap-2">
+                  {isEditing && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setShowDesignEditor((v) => !v)}
                     >
-                      {b}
-                    </span>
+                      {showDesignEditor ? 'Hide Design Editor' : 'Edit Template Design'}
+                    </Button>
+                  )}
+                  {showDesignEditor && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHtmlContent(STARTER_HTML);
+                        setCssContent(STARTER_CSS);
+                        setHtmlFileName('starter-template.html');
+                        setCssFileName('starter-template.css');
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--accent-text)] hover:underline"
+                    >
+                      <Sparkles className="w-3 h-3" />
+                      Load Starter HTML + CSS Example
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {showDesignEditor && (
+                <>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {/* HTML Upload & Editor */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="font-medium text-[var(--ink)]">
+                          HTML Template (.html) <span className="text-[var(--danger-text)]">*</span>
+                        </label>
+                        <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-raised)] text-[11px] font-medium text-[var(--ink)] cursor-pointer hover:border-[var(--accent)]">
+                          <Upload className="w-3 h-3" />
+                          <span>{htmlFileName ? 'Replace HTML' : 'Upload .html'}</span>
+                          <input
+                            type="file"
+                            accept=".html,.htm,text/html"
+                            className="hidden"
+                            onChange={(e) => handleFileUpload(e.target.files?.[0], '.html')}
+                          />
+                        </label>
+                      </div>
+                      {htmlFileName && (
+                        <div className="flex items-center gap-1.5 text-[11px] text-emerald-500">
+                          <FileCode className="w-3.5 h-3.5" />
+                          <span>Loaded: {htmlFileName}</span>
+                        </div>
+                      )}
+                      {isEditing && !editingTemplate?.htmlContent && (
+                        <div className="p-2.5 rounded-[8px] bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-400">
+                          No stored HTML/CSS source was found for this legacy template. Upload or paste HTML &amp; CSS below to convert it into an editable custom template.
+                        </div>
+                      )}
+                      <CodeEditor
+                        language="html"
+                        value={htmlContent}
+                        onChange={setHtmlContent}
+                        rows={12}
+                        ariaLabel="HTML template code editor"
+                        placeholder={isEditing ? 'Enter or upload HTML template source...' : undefined}
+                      />
+                    </div>
+
+                    {/* CSS Upload & Editor */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="font-medium text-[var(--ink)]">CSS Stylesheet (.css)</label>
+                        <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-raised)] text-[11px] font-medium text-[var(--ink)] cursor-pointer hover:border-[var(--accent)]">
+                          <Upload className="w-3 h-3" />
+                          <span>{cssFileName ? 'Replace CSS' : 'Upload .css'}</span>
+                          <input
+                            type="file"
+                            accept=".css,text/css"
+                            className="hidden"
+                            onChange={(e) => handleFileUpload(e.target.files?.[0], '.css')}
+                          />
+                        </label>
+                      </div>
+                      {cssFileName && (
+                        <div className="flex items-center gap-1.5 text-[11px] text-emerald-500">
+                          <FileCode className="w-3.5 h-3.5" />
+                          <span>Loaded: {cssFileName}</span>
+                        </div>
+                      )}
+                      <CodeEditor
+                        language="css"
+                        value={cssContent}
+                        onChange={setCssContent}
+                        rows={12}
+                        ariaLabel="CSS stylesheet code editor"
+                        placeholder={isEditing ? 'Enter or upload CSS stylesheet...' : undefined}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="p-2.5 rounded-[8px] bg-[var(--bg-raised)] border border-[var(--border)] text-[11px] text-[var(--ink-muted)]">
+                    <strong className="text-[var(--ink)]">Dynamic Bindings:</strong>{' '}
+                    <code>{'{{displayName}}'}</code>, <code>{'{{headline}}'}</code>,{' '}
+                    <code>{'{{bio}}'}</code>, <code>{'{{avatarUrl}}'}</code>, <code>{'{{phone}}'}</code>,{' '}
+                    <code>{'{{whatsappUrl}}'}</code>, <code>{'{{email}}'}</code>,{' '}
+                    <code>{'{{website}}'}</code>, <code>{'{{location}}'}</code>,{' '}
+                    <code>{'{{#if field}}...{{/if}}'}</code>,{' '}
+                    <code>{'{{#each socialLinks}}...{{/each}}'}</code>,{' '}
+                    <code>{'{{#each ventures}}...{{/each}}'}</code>,{' '}
+                    <code>{'{{#each products}}...{{/each}}'}</code>
+                  </div>
+                </>
+              )}
+            </section>
+
+            {/* Step 3: Isolated Live Preview */}
+            <section className="p-4 rounded-[12px] border border-[var(--border)] bg-[var(--bg-surface)] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-semibold text-[var(--ink)] flex items-center gap-1.5">
+                  <Eye className="w-4 h-4 text-[var(--accent-text)]" />
+                  <span>Step 3 — Isolated Live Preview</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {templateType === 'BOTH' && (
+                    <div className="inline-flex rounded-[8px] border border-[var(--border)] p-0.5 bg-[var(--bg-raised)]">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewSample('personal')}
+                        className={`px-2.5 py-1 rounded-[6px] text-[11px] font-medium ${previewSample === 'personal'
+                          ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                          : 'text-[var(--ink-muted)]'
+                          }`}
+                      >
+                        Personal Sample
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewSample('business')}
+                        className={`px-2.5 py-1 rounded-[6px] text-[11px] font-medium ${previewSample === 'business'
+                          ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                          : 'text-[var(--ink-muted)]'
+                          }`}
+                      >
+                        Business Sample
+                      </button>
+                    </div>
+                  )}
+                  <div className="inline-flex rounded-[8px] border border-[var(--border)] p-0.5 bg-[var(--bg-raised)]">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewDevice('mobile')}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-[11px] font-medium ${previewDevice === 'mobile'
+                        ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                        : 'text-[var(--ink-muted)]'
+                        }`}
+                    >
+                      <Smartphone className="w-3 h-3" />
+                      Mobile
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewDevice('desktop')}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-[11px] font-medium ${previewDevice === 'desktop'
+                        ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                        : 'text-[var(--ink-muted)]'
+                        }`}
+                    >
+                      <Monitor className="w-3 h-3" />
+                      Desktop
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {previewErrors.length > 0 && (
+                <div className="p-3 rounded-[8px] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-[var(--danger-text)] space-y-1">
+                  {previewErrors.map((err, i) => (
+                    <div key={i} className="flex items-center gap-1.5">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{err}</span>
+                    </div>
                   ))}
                 </div>
               )}
-              <div
-                data-testid="studio-preview-workspace"
-                className={`w-full min-h-[580px] flex items-center justify-center rounded-[12px] border border-[var(--border)] overflow-x-auto ${previewDevice === 'desktop' ? 'p-6 bg-[#060608]' : 'p-4 bg-[#060608]'
-                  }`}
-              >
-                <iframe
-                  title="Isolated Template Preview"
-                  sandbox="allow-same-origin"
-                  srcDoc={previewSrcDoc}
-                  className={`bg-white rounded-[16px] border border-[var(--border-strong)] shadow-2xl shrink-0 transition-all ${previewDevice === 'mobile' ? 'w-[375px] h-[560px]' : 'w-[390px] h-[560px]'
-                    }`}
-                />
-              </div>
-            </div>
-          ) : (
-            <div className="py-10 text-center text-[var(--ink-muted)] border border-dashed border-[var(--border)] rounded-[12px]">
-              Upload or paste HTML &amp; CSS above, then click <strong>Compile &amp; Preview</strong> to
-              inspect the isolated rendering.
-            </div>
-          )}
-        </section>
 
-        {/* Version History & Rollback (when editing) */}
-        {isEditing && editingTemplate && (
-          <section className="p-4 rounded-[12px] border border-[var(--border)] bg-[var(--bg-surface)] space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="font-semibold text-[var(--ink)]">
-                Version History &amp; Rollback
-              </div>
-              <div className="text-[11px] text-[var(--ink-muted)]">
-                Published:{' '}
-                <strong className="text-[var(--ink)]">
-                  {editingTemplate.publishedVersion ? `v${editingTemplate.publishedVersion}` : 'None'}
-                </strong>{' '}
-                · Latest:{' '}
-                <strong className="text-[var(--ink)]">v{editingTemplate.currentVersion || 1}</strong>
-              </div>
-            </div>
-            {editingTemplate.versions && editingTemplate.versions.length > 0 ? (
-              <div className="divide-y divide-[var(--border)]">
-                {editingTemplate.versions.map((v) => (
-                  <div key={v.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <span className="font-mono font-semibold text-[var(--ink)]">
-                        v{v.versionNumber}
-                      </span>{' '}
-                      <span className="text-[var(--ink-muted)]">
-                        · {v.status} · {new Date(v.createdAt).toLocaleDateString('en-IN')}
-                        {v.changeNotes ? ` — ${v.changeNotes}` : ''}
-                      </span>
+              {previewWarnings.length > 0 && (
+                <div className="p-3 rounded-[8px] bg-amber-500/10 border border-amber-500/30 text-amber-400 space-y-1">
+                  {previewWarnings.map((w, i) => (
+                    <div key={i} className="flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{w}</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      {v.htmlContent !== undefined && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => {
-                            setHtmlContent(v.htmlContent || '');
-                            setCssContent(v.cssContent || '');
-                            if (v.compiledPackage) {
-                              setCompiledPreview(v.compiledPackage);
-                            }
-                          }}
+                  ))}
+                </div>
+              )}
+
+              {compiledPreview ? (
+                <div className="space-y-2">
+                  {compiledPreview.detectedBindings.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--ink-muted)]">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                      <span>Detected bindings:</span>
+                      {compiledPreview.detectedBindings.map((b) => (
+                        <span
+                          key={b}
+                          className="px-1.5 py-0.5 rounded bg-[var(--bg-raised)] border border-[var(--border)] font-mono text-[10px] text-[var(--ink)]"
                         >
-                          Load v{v.versionNumber}
-                        </Button>
-                      )}
-                      {v.status !== 'PUBLISHED' && (
-                        <Button
-                          variant="accent"
-                          size="sm"
-                          disabled={submitting}
-                          onClick={async () => {
-                            setSubmitting(true);
-                            try {
-                              await ApiClient.post(
-                                `/api/v1/admin/templates/${editingTemplate.id}/publish`,
-                                { versionNumber: v.versionNumber },
-                              );
-                              onSaved(`Published version v${v.versionNumber} for "${editingTemplate.name}".`);
-                              onClose();
-                            } catch (err) {
-                              setFormError((err as Error).message || 'Failed to publish version.');
-                            } finally {
-                              setSubmitting(false);
-                            }
-                          }}
-                        >
-                          {v.status === 'ARCHIVED' ? `Restore v${v.versionNumber}` : `Publish v${v.versionNumber}`}
-                        </Button>
-                      )}
+                          {b}
+                        </span>
+                      ))}
                     </div>
+                  )}
+                  <div
+                    data-testid="studio-preview-workspace"
+                    className={`w-full min-h-[580px] flex items-center justify-center rounded-[12px] border border-[var(--border)] overflow-x-auto ${previewDevice === 'desktop' ? 'p-6 bg-[#060608]' : 'p-4 bg-[#060608]'
+                      }`}
+                  >
+                    <iframe
+                      title="Isolated Template Preview"
+                      sandbox="allow-same-origin"
+                      srcDoc={previewSrcDoc}
+                      className={`bg-white rounded-[16px] border border-[var(--border-strong)] shadow-2xl shrink-0 transition-all ${previewDevice === 'mobile' ? 'w-[375px] h-[560px]' : 'w-[390px] h-[560px]'
+                        }`}
+                    />
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className="text-[11px] text-[var(--ink-muted)]">
-                No version history recorded yet. Saving a draft will create v1.
-              </div>
+                </div>
+              ) : (
+                <div className="py-10 text-center text-[var(--ink-muted)] border border-dashed border-[var(--border)] rounded-[12px]">
+                  Upload or paste HTML &amp; CSS above, then click <strong>Compile &amp; Preview</strong> to
+                  inspect the isolated rendering.
+                </div>
+              )}
+            </section>
+
+            {/* Version History & Rollback (when editing) */}
+            {isEditing && editingTemplate && (
+              <section className="p-4 rounded-[12px] border border-[var(--border)] bg-[var(--bg-surface)] space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-semibold text-[var(--ink)]">
+                    Version History &amp; Rollback
+                  </div>
+                  <div className="text-[11px] text-[var(--ink-muted)]">
+                    Published:{' '}
+                    <strong className="text-[var(--ink)]">
+                      {editingTemplate.publishedVersion ? `v${editingTemplate.publishedVersion}` : 'None'}
+                    </strong>{' '}
+                    · Latest:{' '}
+                    <strong className="text-[var(--ink)]">v{editingTemplate.currentVersion || 1}</strong>
+                  </div>
+                </div>
+                {editingTemplate.versions && editingTemplate.versions.length > 0 ? (
+                  <div className="divide-y divide-[var(--border)]">
+                    {editingTemplate.versions.map((v) => (
+                      <div key={v.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <span className="font-mono font-semibold text-[var(--ink)]">
+                            v{v.versionNumber}
+                          </span>{' '}
+                          <span className="text-[var(--ink-muted)]">
+                            · {v.status} · {new Date(v.createdAt).toLocaleDateString('en-IN')}
+                            {v.changeNotes ? ` — ${v.changeNotes}` : ''}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {v.htmlContent !== undefined && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => {
+                                setHtmlContent(v.htmlContent || '');
+                                setCssContent(v.cssContent || '');
+                                if (v.compiledPackage) {
+                                  setCompiledPreview(v.compiledPackage);
+                                }
+                              }}
+                            >
+                              Load v{v.versionNumber}
+                            </Button>
+                          )}
+                          {v.status !== 'PUBLISHED' && (
+                            <Button
+                              variant="accent"
+                              size="sm"
+                              disabled={submitting}
+                              onClick={async () => {
+                                const cleanedHtml = sanitizeInlineHandlers(htmlContent);
+                                if (cleanedHtml !== htmlContent) {
+                                  setHtmlContent(cleanedHtml);
+                                }
+                                setSubmitting(true);
+                                try {
+                                  await ApiClient.post(
+                                    `/api/v1/admin/templates/${editingTemplate.id}/publish`,
+                                    { versionNumber: v.versionNumber },
+                                  );
+                                  onSaved(`Published version v${v.versionNumber} for "${editingTemplate.name}".`);
+                                  onClose();
+                                } catch (err) {
+                                  setFormError((err as Error).message || 'Failed to publish version.');
+                                } finally {
+                                  setSubmitting(false);
+                                }
+                              }}
+                            >
+                              {v.status === 'ARCHIVED' ? `Restore v${v.versionNumber}` : `Publish v${v.versionNumber}`}
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-[11px] text-[var(--ink-muted)]">
+                    No version history recorded yet. Saving a draft will create v1.
+                  </div>
+                )}
+              </section>
             )}
-          </section>
-        )}
-        </>
+          </>
         )}
       </div>
     </Modal>

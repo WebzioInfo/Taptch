@@ -29,6 +29,7 @@ export interface UpdateShippingSettingsInput {
   maxOrderAmount: number | null;
   minShippingCharge: number;
   maxShippingCharge: number;
+  expectedUpdatedAt?: string;
 }
 
 export const DEFAULT_SHIPPING_SETTINGS: ShippingSettingsData = {
@@ -199,6 +200,19 @@ export class ShippingService {
       maxOrderAmount: maxOrder != null ? Math.round(maxOrder) : null,
       minShippingCharge: Math.round(minShipping),
       maxShippingCharge: Math.round(maxShipping),
+    };
+  }
+
+  previewSettings(input: UpdateShippingSettingsInput) {
+    const sampleSubtotals = [500, 1499, 2500];
+    return {
+      samples: sampleSubtotals.map((subtotal) => ({
+        subtotal,
+        shippingCharge: calculateShippingCost(subtotal, {
+          ...DEFAULT_SHIPPING_SETTINGS,
+          ...input,
+        }),
+      })),
     };
   }
 

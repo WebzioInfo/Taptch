@@ -3391,6 +3391,20 @@ export class AdminService {
     });
   }
 
+  async getProductByIdAdmin(productId: string) {
+    const [existing] = await this.dbService.db
+      .select()
+      .from(schema.cardProducts)
+      .where(eq(schema.cardProducts.id, productId))
+      .limit(1);
+
+    if (!existing) {
+      throw new NotFoundException(`Product ${productId} not found.`);
+    }
+
+    return existing;
+  }
+
   async deleteProductAdmin(productId: string, actor: ActorContext) {
     return this.dbService.db.transaction(async (tx: any) => {
       const [existing] = await tx
@@ -3401,6 +3415,24 @@ export class AdminService {
 
       if (!existing) {
         throw new NotFoundException(`Product ${productId} not found.`);
+      }
+
+      const [linkedOrderItem] = await tx
+        .select({ id: schema.orderItems.id })
+        .from(schema.orderItems)
+        .where(eq(schema.orderItems.productId, productId))
+        .limit(1);
+
+      const [linkedCard] = await tx
+        .select({ id: schema.cards.id })
+        .from(schema.cards)
+        .where(eq(schema.cards.id, productId))
+        .limit(1);
+
+      if (linkedOrderItem || linkedCard) {
+        throw new ConflictException(
+          'Cannot delete product because it has existing orders or issued NFC cards. Hide it from the shop instead.',
+        );
       }
 
       await tx.delete(schema.cardProducts).where(eq(schema.cardProducts.id, productId));

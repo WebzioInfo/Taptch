@@ -425,8 +425,7 @@ export function BuilderPage() {
     const match = availableTemplates.find(
       (t: any) =>
         (t.id === templateId || t.slug === templateId) &&
-        t.templateSource === 'custom_html' &&
-        t.compiledPackage,
+      Boolean(t.compiledPackage),
     );
     if (match) {
       return {
@@ -905,84 +904,84 @@ export function BuilderPage() {
 
                   {/* Theme Card Grid with 2px orange border when selected (Filtered by Account Profile Type) */}
                   <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
-                      {
-                        availableTemplates.filter((tpl: any) => {
-                          const requiredType = profileType.toUpperCase();
-                          return (
-                            tpl.templateType === 'BOTH' ||
-                            tpl.templateType === requiredType ||
-                            (tpl.supportedProfileTypes && tpl.supportedProfileTypes.includes(profileType))
-                          );
-                        }).map((tpl: any) => {
-                          const canonical = canonicalTemplateId(tpl.id);
-                          const isSelected = templateId === canonical || templateId === canonicalTemplateId(tpl.slug) || templateId === tpl.id;
-                          const defaults = getTemplateDefaultThemeConfig(canonical);
-                          const rawCustom = isSelected ? themeColors : (themeCustomizations[canonical] || {});
-                          const cardColors: any = { ...defaults, ...rawCustom };
+                    {
+                      availableTemplates.filter((tpl: any) => {
+                        const requiredType = profileType.toUpperCase();
+                        return (
+                          tpl.templateType === 'BOTH' ||
+                          tpl.templateType === requiredType ||
+                          (tpl.supportedProfileTypes && tpl.supportedProfileTypes.includes(profileType))
+                        );
+                      }).map((tpl: any) => {
+                        const canonical = canonicalTemplateId(tpl.id);
+                        const isSelected = templateId === canonical || templateId === canonicalTemplateId(tpl.slug) || templateId === tpl.id;
+                        const defaults = getTemplateDefaultThemeConfig(canonical);
+                        const rawCustom = isSelected ? themeColors : (themeCustomizations[canonical] || {});
+                        const cardColors: any = { ...defaults, ...rawCustom };
 
-                          return (
-                            <div
-                              key={tpl.id}
-                              onClick={() => handleSelectTheme(tpl.id)}
-                              className={`group relative cursor-pointer rounded-[var(--radius-md)] overflow-hidden transition-all duration-150 flex flex-col ${isSelected
-                                ? 'bg-[var(--bg-surface)] border-2 border-[var(--accent)] ring-1 ring-[var(--accent)]/20 shadow-xs'
-                                : 'bg-[var(--bg-surface)] border border-[var(--border)] hover:border-[var(--border-strong)]'
-                                }`}
-                            >
-                              {/* Miniature Theme Preview Frame (Responsive mobile height) */}
-                              <div className="relative w-full h-16 xs:h-20 sm:h-24 overflow-hidden bg-black/50 border-b border-[var(--border)] shrink-0">
-                                {tpl.templateSource === 'custom_html' && tpl.thumbnailUrl ? (
-                                  <img
-                                    src={tpl.thumbnailUrl}
-                                    alt={tpl.name}
-                                    className="w-full h-full object-cover"
-                                  />
-                                ) : (
-                                  <MiniatureThemeCardPreview
-                                    templateId={tpl.id}
-                                    colors={cardColors}
-                                    displayName={displayName || defaultDisplayName}
-                                    headline={headline}
-                                    avatarUrl={avatarUrl}
-                                  />
-                                )}
+                        return (
+                          <div
+                            key={tpl.id}
+                            onClick={() => handleSelectTheme(tpl.id)}
+                            className={`group relative cursor-pointer rounded-[var(--radius-md)] overflow-hidden transition-all duration-150 flex flex-col ${isSelected
+                              ? 'bg-[var(--bg-surface)] border-2 border-[var(--accent)] ring-1 ring-[var(--accent)]/20 shadow-xs'
+                              : 'bg-[var(--bg-surface)] border border-[var(--border)] hover:border-[var(--border-strong)]'
+                              }`}
+                          >
+                            {/* Miniature Theme Preview Frame (Responsive mobile height) */}
+                            <div className="relative w-full h-16 xs:h-20 sm:h-24 overflow-hidden bg-black/50 border-b border-[var(--border)] shrink-0">
+                              {tpl.templateSource === 'custom_html' && tpl.thumbnailUrl ? (
+                                <img
+                                  src={tpl.thumbnailUrl}
+                                  alt={tpl.name}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <MiniatureThemeCardPreview
+                                  templateId={tpl.id}
+                                  colors={cardColors}
+                                  displayName={displayName || defaultDisplayName}
+                                  headline={headline}
+                                  avatarUrl={avatarUrl}
+                                />
+                              )}
 
-                                {/* Selected Badge Overlay */}
-                                {isSelected && (
-                                  <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-1 px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--accent)] text-[var(--accent-ink)] font-mono text-[9px] font-medium uppercase">
-                                    <Check className="w-2.5 h-2.5 stroke-[3]" />
-                                    <span className="hidden xs:inline">Active</span>
-                                  </div>
-                                )}
-                              </div>
-
-                              {/* Theme Card Metadata (Compact for mobile) */}
-                              <div className="p-2 sm:p-3 flex-1 flex flex-col justify-between">
-                                <div>
-                                  <div className="flex items-center justify-between gap-1 mb-0.5 sm:mb-1">
-                                    <h4 className="font-head text-xs font-semibold text-[var(--ink)] truncate">
-                                      {tpl.name}
-                                    </h4>
-                                    <span className="font-mono text-[8px] sm:text-[9px] text-[var(--accent-text)] bg-[var(--accent)]/15 border border-[var(--accent)]/30 px-1 py-0.2 rounded-[var(--radius-sm)] font-medium uppercase tracking-[0.04em] shrink-0">
-                                      {(tpl.requiredPlanId || 'Free').toUpperCase()}
-                                    </span>
-                                  </div>
-                                  <p className="font-body text-[10px] sm:text-[11px] text-[var(--ink-muted)] line-clamp-1 leading-tight">
-                                    {tpl.description}
-                                  </p>
+                              {/* Selected Badge Overlay */}
+                              {isSelected && (
+                                <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-1 px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-[var(--accent)] text-[var(--accent-ink)] font-mono text-[9px] font-medium uppercase">
+                                  <Check className="w-2.5 h-2.5 stroke-[3]" />
+                                  <span className="hidden xs:inline">Active</span>
                                 </div>
+                              )}
+                            </div>
 
-                                <div className="mt-1.5 sm:mt-2.5 pt-1.5 border-t border-[var(--border)] flex items-center justify-between font-mono text-[9px] sm:text-[10px] text-[var(--ink-muted)]">
-                                  <span className="capitalize flex items-center gap-1 truncate">
-                                    <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full shrink-0" style={{ backgroundColor: cardColors.primary }} />
-                                    <span className="truncate">{tpl.category}</span>
+                            {/* Theme Card Metadata (Compact for mobile) */}
+                            <div className="p-2 sm:p-3 flex-1 flex flex-col justify-between">
+                              <div>
+                                <div className="flex items-center justify-between gap-1 mb-0.5 sm:mb-1">
+                                  <h4 className="font-head text-xs font-semibold text-[var(--ink)] truncate">
+                                    {tpl.name}
+                                  </h4>
+                                  <span className="font-mono text-[8px] sm:text-[9px] text-[var(--accent-text)] bg-[var(--accent)]/15 border border-[var(--accent)]/30 px-1 py-0.2 rounded-[var(--radius-sm)] font-medium uppercase tracking-[0.04em] shrink-0">
+                                    {(tpl.requiredPlanId || 'Free').toUpperCase()}
                                   </span>
                                 </div>
+                                <p className="font-body text-[10px] sm:text-[11px] text-[var(--ink-muted)] line-clamp-1 leading-tight">
+                                  {tpl.description}
+                                </p>
+                              </div>
+
+                              <div className="mt-1.5 sm:mt-2.5 pt-1.5 border-t border-[var(--border)] flex items-center justify-between font-mono text-[9px] sm:text-[10px] text-[var(--ink-muted)]">
+                                <span className="capitalize flex items-center gap-1 truncate">
+                                  <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full shrink-0" style={{ backgroundColor: cardColors.primary }} />
+                                  <span className="truncate">{tpl.category}</span>
+                                </span>
                               </div>
                             </div>
-                          );
-                        })
-                      }
+                          </div>
+                        );
+                      })
+                    }
                   </div>
                 </div>
 
