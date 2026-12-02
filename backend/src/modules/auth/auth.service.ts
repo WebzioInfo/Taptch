@@ -444,6 +444,10 @@ export class AuthService {
       throw new BadRequestException({ message: 'Account not found.', code: 'EXPIRED' });
     }
 
+    if (user.status === 'suspended' || user.status === 'deactivated') {
+      throw new UnauthorizedException('Sign-in is temporarily restricted. Please contact support.');
+    }
+
     await this.dbService.db
       .update(schema.users)
       .set({ emailVerified: true, updatedAt: new Date() })
@@ -505,72 +509,76 @@ export class AuthService {
     const normalizedEmail = email.trim().toLowerCase();
 
     const [user] = await this.dbService.db
-      .select({ id: schema.users.id })
+      .select({ id: schema.users.id, status: schema.users.status })
       .from(schema.users)
       .where(eq(schema.users.email, normalizedEmail))
       .limit(1);
 
-    if (user) {
-      await this.createOtpRecord('reset_otp', normalizedEmail, 15);
-    }
+      if (user && user.status !== 'suspended' && user.status !== 'deactivated') {
+        await this.createOtpRecord('reset_otp', normalizedEmail, 15);
+      }
 
-    // Neutral response: never reveal whether the email exists
-    return {
-      ok: true,
-      message: 'If an account exists for that email, you will get a code in a moment.',
-    };
-  }
+      // Neutral response: never reveal whether the email exists
+      return {
+        ok: true,
+        message: 'If an account exists for that email, you will get a code in a moment.',
+      };
+    }
 
   async resetPasswordWithOtp(email: string, code: string, newPassword: string) {
-    if (!email || !email.includes('@')) {
-      throw new BadRequestException('Enter a valid email address.');
+      if (!email || !email.includes('@')) {
+        throw new BadRequestException('Enter a valid email address.');
+      }
+      if (!newPassword || newPassword.length < 8) {
+        throw new BadRequestException('Password must be at least 8 characters.');
+      }
+      const normalizedEmail = email.trim().toLowerCase();
+
+      await this.verifyOtpRecord('reset_otp', normalizedEmail, code, true);
+
+      const [user] = await this.dbService.db
+        .select({ id: schema.users.id, status: schema.users.status })
+        .from(schema.users)
+        .where(eq(schema.users.email, normalizedEmail))
+        .limit(1);
+
+      if (!user) {
+        throw new BadRequestException({ message: 'This code has expired. Request a new one.', code: 'EXPIRED' });
+      }
+
+      if (user.status === 'suspended' || user.status === 'deactivated') {
+        throw new UnauthorizedException('Sign-in is temporarily restricted. Please contact support.');
+      }
+
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+      const [existingCred] = await this.dbService.db
+        .select({ id: schema.accounts.id })
+        .from(schema.accounts)
+        .where(
+          and(
+            eq(schema.accounts.userId, user.id),
+            eq(schema.accounts.providerId, 'credential'),
+          ),
+        )
+        .limit(1);
+
+      if (existingCred) {
+        await this.dbService.db
+          .update(schema.accounts)
+          .set({ password: hashedPassword, updatedAt: new Date() })
+          .where(eq(schema.accounts.id, existingCred.id));
+      } else {
+        await this.dbService.db.insert(schema.accounts).values({
+          id: crypto.randomUUID(),
+          userId: user.id,
+          accountId: normalizedEmail,
+          providerId: 'credential',
+          password: hashedPassword,
+        });
+      }
+
+      return { ok: true };
     }
-    if (!newPassword || newPassword.length < 8) {
-      throw new BadRequestException('Password must be at least 8 characters.');
-    }
-    const normalizedEmail = email.trim().toLowerCase();
-
-    await this.verifyOtpRecord('reset_otp', normalizedEmail, code, true);
-
-    const [user] = await this.dbService.db
-      .select({ id: schema.users.id })
-      .from(schema.users)
-      .where(eq(schema.users.email, normalizedEmail))
-      .limit(1);
-
-    if (!user) {
-      throw new BadRequestException({ message: 'This code has expired. Request a new one.', code: 'EXPIRED' });
-    }
-
-    const hashedPassword = await bcrypt.hash(newPassword, 10);
-    const [existingCred] = await this.dbService.db
-      .select({ id: schema.accounts.id })
-      .from(schema.accounts)
-      .where(
-        and(
-          eq(schema.accounts.userId, user.id),
-          eq(schema.accounts.providerId, 'credential'),
-        ),
-      )
-      .limit(1);
-
-    if (existingCred) {
-      await this.dbService.db
-        .update(schema.accounts)
-        .set({ password: hashedPassword, updatedAt: new Date() })
-        .where(eq(schema.accounts.id, existingCred.id));
-    } else {
-      await this.dbService.db.insert(schema.accounts).values({
-        id: crypto.randomUUID(),
-        userId: user.id,
-        accountId: normalizedEmail,
-        providerId: 'credential',
-        password: hashedPassword,
-      });
-    }
-
-    return { ok: true };
-  }
 
   private async ensureBusinessOrganization(userId: string, ownerName: string) {
     try {

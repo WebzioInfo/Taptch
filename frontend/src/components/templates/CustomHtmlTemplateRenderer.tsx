@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  renderCustomTemplateHtml,
+  buildIsolatedPreviewSrcDoc,
   type CompiledTemplatePackage,
   type CustomTemplateProfileInput,
 } from '@/lib/custom-template-renderer';
@@ -12,47 +12,92 @@ interface CustomHtmlTemplateRendererProps {
 }
 
 /**
- * Renders an uploaded HTML+CSS profile template using Shadow DOM isolation
- * so template CSS never leaks into the host Taptch application and the original
- * design is preserved faithfully.
+ * Renders a compiled HTML+CSS profile template using the exact same isolated
+ * iframe srcDoc pipeline as Admin Template Preview so typography, CSS rules,
+ * media queries, and placeholders render identically everywhere.
  */
 export function CustomHtmlTemplateRenderer({
   compiledPackage,
   profile,
   className,
 }: CustomHtmlTemplateRendererProps) {
-  const hostRef = useRef<HTMLDivElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [frameHeight, setFrameHeight] = useState<number>(720);
+  const [upiQrDataUrl, setUpiQrDataUrl] = useState<string | null>(null);
 
-  const renderedHtml = useMemo(
-    () => renderCustomTemplateHtml(compiledPackage.sanitizedHtml, profile),
-    [compiledPackage.sanitizedHtml, profile],
-  );
-
-  const rawCss = compiledPackage.rawCss || compiledPackage.scopedCss || '';
+  const isSampleUpi = Boolean((profile.customFields as { isSampleUpi?: boolean } | null)?.isSampleUpi);
+  const upiId =
+    profile.customFields?.showUpi === false ? '' : (profile.customFields?.upiId || '').trim();
+  const upiPayeeName =
+    (profile.customFields?.upiPayeeName || '').trim() || profile.displayName || 'Payee';
 
   useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
-
-    // Use Shadow DOM when available for complete CSS isolation
-    if (typeof host.attachShadow === 'function') {
-      const shadow = host.shadowRoot || host.attachShadow({ mode: 'open' });
-      shadow.innerHTML = `<style>:host{display:block;width:100%;}*,*::before,*::after{box-sizing:border-box;}${rawCss}</style><div class="taptch-tpl-root">${renderedHtml}</div>`;
+    if (!upiId || isSampleUpi) {
+      setUpiQrDataUrl(null);
+      return;
     }
-  }, [rawCss, renderedHtml]);
+    let cancelled = false;
+    const uri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(upiPayeeName)}&cu=INR`;
+    import('qrcode')
+      .then((QRCode) =>
+        QRCode.toDataURL(uri, {
+          width: 240,
+          margin: 1,
+          color: { dark: '#111111', light: '#FFFFFF' },
+        }),
+      )
+      .then((url) => {
+        if (!cancelled) setUpiQrDataUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setUpiQrDataUrl(null);
+      });
 
-  const supportsShadow =
-    typeof HTMLElement !== 'undefined' && typeof HTMLElement.prototype.attachShadow === 'function';
+    return () => {
+      cancelled = true;
+    };
+  }, [upiId, upiPayeeName, isSampleUpi]);
 
-  if (supportsShadow) {
-    return <div ref={hostRef} className={className || 'w-full min-h-full'} data-custom-template="shadow" />;
-  }
+  const enrichedProfile = useMemo(
+    () => ({
+      ...profile,
+      upiQrDataUrl: upiQrDataUrl || profile.upiQrDataUrl || null,
+    }),
+    [profile, upiQrDataUrl],
+  );
 
-  // Fallback for test environments without Shadow DOM
+  const srcDoc = useMemo(
+    () => buildIsolatedPreviewSrcDoc(compiledPackage, enrichedProfile),
+    [compiledPackage, enrichedProfile],
+  );
+
+  const handleLoad = useCallback(() => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    try {
+      const doc = iframe.contentDocument;
+      if (!doc) return;
+      const measured = Math.max(
+        doc.documentElement?.scrollHeight || 0,
+        doc.body?.scrollHeight || 0,
+        640,
+      );
+      setFrameHeight(measured);
+    } catch {
+      // keep default height if cross-origin
+    }
+  }, []);
+
   return (
-    <div className={`taptch-tpl-root w-full min-h-full ${className || ''}`} data-custom-template="scoped">
-      <style>{compiledPackage.scopedCss || rawCss}</style>
-      <div dangerouslySetInnerHTML={{ __html: renderedHtml }} />
-    </div>
+    <iframe
+      ref={iframeRef}
+      title={profile.displayName ? `${profile.displayName} Profile` : 'Profile Template Preview'}
+      srcDoc={srcDoc}
+      onLoad={handleLoad}
+      sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+      style={{ height: `${frameHeight}px` }}
+      className={className || 'w-full border-0 block bg-transparent'}
+      data-custom-template="iframe"
+    />
   );
 }

@@ -206,13 +206,19 @@ export function AppLayout() {
         key={item.to}
         to={item.to}
         onClick={onClick}
+        aria-current={isActive ? 'page' : undefined}
         className={`relative flex items-center gap-3 px-3 min-h-[44px] py-2 rounded-[8px] text-sm transition-colors ${isActive
-          ? 'bg-[var(--accent-tint)] text-[var(--accent-text)] font-semibold'
-          : 'text-[#3A3A36] font-medium hover:text-[var(--ink)] hover:bg-[var(--bg-raised)]'
+            ? isAdminRole
+              ? 'bg-[#ececef] text-[#111111] font-semibold'
+              : 'bg-[var(--accent-tint)] text-[var(--accent-text)] font-semibold'
+            : 'text-[#5f5e61] font-medium hover:text-[#111111] hover:bg-[#f3f4f6]'
           }`}
       >
         {isActive && (
-          <div className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-[var(--accent)]" />
+          <div
+            className={`absolute left-0 top-2 bottom-2 w-[3px] rounded-r ${isAdminRole ? 'bg-[#111111]' : 'bg-[var(--accent)]'
+              }`}
+          />
         )}
         <Icon className="w-4 h-4 shrink-0" />
         <span className="truncate">{item.label}</span>
@@ -240,31 +246,31 @@ export function AppLayout() {
               </div>
 
               <nav className="space-y-1.5" aria-label="Sidebar navigation">
-                  {
-                    visibleNavItems.map((item) => {
-                      const Icon = item.icon;
-                      const isActive = isNavItemActive(item.to);
-                      return (
-                        <Link
-                          key={item.to}
-                          to={item.to}
-                          aria-current={isActive ? 'page' : undefined}
-                          className={`flex items-center justify-between gap-2.5 px-3.5 min-h-[44px] py-2.5 rounded-xl text-sm transition-colors ${isActive
-                            ? 'bg-[#181c22] text-[#ffffff] font-medium'
-                            : 'text-[#80848b] hover:text-[#ffffff] hover:bg-white/5'
-                            }`}
-                        >
-                          <span className="flex items-center gap-3 min-w-0">
-                            <Icon className="w-4 h-4 shrink-0" />
-                            <span className="truncate">{item.label}</span>
-                          </span>
-                          {isActive && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#ffffff] shrink-0" />
-                          )}
-                        </Link>
-                      );
-                    })
-                  }
+                {
+                  visibleNavItems.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = isNavItemActive(item.to);
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={`flex items-center justify-between gap-2.5 px-3.5 min-h-[44px] py-2.5 rounded-xl text-sm transition-colors ${isActive
+                          ? 'bg-[#181c22] text-[#ffffff] font-medium'
+                          : 'text-[#80848b] hover:text-[#ffffff] hover:bg-white/5'
+                          }`}
+                      >
+                        <span className="flex items-center gap-3 min-w-0">
+                          <Icon className="w-4 h-4 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </span>
+                        {isActive && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#ffffff] shrink-0" />
+                        )}
+                      </Link>
+                    );
+                  })
+                }
               </nav>
             </div>
 
@@ -450,29 +456,29 @@ export function AppLayout() {
             className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#181c22] pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.18)]"
           >
             <div className="grid grid-cols-5 h-16 px-1">
-                {
-                  visibleNavItems.map((item) => {
-                    const Icon = item.icon;
-                    const isActive = isNavItemActive(item.to);
-                    return (
-                      <Link
-                        key={item.to}
-                        to={item.to}
-                        aria-current={isActive ? 'page' : undefined}
-                        className={`relative flex flex-col items-center justify-center min-h-[44px] gap-1 transition-colors ${isActive ? 'text-[#f8f9fa] font-medium' : 'text-[#80848b] hover:text-[#f8f9fa]'
-                          }`}
-                      >
-                        <Icon className="w-[20px] h-[20px] shrink-0" />
-                        <span className="font-label-caps text-[10px] uppercase tracking-wider truncate max-w-full px-1">
-                          {item.mobileLabel}
-                        </span>
-                        {isActive && (
-                          <span className="absolute bottom-1 w-1 h-1 rounded-full bg-[#f8f9fa]" />
-                        )}
-                      </Link>
-                    );
-                  })
-                }
+              {
+                visibleNavItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = isNavItemActive(item.to);
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`relative flex flex-col items-center justify-center min-h-[44px] gap-1 transition-colors ${isActive ? 'text-[#f8f9fa] font-medium' : 'text-[#80848b] hover:text-[#f8f9fa]'
+                        }`}
+                    >
+                      <Icon className="w-[20px] h-[20px] shrink-0" />
+                      <span className="font-label-caps text-[10px] uppercase tracking-wider truncate max-w-full px-1">
+                        {item.mobileLabel}
+                      </span>
+                      {isActive && (
+                        <span className="absolute bottom-1 w-1 h-1 rounded-full bg-[#f8f9fa]" />
+                      )}
+                    </Link>
+                  );
+                })
+              }
             </div>
           </nav>
 
@@ -510,23 +516,28 @@ export function AppLayout() {
     <ProtectedRoute>
       <div
         data-theme="light"
-        className="min-h-screen flex flex-col lg:flex-row bg-[var(--bg-page)] text-[var(--ink)] font-body selection:bg-orange-100 selection:text-orange-900 overflow-x-hidden"
+        className="min-h-screen flex flex-col lg:flex-row bg-[#f7f7f5] text-[#111111] font-body selection:bg-[#111111] selection:text-white overflow-x-hidden"
       >
         {/* Mobile/Tablet Top Header (< lg) */}
-        <header className="lg:hidden flex items-center justify-between px-4 h-14 bg-[var(--bg-surface)] border-b border-[var(--border)] sticky top-0 z-40 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="min-w-[44px] min-h-[44px] -ml-2 flex items-center justify-center text-[#3A3A36] hover:text-[var(--ink)] rounded-lg transition-colors"
-              aria-label="Toggle Navigation Menu"
-              aria-expanded={mobileMenuOpen}
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-            <BrandLogo variant="symbol" size="sm" asLink href={homeHref} />
-            {isAdminRole && (
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-text)] bg-[var(--accent-tint)] px-2 py-0.5 rounded-md">
+          <header className="lg:hidden flex items-center justify-between px-4 h-14 bg-white border-b border-[#ececef] sticky top-0 z-40 shrink-0">
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="min-w-[44px] min-h-[44px] -ml-2 flex items-center justify-center text-[#3A3A36] hover:text-[#111111] rounded-lg transition-colors"
+                aria-label="Toggle Navigation Menu"
+                aria-expanded={mobileMenuOpen}
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <Link
+                to={homeHref}
+                className="text-[22px] font-medium tracking-[-0.03em] lowercase text-[#111111] hover:opacity-80 transition-opacity"
+              >
+                {brandWord}
+              </Link>
+              {isAdminRole && (
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#111111] bg-[#f1f2f4] px-2 py-0.5 rounded-md">
                 ADMIN
               </span>
             )}
@@ -593,149 +604,160 @@ export function AppLayout() {
           </div>
         </header>
 
-        {/* Slide-in Drawer (< lg) */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden fixed inset-0 z-50 flex">
-            <div
-              className="fixed inset-0 bg-black/40 backdrop-blur-xs"
-              onClick={() => setMobileMenuOpen(false)}
-            />
-            <aside className="relative w-72 max-w-[85vw] bg-[var(--bg-surface)] h-full border-r border-[var(--border)] shadow-2xl flex flex-col justify-between p-4 z-10 overflow-y-auto">
-              <div>
-                <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
-                  <BrandLogo variant="horizontal" size="sm" asLink href={homeHref} />
-                  <button
-                    type="button"
-                    onClick={() => setMobileMenuOpen(false)}
-                    aria-label="Close Navigation Menu"
-                    className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#3A3A36] hover:text-[var(--ink)] rounded-lg transition-colors"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
+          {/* Slide-in Drawer (< lg) */}
+          {mobileMenuOpen && (
+            <div className="lg:hidden fixed inset-0 z-50 flex">
+              <div
+                className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+                onClick={() => setMobileMenuOpen(false)}
+              />
+              <aside className="relative w-72 max-w-[85vw] bg-[var(--bg-surface)] h-full border-r border-[var(--border)] shadow-2xl flex flex-col justify-between p-4 z-10 overflow-y-auto">
+                <div>
+                    <div className="flex items-center justify-between pb-3 border-b border-[#ececef]">
+                      <Link
+                        to={homeHref}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="text-[24px] font-medium tracking-[-0.03em] lowercase text-[#111111] hover:opacity-80 transition-opacity"
+                      >
+                        {brandWord}
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setMobileMenuOpen(false)}
+                        aria-label="Close Navigation Menu"
+                        className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#3A3A36] hover:text-[#111111] rounded-lg transition-colors"
+                      >
+                        <X className="w-5 h-5" />
+                      </button>
+                    </div>
 
-                {isAdminRole && (
-                  <div className="px-3 pt-4 pb-1 text-[11px] font-bold uppercase tracking-wider text-[var(--ink-subtle)]">
-                    ADMIN CONSOLE
+                    {isAdminRole && (
+                      <div className="px-3 pt-4 pb-1 text-[11px] font-bold uppercase tracking-wider text-[var(--ink-subtle)]">
+                        ADMIN CONSOLE
+                      </div>
+                    )}
+
+                    <nav className="mt-2 space-y-1" aria-label="Mobile drawer navigation">
+                      {visibleNavItems.map((item) =>
+                        renderNavLink(item, () => setMobileMenuOpen(false)),
+                      )}
+                    </nav>
                   </div>
-                )}
 
-                <nav className="mt-2 space-y-1" aria-label="Mobile drawer navigation">
-                  {visibleNavItems.map((item) =>
-                    renderNavLink(item, () => setMobileMenuOpen(false)),
-                  )}
-                </nav>
-              </div>
-
-              <div className="border-t border-[var(--border)] pt-3 mt-4 flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[var(--ink)] truncate">
-                    {session?.user?.name || 'My Account'}
-                  </p>
-                  <p className="text-xs text-[var(--ink-muted)] truncate">
-                    {session?.user?.email}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="min-h-[44px] flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--danger)] text-white text-xs font-semibold hover:opacity-90 transition-opacity shrink-0"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Exit</span>
-                </button>
-              </div>
-            </aside>
-          </div>
-        )}
-
-        {/* Desktop Sidebar (>= lg) */}
-        <aside className="hidden lg:flex w-64 border-r border-[var(--border)] bg-[var(--bg-surface)] flex-col justify-between p-4 flex-shrink-0">
-          <div className="overflow-y-auto pr-0.5">
-            <div className="py-3 px-2 flex items-center justify-between gap-2">
-              <BrandLogo variant="horizontal" size="md" asLink href={homeHref} />
+                  <div className="border-t border-[var(--border)] pt-3 mt-4 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-[var(--ink)] truncate">
+                        {session?.user?.name || 'My Account'}
+                      </p>
+                      <p className="text-xs text-[var(--ink-muted)] truncate">
+                        {session?.user?.email}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="min-h-[44px] flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--danger)] text-white text-xs font-semibold hover:opacity-90 transition-opacity shrink-0"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                      <span>Exit</span>
+                    </button>
+                  </div>
+              </aside>
             </div>
+          )}
 
-            {isAdminRole && (
-              <div className="px-3 pt-4 pb-1 text-[11px] font-bold uppercase tracking-wider text-[var(--ink-subtle)]">
-                ADMIN CONSOLE
-              </div>
+          {/* Desktop Sidebar (>= lg) */}
+            <aside className="hidden lg:flex w-64 border-r border-[#ececef] bg-white flex-col justify-between p-4 flex-shrink-0">
+              <div className="overflow-y-auto pr-0.5">
+                  <div className="py-3 px-3 flex items-center justify-between gap-2">
+                    <Link
+                      to={homeHref}
+                      className="text-[24px] font-medium tracking-[-0.03em] lowercase text-[#111111] hover:opacity-80 transition-opacity"
+                    >
+                      {brandWord}
+                    </Link>
+                  </div>
+
+                  {isAdminRole && (
+                      <div className="px-3 pt-4 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#6f6f76]">
+                        ADMIN CONSOLE
+                      </div>
             )}
 
-            <nav className="mt-2 space-y-1" aria-label="Sidebar navigation">
-              {visibleNavItems.map((item) => renderNavLink(item))}
-            </nav>
-          </div>
+                      <nav className="mt-2 space-y-1" aria-label="Sidebar navigation">
+                        {visibleNavItems.map((item) => renderNavLink(item))}
+                      </nav>
+                    </div>
 
           {/* Desktop User Footer */}
-          <div className="border-t border-[var(--border)] pt-4 mt-4 shrink-0">
-            <div className="flex items-center justify-between px-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-full bg-[var(--accent-tint)] border border-[var(--accent-border)] text-[var(--accent-text)] flex items-center justify-center font-bold text-xs shrink-0">
-                  {userInitials}
-                </div>
-                <div className="truncate">
-                  <p className="text-xs font-semibold text-[var(--ink)] truncate">
-                    {session?.user?.name || 'My Account'}
-                  </p>
-                  <p className="font-mono text-[10px] text-[var(--ink-muted)] truncate">
-                    {session?.user?.email}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="min-w-[36px] min-h-[36px] flex items-center justify-center text-[#3A3A36] hover:text-[var(--danger-text)] hover:bg-[var(--danger-bg)] transition-colors rounded-lg"
-                title="Sign Out"
-                aria-label="Sign Out"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </aside>
+                    <div className="border-t border-[#ececef] pt-4 mt-4 shrink-0">
+                      <div className="flex items-center justify-between px-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-8 h-8 rounded-full bg-[#f1f2f4] border border-[#e4e4e7] text-[#111111] flex items-center justify-center font-bold text-xs shrink-0">
+                              {userInitials}
+                            </div>
+                            <div className="truncate">
+                              <p className="text-xs font-semibold text-[var(--ink)] truncate">
+                                {session?.user?.name || 'My Account'}
+                              </p>
+                              <p className="font-mono text-[10px] text-[var(--ink-muted)] truncate">
+                                {session?.user?.email}
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleLogout}
+                            className="min-w-[36px] min-h-[36px] flex items-center justify-center text-[#3A3A36] hover:text-[var(--danger-text)] hover:bg-[var(--danger-bg)] transition-colors rounded-lg"
+                            title="Sign Out"
+                            aria-label="Sign Out"
+                          >
+                            <LogOut className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </aside>
 
-        {/* Main Content Area — Full width right of sidebar */}
-        <main
-          data-scroll-container="true"
-          className={`flex-1 min-w-0 overflow-y-auto bg-[var(--bg-page)] text-[var(--ink)] ${isAdminRole ? 'pb-8 lg:pb-0' : 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0'
-            }`}
-        >
-          <Outlet />
-        </main>
-
-        {/* PWA Smart Install Prompt */}
-        <PwaInstallPrompt />
-
-        {/* Mobile Bottom Navigation Bar — Normal Users Only */}
-        {!isAdminRole && (
-          <nav
-            aria-label="Mobile bottom navigation"
-            className="lg:hidden fixed bottom-0 left-0 right-0 z-40 w-full bg-[var(--bg-surface)]/95 backdrop-blur-md border-t border-[var(--border)] grid grid-cols-4 pb-[env(safe-area-inset-bottom)]"
-          >
-              {
-                visibleNavItems.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = isNavItemActive(item.to);
-                  return (
-                    <Link
-                      key={item.to}
-                      to={item.to}
-                      className={`flex flex-col items-center justify-center h-14 px-1 min-w-0 text-[11px] leading-none gap-1 whitespace-nowrap transition-colors ${isActive
-                        ? 'text-[var(--accent-text)] font-semibold'
-                        : 'text-[#3A3A36] font-medium hover:text-[var(--ink)]'
+                    {/* Main Content Area — Full width right of sidebar */}
+                    <main
+                      data-scroll-container="true"
+                      className={`flex-1 min-w-0 overflow-y-auto bg-[var(--bg-page)] text-[var(--ink)] ${isAdminRole ? 'pb-8 lg:pb-0' : 'pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0'
                         }`}
                     >
-                      <Icon className="w-5 h-5 shrink-0" />
-                      <span className="truncate max-w-full">{item.mobileLabel}</span>
-                    </Link>
-                  );
-                })
-              }
-          </nav>
-        )}
-      </div>
-    </ProtectedRoute>
-  );
+                      <Outlet />
+                    </main>
+
+                    {/* PWA Smart Install Prompt */}
+                    <PwaInstallPrompt />
+
+                    {/* Mobile Bottom Navigation Bar — Normal Users Only */}
+                    {!isAdminRole && (
+                      <nav
+                        aria-label="Mobile bottom navigation"
+                        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 w-full bg-[var(--bg-surface)]/95 backdrop-blur-md border-t border-[var(--border)] grid grid-cols-4 pb-[env(safe-area-inset-bottom)]"
+                      >
+                        {
+                          visibleNavItems.map((item) => {
+                            const Icon = item.icon;
+                            const isActive = isNavItemActive(item.to);
+                            return (
+                              <Link
+                                key={item.to}
+                                to={item.to}
+                                className={`flex flex-col items-center justify-center h-14 px-1 min-w-0 text-[11px] leading-none gap-1 whitespace-nowrap transition-colors ${isActive
+                                  ? 'text-[var(--accent-text)] font-semibold'
+                                  : 'text-[#3A3A36] font-medium hover:text-[var(--ink)]'
+                                  }`}
+                              >
+                                <Icon className="w-5 h-5 shrink-0" />
+                                <span className="truncate max-w-full">{item.mobileLabel}</span>
+                              </Link>
+                            );
+                          })
+                        }
+                      </nav>
+                    )}
+                  </div>
+                </ProtectedRoute>
+                );
 }

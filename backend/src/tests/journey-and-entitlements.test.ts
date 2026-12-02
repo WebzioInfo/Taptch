@@ -53,7 +53,7 @@ describe('Post-Purchase Profile Setup & Card Allocations (Tests A-E)', () => {
       },
     };
 
-    authService = new AuthService(dbService, redisService);
+    authService = new AuthService(dbService, redisService, undefined as any);
     entitlementsService = new EntitlementsService(dbService);
     profilesService = new ProfilesService(dbService, redisService, entitlementsService);
     designsService = new DesignsService(dbService);

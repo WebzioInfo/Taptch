@@ -25,6 +25,7 @@ export interface UpdateTaxSettingsInput {
   taxMethod: TaxMethod;
   taxLabel: string;
   gstin?: string | null;
+  expectedUpdatedAt?: string;
 }
 
 export interface TaxBreakdown {
@@ -168,6 +169,15 @@ export class TaxService {
       taxMethod: method,
       taxLabel: label,
       gstin: gstin || null,
+    };
+  }
+
+  previewSettings(input: UpdateTaxSettingsInput) {
+    return {
+      samples: [1499, 2500].map((subtotal) => ({
+        subtotal,
+        ...calculateTaxBreakdown(subtotal, input),
+      })),
     };
   }
 

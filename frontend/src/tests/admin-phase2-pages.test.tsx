@@ -121,9 +121,9 @@ describe('Phase 2 Admin Pages (Dashboard, Users, Profiles)', () => {
     act(() => {
       suspendBtn!.click();
     });
-    expect(container.textContent).toContain('Block User Account?');
+    expect(document.body.textContent).toContain('Block User Account?');
 
-    const confirmBtn = Array.from(container.querySelectorAll('button')).find(
+    const confirmBtn = Array.from(document.body.querySelectorAll('button')).find(
       (b) => b.textContent?.trim() === 'Confirm',
     );
     act(() => {

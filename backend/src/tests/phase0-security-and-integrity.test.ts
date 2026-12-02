@@ -554,6 +554,7 @@ describe('Phase 0 Security & Data Integrity Verification', () => {
     const authService = new AuthService(
       mockAuthDb,
       { get: async () => null, set: async () => 'OK', del: async () => 1 } as any,
+      undefined as any,
     );
     expect(await authService.getSession('tok')).toBeNull();
 

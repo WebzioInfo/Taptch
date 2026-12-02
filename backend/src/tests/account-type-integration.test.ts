@@ -53,7 +53,7 @@ describe('Account Type Integration (Personal, Business, Admin & Security)', () =
     } as any;
 
     entitlementsService = new EntitlementsService(dbService);
-    authService = new AuthService(dbService, redisStub);
+    authService = new AuthService(dbService, redisStub, undefined as any);
     profilesService = new ProfilesService(dbService, redisStub, entitlementsService);
     adminService = new AdminService(dbService, redisStub, new ActivityLogService(dbService));
 

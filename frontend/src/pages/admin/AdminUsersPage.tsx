@@ -1,482 +1,984 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Eye, UserX, UserCheck, Shield, X, Users, AlertCircle } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  Loader2,
+  RefreshCw,
+  Search,
+  SlidersHorizontal,
+  Users,
+} from 'lucide-react';
 import { ApiClient } from '../../services/api';
 import { useSession } from '../../lib/auth/client';
 import { useAdminPermissions } from '../../hooks/useAdminPermissions';
-import { AdminPageHeader } from '../../components/common/AdminPageHeader';
-import { DataTable, type ColumnDef } from '../../components/ui/data-table';
-import { Button } from '../../components/ui/button';
-import { StatusBadge } from '../../components/ui/status-badge';
+import { Modal } from '../../components/ui/modal';
+import { useDebouncedValue } from './cards/useAdminCardLookups';
+import {
+  ACCOUNT_TYPE_OPTIONS,
+  PAGE_SIZE_OPTIONS,
+  USER_ROLE_OPTIONS,
+  USER_STATUS_OPTIONS,
+  formatJoinedIst,
+  formatProfileStatus,
+  formatRoleLabel,
+  isProtectedAdminRole,
+  isUserBlocked,
+  type AdminUserRow,
+  type UserDetailsResponse,
+  type UsersResponse,
+} from './users/userHelpers';
 
-interface AdminUserRow {
-  id: string;
-  name: string;
-  email: string;
-  phoneNumber: string | null;
-  systemRole: string;
+interface UserRowProps {
+  user: AdminUserRow;
+  currentUserId?: string;
+  canSuspend: boolean;
+  onView: (userId: string) => void;
+  onBlockClick: (user: AdminUserRow, nextStatus: 'active' | 'suspended') => void;
+}
+
+const AccountTypePill = React.memo(function AccountTypePill({
+  accountType,
+}: {
   accountType?: 'personal' | 'business' | null;
-  business?: string | null;
-  status: string;
-  emailVerified: boolean;
-  createdAt: string;
-}
+}) {
+  if (accountType === 'business') {
+    return (
+      <span className="inline-flex items-center rounded-full bg-[#eff6ff] px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-[#1d4ed8]">
+        BUSINESS
+      </span>
+    );
+  }
+  if (accountType === 'personal') {
+    return (
+      <span className="inline-flex items-center rounded-full bg-[#f3f4f6] px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-[#374151]">
+        PERSONAL
+      </span>
+    );
+  }
+  return <span className="text-xs text-[#6f6f76]">—</span>;
+});
 
-interface UsersResponse {
-  items: AdminUserRow[];
-  total: number;
-  page: number;
-  pageSize: number;
-}
+const StatusPill = React.memo(function StatusPill({ status }: { status: string }) {
+  const blocked = isUserBlocked(status);
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${blocked ? 'bg-[#fee2e2] text-[#991b1b]' : 'bg-[#dcfce7] text-[#166534]'
+        }`}
+    >
+      {blocked ? 'Blocked' : 'Active'}
+    </span>
+  );
+});
 
-interface UserDetailsResponse {
-  user: AdminUserRow & { updatedAt: string };
-  profiles: Array<{
-    id: string;
-    slug: string;
-    displayName: string;
-    profileType: string;
-    status: string;
-    createdAt: string;
-  }>;
-  activityLogs: Array<{
-    id: string;
-    action: string;
-    resourceType: string;
-    resourceId: string | null;
-    createdAt: string;
-  }>;
-}
+const UserTableRow = React.memo(function UserTableRow({
+  user,
+  currentUserId,
+  canSuspend,
+  onView,
+  onBlockClick,
+}: UserRowProps) {
+  const blocked = isUserBlocked(user.status);
+  const isSelf = Boolean(currentUserId && user.id === currentUserId);
+  const isProtected = isProtectedAdminRole(user.systemRole);
+  const disableBlock = !blocked && (isSelf || isProtected);
+  const blockTooltip = isSelf
+    ? 'You cannot block your own account.'
+    : isProtected
+      ? "Admin accounts can't be blocked from this page."
+      : undefined;
+
+  return (
+    <tr className="border-b border-[#ececef] last:border-b-0 transition-colors hover:bg-[#fafafa]">
+      <td className="py-3.5 pr-4">
+        <div className="font-medium text-sm text-[#111111]">{user.name}</div>
+        <div className="mt-0.5 font-mono text-xs text-[#5f5e61]">{user.email}</div>
+      </td>
+      <td className="py-3.5 pr-4 whitespace-nowrap">
+        <AccountTypePill accountType={user.accountType} />
+      </td>
+      <td className="py-3.5 pr-4 whitespace-nowrap">
+        <span className="inline-flex items-center rounded-md bg-[#f3f4f6] px-2 py-0.5 text-[11px] font-medium text-[#374151]">
+          {formatRoleLabel(user.systemRole)}
+        </span>
+      </td>
+      <td className="py-3.5 pr-4 whitespace-nowrap">
+        <StatusPill status={user.status} />
+      </td>
+      <td className="py-3.5 pr-4 whitespace-nowrap text-xs text-[#5f5e61]">
+        {formatJoinedIst(user.createdAt)}
+      </td>
+      <td className="py-3.5 text-right whitespace-nowrap">
+        <div className="inline-flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => onView(user.id)}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#e4e4e7] bg-white px-3 text-xs font-medium text-[#111111] transition-colors hover:bg-[#f3f4f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            <span>View</span>
+          </button>
+          {canSuspend && (
+            <button
+              type="button"
+              disabled={disableBlock}
+              title={blockTooltip}
+              onClick={() => onBlockClick(user, blocked ? 'active' : 'suspended')}
+              className={`inline-flex h-8 items-center rounded-lg px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] disabled:cursor-not-allowed disabled:opacity-45 ${blocked
+                  ? 'bg-[#111111] text-white hover:bg-[#2a2a2d]'
+                  : 'bg-[#dc2626] text-white hover:bg-[#b91c1c]'
+                }`}
+            >
+              {blocked ? 'Unblock' : 'Block'}
+            </button>
+          )}
+        </div>
+      </td>
+    </tr>
+  );
+});
+
+const UserMobileCard = React.memo(function UserMobileCard({
+  user,
+  currentUserId,
+  canSuspend,
+  onView,
+  onBlockClick,
+}: UserRowProps) {
+  const blocked = isUserBlocked(user.status);
+  const isSelf = Boolean(currentUserId && user.id === currentUserId);
+  const isProtected = isProtectedAdminRole(user.systemRole);
+  const disableBlock = !blocked && (isSelf || isProtected);
+  const blockTooltip = isSelf
+    ? 'You cannot block your own account.'
+    : isProtected
+      ? "Admin accounts can't be blocked from this page."
+      : undefined;
+
+  return (
+    <div className="border-b border-[#ececef] py-4 last:border-b-0">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="truncate text-sm font-medium text-[#111111]">{user.name}</div>
+          <div className="mt-0.5 truncate font-mono text-xs text-[#5f5e61]">{user.email}</div>
+        </div>
+        <StatusPill status={user.status} />
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+        <AccountTypePill accountType={user.accountType} />
+        <span className="inline-flex items-center rounded-md bg-[#f3f4f6] px-2 py-0.5 text-[11px] font-medium text-[#374151]">
+          {formatRoleLabel(user.systemRole)}
+        </span>
+        <span className="text-[#5f5e61]">Joined {formatJoinedIst(user.createdAt)}</span>
+      </div>
+
+      <div className="mt-3 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => onView(user.id)}
+          className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#e4e4e7] bg-white px-3 text-xs font-medium text-[#111111] hover:bg-[#f3f4f6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111]"
+        >
+          <Eye className="h-3.5 w-3.5" />
+          <span>View</span>
+        </button>
+        {canSuspend && (
+          <button
+            type="button"
+            disabled={disableBlock}
+            title={blockTooltip}
+            onClick={() => onBlockClick(user, blocked ? 'active' : 'suspended')}
+            className={`inline-flex h-9 flex-1 items-center justify-center rounded-lg px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] disabled:cursor-not-allowed disabled:opacity-45 ${blocked
+                ? 'bg-[#111111] text-white hover:bg-[#2a2a2d]'
+                : 'bg-[#dc2626] text-white hover:bg-[#b91c1c]'
+              }`}
+          >
+            {blocked ? 'Unblock' : 'Block'}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+});
 
 export function AdminUsersPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { data: session } = useSession();
   const { can } = useAdminPermissions();
   const canSuspend = can('users.suspend');
-  const isSuperAdmin = session?.user?.systemRole === 'super_admin';
+  const currentUserId = session?.user?.id;
 
-  const [q, setQ] = useState(searchParams.get('q') || '');
-  const [statusFilter, setStatusFilter] = useState('ALL');
-  const [roleFilter, setRoleFilter] = useState('ALL');
-  const [accountTypeFilter, setAccountTypeFilter] = useState('ALL');
-  const [page, setPage] = useState(1);
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(searchParams.get('userId') || null);
+  const [searchInput, setSearchInput] = useState(searchParams.get('q') || '');
+  const debouncedQ = useDebouncedValue(searchInput, 300);
+
+  const [statusFilter, setStatusFilter] = useState(searchParams.get('status') || 'ALL');
+  const [accountTypeFilter, setAccountTypeFilter] = useState(
+    searchParams.get('accountType') || 'ALL',
+  );
+  const [roleFilter, setRoleFilter] = useState(searchParams.get('role') || 'ALL');
+  const [page, setPage] = useState(() => {
+    const raw = Number(searchParams.get('page') || 1);
+    return Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : 1;
+  });
+  const [pageSize, setPageSize] = useState(() => {
+    const raw = Number(searchParams.get('pageSize') || 20);
+    return PAGE_SIZE_OPTIONS.includes(raw as (typeof PAGE_SIZE_OPTIONS)[number]) ? raw : 20;
+  });
+
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(
+    searchParams.get('userId') || null,
+  );
   const [confirmTarget, setConfirmTarget] = useState<{
     user: AdminUserRow;
     nextStatus: 'active' | 'suspended';
   } | null>(null);
-  const [roleTarget, setRoleTarget] = useState<AdminUserRow | null>(null);
-  const [nextRole, setNextRole] = useState('user');
+  const [protectedModalOpen, setProtectedModalOpen] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-    const { data, isLoading, isFetching, isError, error, refetch } = useQuery<UsersResponse>({
-      queryKey: ['admin-users', q, statusFilter, roleFilter, accountTypeFilter, page],
-      queryFn: () => {
-        const params = new URLSearchParams();
-        if (q.trim()) params.set('q', q.trim());
-        if (statusFilter !== 'ALL') params.set('status', statusFilter);
-        if (roleFilter !== 'ALL') params.set('role', roleFilter);
-        if (accountTypeFilter !== 'ALL') params.set('accountType', accountTypeFilter);
-        params.set('page', String(page));
-        params.set('pageSize', '20');
-        return ApiClient.get<UsersResponse>(`/api/v1/admin/users?${params.toString()}`);
-      },
-    });
+  // Sync query parameters to URL
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (debouncedQ.trim()) next.set('q', debouncedQ.trim());
+    if (statusFilter !== 'ALL') next.set('status', statusFilter);
+    if (accountTypeFilter !== 'ALL') next.set('accountType', accountTypeFilter);
+    if (roleFilter !== 'ALL') next.set('role', roleFilter);
+    if (page > 1) next.set('page', String(page));
+    if (pageSize !== 20) next.set('pageSize', String(pageSize));
+    if (selectedUserId) next.set('userId', selectedUserId);
+    setSearchParams(next, { replace: true });
+  }, [
+    debouncedQ,
+    statusFilter,
+    accountTypeFilter,
+    roleFilter,
+    page,
+    pageSize,
+    selectedUserId,
+    setSearchParams,
+  ]);
 
-    const { data: detailData, isLoading: detailLoading } = useQuery<UserDetailsResponse>({
-      queryKey: ['admin-user-detail', selectedUserId],
-      queryFn: () => ApiClient.get<UserDetailsResponse>(`/api/v1/admin/users/${selectedUserId}`),
-      enabled: Boolean(selectedUserId),
-    });
-
-    const statusMutation = useMutation({
-      mutationFn: ({ userId, status }: { userId: string; status: 'active' | 'suspended' }) =>
-        ApiClient.patch(`/api/v1/admin/users/${userId}/status`, { status }),
-      onSuccess: () => {
-        setActionError(null);
-        setConfirmTarget(null);
-        queryClient.invalidateQueries({ queryKey: ['admin-users'] });
-        queryClient.invalidateQueries({ queryKey: ['admin-user-detail'] });
-        queryClient.invalidateQueries({ queryKey: ['admin-overview'] });
-      },
-      onError: (err: Error) => setActionError(err.message || 'Failed to update user status.'),
-    });
-
-    const roleMutation = useMutation({
-      mutationFn: ({ userId, role }: { userId: string; role: string }) =>
-        ApiClient.patch(`/api/v1/admin/users/${userId}/role`, { role }),
-      onSuccess: () => {
-        setActionError(null);
-        setRoleTarget(null);
-        queryClient.invalidateQueries({ queryKey: ['admin-users'] });
-        queryClient.invalidateQueries({ queryKey: ['admin-user-detail'] });
-      },
-      onError: (err: Error) => setActionError(err.message || 'Failed to change user role.'),
-    });
-
-    const columns: ColumnDef<AdminUserRow>[] = [
-      {
-        key: 'name',
-        header: 'User',
-        render: (u) => (
-          <div>
-            <div className="font-semibold text-[var(--ink)]">{u.name}</div>
-            <div className="text-[11px] text-[var(--ink-muted)]">{u.email}</div>
-          </div>
-        ),
-      },
-      {
-        key: 'accountType',
-        header: 'Account Type',
-        render: (u) => {
-          const isBiz = (u.accountType || '').toLowerCase() === 'business';
-          return (
-            <span
-              className={`inline-flex px-2 py-0.5 rounded-md border text-[11px] font-semibold tracking-wider uppercase ${isBiz
-                ? 'bg-blue-50 text-blue-700 border-blue-200'
-                : 'bg-[#FFF3E9] text-[#FF6A00] border-[#FF6A00]/25'
-                }`}
-            >
-              {isBiz ? 'BUSINESS' : 'PERSONAL'}
-            </span>
-          );
-        },
-      },
-      {
-        key: 'systemRole',
-        header: 'Role',
-        render: (u) => (
-          <span className="inline-flex px-2 py-0.5 rounded-md bg-[var(--bg-raised)] border border-[var(--border)] text-[11px] font-medium text-[var(--ink)]">
-            {u.systemRole}
-          </span>
-        ),
-      },
-      {
-        key: 'status',
-        header: 'Status',
-        render: (u) => (
-          <StatusBadge
-            status={u.status === 'suspended' ? 'blocked' : u.status}
-            label={u.status === 'suspended' ? 'Blocked' : u.status === 'active' ? 'Active' : u.status}
-          />
-        ),
-      },
-      {
-        key: 'createdAt',
-        header: 'Joined',
-        render: (u) => (
-          <span className="text-[var(--ink-muted)]">
-            {new Date(u.createdAt).toLocaleDateString('en-IN')}
-          </span>
-        ),
-      },
-    ];
-
-    return(
-    <div className = "w-full px-4 md:px-6 lg:px-8 py-5 sm:py-6 space-y-5" >
-        <AdminPageHeader
-          title="Users"
-          subtitle="Search accounts, inspect profiles, block or unblock users, and manage roles"
-          action={
-            <Button variant="accent" size="sm" onClick={() => refetch()}>
-              Refresh Users
-            </Button>
-          }
-        />
-
-      { actionError && (
-      <div className="p-3 rounded-[12px] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-xs text-[var(--danger-text)] flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{actionError}</span>
-        </div>
-        <button type="button" onClick={() => setActionError(null)} className="font-semibold">
-          Dismiss
-        </button>
-      </div>
-    )}
-
-{
-  isError && (
-    <div className="p-4 rounded-[12px] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-xs text-[var(--danger-text)]">
-      {(error as Error)?.message || 'Failed to load users.'}
-    </div>
-  )
-}
-
-<DataTable
-  columns={columns}
-  data={data?.items ?? []}
-  loading={isLoading}
-  keyExtractor={(u) => u.id}
-  searchValue={q}
-  onSearchChange={(val) => {
-    setQ(val);
-    setPage(1);
-  }}
-  searchPlaceholder="Search by name, email, or phone..."
-  filters={[
-    {
-      key: 'status',
-      label: 'Filter by status',
-      value: statusFilter,
-      onChange: (v) => {
-        setStatusFilter(v);
-        setPage(1);
-      },
-      options: [
-        { label: 'All Statuses', value: 'ALL' },
-        { label: 'Active', value: 'active' },
-        { label: 'Blocked', value: 'suspended' },
-        { label: 'Inactive', value: 'deactivated' },
-      ],
-    },
-    {
-      key: 'accountType',
-      label: 'Filter by account type',
-      value: accountTypeFilter,
-      onChange: (v) => {
-        setAccountTypeFilter(v);
-        setPage(1);
-      },
-      options: [
-        { label: 'All Accounts', value: 'ALL' },
-        { label: 'Personal Accounts', value: 'personal' },
-        { label: 'Business Accounts', value: 'business' },
-      ],
-    },
-    {
-      key: 'role',
-      label: 'Filter by role',
-      value: roleFilter,
-      onChange: (v) => {
-        setRoleFilter(v);
-        setPage(1);
-      },
-      options: [
-        { label: 'All Roles', value: 'ALL' },
-        { label: 'User', value: 'user' },
-        { label: 'Support Admin', value: 'support_admin' },
-        { label: 'Admin', value: 'admin' },
-        { label: 'Super Admin', value: 'super_admin' },
-      ],
-    },
-  ]}
-  page={page}
-  pageSize={data?.pageSize ?? 20}
-  total={data?.total ?? 0}
-  onPageChange={setPage}
-  emptyIcon={<Users className="w-7 h-7" />}
-  emptyTitle="No users found"
-  emptyDescription="Try adjusting your search query or status filters."
-  rowActions={(u) => (
-    <>
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={() => setSelectedUserId(u.id)}
-        title="View user details"
-      >
-        <Eye className="w-3.5 h-3.5 mr-1" />
-        View
-      </Button>
-      {canSuspend && (
-        u.status === 'active' ? (
-          <Button
-            variant="destructive"
-            size="sm"
-            onClick={() => setConfirmTarget({ user: u, nextStatus: 'suspended' })}
-          >
-            <UserX className="w-3.5 h-3.5 mr-1" />
-            Block
-          </Button>
-        ) : (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setConfirmTarget({ user: u, nextStatus: 'active' })}
-          >
-            <UserCheck className="w-3.5 h-3.5 mr-1" />
-            Unblock
-          </Button>
-        )
-      )}
-      {isSuperAdmin && (
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => {
-            setRoleTarget(u);
-            setNextRole(u.systemRole);
-          }}
-        >
-          <Shield className="w-3.5 h-3.5 mr-1" />
-          Role
-        </Button>
-      )}
-    </>
-  )}
-/>
-
-{/* User Detail Modal */ }
-{
-  selectedUserId && (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-      <div className="w-full max-w-lg rounded-[12px] bg-[var(--bg-surface)] border border-[var(--border)] shadow-xl overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between">
-          <h3 className="text-sm font-bold text-[var(--ink)]">User Account Details</h3>
-          <button
-            type="button"
-            onClick={() => setSelectedUserId(null)}
-            className="p-1 rounded-md text-[var(--ink-muted)] hover:text-[var(--ink)]"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-        <div className="p-5 space-y-4 text-xs max-h-[75vh] overflow-y-auto">
-          {detailLoading || !detailData ? (
-            <div className="py-8 text-center text-[var(--ink-muted)]">Loading details...</div>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 gap-3 p-3.5 rounded-[10px] bg-[var(--bg-raised)] border border-[var(--border)]">
-                <div>
-                  <div className="text-[var(--ink-muted)]">Name</div>
-                  <div className="font-semibold text-[var(--ink)] mt-0.5">{detailData.user.name}</div>
-                </div>
-                <div>
-                  <div className="text-[var(--ink-muted)]">Email</div>
-                  <div className="font-semibold text-[var(--ink)] mt-0.5">{detailData.user.email}</div>
-                </div>
-                <div>
-                  <div className="text-[var(--ink-muted)]">System Role</div>
-                  <div className="font-semibold text-[var(--ink)] mt-0.5">{detailData.user.systemRole}</div>
-                </div>
-                <div>
-                  <div className="text-[var(--ink-muted)]">Account Type</div>
-                  <div className="mt-0.5">
-                    <span
-                      className={`inline-flex px-2 py-0.5 rounded-md border text-[10px] font-semibold tracking-wider uppercase ${(detailData.user.accountType || '').toLowerCase() === 'business'
-                        ? 'bg-blue-50 text-blue-700 border-blue-200'
-                        : 'bg-[#FFF3E9] text-[#FF6A00] border-[#FF6A00]/25'
-                        }`}
-                    >
-                      {(detailData.user.accountType || '').toLowerCase() === 'business'
-                        ? 'BUSINESS'
-                        : 'PERSONAL'}
-                    </span>
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[var(--ink-muted)]">Status</div>
-                  <div className="mt-0.5">
-                    <StatusBadge status={detailData.user.status === 'suspended' ? 'blocked' : detailData.user.status} />
-                  </div>
-                </div>
-              </div>
-              <div>
-                <h4 className="font-semibold text-[var(--ink)] mb-2">
-                  Profiles ({detailData.profiles.length})
-                </h4>
-                {detailData.profiles.length === 0 ? (
-                  <p className="text-[var(--ink-muted)]">No digital profiles created.</p>
-                ) : (
-                  <div className="space-y-1.5">
-                    {detailData.profiles.map((p) => (
-                      <div
-                        key={p.id}
-                        className="flex items-center justify-between p-2.5 rounded-lg border border-[var(--border)]"
-                      >
-                        <div>
-                          <span className="font-medium text-[var(--ink)]">{p.displayName}</span>
-                          <span className="text-[var(--ink-muted)] ml-2">/{p.slug}</span>
-                        </div>
-                        <StatusBadge status={p.status} />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-{/* Block / Unblock Confirm Modal */ }
-{
-  confirmTarget && (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-[12px] bg-[var(--bg-surface)] border border-[var(--border)] p-5 space-y-4 shadow-xl">
-        <h3 className="text-sm font-bold text-[var(--ink)]">
-          {confirmTarget.nextStatus === 'suspended' ? 'Block User Account?' : 'Unblock User Account?'}
-        </h3>
-        <p className="text-xs text-[var(--ink-muted)]">
-          Are you sure you want to set <strong>{confirmTarget.user.email}</strong> to{' '}
-          <strong>{confirmTarget.nextStatus === 'suspended' ? 'blocked' : 'active'}</strong>?
-        </p>
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" size="sm" onClick={() => setConfirmTarget(null)}>
-            Cancel
-          </Button>
-          <Button
-            variant={confirmTarget.nextStatus === 'suspended' ? 'destructive' : 'accent'}
-            size="sm"
-            disabled={statusMutation.isPending}
-            onClick={() =>
-              statusMutation.mutate({
-                userId: confirmTarget.user.id,
-                status: confirmTarget.nextStatus,
-              })
-            }
-          >
-            {statusMutation.isPending ? 'Saving...' : 'Confirm'}
-          </Button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-{/* Change Role Modal (super_admin only) */ }
-{
-  roleTarget && isSuperAdmin && (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-[12px] bg-[var(--bg-surface)] border border-[var(--border)] p-5 space-y-4 shadow-xl">
-        <h3 className="text-sm font-bold text-[var(--ink)]">Change User Role</h3>
-        <p className="text-xs text-[var(--ink-muted)]">
-          Assign system role for <strong>{roleTarget.email}</strong>
-        </p>
-        <select
-          value={nextRole}
-          onChange={(e) => setNextRole(e.target.value)}
-          className="w-full px-3 py-2 text-xs bg-[var(--bg-surface)] text-[var(--ink)] border border-[var(--border-strong)] rounded-[8px]"
-        >
-          <option value="user">user</option>
-          <option value="support_admin">support_admin</option>
-          <option value="admin">admin</option>
-          <option value="super_admin">super_admin</option>
-        </select>
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" size="sm" onClick={() => setRoleTarget(null)}>
-            Cancel
-          </Button>
-          <Button
-            variant="accent"
-            size="sm"
-            disabled={roleMutation.isPending}
-            onClick={() => roleMutation.mutate({ userId: roleTarget.id, role: nextRole })}
-          >
-            {roleMutation.isPending ? 'Updating...' : 'Save Role'}
-          </Button>
-        </div>
-      </div>
-    </div>
-  )
-}
-    </div >
+  const listQueryKey = useMemo(
+    () =>
+      pageSize === 20
+        ? ['admin-users', debouncedQ, statusFilter, roleFilter, accountTypeFilter, page]
+        : ['admin-users', debouncedQ, statusFilter, roleFilter, accountTypeFilter, page, pageSize],
+    [debouncedQ, statusFilter, roleFilter, accountTypeFilter, page, pageSize],
   );
+
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useQuery<UsersResponse>({
+    queryKey: listQueryKey,
+    staleTime: 60 * 1000,
+    placeholderData: (prev) => prev,
+    queryFn: () => {
+      const params = new URLSearchParams();
+      if (debouncedQ.trim()) params.set('q', debouncedQ.trim());
+      if (statusFilter !== 'ALL') params.set('status', statusFilter);
+      if (roleFilter !== 'ALL') params.set('role', roleFilter);
+      if (accountTypeFilter !== 'ALL') params.set('accountType', accountTypeFilter);
+      params.set('page', String(page));
+      params.set('pageSize', String(pageSize));
+      return ApiClient.get<UsersResponse>(`/api/v1/admin/users?${params.toString()}`);
+    },
+  });
+
+  const {
+    data: detailData,
+    isLoading: detailLoading,
+    isError: detailError,
+    error: detailErrorObj,
+    refetch: refetchDetail,
+  } = useQuery<UserDetailsResponse>({
+    queryKey: ['admin-user-detail', selectedUserId],
+    queryFn: () => ApiClient.get<UserDetailsResponse>(`/api/v1/admin/users/${selectedUserId}`),
+    enabled: Boolean(selectedUserId),
+    staleTime: 0,
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: ({ userId, status }: { userId: string; status: 'active' | 'suspended' }) =>
+      ApiClient.patch(`/api/v1/admin/users/${userId}/status`, { status }),
+    onSuccess: async (_res, vars) => {
+      setActionError(null);
+      setConfirmTarget(null);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin-users'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin-user-detail', vars.userId] }),
+      ]);
+    },
+    onError: (err: unknown) => {
+      const msg = err instanceof Error ? err.message : 'Unable to update account status.';
+      setActionError(msg);
+    },
+  });
+
+  const handleViewUser = useCallback((userId: string) => {
+        setSelectedUserId(userId);
+  }, []);
+
+      const handleBlockClick = useCallback(
+    (user: AdminUserRow, nextStatus: 'active' | 'suspended') => {
+      if (nextStatus === 'suspended' && (isProtectedAdminRole(user.systemRole) || user.id === currentUserId)) {
+        setProtectedModalOpen(true);
+      return;
+      }
+      setActionError(null);
+      setConfirmTarget({user, nextStatus});
+    },
+      [currentUserId],
+      );
+
+          const clearFilters = useCallback(() => {
+            setSearchInput('');
+            setStatusFilter('ALL');
+            setAccountTypeFilter('ALL');
+            setRoleFilter('ALL');
+            setPage(1);
+  }, []);
+
+                const hasActiveFilters =
+                Boolean(debouncedQ.trim()) ||
+                statusFilter !== 'ALL' ||
+                accountTypeFilter !== 'ALL' ||
+                roleFilter !== 'ALL';
+
+                const items = data?.items ?? [];
+                const total = data?.total ?? 0;
+                const currentPage = data?.page ?? page;
+                const currentPageSize = data?.pageSize ?? pageSize;
+                const totalPages = Math.max(1, Math.ceil(total / currentPageSize));
+                const rangeStart = total === 0 ? 0 : (currentPage - 1) * currentPageSize + 1;
+                const rangeEnd = Math.min(total, currentPage * currentPageSize);
+
+                const activeFilterCount =
+                (statusFilter !== 'ALL' ? 1 : 0) +
+                (accountTypeFilter !== 'ALL' ? 1 : 0) +
+                (roleFilter !== 'ALL' ? 1 : 0);
+
+                return (
+                <div className="min-h-screen bg-[#f7f7f5] pb-16">
+                  <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-8 sm:py-8">
+                    {/* Editorial Header */}
+                    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                      <div>
+                        <h1 className="text-2xl font-semibold tracking-tight text-[#111111] sm:text-3xl">
+                          Users
+                        </h1>
+                        <p className="mt-1 text-sm text-[#5f5e61]">
+                          Search accounts, inspect profiles, block or unblock users, and manage roles
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => refetch()}
+                        disabled={isFetching}
+                        className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#111111] px-4 text-xs font-medium text-white transition-colors hover:bg-[#2a2a2d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111111] disabled:opacity-75"
+                      >
+                        <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+                        <span>Refresh Users</span>
+                      </button>
+        </header>
+
+                  {/* Main Surface */}
+                  <section className="mt-6 rounded-2xl bg-white p-4 sm:p-6">
+                    {/* Filter Row */}
+                    <div className="flex flex-col gap-3 border-b border-[#ececef] pb-4 md:flex-row md:items-center">
+                      <div className="relative flex-1">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6f6f76]" />
+                        <input
+                          type="search"
+                          value={searchInput}
+                          onChange={(e) => {
+                            setSearchInput(e.target.value);
+                            setPage(1);
+                          }}
+                          aria-label="Search users"
+                          placeholder="Search by name, email, or phone…"
+                          className="h-10 w-full rounded-lg border border-[#e4e4e7] bg-white pl-9 pr-3 text-sm text-[#111111] placeholder:text-[#8c8c94] focus:border-[#111111] focus:outline-none focus:ring-2 focus:ring-[#111111]/10"
+                        />
+                      </div>
+
+                      {/* Mobile Filters Trigger (< 768px) */}
+                      <button
+                        type="button"
+                        onClick={() => setMobileFiltersOpen(true)}
+                        className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[#e4e4e7] bg-white px-4 text-xs font-medium text-[#111111] hover:bg-[#f3f4f6] md:hidden"
+                      >
+                        <SlidersHorizontal className="h-3.5 w-3.5" />
+                        <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+                      </button>
+
+                      {/* Desktop Filters (>= 768px) */}
+                      <div className="hidden items-center gap-2.5 md:flex">
+                        <select
+                          aria-label="Filter by status"
+                          value={statusFilter}
+                          onChange={(e) => {
+                            setStatusFilter(e.target.value);
+                            setPage(1);
+                          }}
+                          className="h-10 rounded-lg border border-[#e4e4e7] bg-white px-3 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none focus:ring-2 focus:ring-[#111111]/10"
+                        >
+                          {USER_STATUS_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+
+                        <select
+                          aria-label="Filter by account type"
+                          value={accountTypeFilter}
+                          onChange={(e) => {
+                            setAccountTypeFilter(e.target.value);
+                            setPage(1);
+                          }}
+                          className="h-10 rounded-lg border border-[#e4e4e7] bg-white px-3 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none focus:ring-2 focus:ring-[#111111]/10"
+                        >
+                          {ACCOUNT_TYPE_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+
+                        <select
+                          aria-label="Filter by role"
+                          value={roleFilter}
+                          onChange={(e) => {
+                            setRoleFilter(e.target.value);
+                            setPage(1);
+                          }}
+                          className="h-10 rounded-lg border border-[#e4e4e7] bg-white px-3 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none focus:ring-2 focus:ring-[#111111]/10"
+                        >
+                          {USER_ROLE_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Live Status Announcement for Screen Readers */}
+                    <div className="sr-only" aria-live="polite">
+                      {isLoading ? 'Loading users' : isFetching ? 'Refreshing users' : ''}
+                    </div>
+
+                    {/* States: Loading / Error / Empty / No Results / Data */}
+                    {isLoading ? (
+                      <div className="divide-y divide-[#ececef] py-2" aria-label="Loading users skeleton">
+                        {Array.from({ length: 6 }).map((_, idx) => (
+                          <div key={idx} className="flex items-center justify-between gap-4 py-4">
+                            <div className="space-y-2">
+                              <div className="h-4 w-40 animate-pulse rounded bg-[#ececef]" />
+                              <div className="h-3 w-56 animate-pulse rounded bg-[#f3f4f6]" />
+                            </div>
+                            <div className="hidden h-5 w-20 animate-pulse rounded-full bg-[#ececef] md:block" />
+                            <div className="hidden h-5 w-16 animate-pulse rounded bg-[#ececef] md:block" />
+                            <div className="h-8 w-28 animate-pulse rounded-lg bg-[#ececef]" />
+                          </div>
+                        ))}
+                      </div>
+                    ) : isError ? (
+                      <div
+                        role="alert"
+                        className="flex flex-col items-center justify-center px-6 py-16 text-center"
+                      >
+                        <AlertCircle className="h-8 w-8 text-[#991b1b]" />
+                        <h2 className="mt-3 text-base font-semibold text-[#111111]">
+                          Unable to load users
+                        </h2>
+                        <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
+                          {error instanceof Error ? error.message : 'An unexpected error occurred.'}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => refetch()}
+                          className="mt-5 inline-flex h-10 items-center rounded-lg bg-[#111111] px-5 text-xs font-medium text-white hover:bg-[#2a2a2d]"
+                        >
+                          Try again
+                        </button>
+                      </div>
+                    ) : items.length === 0 ? (
+                      <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#f3f4f6] text-[#5f5e61]">
+                          <Users className="h-5 w-5" />
+                        </div>
+                        <h2 className="mt-3 text-base font-semibold text-[#111111]">
+                          {hasActiveFilters ? 'No matching users' : 'No users found'}
+                        </h2>
+                        <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
+                          {hasActiveFilters
+                            ? 'No accounts match your current search or filter criteria.'
+                            : 'Registered accounts will appear here once created.'}
+                        </p>
+                        {hasActiveFilters && (
+                          <button
+                            type="button"
+                            onClick={clearFilters}
+                            className="mt-5 inline-flex h-9 items-center rounded-lg border border-[#e4e4e7] bg-white px-4 text-xs font-medium text-[#111111] hover:bg-[#f3f4f6]"
+                          >
+                            Clear filters
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <>
+                          {/* Desktop Table (>= 768px) */}
+                          <div
+                            className={`hidden overflow-x-auto transition-opacity md:block ${isFetching ? 'opacity-60' : 'opacity-100'
+                              }`}
+                          >
+                            <table className="w-full border-collapse text-left">
+                              <thead>
+                                <tr className="border-b border-[#ececef] text-[11px] font-medium uppercase tracking-wider text-[#6f6f76]">
+                                  <th className="py-3 pr-4">User</th>
+                                  <th className="py-3 pr-4">Account Type</th>
+                                  <th className="py-3 pr-4">Role</th>
+                                  <th className="py-3 pr-4">Status</th>
+                                  <th className="py-3 pr-4">Joined</th>
+                                  <th className="py-3 text-right">Actions</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {items.map((user) => (
+                                  <UserTableRow
+                                    key={user.id}
+                                    user={user}
+                                    currentUserId={currentUserId}
+                                    canSuspend={canSuspend}
+                                    onView={handleViewUser}
+                                    onBlockClick={handleBlockClick}
+                                  />
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+
+                          {/* Mobile Stacked List (< 768px) */}
+                          <div
+                            className={`transition-opacity md:hidden ${isFetching ? 'opacity-60' : 'opacity-100'
+                              }`}
+                          >
+                            {items.map((user) => (
+                              <UserMobileCard
+                                key={user.id}
+                                user={user}
+                                currentUserId={currentUserId}
+                                canSuspend={canSuspend}
+                                onView={handleViewUser}
+                                onBlockClick={handleBlockClick}
+                              />
+                            ))}
+                          </div>
+
+                          {/* Pagination Footer */}
+                          <div className="mt-4 flex flex-col gap-3 border-t border-[#ececef] pt-4 text-xs text-[#5f5e61] sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                              Showing <span className="font-medium text-[#111111]">{rangeStart}–{rangeEnd}</span>{' '}
+                              of <span className="font-medium text-[#111111]">{total}</span>
+                            </div>
+
+                              <div className="flex flex-wrap items-center gap-3">
+                                <label className="inline-flex items-center gap-2">
+                                  <span>Rows</span>
+                                  <select
+                                    aria-label="Page size"
+                                    value={pageSize}
+                                    onChange={(e) => {
+                                      setPageSize(Number(e.target.value));
+                                      setPage(1);
+                                    }}
+                                    className="h-8 rounded-lg border border-[#e4e4e7] bg-white px-2 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none"
+                                  >
+                                    {PAGE_SIZE_OPTIONS.map((size) => (
+                                      <option key={size} value={size}>
+                                        {size}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
+
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    disabled={currentPage <= 1}
+                                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#e4e4e7] bg-white px-2.5 text-xs font-medium text-[#111111] hover:bg-[#f3f4f6] disabled:cursor-not-allowed disabled:opacity-45"
+                                  >
+                                    <ChevronLeft className="h-3.5 w-3.5" />
+                                    <span>Previous</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={currentPage >= totalPages}
+                                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#e4e4e7] bg-white px-2.5 text-xs font-medium text-[#111111] hover:bg-[#f3f4f6] disabled:cursor-not-allowed disabled:opacity-45"
+                                  >
+                                    <span>Next</span>
+                                    <ChevronRight className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                              </div>
+                            </>
+          )}
+                          </section>
+                        </div>
+
+                        {/* User Account Details Modal */}
+                        <Modal
+                          open={Boolean(selectedUserId)}
+                          onClose={() => setSelectedUserId(null)}
+                          title="User Account Details"
+                          size="md"
+                          footer={
+                            <div className="flex w-full items-center justify-end gap-2.5">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedUserId(null)}
+                                className="inline-flex h-9 items-center rounded-lg border border-[#e4e4e7] bg-white px-4 text-xs font-medium text-[#111111] hover:bg-[#f3f4f6]"
+                              >
+                                Close
+                              </button>
+                              {canSuspend && detailData?.user && (() => {
+                                const u = detailData.user;
+                                const blocked = isUserBlocked(u.status);
+                                const isSelf = Boolean(currentUserId && u.id === currentUserId);
+                                const isProtected = isProtectedAdminRole(u.systemRole);
+                                const disableBlock = !blocked && (isSelf || isProtected);
+                                return (
+                                  <button
+                                    type="button"
+                                    disabled={disableBlock}
+                                    title={
+                                      isSelf
+                                        ? 'You cannot block your own account.'
+                                        : isProtected
+                                          ? "Admin accounts can't be blocked from this page."
+                                          : undefined
+                                    }
+                                    onClick={() => handleBlockClick(u, blocked ? 'active' : 'suspended')}
+                                    className={`inline-flex h-9 items-center rounded-lg px-4 text-xs font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${blocked
+                                        ? 'bg-[#111111] hover:bg-[#2a2a2d]'
+                                        : 'bg-[#dc2626] hover:bg-[#b91c1c]'
+                                      }`}
+                                  >
+                                    {blocked ? 'Unblock User' : 'Block User'}
+                                  </button>
+                                );
+                              })()}
+                            </div>
+                          }
+                        >
+                          {detailLoading ? (
+                            <div className="space-y-4 py-2" aria-live="polite">
+                              <div className="h-5 w-48 animate-pulse rounded bg-[#ececef]" />
+                              <div className="h-4 w-64 animate-pulse rounded bg-[#f3f4f6]" />
+                              <div className="h-24 w-full animate-pulse rounded-xl bg-[#f3f4f6]" />
+                            </div>
+                          ) : detailError ? (
+                            <div role="alert" className="py-6 text-center">
+                              <AlertCircle className="mx-auto h-7 w-7 text-[#991b1b]" />
+                              <p className="mt-2 text-xs text-[#5f5e61]">
+                                {detailErrorObj instanceof Error
+                                  ? detailErrorObj.message
+                                  : 'Unable to load account details.'}
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => refetchDetail()}
+                                className="mt-4 inline-flex h-9 items-center rounded-lg bg-[#111111] px-4 text-xs font-medium text-white hover:bg-[#2a2a2d]"
+                              >
+                                Try again
+                              </button>
+                            </div>
+                          ) : detailData?.user ? (
+                            <div className="space-y-6">
+                              <div className="grid grid-cols-1 gap-4 border-b border-[#ececef] pb-5 sm:grid-cols-2">
+                                <div>
+                                  <div className="text-[11px] font-medium uppercase tracking-wider text-[#6f6f76]">
+                                    Name
+                                  </div>
+                                  <div className="mt-1 text-sm font-medium text-[#111111]">
+                                    {detailData.user.name}
+                                  </div>
+                                </div>
+                                <div>
+                                  <div className="text-[11px] font-medium uppercase tracking-wider text-[#6f6f76]">
+                                    Email
+                                  </div>
+                                  <div className="mt-1 break-all font-mono text-xs text-[#111111]">
+                                    {detailData.user.email}
+                                  </div>
+                                </div>
+                                <div>
+                                  <div className="text-[11px] font-medium uppercase tracking-wider text-[#6f6f76]">
+                                    System Role
+                                  </div>
+                                  <div className="mt-1">
+                                    <span className="inline-flex items-center rounded-md bg-[#f3f4f6] px-2 py-0.5 text-[11px] font-medium text-[#374151]">
+                                      {formatRoleLabel(detailData.user.systemRole)}
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className="flex items-start gap-6">
+                                  <div>
+                                      <div className="text-[11px] font-medium uppercase tracking-wider text-[#6f6f76]">
+                                        Account Type
+                                      </div>
+                                      <div className="mt-1">
+                                        <AccountTypePill accountType={detailData.user.accountType} />
+                                      </div>
+                                    </div>
+                                    <div>
+                                        <div className="text-[11px] font-medium uppercase tracking-wider text-[#6f6f76]">
+                                          Status
+                                        </div>
+                                        <div className="mt-1">
+                                          <StatusPill status={detailData.user.status} />
+                                        </div>
+                                      </div>
+                                    </div>
+            </div>
+
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#6f6f76]">
+                Profiles ({detailData.profiles.length})
+              </h3>
+              {detailData.profiles.length === 0 ? (
+                <p className="mt-3 text-sm text-[#5f5e61]">No digital profiles created.</p>
+              ) : (
+                <ul className="mt-2 divide-y divide-[#ececef] border-t border-b border-[#ececef]">
+                  {detailData.profiles.map((profile) => {
+                    const badge = formatProfileStatus(profile.status);
+                    return (
+                      <li
+                        key={profile.id}
+                        className="flex items-center justify-between gap-3 py-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-medium text-[#111111]">
+                            {profile.displayName || 'Untitled Profile'}
+                          </div>
+                          <div className="mt-0.5 truncate font-mono text-xs text-[#5f5e61]">
+                            /{profile.slug}
+                          </div>
+                        </div>
+                        <span
+                          className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${badge.className}`}
+                        >
+                          {badge.label}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                                      )}
+                                    </div>
+                                  </div>
+        ) : null}
+                                </Modal>
+
+                                {/* Block / Unblock Confirmation Modal */}
+                                <Modal
+                                  open={Boolean(confirmTarget)}
+                                  onClose={() => {
+                                    if (!statusMutation.isPending) {
+                                      setConfirmTarget(null);
+                                      setActionError(null);
+                                    }
+                                  }}
+                                  title={
+                                    confirmTarget?.nextStatus === 'suspended'
+                                      ? 'Block User Account?'
+                                      : 'Unblock User Account?'
+                                  }
+                                  size="sm"
+                                  footer={
+                                    <div className="flex w-full items-center justify-end gap-2.5">
+                                      <button
+                                        type="button"
+                                        disabled={statusMutation.isPending}
+                                        onClick={() => {
+                                          setConfirmTarget(null);
+                                          setActionError(null);
+                                        }}
+                                        className="inline-flex h-9 items-center rounded-lg border border-[#e4e4e7] bg-white px-4 text-xs font-medium text-[#111111] hover:bg-[#f3f4f6] disabled:cursor-not-allowed disabled:opacity-45"
+                                      >
+                                        Cancel
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={statusMutation.isPending || !confirmTarget}
+                                        onClick={() => {
+                                          if (!confirmTarget || statusMutation.isPending) return;
+                                          statusMutation.mutate({
+                                            userId: confirmTarget.user.id,
+                                            status: confirmTarget.nextStatus,
+                                          });
+                                        }}
+                                        className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-4 text-xs font-medium text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${confirmTarget?.nextStatus === 'suspended'
+                                            ? 'bg-[#dc2626] hover:bg-[#b91c1c]'
+                                            : 'bg-[#111111] hover:bg-[#2a2a2d]'
+                                          }`}
+                                      >
+                                        {statusMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                                        <span>Confirm</span>
+                                      </button>
+                                    </div>
+                                  }
+                                >
+                                  {confirmTarget && (
+                                    <div className="space-y-3 text-sm text-[#3f3f46]">
+                                      <p>
+                                        Account:{' '}
+                                        <span className="font-mono font-semibold text-[#111111]">
+                                          {confirmTarget.user.email}
+                                        </span>
+                                      </p>
+                                      <p className="text-xs leading-relaxed text-[#5f5e61]">
+                                        {confirmTarget.nextStatus === 'suspended'
+                                          ? 'This user will be signed out immediately and cannot log in until unblocked.'
+                                          : 'This user will be able to log in again. Previously invalidated sessions remain signed out.'}
+                                      </p>
+                                      {actionError && (
+                                        <div
+                                          role="alert"
+                                          aria-live="polite"
+                                          className="flex items-start gap-2 rounded-lg bg-[#fef2f2] px-3 py-2.5 text-xs text-[#991b1b]"
+                                        >
+                                          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                          <span>{actionError}</span>
+                                        </div>
+            )}
+                      </div>
+        )}
+                  </Modal>
+
+                            {/* Protected Admin Account Modal */}
+                            <Modal
+                              open={protectedModalOpen}
+                              onClose={() => setProtectedModalOpen(false)}
+                              title="Protected Account"
+                              size="sm"
+                              footer={
+                                <div className="flex w-full items-center justify-end">
+                                  <button
+                                    type="button"
+                                    onClick={() => setProtectedModalOpen(false)}
+                                    className="inline-flex h-9 items-center rounded-lg bg-[#111111] px-4 text-xs font-medium text-white hover:bg-[#2a2a2d]"
+                                  >
+                                    Close
+                                  </button>
+                                </div>
+                              }
+                            >
+                              <p className="text-sm text-[#3f3f46]">
+                                Admin accounts can&apos;t be blocked from this page.
+                              </p>
+                      </Modal>
+
+                            {/* Mobile Filters Modal (< 768px) */}
+                            <Modal
+                              open={mobileFiltersOpen}
+                              onClose={() => setMobileFiltersOpen(false)}
+                              title="Filter Users"
+                              size="sm"
+                              footer={
+                                <div className="flex w-full items-center justify-between gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      clearFilters();
+                                      setMobileFiltersOpen(false);
+                                    }}
+                                    className="inline-flex h-9 items-center rounded-lg border border-[#e4e4e7] bg-white px-4 text-xs font-medium text-[#111111] hover:bg-[#f3f4f6]"
+                                  >
+                                    Clear filters
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setMobileFiltersOpen(false)}
+                                    className="inline-flex h-9 items-center rounded-lg bg-[#111111] px-4 text-xs font-medium text-white hover:bg-[#2a2a2d]"
+                                  >
+                                    Done
+                                  </button>
+                                </div>
+                              }
+                            >
+                              <div className="space-y-4">
+                                <label className="block space-y-1.5">
+                                  <span className="text-xs font-medium text-[#111111]">Status</span>
+                                  <select
+                                    aria-label="Mobile filter by status"
+                                    value={statusFilter}
+                                    onChange={(e) => {
+                                      setStatusFilter(e.target.value);
+                                      setPage(1);
+                                    }}
+                                    className="h-10 w-full rounded-lg border border-[#e4e4e7] bg-white px-3 text-sm text-[#111111]"
+                                  >
+                                    {USER_STATUS_OPTIONS.map((opt) => (
+                                      <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
+
+                                <label className="block space-y-1.5">
+                                  <span className="text-xs font-medium text-[#111111]">Account Type</span>
+                                  <select
+                                    aria-label="Mobile filter by account type"
+                                    value={accountTypeFilter}
+                                    onChange={(e) => {
+                                      setAccountTypeFilter(e.target.value);
+                                      setPage(1);
+                                    }}
+                                    className="h-10 w-full rounded-lg border border-[#e4e4e7] bg-white px-3 text-sm text-[#111111]"
+                                  >
+                                    {ACCOUNT_TYPE_OPTIONS.map((opt) => (
+                                      <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
+
+                                <label className="block space-y-1.5">
+                                  <span className="text-xs font-medium text-[#111111]">Role</span>
+                                  <select
+                                    aria-label="Mobile filter by role"
+                                    value={roleFilter}
+                                    onChange={(e) => {
+                                      setRoleFilter(e.target.value);
+                                      setPage(1);
+                                    }}
+                                    className="h-10 w-full rounded-lg border border-[#e4e4e7] bg-white px-3 text-sm text-[#111111]"
+                                  >
+                                    {USER_ROLE_OPTIONS.map((opt) => (
+                                      <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
+                              </div>
+                        </Modal>
+                      </div>
+                );
 }

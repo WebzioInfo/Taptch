@@ -43,7 +43,7 @@ export function compileProfileTemplate(input: CompileTemplateInput): CompileTemp
 
   // Check for executable scripts or unsafe markup
   const hasScriptTag = /<\s*script\b/i.test(rawHtml);
-  const hasInlineEvent = /\son[a-z]+\s*=/i.test(rawHtml);
+  const hasInlineEvent = /<[^>]*\son[a-z]+\s*=/i.test(rawHtml);
   const hasJsUri = /(?:javascript|vbscript)\s*:/i.test(rawHtml) || /(?:javascript|vbscript)\s*:/i.test(rawCss);
   const hasCssExpr = DANGEROUS_CSS_REGEX.test(rawCss);
   DANGEROUS_CSS_REGEX.lastIndex = 0;
@@ -56,11 +56,7 @@ export function compileProfileTemplate(input: CompileTemplateInput): CompileTemp
     }
   }
   if (hasInlineEvent) {
-    if (input.strictRejectScripts) {
-      errors.push('Inline event handlers (onclick, onload, etc.) are not permitted.');
-    } else {
-      warnings.push('Inline event handlers (on*) were detected and stripped.');
-    }
+    warnings.push('Inline event handlers (on*) were detected and stripped.');
   }
   if (hasJsUri || hasCssExpr) {
     if (input.strictRejectScripts) {

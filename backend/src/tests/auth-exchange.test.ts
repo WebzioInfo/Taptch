@@ -34,7 +34,7 @@ describe('AuthService & AuthController — Single-Use Ticket Exchange Flow', () 
       }),
     };
 
-    authService = new AuthService(mockDbService, mockRedisService);
+    authService = new AuthService(mockDbService, mockRedisService, undefined as any);
     authController = new AuthController(authService);
   });
 
