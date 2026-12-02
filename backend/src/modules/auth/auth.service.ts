@@ -1,5 +1,6 @@
 import { Injectable, UnauthorizedException, BadRequestException, ForbiddenException, HttpException, Logger } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.service';
+import { EmailService } from './email.service';
 import { RedisService } from '../../database/redis.service';
 import * as schema from '../../database/schema';
 import { eq, and, gt, sql } from 'drizzle-orm';
@@ -14,6 +15,7 @@ export class AuthService {
   constructor(
     private dbService: DatabaseService,
     private redisService: RedisService,
+    private readonly emailService: EmailService,
   ) { }
 
   /**
@@ -268,9 +270,7 @@ export class AuthService {
       expiresAt,
     });
 
-    if (process.env.NODE_ENV !== 'production') {
-      this.logger.log(`[AUTH OTP] (${prefix}) for ${normalizedEmail}: ${code}`);
-    }
+    await this.emailService.sendOtpEmail(normalizedEmail, code, prefix, ttlMinutes);
 
     return code;
   }
@@ -357,220 +357,220 @@ export class AuthService {
       throw new BadRequestException('Password must be at least 8 characters.');
     }
 
-      const hasExplicitAccountType =
-        accountType !== undefined && accountType !== null && accountType !== '';
-      let resolvedAccountType: 'personal' | 'business' | null = null;
-      if (hasExplicitAccountType) {
-        if (accountType !== 'personal' && accountType !== 'business') {
-          throw new BadRequestException('Invalid account type. Must be "personal" or "business".');
-        }
-        resolvedAccountType = accountType;
+    const hasExplicitAccountType =
+      accountType !== undefined && accountType !== null && accountType !== '';
+    let resolvedAccountType: 'personal' | 'business' | null = null;
+    if (hasExplicitAccountType) {
+      if (accountType !== 'personal' && accountType !== 'business') {
+        throw new BadRequestException('Invalid account type. Must be "personal" or "business".');
       }
+      resolvedAccountType = accountType;
+    }
 
-      const normalizedEmail = email.trim().toLowerCase();
+    const normalizedEmail = email.trim().toLowerCase();
 
-      const existing = await this.dbService.db
-        .select({ id: schema.users.id })
-        .from(schema.users)
-        .where(eq(schema.users.email, normalizedEmail))
-        .limit(1);
+    const existing = await this.dbService.db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(eq(schema.users.email, normalizedEmail))
+      .limit(1);
 
-      if (existing.length > 0) {
-        throw new BadRequestException({
-          message: 'An account with this email address already exists.',
-          code: 'EMAIL_EXISTS',
-        });
-      }
-
-      const userId = crypto.randomUUID();
-      const hashedPassword = await bcrypt.hash(pass, 10);
-
-      await this.dbService.db.insert(schema.users).values({
-        id: userId,
-        name: name.trim(),
-        email: normalizedEmail,
-        emailVerified: hasExplicitAccountType,
-        systemRole: 'user',
-        accountType: resolvedAccountType,
+    if (existing.length > 0) {
+      throw new BadRequestException({
+        message: 'An account with this email address already exists.',
+        code: 'EMAIL_EXISTS',
       });
+    }
 
+    const userId = crypto.randomUUID();
+    const hashedPassword = await bcrypt.hash(pass, 10);
+
+    await this.dbService.db.insert(schema.users).values({
+      id: userId,
+      name: name.trim(),
+      email: normalizedEmail,
+      emailVerified: hasExplicitAccountType,
+      systemRole: 'user',
+      accountType: resolvedAccountType,
+    });
+
+    await this.dbService.db.insert(schema.accounts).values({
+      id: crypto.randomUUID(),
+      userId,
+      accountId: normalizedEmail,
+      providerId: 'credential',
+      password: hashedPassword,
+    });
+
+    if (resolvedAccountType === 'business') {
+      await this.ensureBusinessOrganization(userId, name.trim());
+    }
+
+    if (!hasExplicitAccountType) {
+      await this.createOtpRecord('email_otp', normalizedEmail, 10);
+      return {
+        requiresVerification: true,
+        email: normalizedEmail,
+        user: {
+          id: userId,
+          email: normalizedEmail,
+          name: name.trim(),
+          systemRole: 'user',
+          accountType: null,
+          business: null,
+        },
+        session: null,
+      };
+    }
+
+    return this.signIn(normalizedEmail, pass);
+  }
+
+  async verifyEmailOtp(email: string, code: string) {
+    if (!email || !email.includes('@')) {
+      throw new BadRequestException('Enter a valid email address.');
+    }
+    const normalizedEmail = email.trim().toLowerCase();
+
+    await this.verifyOtpRecord('email_otp', normalizedEmail, code, true);
+
+    const [user] = await this.dbService.db
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.email, normalizedEmail))
+      .limit(1);
+
+    if (!user) {
+      throw new BadRequestException({ message: 'Account not found.', code: 'EXPIRED' });
+    }
+
+    await this.dbService.db
+      .update(schema.users)
+      .set({ emailVerified: true, updatedAt: new Date() })
+      .where(eq(schema.users.id, user.id));
+
+    const token = crypto.randomBytes(32).toString('hex');
+    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+    await this.dbService.db.insert(schema.sessions).values({
+      id: crypto.randomUUID(),
+      userId: user.id,
+      token,
+      expiresAt,
+      ipAddress: null,
+      userAgent: null,
+    });
+
+    const resolvedAccountType = await resolveUserAccountType(this.dbService.db, user);
+
+    return {
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        systemRole: user.systemRole,
+        accountType: resolvedAccountType,
+        business: user.business || null,
+      },
+      session: {
+        token,
+        expiresAt,
+      },
+    };
+  }
+
+  async resendEmailOtp(email: string) {
+    if (!email || !email.includes('@')) {
+      throw new BadRequestException('Enter a valid email address.');
+    }
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const [user] = await this.dbService.db
+      .select({ id: schema.users.id, emailVerified: schema.users.emailVerified })
+      .from(schema.users)
+      .where(eq(schema.users.email, normalizedEmail))
+      .limit(1);
+
+    if (user && !user.emailVerified) {
+      await this.createOtpRecord('email_otp', normalizedEmail, 10);
+    }
+
+    return { ok: true };
+  }
+
+  async requestPasswordReset(email: string) {
+    if (!email || !email.includes('@')) {
+      throw new BadRequestException('Enter a valid email address.');
+    }
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const [user] = await this.dbService.db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(eq(schema.users.email, normalizedEmail))
+      .limit(1);
+
+    if (user) {
+      await this.createOtpRecord('reset_otp', normalizedEmail, 15);
+    }
+
+    // Neutral response: never reveal whether the email exists
+    return {
+      ok: true,
+      message: 'If an account exists for that email, you will get a code in a moment.',
+    };
+  }
+
+  async resetPasswordWithOtp(email: string, code: string, newPassword: string) {
+    if (!email || !email.includes('@')) {
+      throw new BadRequestException('Enter a valid email address.');
+    }
+    if (!newPassword || newPassword.length < 8) {
+      throw new BadRequestException('Password must be at least 8 characters.');
+    }
+    const normalizedEmail = email.trim().toLowerCase();
+
+    await this.verifyOtpRecord('reset_otp', normalizedEmail, code, true);
+
+    const [user] = await this.dbService.db
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(eq(schema.users.email, normalizedEmail))
+      .limit(1);
+
+    if (!user) {
+      throw new BadRequestException({ message: 'This code has expired. Request a new one.', code: 'EXPIRED' });
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    const [existingCred] = await this.dbService.db
+      .select({ id: schema.accounts.id })
+      .from(schema.accounts)
+      .where(
+        and(
+          eq(schema.accounts.userId, user.id),
+          eq(schema.accounts.providerId, 'credential'),
+        ),
+      )
+      .limit(1);
+
+    if (existingCred) {
+      await this.dbService.db
+        .update(schema.accounts)
+        .set({ password: hashedPassword, updatedAt: new Date() })
+        .where(eq(schema.accounts.id, existingCred.id));
+    } else {
       await this.dbService.db.insert(schema.accounts).values({
         id: crypto.randomUUID(),
-        userId,
+        userId: user.id,
         accountId: normalizedEmail,
         providerId: 'credential',
         password: hashedPassword,
       });
-
-      if (resolvedAccountType === 'business') {
-        await this.ensureBusinessOrganization(userId, name.trim());
-      }
-
-      if (!hasExplicitAccountType) {
-        await this.createOtpRecord('email_otp', normalizedEmail, 10);
-        return {
-          requiresVerification: true,
-          email: normalizedEmail,
-          user: {
-            id: userId,
-            email: normalizedEmail,
-            name: name.trim(),
-            systemRole: 'user',
-            accountType: null,
-            business: null,
-          },
-          session: null,
-        };
-      }
-
-      return this.signIn(normalizedEmail, pass);
     }
 
-  async verifyEmailOtp(email: string, code: string) {
-      if (!email || !email.includes('@')) {
-        throw new BadRequestException('Enter a valid email address.');
-      }
-      const normalizedEmail = email.trim().toLowerCase();
-
-      await this.verifyOtpRecord('email_otp', normalizedEmail, code, true);
-
-      const [user] = await this.dbService.db
-        .select()
-        .from(schema.users)
-        .where(eq(schema.users.email, normalizedEmail))
-        .limit(1);
-
-      if (!user) {
-        throw new BadRequestException({ message: 'Account not found.', code: 'EXPIRED' });
-      }
-
-      await this.dbService.db
-        .update(schema.users)
-        .set({ emailVerified: true, updatedAt: new Date() })
-        .where(eq(schema.users.id, user.id));
-
-      const token = crypto.randomBytes(32).toString('hex');
-      const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-
-      await this.dbService.db.insert(schema.sessions).values({
-        id: crypto.randomUUID(),
-        userId: user.id,
-        token,
-        expiresAt,
-        ipAddress: null,
-        userAgent: null,
-      });
-
-      const resolvedAccountType = await resolveUserAccountType(this.dbService.db, user);
-
-      return {
-        user: {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          systemRole: user.systemRole,
-          accountType: resolvedAccountType,
-          business: user.business || null,
-        },
-        session: {
-          token,
-          expiresAt,
-        },
-      };
-    }
-
-  async resendEmailOtp(email: string) {
-      if (!email || !email.includes('@')) {
-        throw new BadRequestException('Enter a valid email address.');
-      }
-      const normalizedEmail = email.trim().toLowerCase();
-
-      const [user] = await this.dbService.db
-        .select({ id: schema.users.id, emailVerified: schema.users.emailVerified })
-        .from(schema.users)
-        .where(eq(schema.users.email, normalizedEmail))
-        .limit(1);
-
-      if (user && !user.emailVerified) {
-        await this.createOtpRecord('email_otp', normalizedEmail, 10);
-      }
-
-      return { ok: true };
-    }
-
-  async requestPasswordReset(email: string) {
-      if (!email || !email.includes('@')) {
-        throw new BadRequestException('Enter a valid email address.');
-      }
-      const normalizedEmail = email.trim().toLowerCase();
-
-      const [user] = await this.dbService.db
-        .select({ id: schema.users.id })
-        .from(schema.users)
-        .where(eq(schema.users.email, normalizedEmail))
-        .limit(1);
-
-      if (user) {
-        await this.createOtpRecord('reset_otp', normalizedEmail, 15);
-      }
-
-      // Neutral response: never reveal whether the email exists
-      return {
-        ok: true,
-        message: 'If an account exists for that email, you will get a code in a moment.',
-      };
-    }
-
-  async resetPasswordWithOtp(email: string, code: string, newPassword: string) {
-      if (!email || !email.includes('@')) {
-        throw new BadRequestException('Enter a valid email address.');
-      }
-      if (!newPassword || newPassword.length < 8) {
-        throw new BadRequestException('Password must be at least 8 characters.');
-      }
-      const normalizedEmail = email.trim().toLowerCase();
-
-      await this.verifyOtpRecord('reset_otp', normalizedEmail, code, true);
-
-      const [user] = await this.dbService.db
-        .select({ id: schema.users.id })
-        .from(schema.users)
-        .where(eq(schema.users.email, normalizedEmail))
-        .limit(1);
-
-      if (!user) {
-        throw new BadRequestException({ message: 'This code has expired. Request a new one.', code: 'EXPIRED' });
-      }
-
-      const hashedPassword = await bcrypt.hash(newPassword, 10);
-      const [existingCred] = await this.dbService.db
-        .select({ id: schema.accounts.id })
-        .from(schema.accounts)
-        .where(
-          and(
-            eq(schema.accounts.userId, user.id),
-            eq(schema.accounts.providerId, 'credential'),
-          ),
-        )
-        .limit(1);
-
-      if (existingCred) {
-        await this.dbService.db
-          .update(schema.accounts)
-          .set({ password: hashedPassword, updatedAt: new Date() })
-          .where(eq(schema.accounts.id, existingCred.id));
-      } else {
-        await this.dbService.db.insert(schema.accounts).values({
-          id: crypto.randomUUID(),
-          userId: user.id,
-          accountId: normalizedEmail,
-          providerId: 'credential',
-          password: hashedPassword,
-        });
-      }
-
-      return { ok: true };
-    }
+    return { ok: true };
+  }
 
   private async ensureBusinessOrganization(userId: string, ownerName: string) {
     try {
