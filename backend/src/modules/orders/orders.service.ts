@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.service';
 import { buildCardUrl, serializePurchasedCardForUser } from '../cards/card-serializer';
+import { resolveCanonicalCardNfcUrl } from '../auth/personal-nfc';
 import { CouponsService, calculateDiscountedOrderPricing } from '../coupons/coupons.service';
 import { DEFAULT_SHIPPING_SETTINGS, ShippingService } from '../shipping/shipping.service';
 import { DEFAULT_TAX_SETTINGS, TaxService } from '../tax/tax.service';
@@ -123,6 +124,11 @@ export class OrdersService {
             .orderBy(asc(schema.purchasedCards.unitIndex)),
         ]);
 
+        const canonicalNfc = await resolveCanonicalCardNfcUrl(tx, {
+          userId: ord.userId,
+          organizationId: null,
+        });
+
         enrichedOrders.push({
           ...ord,
           items,
@@ -131,7 +137,10 @@ export class OrdersService {
           purchasedCards: purchasedCards.map((pc: any) =>
             serializePurchasedCardForUser(pc, {
               order: { id: ord.id, orderNumber: ord.orderNumber },
-              permanentNfcUrl: pc.nfcUrl || null,
+              permanentNfcUrl:
+                canonicalNfc.isPersonal && !pc.organizationId
+                  ? canonicalNfc.url
+                  : pc.nfcUrl || null,
             }),
           ),
         });
@@ -210,6 +219,11 @@ export class OrdersService {
           .orderBy(asc(schema.purchasedCards.unitIndex)),
       ]);
 
+      const canonicalNfc = await resolveCanonicalCardNfcUrl(tx, {
+        userId: order.userId,
+        organizationId: null,
+      });
+
       // Attach profile summary for each purchased card if linked
       const enrichedPurchasedCards = [];
       for (const pc of purchasedCards) {
@@ -233,7 +247,10 @@ export class OrdersService {
           serializePurchasedCardForUser(pc, {
             order: { id: order.id, orderNumber: order.orderNumber },
             profile: linkedProfile,
-            permanentNfcUrl: pc.nfcUrl || null,
+            permanentNfcUrl:
+              canonicalNfc.isPersonal && !pc.organizationId
+                ? canonicalNfc.url
+                : pc.nfcUrl || null,
           }),
         );
       }
@@ -1129,6 +1146,10 @@ export class OrdersService {
     const qty = Math.max(1, orderItem.quantity || order.quantity || 1);
     const hasProfile = Boolean(orderItem.profileId || order.profileId);
     const resolvedProfileId = orderItem.profileId || order.profileId || null;
+    const canonicalNfc = await resolveCanonicalCardNfcUrl(tx, {
+      userId: order.userId,
+      organizationId: null,
+    });
 
     for (let unit = 1; unit <= qty; unit++) {
       let allocated = false;
@@ -1182,7 +1203,7 @@ export class OrdersService {
               cardCode,
               urlId: cardCode,
               redirectToken,
-              nfcUrl: buildCardUrl(cardCode),
+              nfcUrl: canonicalNfc.isPersonal && canonicalNfc.url ? canonicalNfc.url : buildCardUrl(cardCode),
               destinationType: hasProfile ? 'profile' : null,
               customDestinationUrl: null,
               profileId: resolvedProfileId,

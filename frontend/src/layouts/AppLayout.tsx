@@ -7,6 +7,7 @@ import { brandConfig } from '../config/brand';
 import { useSession, performCompleteLogout } from '../lib/auth/client';
 import { ProtectedRoute } from '../components/auth/ProtectedRoute';
 import { UserModal } from '../components/user/UserPrimitives';
+import { PersonalNfcUrlBanner } from '../components/user/PersonalNfcUrlBanner';
 import {
   LayoutDashboard,
   CreditCard,
@@ -446,6 +447,7 @@ export function AppLayout() {
               data-scroll-container="true"
               className="flex-1 min-w-0 overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-12"
             >
+              {session?.user?.accountType !== 'business' && <PersonalNfcUrlBanner />}
               <Outlet />
             </main>
           </div>

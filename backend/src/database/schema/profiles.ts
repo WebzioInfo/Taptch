@@ -99,6 +99,7 @@ export const profiles = pgTable('profiles', {
   themeId: varchar('theme_id', { length: 64 }).notNull().default('cinematic-noir'), // Legacy alias
   themeConfig: jsonb('theme_config').$type<Record<string, unknown>>().notNull().default({}),
   status: varchar('status', { length: 32 }).notNull().default('DRAFT'), // 'DRAFT' | 'PENDING_PUBLICATION' | 'UNDER_REVIEW' | 'PLAN_PENDING' | 'APPROVED' | 'PUBLISHED' | 'REJECTED' | 'SUSPENDED' | 'UNPUBLISHED'
+  isActive: boolean('is_active').notNull().default(false),
   publishedJson: jsonb('published_json').$type<Record<string, unknown>>().default({}),
   version: integer('version').notNull().default(1),
   publishedAt: timestamp('published_at'),

@@ -338,57 +338,62 @@ export function CardDetailModal({
               </div>
             </div>
 
-            {/* Assigned Profile */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ececef] pt-4">
-              <div>
-                <div className="text-[11px] uppercase tracking-wider text-[#77777b]">
-                  Assigned Profile
-                </div>
-                {activeCard.profileId ? (
-                  <div className="mt-1">
-                    <span className="text-sm font-medium text-[#111111]">
-                      {activeCard.profileName || 'Unnamed profile'}
-                    </span>
-                    <span className="ml-2 font-mono text-xs text-[#5f5e61]">
-                      /{activeCard.profileSlug}
-                    </span>
+            {/* Assigned Profile (Business / Non-personal cards only) */}
+            {!(
+              !(activeCard as any).organizationId &&
+              ((activeCard as any).ownerAccountType || 'personal').toLowerCase() !== 'business'
+            ) && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ececef] pt-4">
+                <div>
+                  <div className="text-[11px] uppercase tracking-wider text-[#77777b]">
+                    Assigned Profile
                   </div>
-                ) : (
-                  <div className="mt-1 text-xs text-[#77777b]">Not assigned to any profile</div>
-                )}
-              </div>
-
-              {canManage && !isSuspendedOrLost && (
-                <div className="flex items-center gap-2">
                   {activeCard.profileId ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setConfirmAction({
-                          type: 'UNASSIGN',
-                          title: 'Unassign profile?',
-                          body: 'This card will stop redirecting to the linked profile until reassigned.',
-                          confirmLabel: 'Unassign Profile',
-                        })
-                      }
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#f3f4f5] px-3 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea]"
-                    >
-                      <Unlink className="h-3.5 w-3.5" />
-                      Unassign
-                    </button>
+                    <div className="mt-1">
+                      <span className="text-sm font-medium text-[#111111]">
+                        {activeCard.profileName || 'Unnamed profile'}
+                      </span>
+                      <span className="ml-2 font-mono text-xs text-[#5f5e61]">
+                        /{activeCard.profileSlug}
+                      </span>
+                    </div>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => setPickerOpen(true)}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#111111] px-3.5 text-xs font-medium text-white hover:bg-[#2a2a2d]"
-                    >
-                      <Link2 className="h-3.5 w-3.5" />
-                      Assign Profile
-                    </button>
+                    <div className="mt-1 text-xs text-[#77777b]">Not assigned to any profile</div>
                   )}
                 </div>
-              )}
-            </div>
+
+                {canManage && !isSuspendedOrLost && (
+                  <div className="flex items-center gap-2">
+                    {activeCard.profileId ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setConfirmAction({
+                            type: 'UNASSIGN',
+                            title: 'Unassign profile?',
+                            body: 'This card will stop redirecting to the linked profile until reassigned.',
+                            confirmLabel: 'Unassign Profile',
+                          })
+                        }
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#f3f4f5] px-3 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea]"
+                      >
+                        <Unlink className="h-3.5 w-3.5" />
+                        Unassign
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setPickerOpen(true)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#111111] px-3.5 text-xs font-medium text-white hover:bg-[#2a2a2d]"
+                      >
+                        <Link2 className="h-3.5 w-3.5" />
+                        Assign Profile
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </>
         )}
 

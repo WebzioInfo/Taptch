@@ -56,8 +56,12 @@ export class NfcRedirectController {
   async resolveNfcToken(
     @Param('token') token: string,
     @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
     @Query('type') type?: 'business' | 'personal',
   ) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
     const expectedType = type === 'business' || type === 'personal' ? type : undefined;
     return this.cardsService.resolvePublicNfcToken(token, expectedType, this.extractScanMeta(req));
   }

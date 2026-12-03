@@ -5,6 +5,10 @@ import { eq } from 'drizzle-orm';
 import { resolveUserAccountType } from '../auth/account-type';
 import type { ActorContext, PlanTier } from '../../common/types';
 
+// TEMPORARY: plan-based limits disabled, restore plan limits later.
+export const ENFORCE_PLAN_PROFILE_LIMITS = false;
+export const PERSONAL_PROFILE_LIMIT = 3;
+
 export interface PlanEntitlements {
   maxProfiles: number;
   maxCards: number;
@@ -97,7 +101,11 @@ export class EntitlementsService {
           accountType,
         };
       }
-      return { ...base, accountType };
+      return {
+        ...base,
+        maxProfiles: ENFORCE_PLAN_PROFILE_LIMITS ? base.maxProfiles : PERSONAL_PROFILE_LIMIT,
+        accountType,
+      };
     }
 
     if (accountType === 'business') {
@@ -109,10 +117,10 @@ export class EntitlementsService {
       };
     }
 
-    // Personal account (or unset default): strictly 1 profile, 1 card
+    // Personal account (or unset default): temporary limit when plan limits are bypassed
     return {
       ...TIER_LIMITS.nano,
-      maxProfiles: 1,
+      maxProfiles: ENFORCE_PLAN_PROFILE_LIMITS ? 1 : PERSONAL_PROFILE_LIMIT,
       maxCards: 1,
       accountType: accountType || 'personal',
     };

@@ -8,6 +8,8 @@ export const users = pgTable('users', {
   image: text('image'),
   systemRole: varchar('system_role', { length: 32 }).notNull().default('user'), // 'super_admin' | 'support_admin' | 'user'
   accountType: varchar('account_type', { length: 32 }), // 'personal' | 'business' | null
+  personalNfcToken: varchar('personal_nfc_token', { length: 32 }).unique(),
+  activeProfileId: varchar('active_profile_id', { length: 64 }),
   twoFactorEnabled: boolean('two_factor_enabled').notNull().default(false),
   phoneNumber: varchar('phone_number', { length: 32 }),
   phoneNumberVerified: boolean('phone_number_verified').notNull().default(false),

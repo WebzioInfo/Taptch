@@ -5,7 +5,7 @@ import { BrandLogo } from '../components/brand';
 import { Wifi, AlertCircle, ArrowRight, RefreshCw } from 'lucide-react';
 
 interface NfcResolveResponse {
-  status: 'active' | 'unconfigured' | 'unavailable' | 'suspended' | 'lost' | 'not_found';
+  status: 'active' | 'unconfigured' | 'no_active_profile' | 'unavailable' | 'suspended' | 'lost' | 'not_found';
   destinationType: 'profile' | 'custom_url' | null;
   destinationUrl: string | null;
   message?: string;
@@ -129,7 +129,9 @@ export function NfcResolvePage({ expectedProfileType }: NfcResolvePageProps = {}
                     ? 'This NFC card is currently unavailable.'
                     : status === 'not_found'
                       ? 'NFC card not recognized.'
-                      : "This NFC card hasn't been configured yet."}
+            : status === 'no_active_profile'
+            ? 'No active profile set.'
+                        : "This NFC card hasn't been configured yet."}
           </h1>
           <p className="text-xs sm:text-sm text-[#666666] leading-relaxed">
             {status === 'network_error'
@@ -142,7 +144,9 @@ export function NfcResolvePage({ expectedProfileType }: NfcResolvePageProps = {}
                     ? 'This card has been deactivated or marked unavailable.'
                     : status === 'not_found'
                       ? 'The scanned NFC identifier does not match an active card.'
-                      : 'If you own this card, sign in to your dashboard to connect a digital profile or custom URL.'}
+            : status === 'no_active_profile'
+            ? 'No active profile is currently selected for this account. Sign in to activate one.'
+                        : 'If you own this card, sign in to your dashboard to connect a digital profile or custom URL.'}
           </p>
         </div>
 

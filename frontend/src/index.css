@@ -243,3 +243,24 @@
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+
+/* Profile Studio Editorial Monochrome Scope (removes orange accent within Builder) */
+[data-studio="true"] input,
+[data-studio="true"] textarea,
+[data-studio="true"] select {
+  caret-color: #000000;
+  accent-color: #000000;
+}
+
+[data-studio="true"] input:focus,
+[data-studio="true"] textarea:focus,
+[data-studio="true"] select:focus {
+  border-color: #000000 !important;
+  box-shadow: 0 0 0 1.5px #000000 !important;
+}
+
+[data-studio="true"] a:focus-visible,
+[data-studio="true"] button:focus-visible {
+  outline: 2px solid #000000 !important;
+  outline-offset: 2px !important;
+}

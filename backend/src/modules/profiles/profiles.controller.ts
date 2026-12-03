@@ -69,6 +69,13 @@ export class ProfilesController {
     return this.profilesService.findAllForActor(actor);
   }
 
+  @Get('personal-nfc-url')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get or provision the permanent unified NFC URL for a Personal Account' })
+  async getPersonalNfcUrl(@CurrentActor() actor: ActorContext) {
+    return this.profilesService.getPersonalNfcUrl(actor);
+  }
+
   @Public()
   @Get('check-username/:username')
   @ApiOperation({ summary: 'Check if a profile username is valid and available' })
@@ -131,6 +138,26 @@ export class ProfilesController {
     @Param('id') id: string,
   ) {
     return this.profilesService.publish(actor, id);
+  }
+
+  @Post(':id/activate')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Activate a personal profile as the sole active destination for all personal NFC cards' })
+  async activateProfilePost(
+    @CurrentActor() actor: ActorContext,
+    @Param('id') id: string,
+  ) {
+    return this.profilesService.activatePersonalProfile(actor, id);
+  }
+
+  @Patch(':id/activate')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Activate a personal profile as the sole active destination for all personal NFC cards' })
+  async activateProfile(
+    @CurrentActor() actor: ActorContext,
+    @Param('id') id: string,
+  ) {
+    return this.profilesService.activatePersonalProfile(actor, id);
   }
 
   @Public()
