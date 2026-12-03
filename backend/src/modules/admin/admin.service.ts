@@ -2199,9 +2199,21 @@ export class AdminService {
       conditions.push(eq(schema.purchasedCards.productId, options.productId));
     }
     if (options?.assigned === 'assigned') {
-      conditions.push(sql`${schema.purchasedCards.profileId} is not null`);
+      conditions.push(
+        sql`(
+          (${schema.purchasedCards.organizationId} is null AND coalesce(${schema.users.accountType}, 'personal') <> 'business' AND ${schema.users.activeProfileId} is not null)
+          OR
+          ((${schema.purchasedCards.organizationId} is not null OR coalesce(${schema.users.accountType}, 'personal') = 'business') AND ${schema.purchasedCards.profileId} is not null)
+        )`,
+      );
     } else if (options?.assigned === 'unassigned') {
-      conditions.push(sql`${schema.purchasedCards.profileId} is null`);
+      conditions.push(
+        sql`(
+          (${schema.purchasedCards.organizationId} is null AND coalesce(${schema.users.accountType}, 'personal') <> 'business' AND ${schema.users.activeProfileId} is null)
+          OR
+          ((${schema.purchasedCards.organizationId} is not null OR coalesce(${schema.users.accountType}, 'personal') = 'business') AND ${schema.purchasedCards.profileId} is null)
+        )`,
+      );
     }
     if (options?.orderId && options.orderId.trim()) {
       const oq = `%${options.orderId.trim()}%`;
@@ -2217,6 +2229,7 @@ export class AdminService {
           ilike(schema.profiles.slug, q),
           ilike(schema.users.name, q),
           ilike(schema.users.email, q),
+          ilike(schema.users.personalNfcToken, q),
           ilike(schema.orders.orderNumber, q),
         ),
       );
@@ -2258,7 +2271,9 @@ export class AdminService {
         nfcUrl: schema.purchasedCards.nfcUrl,
         organizationId: schema.purchasedCards.organizationId,
         ownerPersonalNfcToken: schema.users.personalNfcToken,
+        ownerNfcUrlCode: schema.users.personalNfcToken,
         ownerAccountType: schema.users.accountType,
+        ownerActiveProfileId: schema.users.activeProfileId,
         redirectToken: schema.purchasedCards.redirectToken,
         tapCount: schema.purchasedCards.tapCount,
         lastTappedAt: schema.purchasedCards.lastTappedAt,
@@ -2284,19 +2299,71 @@ export class AdminService {
       .limit(pageSize)
       .offset(offset);
 
+    const activeProfileIds = Array.from(
+      new Set(
+        rawItems
+          .map((row: any) => row.ownerActiveProfileId)
+          .filter((val: any): val is string => typeof val === 'string' && val.length > 0),
+      ),
+    );
+
+    const activeProfileMap = new Map<
+      string,
+      { id: string; name: string | null; slug: string; type: string; status: string }
+    >();
+    if (activeProfileIds.length > 0) {
+      const activeProfileRows = await this.dbService.db
+        .select({
+          id: schema.profiles.id,
+          name: schema.profiles.displayName,
+          slug: schema.profiles.slug,
+          type: schema.profiles.profileType,
+          status: schema.profiles.status,
+        })
+        .from(schema.profiles)
+        .where(and(inArray(schema.profiles.id, activeProfileIds), activeProfiles()));
+      for (const p of activeProfileRows) {
+        activeProfileMap.set(p.id, p);
+      }
+    }
+
     const items = rawItems.map((row: any) => {
-      const isPersonalCard =
-        !row.organizationId &&
-        (row.ownerAccountType || '').toLowerCase() !== 'business' &&
-        Boolean(row.ownerPersonalNfcToken);
+      const isPersonalAccount =
+        !row.organizationId && (row.ownerAccountType || 'personal').toLowerCase() !== 'business';
+      const ownerActiveProfile = row.ownerActiveProfileId
+        ? activeProfileMap.get(row.ownerActiveProfileId) || null
+        : null;
+      const ownerNfcUrlCode = row.ownerPersonalNfcToken || null;
+
       return {
         ...row,
-        nfcUrl: isPersonalCard ? buildCardUrl(row.ownerPersonalNfcToken) : row.nfcUrl,
-        status: this.deriveCardStatus(row.status, row.profileId),
+        ownerNfcUrlCode,
+        ownerActiveProfile,
+        nfcUrl:
+          isPersonalAccount && ownerNfcUrlCode
+            ? buildCardUrl(ownerNfcUrlCode)
+            : row.nfcUrl,
+        status: isPersonalAccount
+          ? this.derivePersonalCardStatus(row.status, ownerActiveProfile)
+          : this.deriveCardStatus(row.status, row.profileId),
       };
     });
 
     return { items, total: Number(countRow?.total || 0), page, pageSize };
+  }
+
+  private derivePersonalCardStatus(
+    rawStatus: string | null | undefined,
+    ownerActiveProfile: { status: string } | null,
+  ): string {
+    const upper = (rawStatus || '').toUpperCase();
+    if (upper === 'SUSPENDED' || upper === 'LOST') {
+      return upper;
+    }
+    if (ownerActiveProfile && ownerActiveProfile.status === 'PUBLISHED') {
+      return 'ACTIVE';
+    }
+    return 'NO_ACTIVE_PROFILE';
   }
 
   private deriveCardStatus(rawStatus: string | null | undefined, profileId: string | null | undefined): string {
@@ -2754,10 +2821,18 @@ export class AdminService {
       const now = new Date();
       const createdItems: any[] = [];
 
+      const canonicalNfc = await resolveCanonicalCardNfcUrl(tx, {
+        userId: customer.id,
+        organizationId: null,
+      });
+
       for (let i = 0; i < preparedRows.length; i++) {
         const id = `card-${crypto.randomUUID().slice(0, 12)}`;
         const { cardCode } = await this.generateUniqueCardIdentifiers(tx);
-        const nfcUrl = buildCardUrl(cardCode);
+        const nfcUrl =
+          canonicalNfc.isPersonal && canonicalNfc.url
+            ? canonicalNfc.url
+            : buildCardUrl(cardCode);
         const prep = preparedRows[i];
         const isAssigned = Boolean(prep.profileId);
 
@@ -2857,6 +2932,11 @@ export class AdminService {
         orderId: schema.purchasedCards.orderId,
         orderNumber: schema.orders.orderNumber,
         nfcUrl: schema.purchasedCards.nfcUrl,
+        organizationId: schema.purchasedCards.organizationId,
+        ownerPersonalNfcToken: schema.users.personalNfcToken,
+        ownerNfcUrlCode: schema.users.personalNfcToken,
+        ownerAccountType: schema.users.accountType,
+        ownerActiveProfileId: schema.users.activeProfileId,
         redirectToken: schema.purchasedCards.redirectToken,
         tapCount: schema.purchasedCards.tapCount,
         lastTappedAt: schema.purchasedCards.lastTappedAt,
@@ -2884,9 +2964,44 @@ export class AdminService {
       throw new NotFoundException(`Card ${cardId} not found.`);
     }
 
+    let ownerActiveProfile: {
+      id: string;
+      name: string | null;
+      slug: string;
+      type: string;
+      status: string;
+    } | null = null;
+    if (rawCard.ownerActiveProfileId) {
+      const [activeProf] = await this.dbService.db
+        .select({
+          id: schema.profiles.id,
+          name: schema.profiles.displayName,
+          slug: schema.profiles.slug,
+          type: schema.profiles.profileType,
+          status: schema.profiles.status,
+        })
+        .from(schema.profiles)
+        .where(and(eq(schema.profiles.id, rawCard.ownerActiveProfileId), activeProfiles()))
+        .limit(1);
+      ownerActiveProfile = activeProf || null;
+    }
+
+    const isPersonalAccount =
+      !rawCard.organizationId &&
+      (rawCard.ownerAccountType || 'personal').toLowerCase() !== 'business';
+    const ownerNfcUrlCode = rawCard.ownerPersonalNfcToken || null;
+
     const card = {
       ...rawCard,
-      status: this.deriveCardStatus(rawCard.status, rawCard.profileId),
+      ownerNfcUrlCode,
+      ownerActiveProfile,
+      nfcUrl:
+        isPersonalAccount && ownerNfcUrlCode
+          ? buildCardUrl(ownerNfcUrlCode)
+          : rawCard.nfcUrl,
+      status: isPersonalAccount
+        ? this.derivePersonalCardStatus(rawCard.status, ownerActiveProfile)
+        : this.deriveCardStatus(rawCard.status, rawCard.profileId),
     };
 
     const now = Date.now();
@@ -2894,7 +3009,11 @@ export class AdminService {
     const d30 = new Date(now - 30 * 24 * 60 * 60 * 1000);
     const d14 = new Date(now - 14 * 24 * 60 * 60 * 1000);
 
-    const allEvents = card.profileId
+    const statsProfileId = isPersonalAccount
+      ? ownerActiveProfile?.id || card.profileId
+      : card.profileId;
+
+    const allEvents = statsProfileId
       ? await this.dbService.db
         .select({
           id: schema.cardEvents.id,
@@ -2907,7 +3026,7 @@ export class AdminService {
           createdAt: schema.cardEvents.createdAt,
         })
         .from(schema.cardEvents)
-        .where(eq(schema.cardEvents.profileId, card.profileId))
+        .where(eq(schema.cardEvents.profileId, statsProfileId))
         .orderBy(desc(schema.cardEvents.createdAt))
         .limit(500)
       : [];

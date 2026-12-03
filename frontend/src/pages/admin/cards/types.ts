@@ -17,6 +17,17 @@ export interface AdminCardRow {
   ownerName: string | null;
   ownerEmail: string | null;
   ownerPhone?: string | null;
+  organizationId?: string | null;
+  ownerAccountType?: 'personal' | 'business' | string | null;
+  ownerNfcUrlCode?: string | null;
+  ownerPersonalNfcToken?: string | null;
+  ownerActiveProfile?: {
+    id: string;
+    name: string | null;
+    slug: string;
+    type: 'personal' | 'business' | string;
+    status: string;
+  } | null;
   orderId: string | null;
   orderNumber: string | null;
   nfcUrl: string | null;

@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { AlertCircle, Check, Copy, Loader2, Search, X } from 'lucide-react';
 import { ApiClient } from '../../../services/api';
 import { Modal } from '../../../components/ui/modal';
-import { resolveCardPublicUrl } from '../../../lib/card-url';
+import { resolveAdminCardUrl } from '../../../lib/card-url';
 import { useActiveCustomers, useAdminProducts } from './useAdminCardLookups';
 import type { AdminUserOption } from './types';
 
@@ -158,7 +158,7 @@ export function IssueCardModal({ open, onClose, onIssued }: IssueCardModalProps)
         <div className="space-y-5">
           <div className="space-y-2.5 max-h-64 overflow-y-auto">
             {issuedResult.cards.map((c) => {
-              const url = resolveCardPublicUrl(c);
+              const url = c.nfcUrl || resolveAdminCardUrl(c);
               return (
                 <div
                   key={c.id}

@@ -14,7 +14,7 @@ import {
 import { ApiClient } from '../../../services/api';
 import { Modal } from '../../../components/ui/modal';
 import { CARD_STATUS_LABELS, normalizeCardStatus } from '../../../lib/card-status';
-import { resolveCardPublicUrl } from '../../../lib/card-url';
+import { buildProfileUrl, resolveAdminCardUrl } from '../../../lib/card-url';
 import type { AdminCardRow, AssignableProfileOption, CardDetailResponse } from './types';
 
 interface CardDetailModalProps {
@@ -109,7 +109,7 @@ export function CardDetailModal({
 
   const handleCopyUrl = async () => {
     if (!activeCard) return;
-    const url = resolveCardPublicUrl(activeCard);
+    const url = resolveAdminCardUrl(activeCard);
     try {
       await navigator.clipboard.writeText(url);
       setCopiedUrl(true);
@@ -121,15 +121,22 @@ export function CardDetailModal({
 
   if (!card || !activeCard) return null;
 
-  const publicUrl = resolveCardPublicUrl(activeCard);
+  const isPersonalAccount =
+    !activeCard.organizationId &&
+    (activeCard.ownerAccountType || 'personal').toLowerCase() !== 'business';
+  const publicUrl = resolveAdminCardUrl(activeCard);
   const tapStats = detailQuery.data?.tapStats;
+  const activeProfile = activeCard.ownerActiveProfile || null;
+  const activeProfileHref = activeProfile?.slug
+    ? buildProfileUrl({ slug: activeProfile.slug, profileType: activeProfile.type })
+    : null;
 
   return (
     <Modal
       open={Boolean(card)}
       onClose={onClose}
       title={activeCard.cardCode || activeCard.id}
-      subtitle={`${activeCard.productName || 'NFC Card'} · ${activeCard.material}`}
+      subtitle={`Card ID · ${activeCard.productName || 'NFC Card'} · ${activeCard.material}`}
       size="lg"
     >
       <div className="space-y-6">
@@ -303,12 +310,17 @@ export function CardDetailModal({
               </div>
             </div>
 
-            {/* NFC Redirect URL */}
+            {/* Owner's Taptch URL / NFC Redirect URL */}
             <div className="rounded-xl bg-[#f7f7f5] p-4 space-y-2.5">
               <div className="text-[11px] font-medium uppercase tracking-wider text-[#77777b]">
-                NFC Redirect URL
+                {isPersonalAccount ? "Owner's Taptch URL" : 'NFC Redirect URL'}
               </div>
               <div className="break-all font-mono text-xs text-[#111111]">{publicUrl}</div>
+              {isPersonalAccount && (
+                <p className="text-[11px] text-[#5f5e61]">
+                  Shared by all of this owner&apos;s cards.
+                </p>
+              )}
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <button
                   type="button"
@@ -338,11 +350,36 @@ export function CardDetailModal({
               </div>
             </div>
 
-            {/* Assigned Profile (Business / Non-personal cards only) */}
-            {!(
-              !(activeCard as any).organizationId &&
-              ((activeCard as any).ownerAccountType || 'personal').toLowerCase() !== 'business'
-            ) && (
+            {/* Active Profile (Personal: read-only; Business: Assign / Detach) */}
+            {isPersonalAccount ? (
+              <div className="border-t border-[#ececef] pt-4">
+                <div className="text-[11px] uppercase tracking-wider text-[#77777b]">
+                  Active Profile
+                </div>
+                {activeProfile ? (
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium text-[#111111]">
+                      Active profile: {activeProfile.name || 'Unnamed profile'}
+                    </span>
+                    {activeProfileHref && (
+                      <a
+                        href={activeProfileHref}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-mono text-xs text-[#5f5e61] hover:text-[#111111] hover:underline"
+                      >
+                        <span>/{activeProfile.slug}</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                  </div>
+                ) : (
+                  <div className="mt-1 text-xs text-[#77777b]">
+                    No active profile set by the owner
+                  </div>
+                )}
+              </div>
+            ) : (
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ececef] pt-4">
                 <div>
                   <div className="text-[11px] uppercase tracking-wider text-[#77777b]">

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, Download, ExternalLink, Loader2 } from 'lucide-react';
 import { Modal } from '../../../components/ui/modal';
-import { resolveCardPublicUrl } from '../../../lib/card-url';
+import { resolveAdminCardUrl } from '../../../lib/card-url';
 import type { AdminCardRow } from './types';
 
 interface QrPreviewModalProps {
@@ -14,7 +14,7 @@ export function QrPreviewModal({ card, onClose }: QrPreviewModalProps) {
   const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const publicUrl = card ? resolveCardPublicUrl(card) : '';
+  const publicUrl = card ? resolveAdminCardUrl(card) : '';
 
   useEffect(() => {
     if (!card || !publicUrl) {

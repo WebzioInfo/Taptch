@@ -19,7 +19,7 @@ import { ApiClient } from '../../services/api';
 import { useAdminPermissions } from '../../hooks/useAdminPermissions';
 import { Modal } from '../../components/ui/modal';
 import { CARD_STATUS_LABELS, normalizeCardStatus } from '../../lib/card-status';
-import { resolveCardPublicUrl } from '../../lib/card-url';
+import { resolveAdminCardUrl } from '../../lib/card-url';
 import { BulkIssueModal } from './cards/BulkIssueModal';
 import { CardDetailModal } from './cards/CardDetailModal';
 import { IssueCardModal } from './cards/IssueCardModal';
@@ -31,6 +31,7 @@ const STATUS_PILL_STYLES: Record<string, string> = {
   ACTIVE: 'bg-[#dcfce7] text-[#166534]',
   ASSIGNED: 'bg-[#dcfce7] text-[#166534]',
   UNASSIGNED: 'bg-[#f3f4f5] text-[#5f5e61]',
+  NO_ACTIVE_PROFILE: 'bg-[#f3f4f5] text-[#5f5e61]',
   SUSPENDED: 'bg-[#fee2e2] text-[#991b1b]',
   LOST: 'bg-[#fef3c7] text-[#92400e]',
 };
@@ -58,6 +59,11 @@ const CardTableRow = memo(function CardTableRow({
   onOpenQr,
 }: CardTableRowProps) {
   const status = normalizeCardStatus(card.status);
+  const isPersonalAccount =
+    !card.organizationId &&
+    (card.ownerAccountType || 'personal').toLowerCase() !== 'business';
+  const ownerUrlCode = card.ownerNfcUrlCode || card.ownerPersonalNfcToken;
+  const activeProfile = card.ownerActiveProfile || null;
 
   return (
     <tr
@@ -77,7 +83,20 @@ const CardTableRow = memo(function CardTableRow({
         )}
       </td>
       <td className="py-4 px-4">
-        {card.profileId ? (
+        {isPersonalAccount ? (
+          activeProfile ? (
+            <div>
+              <div className="text-xs font-medium text-[#111111]">
+                {activeProfile.name || 'Unnamed profile'}
+              </div>
+              <div className="mt-0.5 font-mono text-[11px] text-[#5f5e61]">
+                /{activeProfile.slug}
+              </div>
+            </div>
+          ) : (
+            <span className="text-xs text-[#77777b]">None</span>
+          )
+        ) : card.profileId ? (
           <div>
             <div className="text-xs font-medium text-[#111111]">
               {card.profileName || 'Unnamed profile'}
@@ -93,6 +112,11 @@ const CardTableRow = memo(function CardTableRow({
         <div className="mt-0.5 max-w-[180px] truncate font-mono text-[11px] text-[#5f5e61]">
           {card.ownerEmail || '—'}
         </div>
+        {isPersonalAccount && ownerUrlCode && (
+          <div className="mt-0.5 font-mono text-[11px] text-[#111111]">
+            Owner URL: /{ownerUrlCode}
+          </div>
+        )}
       </td>
       <td className="py-4 px-4 font-mono text-xs text-[#5f5e61]">
         {card.orderNumber || card.orderId || '—'}
@@ -224,7 +248,7 @@ export function AdminCardsPage() {
 
   const handleCopyUrl = useCallback(async (e: React.MouseEvent, card: AdminCardRow) => {
     e.stopPropagation();
-    const url = resolveCardPublicUrl(card);
+    const url = resolveAdminCardUrl(card);
     try {
       await navigator.clipboard.writeText(url);
       setCopiedId(card.id);
@@ -314,7 +338,7 @@ export function AdminCardsPage() {
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search card code, owner, email, or profile..."
+              placeholder="Search card code, owner, email, or URL code..."
               aria-label="Search NFC cards"
               className="h-10 w-full rounded-xl bg-white pl-10 pr-3 text-sm text-[#111111] placeholder:text-[#77777b] focus:outline-none focus:ring-1 focus:ring-[#111111]"
             />
@@ -384,8 +408,8 @@ export function AdminCardsPage() {
               className="h-10 rounded-xl bg-white px-3 text-xs font-medium text-[#111111] focus:outline-none focus:ring-1 focus:ring-[#111111]"
             >
               <option value="ALL">Any Assignment</option>
-              <option value="assigned">Assigned</option>
-              <option value="unassigned">Unassigned</option>
+              <option value="assigned">Has active profile</option>
+              <option value="unassigned">No active profile</option>
             </select>
 
             <input
@@ -476,8 +500,8 @@ export function AdminCardsPage() {
                     <tr className="border-b border-[#ececef] text-[11px] font-medium uppercase tracking-wider text-[#77777b]">
                       <th className="py-3.5 px-4">Card / Code</th>
                       <th className="py-3.5 px-4">Product</th>
-                      <th className="py-3.5 px-4">Assigned Profile</th>
-                      <th className="py-3.5 px-4">Owner</th>
+                      <th className="py-3.5 px-4">Active Profile</th>
+                      <th className="py-3.5 px-4">Owner &amp; URL</th>
                       <th className="py-3.5 px-4">Order</th>
                       <th className="py-3.5 px-4">Status</th>
                       <th className="py-3.5 px-4">Taps</th>
@@ -504,6 +528,19 @@ export function AdminCardsPage() {
               <div className="divide-y divide-[#ececef] md:hidden">
                 {items.map((card) => {
                   const status = normalizeCardStatus(card.status);
+                  const isPersonalAccount =
+                    !card.organizationId &&
+                    (card.ownerAccountType || 'personal').toLowerCase() !== 'business';
+                  const ownerUrlCode = card.ownerNfcUrlCode || card.ownerPersonalNfcToken;
+                  const activeProfile = card.ownerActiveProfile || null;
+                  const profileLabel = isPersonalAccount
+                    ? activeProfile
+                      ? `${activeProfile.name || 'Unnamed'} (/${activeProfile.slug})`
+                      : 'None'
+                    : card.profileSlug
+                      ? `/${card.profileSlug}`
+                      : 'Unassigned';
+
                   return (
                     <div
                       key={card.id}
@@ -539,7 +576,8 @@ export function AdminCardsPage() {
 
                       <div className="mt-3 flex items-center justify-between border-t border-[#f3f4f5] pt-2.5">
                         <span className="truncate font-mono text-[11px] text-[#77777b]">
-                          {card.profileSlug ? `/${card.profileSlug}` : 'Unassigned'}
+                          {isPersonalAccount && ownerUrlCode ? `/${ownerUrlCode} · ` : ''}
+                          {profileLabel}
                         </span>
                         <div className="flex items-center gap-1.5">
                           <button
@@ -680,8 +718,8 @@ export function AdminCardsPage() {
               className="mt-1.5 h-10 w-full rounded-xl bg-[#f7f7f5] px-3 text-sm text-[#111111]"
             >
               <option value="ALL">Any Assignment</option>
-              <option value="assigned">Assigned</option>
-              <option value="unassigned">Unassigned</option>
+              <option value="assigned">Has active profile</option>
+              <option value="unassigned">No active profile</option>
             </select>
           </div>
 
