@@ -1943,9 +1943,18 @@ export class AdminService {
         ownerPhone: schema.users.phoneNumber,
         ownerStatus: schema.users.status,
         ownerAccountType: schema.users.accountType,
+        designation: schema.profiles.designation,
+        department: schema.profiles.department,
+        companyId: schema.profiles.companyId,
+        companyName: schema.companies.name,
+        assignedTeamMemberId: schema.profiles.assignedTeamMemberId,
+        assignedTeamMemberName: schema.teamMembers.fullName,
+        assignedTeamMemberEmail: schema.teamMembers.email,
       })
       .from(schema.profiles)
       .leftJoin(schema.users, eq(schema.profiles.ownerId, schema.users.id))
+      .leftJoin(schema.companies, eq(schema.profiles.companyId, schema.companies.id))
+      .leftJoin(schema.teamMembers, eq(schema.profiles.assignedTeamMemberId, schema.teamMembers.id))
       .where(whereClause)
       .orderBy(desc(schema.profiles.createdAt))
       .limit(pageSize)
@@ -2007,6 +2016,15 @@ export class AdminService {
       const cardTapSum = cards.reduce((sum: number, c: any) => sum + Number(c.tapCount || 0), 0);
       return {
         ...r,
+        designation: r.designation || null,
+        companyName: r.companyName || null,
+        assignedTeamMember: r.assignedTeamMemberId
+          ? {
+              id: r.assignedTeamMemberId,
+              fullName: r.assignedTeamMemberName || null,
+              email: r.assignedTeamMemberEmail || null,
+            }
+          : null,
         plan: sub?.planId || 'nano',
         attachedCards: cards,
         views: Number(evt?.views || 0),
@@ -2041,9 +2059,18 @@ export class AdminService {
         ownerEmail: schema.users.email,
         ownerStatus: schema.users.status,
         ownerRole: schema.users.systemRole,
+        designation: schema.profiles.designation,
+        department: schema.profiles.department,
+        companyId: schema.profiles.companyId,
+        companyName: schema.companies.name,
+        assignedTeamMemberId: schema.profiles.assignedTeamMemberId,
+        assignedTeamMemberName: schema.teamMembers.fullName,
+        assignedTeamMemberEmail: schema.teamMembers.email,
       })
       .from(schema.profiles)
       .leftJoin(schema.users, eq(schema.profiles.ownerId, schema.users.id))
+      .leftJoin(schema.companies, eq(schema.profiles.companyId, schema.companies.id))
+      .leftJoin(schema.teamMembers, eq(schema.profiles.assignedTeamMemberId, schema.teamMembers.id))
       .where(eq(schema.profiles.id, profileId))
       .limit(1);
 
@@ -2096,6 +2123,16 @@ export class AdminService {
         status: row.status,
         templateId: row.templateId,
         socialLinks: row.socialLinks,
+        designation: row.designation || null,
+        department: row.department || null,
+        companyName: row.companyName || null,
+        assignedTeamMember: row.assignedTeamMemberId
+          ? {
+              id: row.assignedTeamMemberId,
+              fullName: row.assignedTeamMemberName || null,
+              email: row.assignedTeamMemberEmail || null,
+            }
+          : null,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
       },

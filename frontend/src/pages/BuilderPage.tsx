@@ -9,11 +9,13 @@ import { validateUsernameFormat } from '../config/reservedUsernames';
 import { ProfileRenderer, canonicalTemplateId } from '../components/templates/ProfileRenderer';
 import { TemplatePaletteSwatch } from '../components/templates/TemplatePaletteSwatch';
 import { buildPreviewWithSampleFallback } from '../lib/builder-sample-preview';
+import { composeBusinessProfileRenderData } from '../lib/business-profile-composer';
 import {
   buildProfileSaveErrorNotification,
   getToastDurationMs,
   type ToastNotification,
 } from '../lib/toast-utils';
+import { extractApiFieldErrors } from '../lib/business-validation';
 import { ImageUploadField } from '../components/builder/ImageUploadField';
 import { SmartphoneSimulator } from '../components/builder/SmartphoneSimulator';
 import {
@@ -46,6 +48,7 @@ import {
   Layers,
   Palette,
   User,
+  Phone,
   Share2,
   Briefcase,
   ShoppingBag,
@@ -66,7 +69,7 @@ export function BuilderPage() {
   const isNew = id === 'new' || !id;
 
   // Active editor tab (start on Step 1 — Theme & Style)
-  const [activeTab, setActiveTab] = useState<'theme' | 'identity' | 'socials' | 'businesses' | 'catalogue'>('theme');
+  const [activeTab, setActiveTab] = useState<'theme' | 'identity' | 'contact' | 'socials' | 'visibility' | 'businesses' | 'catalogue'>('theme');
   // Mobile preview toggle (when on mobile screen, toggle between form and phone view)
   const [mobileView, setMobileView] = useState<'editor' | 'preview'>('editor');
   // Live Web Look Modal for Instant Mobile Preview
@@ -110,6 +113,24 @@ export function BuilderPage() {
   const [businesses, setBusinesses] = useState<Array<any>>([]);
   const [catalogue, setCatalogue] = useState<Array<any>>([]);
   const [themeCustomizations, setThemeCustomizations] = useState<Record<string, Record<string, string>>>({});
+  // Business Employee Profile State
+  const [assignedTeamMemberId, setAssignedTeamMemberId] = useState('');
+  const [designation, setDesignation] = useState('');
+  const [department, setDepartment] = useState('');
+  const [employeeCode, setEmployeeCode] = useState('');
+  const [directPhone, setDirectPhone] = useState('');
+  const [workEmail, setWorkEmail] = useState('');
+  const [phoneExtension, setPhoneExtension] = useState('');
+  const [locationOverride, setLocationOverride] = useState('');
+  const [visibility, setVisibility] = useState({
+    showAbout: true,
+    showBranches: true,
+    showVentures: true,
+    showCatalogue: true,
+    showCompanySocials: true,
+    showBusinessHours: true,
+    showGst: true,
+  });
 
   const handleSelectTheme = (newTemplateId: string) => {
     const canonical = canonicalTemplateId(newTemplateId);
@@ -127,7 +148,7 @@ export function BuilderPage() {
   const notificationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [savingMode, setSavingMode] = useState<'draft' | 'publish' | 'autosave' | null>(null);
   const [saveStatusText, setSaveStatusText] = useState<'Ready' | 'Saved' | 'Draft saved'>('Ready');
-  const [fieldErrors, setFieldErrors] = useState<{ displayName?: string; slug?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({});
   const [isUsernameAvailable, setIsUsernameAvailable] = useState<boolean>(true);
   const inFlightRef = useRef(false);
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -181,6 +202,26 @@ export function BuilderPage() {
     staleTime: 60_000,
   });
 
+  // Business account: fetch Company details & Team Members
+  const { data: companyData, isLoading: companyLoading } = useQuery<{
+    company: any | null;
+    branches: any[];
+    ventures: any[];
+    catalogueItems: any[];
+  }>({
+    queryKey: ['company-details'],
+    queryFn: () => ApiClient.get('/api/v1/company'),
+    enabled: profileType === 'business',
+    staleTime: 0,
+    refetchOnMount: 'always',
+  });
+
+  const { data: teamMembersData } = useQuery<{ items: any[] }>({
+    queryKey: ['teams-members-picker'],
+    queryFn: () => ApiClient.get('/api/v1/teams/members'),
+    enabled: profileType === 'business',
+  });
+
   const availableTemplates = React.useMemo(() => {
     if (Array.isArray(fetchedTemplates) && fetchedTemplates.length > 0) {
       return fetchedTemplates;
@@ -216,6 +257,26 @@ export function BuilderPage() {
       setEmail(profile.email || '');
       setWebsite(profile.website || '');
       setAddress(profile.address || profile.location || '');
+      // Employee profile fields
+      setAssignedTeamMemberId(profile.assignedTeamMemberId || '');
+      setDesignation(profile.designation || profile.headline || '');
+      setDepartment(profile.department || '');
+      setEmployeeCode(profile.employeeCode || '');
+      setDirectPhone(profile.directPhone || profile.phone || '');
+      setWorkEmail(profile.workEmail || profile.email || '');
+      setPhoneExtension(profile.phoneExtension || '');
+      setLocationOverride(profile.locationOverride || '');
+      if (profile.visibility && typeof profile.visibility === 'object') {
+        setVisibility({
+          showAbout: profile.visibility.showAbout !== false,
+          showBranches: profile.visibility.showBranches !== false,
+          showVentures: profile.visibility.showVentures !== false,
+          showCatalogue: profile.visibility.showCatalogue !== false,
+          showCompanySocials: profile.visibility.showCompanySocials !== false,
+          showBusinessHours: profile.visibility.showBusinessHours !== false,
+          showGst: profile.visibility.showGst !== false,
+        });
+      }
       const loadedTpl = canonicalTemplateId(
         profile.templateId || profile.themeId,
         profile.profileType,
@@ -326,30 +387,32 @@ export function BuilderPage() {
 
       if (!cleanName) {
         nextErrors.displayName =
-          profileType === 'business' ? 'Business / Company Name is required.' : 'Display Name is required.';
+        profileType === 'business' ? 'Full Name is required.' : 'Display Name is required.';
       }
-      const usernameError = validateUsernameFormat(cleanSlug);
-      if (usernameError) {
-        nextErrors.slug = usernameError;
-      } else if (
-        mode === 'publish' &&
-        !profile?.usernameLocked &&
-        cleanSlug !== (profile?.slug || '').toLowerCase() &&
-        !isUsernameAvailable
-      ) {
-        nextErrors.slug = 'Please choose an available username before publishing.';
-      }
+        if (cleanSlug || mode === 'publish') {
+          const usernameError = validateUsernameFormat(cleanSlug);
+          if (usernameError) {
+            nextErrors.slug = usernameError;
+          } else if (
+            mode === 'publish' &&
+            !profile?.usernameLocked &&
+            cleanSlug !== (profile?.slug || '').toLowerCase() &&
+            !isUsernameAvailable
+          ) {
+            nextErrors.slug = 'Please choose an available username before publishing.';
+          }
+        }
 
-      if (nextErrors.displayName || nextErrors.slug) {
-        setFieldErrors(nextErrors);
-        setActiveTab('identity');
-        throw new Error(nextErrors.displayName || nextErrors.slug);
-      }
+        if (nextErrors.displayName || nextErrors.slug) {
+          setFieldErrors(nextErrors);
+          setActiveTab('identity');
+          throw new Error(nextErrors.displayName || nextErrors.slug);
+        }
 
-      setFieldErrors({});
-      return { cleanName, cleanSlug };
-    },
-    [displayName, slug, profileType, profile?.usernameLocked, profile?.slug, isUsernameAvailable],
+        setFieldErrors({});
+        return { cleanName, cleanSlug };
+      },
+      [displayName, slug, profileType, profile?.usernameLocked, profile?.slug, isUsernameAvailable],
   );
 
   // Save / Publish Mutation
@@ -418,65 +481,91 @@ export function BuilderPage() {
         },
         themeConfig: themeColors,
         socialLinks,
-        businesses: cleanBusinesses,
-        catalogue: cleanCatalogue,
+        ...(profileType === 'business'
+          ? {
+            assignedTeamMemberId: assignedTeamMemberId || null,
+            designation: designation.trim() || null,
+            department: department.trim() || null,
+            employeeCode: employeeCode.trim() || null,
+            directPhone: directPhone.trim() || null,
+            workEmail: workEmail.trim() || null,
+            phoneExtension: phoneExtension.trim() || null,
+            personalSocials: socialLinks.slice(0, 8),
+            locationOverride: locationOverride.trim() || null,
+            visibility,
+          }
+          : {
+            businesses: cleanBusinesses,
+            catalogue: cleanCatalogue,
+          }),
       };
 
       let profileId = id;
+      let savedProfile: any = null;
       if (isNew) {
-        const created: any = await ApiClient.post('/api/v1/profiles', payload);
-        profileId = created.id;
+        savedProfile = await ApiClient.post('/api/v1/profiles', payload);
+        profileId = savedProfile?.id;
       } else {
-        await ApiClient.patch(`/api/v1/profiles/${id}`, payload);
+        savedProfile = await ApiClient.patch(`/api/v1/profiles/${id}`, payload);
+      }
+      if (!profileId || !savedProfile?.id) {
+        throw new Error('Server did not return the saved profile.');
       }
       if (shouldPublish && profileId) {
-        await ApiClient.post(`/api/v1/profiles/${profileId}/publish`);
+        savedProfile = await ApiClient.post(`/api/v1/profiles/${profileId}/publish`);
       }
 
-      return { profileId, slug: cleanSlug, mode };
+      return { profileId, slug: savedProfile?.slug || cleanSlug, savedProfile, mode };
     },
-    onSuccess: async ({ profileId, slug: savedSlug, mode }) => {
-      inFlightRef.current = false;
-      setSavingMode(null);
+      onSuccess: async ({ profileId, slug: savedSlug, savedProfile, mode }) => {
+        inFlightRef.current = false;
+        setSavingMode(null);
 
-      await queryClient.invalidateQueries({ queryKey: ['profiles'] });
-      queryClient.invalidateQueries({ queryKey: ['profile', profileId] });
-      queryClient.invalidateQueries({ queryKey: ['public-profile'] });
-
-      if (mode === 'publish') {
-        if (autosaveTimerRef.current) {
-          clearTimeout(autosaveTimerRef.current);
-          autosaveTimerRef.current = null;
+        if (savedProfile && profileId) {
+          queryClient.setQueryData(['profile', profileId], savedProfile);
         }
-        showNotification({
-          type: 'success',
-          message: `Profile published live at /${savedSlug}!`,
-        });
-        navigate('/dashboard', { replace: true });
-        return;
-      }
+        await queryClient.invalidateQueries({ queryKey: ['profiles'] });
+        queryClient.invalidateQueries({ queryKey: ['profile', profileId] });
+        queryClient.invalidateQueries({ queryKey: ['public-profile'] });
 
-      if (mode === 'draft') {
-        setSaveStatusText('Draft saved');
-        showNotification({
-          type: 'success',
-          message: 'Draft saved',
-        });
-      } else {
-        setSaveStatusText('Saved');
-      }
+        if (mode === 'publish') {
+          if (autosaveTimerRef.current) {
+            clearTimeout(autosaveTimerRef.current);
+            autosaveTimerRef.current = null;
+          }
+          showNotification({
+            type: 'success',
+            message: `Profile published live at /${savedSlug}!`,
+          });
+          navigate('/dashboard', { replace: true });
+          return;
+        }
 
-      if (isNew && profileId) {
-        navigate(`/builder/${profileId}`, { replace: true });
-      }
-    },
-    onError: (err: any, mode) => {
-      inFlightRef.current = false;
-      setSavingMode(null);
-      if (mode !== 'autosave') {
-        showNotification(buildProfileSaveErrorNotification(err, userAccountType, isNew));
-      }
-    },
+        if (mode === 'draft') {
+          setSaveStatusText('Draft saved');
+          showNotification({
+            type: 'success',
+            message: 'Draft saved',
+          });
+        } else {
+          setSaveStatusText('Saved');
+        }
+
+        if (isNew && profileId) {
+          navigate(`/builder/${profileId}`, { replace: true });
+        }
+      },
+        onError: (err: any, mode) => {
+          inFlightRef.current = false;
+          setSavingMode(null);
+          const apiErrs = extractApiFieldErrors(err);
+          if (Object.keys(apiErrs).length > 0) {
+            setFieldErrors((prev) => ({ ...prev, ...apiErrs }));
+          }
+          if (mode !== 'autosave') {
+            showNotification(buildProfileSaveErrorNotification(err, userAccountType, isNew));
+          }
+        },
   });
 
   const isBusy = savingMode !== null || saveMutation.isPending;
@@ -602,7 +691,34 @@ export function BuilderPage() {
     previewPlanId: 'max',
   };
 
-  const livePreviewData: any = buildPreviewWithSampleFallback(rawPreviewData, Boolean(id));
+  const livePreviewData: any =
+    profileType === 'business'
+      ? {
+        ...composeBusinessProfileRenderData(
+          {
+            id: id || 'preview-id',
+            slug: slug || 'preview',
+            displayName,
+            designation,
+            department,
+            bio,
+            avatarUrl,
+            directPhone,
+            whatsapp,
+            workEmail,
+            phoneExtension,
+            locationOverride,
+            personalSocials: socialLinks.slice(0, 8),
+            templateId,
+            themeConfig: themeColors,
+            visibility,
+            isEmbedded: true,
+          },
+          companyData,
+        ),
+        customTemplate: activeCustomTemplate,
+      }
+      : buildPreviewWithSampleFallback(rawPreviewData, Boolean(id));
 
   const handleGenerateUpiQr = async (overrideUpiId?: string, overridePayee?: string) => {
     const cleanUpi = (overrideUpiId ?? upiId).trim();
@@ -792,17 +908,24 @@ export function BuilderPage() {
     );
   }
 
-  const tabList = [
-    { id: 'theme', label: '1. Theme & Style', shortLabel: 'Theme & Style', icon: Palette },
-    { id: 'identity', label: profileType === 'personal' ? '2. Identity & Card' : '2. Company Info', shortLabel: profileType === 'personal' ? 'Identity & Card' : 'Company Info', icon: User },
-    { id: 'socials', label: '3. Social Channels', shortLabel: 'Social Channels', icon: Share2 },
-    { id: 'businesses', label: profileType === 'business' ? '4. Branches & Ventures' : '4. Ventures', shortLabel: profileType === 'business' ? 'Branches & Ventures' : 'Ventures', icon: Briefcase },
-    ...(profileType === 'business'
+  const tabList =
+    profileType === 'business'
       ? [
-        { id: 'catalogue', label: '5. Products & Menu', shortLabel: 'Products & Menu', icon: ShoppingBag },
+        { id: 'theme', label: '1. Theme & Style', shortLabel: 'Theme & Style', icon: Palette },
+        { id: 'identity', label: '2. Identity', shortLabel: 'Identity', icon: User },
+        { id: 'contact', label: '3. Contact', shortLabel: 'Contact', icon: Phone },
+        { id: 'socials', label: '4. Personal Links & Bio', shortLabel: 'Personal Links & Bio', icon: Share2 },
+        { id: 'visibility', label: '5. Visibility', shortLabel: 'Visibility', icon: Eye },
       ]
-      : []),
-  ];
+      : [
+        { id: 'theme', label: '1. Theme & Style', shortLabel: 'Theme & Style', icon: Palette },
+        { id: 'identity', label: '2. Identity & Card', shortLabel: 'Identity & Card', icon: User },
+        { id: 'socials', label: '3. Social Channels', shortLabel: 'Social Channels', icon: Share2 },
+        { id: 'businesses', label: '4. Ventures', shortLabel: 'Ventures', icon: Briefcase },
+      ];
+
+  const missingCompanyName =
+    profileType === 'business' && !companyLoading && !companyData?.company?.name?.trim();
 
   const currentStepIndex = Math.max(0, tabList.findIndex((t) => t.id === activeTab));
   const activeTabObj = tabList[currentStepIndex] ?? tabList[0];
@@ -913,7 +1036,8 @@ export function BuilderPage() {
               <button
                 type="button"
                 onClick={() => handleSaveAction('publish')}
-                disabled={isBusy}
+                disabled={isBusy || missingCompanyName}
+                title={missingCompanyName ? 'Complete your company profile first' : undefined}
                 className="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs font-medium text-[#ffffff] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[38px]"
               >
                 {isPublishing ? (
@@ -935,12 +1059,12 @@ export function BuilderPage() {
         <div
           role="alert"
           className={`fixed top-16 sm:top-20 right-4 left-4 sm:left-auto sm:max-w-md z-50 px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-medium ${notification.type === 'success'
-              ? 'bg-[#000000] text-[#ffffff]'
-              : notification.type === 'limit_reached'
-                ? 'bg-[#ffffff] text-[#191c1d] ring-1 ring-[#000000]'
-                : notification.type === 'info'
-                  ? 'bg-[#ffffff] text-[#191c1d] shadow-lg'
-                  : 'bg-[#ffdad6] text-[#93000a]'
+            ? 'bg-[#000000] text-[#ffffff]'
+            : notification.type === 'limit_reached'
+              ? 'bg-[#ffffff] text-[#191c1d] ring-1 ring-[#000000]'
+              : notification.type === 'info'
+                ? 'bg-[#ffffff] text-[#191c1d] shadow-lg'
+                : 'bg-[#ffdad6] text-[#93000a]'
             }`}
         >
           {notification.type === 'success' ? (
@@ -972,6 +1096,14 @@ export function BuilderPage() {
               <span className="px-3 py-1 rounded-full bg-[#e7e8e9] text-[#4B4B4B] text-xs font-medium uppercase tracking-[0.04em]">
                 {profileType === 'business' ? 'Business Account' : 'Personal Account'}
               </span>
+              {profileType === 'business' && (
+                <Link
+                  to="/dashboard/company"
+                  className="text-xs font-semibold text-[#0B0B0C] underline underline-offset-2 hover:opacity-80"
+                >
+                  Edit company
+                </Link>
+              )}
             </div>
             {isNew && userAccountType === 'personal' && userProfiles.length > 0 ? (
               <Link
@@ -982,10 +1114,30 @@ export function BuilderPage() {
               </Link>
             ) : (
               <span className="text-xs font-medium text-[#4B4B4B]">
-                {profileType === 'business' ? 'Business Templates' : 'Personal Templates'}
+                {profileType === 'business' ? 'Employee Profile' : 'Personal Templates'}
               </span>
             )}
           </div>
+
+          {missingCompanyName && (
+            <div
+              role="status"
+              className="mb-5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex flex-wrap items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-amber-700" />
+                <span>
+                  Complete your company profile first. Publishing is disabled until your company name is saved.
+                </span>
+              </div>
+              <Link
+                to="/dashboard/company"
+                className="px-3.5 py-1.5 rounded-full bg-amber-900 text-white text-xs font-medium hover:bg-amber-800 transition-colors"
+              >
+                Go to Company Profile →
+              </Link>
+            </div>
+          )}
 
           {/* Mobile Stepper & Expandable Step Switcher (< lg) */}
           <div className="lg:hidden pb-5 relative">
@@ -1052,8 +1204,8 @@ export function BuilderPage() {
                         setIsMobileStepSwitcherOpen(false);
                       }}
                       className={`w-full min-h-[44px] px-4 py-2.5 rounded-xl flex items-center justify-between text-left text-[15px] transition-colors cursor-pointer ${isCurrent
-                          ? 'bg-[#000000] text-[#ffffff] font-medium'
-                          : 'text-[#191c1d] hover:bg-[#f3f4f5]'
+                        ? 'bg-[#000000] text-[#ffffff] font-medium'
+                        : 'text-[#191c1d] hover:bg-[#f3f4f5]'
                         }`}
                     >
                       <span>{tab.label}</span>
@@ -1084,16 +1236,16 @@ export function BuilderPage() {
                   >
                     <div
                       className={`h-1 w-full rounded-full transition-colors duration-200 ${isCurrent || isCompleted
-                          ? 'bg-[#000000]'
-                          : 'bg-[#e1e3e4] group-hover:bg-[#c7c6ca]'
+                        ? 'bg-[#000000]'
+                        : 'bg-[#e1e3e4] group-hover:bg-[#c7c6ca]'
                         }`}
                     />
                     <span
                       className={`text-xs sm:text-sm font-medium tracking-[0.01em] transition-colors flex items-center gap-1.5 ${isCurrent
-                          ? 'text-[#191c1d] font-semibold'
-                          : isCompleted
-                            ? 'text-[#4B4B4B]'
-                            : 'text-[#4B4B4B] opacity-75 group-hover:opacity-100 group-hover:text-[#191c1d]'
+                        ? 'text-[#191c1d] font-semibold'
+                        : isCompleted
+                          ? 'text-[#4B4B4B]'
+                          : 'text-[#4B4B4B] opacity-75 group-hover:opacity-100 group-hover:text-[#191c1d]'
                         }`}
                     >
                       {isCompleted && <Check className="w-3.5 h-3.5 text-[#191c1d] shrink-0" />}
@@ -1159,8 +1311,8 @@ export function BuilderPage() {
                           type="button"
                           onClick={() => handleSelectTheme(tpl.id)}
                           className={`relative group text-left flex flex-col p-2.5 rounded-xl w-[240px] shrink-0 sm:w-auto sm:shrink snap-start transition-all duration-150 focus:outline-none cursor-pointer ${isSelected
-                              ? 'ring-2 ring-[#000000] bg-[#ffffff]'
-                              : 'bg-[#f3f4f5] hover:ring-1 hover:ring-[#77777b]'
+                            ? 'ring-2 ring-[#000000] bg-[#ffffff]'
+                            : 'bg-[#f3f4f5] hover:ring-1 hover:ring-[#77777b]'
                             }`}
                         >
                           {isSelected && (
@@ -1289,8 +1441,8 @@ export function BuilderPage() {
                           >
                             <span
                               className={`pointer-events-none inline-block h-5 w-5 rounded-full transition-transform duration-200 ${toggle.checked
-                                  ? 'translate-x-5 bg-[#ffffff]'
-                                  : 'translate-x-0 bg-[#4B4B4B]'
+                                ? 'translate-x-5 bg-[#ffffff]'
+                                : 'translate-x-0 bg-[#4B4B4B]'
                                 }`}
                             />
                           </button>
@@ -1301,8 +1453,374 @@ export function BuilderPage() {
                 </div>
               )}
 
-              {/* STEP 2: IDENTITY & BASIC CONTACT */}
-              {activeTab === 'identity' && (
+              {/* STEP 2: BUSINESS EMPLOYEE IDENTITY */}
+              {activeTab === 'identity' && profileType === 'business' && (
+                <div className="flex flex-col gap-6">
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                      02 / Employee Identity
+                    </span>
+                    <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
+                      Assign team member &amp; identity
+                    </h2>
+                    <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
+                      Company details are shared automatically from your Company Profile.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col gap-4">
+                    <div className="flex flex-col gap-1.5">
+                      <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                        Assigned Team Member *
+                      </Label>
+                      <select
+                        value={assignedTeamMemberId}
+                        onChange={(e) => {
+                          const nextId = e.target.value;
+                          setAssignedTeamMemberId(nextId);
+                          const member = (teamMembersData?.items || []).find((m: any) => m.id === nextId);
+                          if (member) {
+                            if (!displayName.trim() && member.fullName) setDisplayName(member.fullName);
+                            if (!designation.trim() && member.designation) setDesignation(member.designation);
+                            if (!workEmail.trim() && member.email) setWorkEmail(member.email);
+                            if (!directPhone.trim() && member.phone) setDirectPhone(member.phone);
+                            if (!employeeCode.trim() && member.employeeId) setEmployeeCode(member.employeeId);
+                          }
+                          if (fieldErrors.assignedTeamMemberId) {
+                            setFieldErrors((prev) => ({ ...prev, assignedTeamMemberId: undefined }));
+                          }
+                        }}
+                        className="min-h-[44px] rounded-xl bg-[#ffffff] border border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d]"
+                      >
+                        <option value="">Select a team member...</option>
+                        {(teamMembersData?.items || [])
+                          .filter((m: any) => m.status === 'ACTIVE')
+                          .map((m: any) => (
+                            <option key={m.id} value={m.id}>
+                              {m.fullName} — {m.designation} ({m.email})
+                            </option>
+                          ))}
+                      </select>
+                      {fieldErrors.assignedTeamMemberId && (
+                        <p className="text-xs text-[#ba1a1a]">{fieldErrors.assignedTeamMemberId}</p>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                          Full Name *
+                        </Label>
+                        <Input
+                          value={displayName}
+                          onChange={(e) => {
+                            setDisplayName(e.target.value);
+                            if (fieldErrors.displayName) {
+                              setFieldErrors((prev) => ({ ...prev, displayName: undefined }));
+                            }
+                          }}
+                          placeholder="e.g. Priya Nair"
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                        />
+                        {fieldErrors.displayName && (
+                          <p className="text-xs text-[#ba1a1a]">{fieldErrors.displayName}</p>
+                        )}
+                      </div>
+
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                          Designation * (required to publish)
+                        </Label>
+                        <Input
+                          value={designation}
+                          onChange={(e) => {
+                            setDesignation(e.target.value);
+                            if (fieldErrors.designation) {
+                              setFieldErrors((prev) => ({ ...prev, designation: undefined }));
+                            }
+                          }}
+                          placeholder="e.g. Senior Solutions Architect"
+                          maxLength={80}
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                        />
+                        {fieldErrors.designation && (
+                          <p className="text-xs text-[#ba1a1a]">{fieldErrors.designation}</p>
+                        )}
+                      </div>
+
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                          Department
+                        </Label>
+                        <Input
+                          value={department}
+                          onChange={(e) => setDepartment(e.target.value)}
+                          placeholder="e.g. Enterprise Sales"
+                          maxLength={60}
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                        />
+                        {fieldErrors.department && (
+                          <p className="text-xs text-[#ba1a1a]">{fieldErrors.department}</p>
+                        )}
+                      </div>
+
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                          Employee Code (internal only)
+                        </Label>
+                        <Input
+                          value={employeeCode}
+                          onChange={(e) => setEmployeeCode(e.target.value)}
+                          placeholder="e.g. EMP-042"
+                          maxLength={64}
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                        />
+                        <p className="text-[11px] text-[#4B4B4B]">Never shown on the public profile.</p>
+                      </div>
+                    </div>
+
+                    <ImageUploadField
+                      label="Employee Photo"
+                      value={avatarUrl}
+                      onChange={(url) => setAvatarUrl(url)}
+                      category="avatar"
+                    />
+                    {fieldErrors.avatarUrl && (
+                      <p className="text-xs text-[#ba1a1a]">{fieldErrors.avatarUrl}</p>
+                    )}
+
+                    <UsernameInput
+                      value={slug}
+                      onChange={(val) => {
+                        setSlug(val);
+                        if (fieldErrors.slug) setFieldErrors((prev) => ({ ...prev, slug: undefined }));
+                      }}
+                      isLocked={Boolean(profile?.usernameLocked)}
+                      originalUsername={profile?.slug}
+                      onAvailabilityChange={setIsUsernameAvailable}
+                    />
+                    {fieldErrors.slug && (
+                      <p className="text-xs text-[#ba1a1a]">{fieldErrors.slug}</p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 3: BUSINESS EMPLOYEE CONTACT */}
+              {activeTab === 'contact' && profileType === 'business' && (
+                <div className="flex flex-col gap-6">
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                      03 / Direct Contact
+                    </span>
+                    <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
+                      Employee contact channels
+                    </h2>
+                    <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
+                      Provide at least one of direct phone, WhatsApp, or work email to publish.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-1.5">
+                      <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                        Direct Phone
+                      </Label>
+                      <Input
+                        value={directPhone}
+                        onChange={(e) => {
+                          setDirectPhone(e.target.value);
+                          if (fieldErrors.directPhone) setFieldErrors((prev) => ({ ...prev, directPhone: undefined }));
+                        }}
+                        placeholder="+91 98765 43210"
+                        className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                      />
+                      {fieldErrors.directPhone && (
+                        <p className="text-xs text-[#ba1a1a]">{fieldErrors.directPhone}</p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                        WhatsApp
+                      </Label>
+                      <Input
+                        value={whatsapp}
+                        onChange={(e) => {
+                          setWhatsapp(e.target.value);
+                          if (fieldErrors.whatsapp) setFieldErrors((prev) => ({ ...prev, whatsapp: undefined }));
+                        }}
+                        placeholder="+91 98765 43210"
+                        className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                      />
+                      {fieldErrors.whatsapp && (
+                        <p className="text-xs text-[#ba1a1a]">{fieldErrors.whatsapp}</p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                        Work Email
+                      </Label>
+                      <Input
+                        type="email"
+                        value={workEmail}
+                        onChange={(e) => {
+                          setWorkEmail(e.target.value);
+                          if (fieldErrors.workEmail) setFieldErrors((prev) => ({ ...prev, workEmail: undefined }));
+                        }}
+                        placeholder="priya@company.com"
+                        className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                      />
+                      {fieldErrors.workEmail && (
+                        <p className="text-xs text-[#ba1a1a]">{fieldErrors.workEmail}</p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                        Phone Extension (digits only, max 6)
+                      </Label>
+                      <Input
+                        value={phoneExtension}
+                        onChange={(e) => {
+                          setPhoneExtension(e.target.value);
+                          if (fieldErrors.phoneExtension) setFieldErrors((prev) => ({ ...prev, phoneExtension: undefined }));
+                        }}
+                        maxLength={6}
+                        placeholder="e.g. 204"
+                        className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                      />
+                      {fieldErrors.phoneExtension && (
+                        <p className="text-xs text-[#ba1a1a]">{fieldErrors.phoneExtension}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 5: BUSINESS EMPLOYEE VISIBILITY */}
+              {activeTab === 'visibility' && profileType === 'business' && (
+                <div className="flex flex-col gap-6">
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                      05 / Company Section Visibility
+                    </span>
+                    <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
+                      Choose what appears on this card
+                    </h2>
+                    <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
+                      Sections with no company data are automatically disabled.
+                    </p>
+                  </div>
+
+                  {companyLoading ? (
+                    <div className="space-y-3" data-testid="visibility-loading-skeleton">
+                      {Array.from({ length: 7 }).map((_, i) => (
+                        <div key={i} className="h-14 rounded-xl bg-[#f3f4f5] animate-pulse" />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-[#e1e3e4]">
+                      {
+                        (() => {
+                          const branchesCount = companyData?.branches?.length || 0;
+                          const venturesCount = companyData?.ventures?.length || 0;
+                          const catalogueCount = companyData?.catalogueItems?.length || 0;
+                          const socialsCount = (companyData?.company?.socialLinks || []).filter((s: any) => s?.url?.trim()).length;
+                          const hoursList = Array.isArray(companyData?.company?.businessHours) ? companyData.company.businessHours : [];
+                          const configuredHoursCount = hoursList.filter((h: any) => !h.closed || Boolean(h.open)).length;
+                          const hasAbout = Boolean(companyData?.company?.about?.trim());
+                          const hasGst = Boolean(companyData?.company?.gstNumber?.trim());
+
+                          return [
+                            {
+                              key: 'showAbout' as const,
+                              label: 'Show Company About',
+                              hasData: hasAbout,
+                              desc: hasAbout ? 'Company About text configured' : 'Add this in Company',
+                            },
+                            {
+                              key: 'showBranches' as const,
+                              label: 'Show Branches',
+                              hasData: branchesCount > 0,
+                              desc: branchesCount > 0 ? `${branchesCount} branch${branchesCount === 1 ? '' : 'es'}` : 'Add this in Company',
+                            },
+                            {
+                              key: 'showVentures' as const,
+                              label: 'Show Ventures',
+                              hasData: venturesCount > 0,
+                              desc: venturesCount > 0 ? `${venturesCount} venture${venturesCount === 1 ? '' : 's'}` : 'Add this in Company',
+                            },
+                            {
+                              key: 'showCatalogue' as const,
+                              label: 'Show Products & Catalogue',
+                              hasData: catalogueCount > 0,
+                              desc: catalogueCount > 0 ? `${catalogueCount} catalogue item${catalogueCount === 1 ? '' : 's'}` : 'Add this in Company',
+                            },
+                            {
+                              key: 'showCompanySocials' as const,
+                              label: 'Show Company Socials',
+                              hasData: socialsCount > 0,
+                              desc: socialsCount > 0 ? `${socialsCount} social${socialsCount === 1 ? '' : 's'}` : 'Add this in Company',
+                            },
+                            {
+                              key: 'showBusinessHours' as const,
+                              label: 'Show Business Hours',
+                              hasData: configuredHoursCount > 0,
+                              desc: configuredHoursCount > 0 ? `${configuredHoursCount} day${configuredHoursCount === 1 ? '' : 's'} configured` : 'Add this in Company',
+                            },
+                            {
+                              key: 'showGst' as const,
+                              label: 'Show GST Number',
+                              hasData: hasGst,
+                              desc: hasGst ? 'GST number configured' : 'Add this in Company',
+                            },
+                          ];
+                        })().map((item) => {
+                          const checked = visibility[item.key] && item.hasData;
+                          const disabled = !item.hasData;
+                          return (
+                            <div key={item.key} className="flex items-center justify-between gap-4 py-3">
+                              <div className="min-w-0">
+                                <p className="text-[15px] font-medium text-[#191c1d]">{item.label}</p>
+                                <p className="text-xs text-[#4B4B4B]">
+                                  {item.desc}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-checked={checked && !disabled}
+                                disabled={disabled}
+                                onClick={() =>
+                                  setVisibility((prev) => ({ ...prev, [item.key]: !prev[item.key] }))
+                                }
+                                className={`relative inline-flex h-7 w-12 shrink-0 rounded-full p-1 transition-colors duration-200 ${disabled
+                                  ? 'bg-[#e1e3e4] opacity-50 cursor-not-allowed'
+                                  : checked
+                                    ? 'bg-[#000000] cursor-pointer'
+                                    : 'bg-[#e1e3e4] cursor-pointer'
+                                  }`}
+                              >
+                                <span
+                                  className={`pointer-events-none inline-block h-5 w-5 rounded-full transition-transform duration-200 ${checked && !disabled
+                                    ? 'translate-x-5 bg-[#ffffff]'
+                                    : 'translate-x-0 bg-[#4B4B4B]'
+                                    }`}
+                                />
+                              </button>
+                            </div>
+                          );
+                        })
+                      }
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* STEP 2: IDENTITY & BASIC CONTACT (Personal Profile) */}
+              {activeTab === 'identity' && profileType === 'personal' && (
                 <div className="flex flex-col gap-6">
                   <div className="flex flex-col gap-1.5">
                     <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
@@ -1320,7 +1838,7 @@ export function BuilderPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="flex flex-col gap-1.5">
                         <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                          {profileType === 'business' ? 'Business / Company Name *' : 'Full Display Name *'}
+                          Full Display Name *
                         </Label>
                         <Input
                           value={displayName}
@@ -1331,10 +1849,10 @@ export function BuilderPage() {
                             }
                           }}
                           aria-invalid={Boolean(fieldErrors.displayName)}
-                          placeholder={profileType === 'business' ? 'e.g. Nova Technologies' : 'e.g. Alex Morgan'}
+                          placeholder="e.g. Alex Morgan"
                           className={`min-h-[44px] rounded-xl px-4 text-[15px] text-[#191c1d] ${fieldErrors.displayName
-                              ? 'bg-[#ffdad6]/25 border-[#ba1a1a]'
-                              : 'bg-[#ffffff] border-[#c7c6ca]'
+                            ? 'bg-[#ffdad6]/25 border-[#ba1a1a]'
+                            : 'bg-[#ffffff] border-[#c7c6ca]'
                             }`}
                         />
                         {fieldErrors.displayName && (
@@ -1373,18 +1891,18 @@ export function BuilderPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="flex flex-col gap-1.5">
                         <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                          {profileType === 'business' ? 'Business Tagline / Industry' : 'Professional Headline / Role'}
+                          Professional Headline / Role
                         </Label>
                         <Input
                           value={headline}
                           onChange={(e) => setHeadline(e.target.value)}
-                          placeholder={profileType === 'business' ? 'Enterprise Technology Solutions' : 'Managing Director • Nova Technologies'}
+                          placeholder="Managing Director • Nova Technologies"
                           className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
                         />
                       </div>
                       <div className="flex flex-col gap-1.5">
                         <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                          {profileType === 'business' ? 'Business Address / Location' : 'Location'}
+                          Location
                         </Label>
                         <Input
                           value={address}
@@ -1396,7 +1914,7 @@ export function BuilderPage() {
                     </div>
 
                     <ImageUploadField
-                      label={profileType === 'business' ? 'Business Logo / Brand Photo' : 'Profile Photo / Avatar'}
+                      label="Profile Photo / Avatar"
                       value={avatarUrl}
                       onChange={setAvatarUrl}
                       category="avatar"
@@ -1405,17 +1923,13 @@ export function BuilderPage() {
 
                     <div className="flex flex-col gap-1.5">
                       <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                        {profileType === 'business' ? 'Business Description / About' : 'Bio / About Profile'}
+                        Bio / About Profile
                       </Label>
                       <Textarea
                         value={bio}
                         onChange={(e) => setBio(e.target.value)}
                         rows={3}
-                        placeholder={
-                          profileType === 'business'
-                            ? 'Describe your company, products, services, and value proposition...'
-                            : 'Short intro about your work, expertise, or brand...'
-                        }
+                        placeholder="Short intro about your work, expertise, or brand..."
                         className="rounded-xl bg-[#ffffff] border-[#c7c6ca] p-4 text-[15px] text-[#191c1d] resize-none"
                       />
                     </div>
@@ -1467,10 +1981,10 @@ export function BuilderPage() {
                           className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
                         />
                       </div>
-                      {(profileType === 'business' || templateId !== 'cinematic-noir') && (
+                      {templateId !== 'cinematic-noir' && (
                         <div className="flex flex-col gap-1.5">
                           <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                            {profileType === 'business' ? 'Business Website' : 'Website'}
+                            Website
                           </Label>
                           <Input
                             type="url"
@@ -1578,24 +2092,57 @@ export function BuilderPage() {
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                     <div className="flex flex-col gap-1.5">
                       <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                        03 — Network Presence
+                        {profileType === 'business' ? '04 — Personal Links & Bio' : '03 — Network Presence'}
                       </span>
                       <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
-                        Social &amp; Channel Links
+                        {profileType === 'business' ? 'Personal Links & Bio' : 'Social & Channel Links'}
                       </h2>
                       <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
-                        Display high-impact icons for your network channels
+                        {profileType === 'business'
+                          ? 'Add your short bio, optional location override, and up to 8 personal socials.'
+                          : 'Display high-impact icons for your network channels'}
                       </p>
                     </div>
                     <button
                       type="button"
+                      disabled={profileType === 'business' && socialLinks.length >= 8}
                       onClick={handleAddSocial}
-                      className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs sm:text-sm font-medium text-[#ffffff] transition-colors shrink-0 self-start sm:self-auto cursor-pointer"
+                      className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs sm:text-sm font-medium text-[#ffffff] transition-colors shrink-0 self-start sm:self-auto cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Add Channel</span>
                     </button>
                   </div>
+
+                  {profileType === 'business' && (
+                    <div className="flex flex-col gap-4 pb-2">
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                          Employee Bio (max 500)
+                        </Label>
+                        <Textarea
+                          rows={3}
+                          maxLength={500}
+                          value={bio}
+                          onChange={(e) => setBio(e.target.value)}
+                          placeholder="Short personal bio..."
+                          className="rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 py-3 text-[15px] text-[#191c1d]"
+                        />
+                        {fieldErrors.bio && <p className="text-xs text-[#ba1a1a]">{fieldErrors.bio}</p>}
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                          Location Override (optional)
+                        </Label>
+                        <Input
+                          value={locationOverride}
+                          onChange={(e) => setLocationOverride(e.target.value)}
+                          placeholder="Overrides company city/address on this employee card"
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   <div className="flex flex-col gap-3">
                     {socialLinks.map((item, idx) => {
@@ -1694,8 +2241,8 @@ export function BuilderPage() {
                 </div>
               )}
 
-              {/* STEP 4: VENTURES & COMPANIES */}
-              {activeTab === 'businesses' && (
+              {/* STEP 4: VENTURES & COMPANIES (Personal Only) */}
+              {activeTab === 'businesses' && profileType === 'personal' && (
                 <div className="flex flex-col gap-6">
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                     <div className="flex flex-col gap-1.5">
@@ -1703,7 +2250,7 @@ export function BuilderPage() {
                         04 / Portfolio
                       </span>
                       <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
-                        {profileType === 'business' ? 'Branches & Associated Ventures' : 'Ventures & Companies'}
+                        Ventures &amp; Companies
                       </h2>
                       <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
                         Add, reorder, or edit ventures displayed in your profile
@@ -1918,8 +2465,8 @@ export function BuilderPage() {
                 </div>
               )}
 
-              {/* STEP 5: PRODUCTS & CATALOGUE (Business Profile Only) */}
-              {activeTab === 'catalogue' && profileType === 'business' && (
+              {/* STEP 5: PRODUCTS & CATALOGUE (Moved to Company Profile) */}
+              {false && activeTab === 'catalogue' && (
                 <div className="flex flex-col gap-6">
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                     <div className="flex flex-col gap-1.5">
@@ -2145,7 +2692,8 @@ export function BuilderPage() {
           <button
             type="button"
             onClick={() => handleSaveAction('publish')}
-            disabled={isBusy}
+            disabled={isBusy || missingCompanyName}
+            title={missingCompanyName ? 'Complete your company profile first' : undefined}
             className="flex-1 min-h-[44px] px-4 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {isPublishing ? (

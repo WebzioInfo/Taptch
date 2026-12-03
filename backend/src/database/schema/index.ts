@@ -5,6 +5,7 @@ export * from './settings';
 export * from './plans';
 export * from './audit';
 export * from './profiles';
+export * from './companies';
 export * from './cards';
 export * from './leads';
 export * from './orders';

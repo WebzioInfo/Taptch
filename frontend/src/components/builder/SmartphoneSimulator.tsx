@@ -61,6 +61,11 @@ export interface SmartphoneSimulatorProps {
 
 export function SmartphoneSimulator({ profile, templateId }: SmartphoneSimulatorProps) {
   const previewResetKey = `${templateId}-${profile.displayName}-${profile.avatarUrl || ''}`;
+  const isBusinessEmpty =
+    profile.profileType === 'business' &&
+    !profile.displayName?.trim() &&
+    !profile.company?.name?.trim() &&
+    !profile.headline?.trim();
 
   return (
     <div className="relative flex items-center justify-center select-none">
@@ -128,7 +133,23 @@ export function SmartphoneSimulator({ profile, templateId }: SmartphoneSimulator
           {/* Clipped Scrollable Profile Screen */}
           <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden scrollbar-none relative bg-[#0A0A0B]">
             <PreviewErrorBoundary resetKey={previewResetKey}>
-              <ProfileRenderer key={templateId} profile={profile} />
+              {isBusinessEmpty ? (
+                <div
+                  data-testid="business-preview-empty-state"
+                  className="h-full w-full flex flex-col items-center justify-center p-6 text-center text-neutral-400 space-y-4"
+                >
+                  <div className="w-16 h-16 rounded-full bg-white/5 border border-white/10 animate-pulse" />
+                  <div className="space-y-2 w-full max-w-[200px]">
+                    <div className="h-3.5 w-32 mx-auto rounded bg-white/10 animate-pulse" />
+                    <div className="h-2.5 w-24 mx-auto rounded bg-white/5 animate-pulse" />
+                  </div>
+                  <p className="text-[11px] text-neutral-500 leading-relaxed max-w-[210px]">
+                    Enter employee details or complete your Company Profile to preview your card.
+                  </p>
+                </div>
+              ) : (
+                <ProfileRenderer key={templateId} profile={profile} />
+              )}
             </PreviewErrorBoundary>
           </div>
 

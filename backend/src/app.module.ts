@@ -25,6 +25,7 @@ import { AddressesModule } from './modules/addresses/addresses.module';
 import { JourneyModule } from './modules/journey/journey.module';
 import { CouponsModule } from './modules/coupons/coupons.module';
 import { TeamsModule } from './modules/teams/teams.module';
+import { CompaniesModule } from './modules/companies/companies.module';
 import { ShippingModule } from './modules/shipping/shipping.module';
 import { TaxModule } from './modules/tax/tax.module';
 
@@ -90,6 +91,7 @@ function validateEnv(config: Record<string, unknown>) {
     JourneyModule,
     CouponsModule,
     TeamsModule,
+    CompaniesModule,
     ShippingModule,
     TaxModule,
   ],

@@ -17,11 +17,18 @@ import {
 } from '../entitlements/entitlements.service';
 import { SEEDED_TEMPLATES } from '../templates/templates.service';
 import * as schema from '../../database/schema';
-import { eq, and, desc, asc, ne, or, inArray } from 'drizzle-orm';
+import { eq, and, desc, asc, ne, or, inArray, isNull } from 'drizzle-orm';
 import type { ActorContext, PublicProfileSnapshot } from '../../common/types';
 import { isReservedUsername } from '../../common/constants/reserved-usernames';
 import { getPublicBaseUrl } from '../cards/card-serializer';
 import { resolveUserAccountType } from '../auth/account-type';
+import {
+  composePublicBusinessSnapshot,
+  normalizeVisibility,
+  syncTeamMemberAssignment,
+  validateAndNormalizeBusinessEmployeeDraft,
+  validateBusinessProfileForPublish,
+} from './business-profile-helper';
 import * as crypto from 'crypto';
 
 /**
@@ -500,10 +507,19 @@ export class ProfilesService {
       customFields: (profile.customFields as Record<string, unknown>) || null,
     };
 
-    // Edge cache for 1 hour
-    await this.redisService.set(cacheKey, JSON.stringify(snapshot), 3600);
+    const finalSnapshot =
+      profile.profileType === 'business' && profile.companyId
+        ? ((await composePublicBusinessSnapshot(
+          this.dbService.db,
+          profile,
+          snapshot as any,
+        )) as PublicProfileSnapshot & { customTemplate?: unknown })
+        : snapshot;
 
-    return snapshot;
+    // Edge cache for 1 hour
+    await this.redisService.set(cacheKey, JSON.stringify(finalSnapshot), 3600);
+
+    return finalSnapshot;
   }
 
   async create(actor: ActorContext, data: any) {
@@ -662,6 +678,26 @@ export class ProfilesService {
       effectiveProfileType,
     );
 
+    const empNormalized =
+      effectiveProfileType === 'business'
+        ? validateAndNormalizeBusinessEmployeeDraft(data, true)
+        : null;
+
+    let linkedCompanyId: string | null = null;
+    if (effectiveProfileType === 'business') {
+      const [comp] = await this.dbService.db
+        .select({ id: schema.companies.id })
+        .from(schema.companies)
+        .where(
+          and(
+            eq(schema.companies.businessAccountId, actor.userId),
+            isNull(schema.companies.deletedAt),
+          ),
+        )
+        .limit(1);
+      linkedCompanyId = comp?.id || null;
+    }
+
     const created = await this.dbService.withActor(actor, async (tx) => {
       if (!actor.isAdmin && effectiveProfileType === 'personal' && !ENFORCE_PLAN_PROFILE_LIMITS) {
         await tx
@@ -695,26 +731,73 @@ export class ProfilesService {
           ownerId: actor.userId,
           organizationId: actor.orgId,
           slug,
-          displayName: data.displayName || 'My Profile',
-          headline: data.headline || null,
-          bio: data.bio || null,
-          avatarUrl: data.avatarUrl || null,
+          displayName: empNormalized?.displayName || data.displayName || 'My Profile',
+          headline:
+            empNormalized?.designation !== undefined
+              ? empNormalized.designation
+              : data.headline || null,
+          bio: empNormalized?.bio !== undefined ? empNormalized.bio : data.bio || null,
+          avatarUrl:
+            empNormalized?.avatarUrl !== undefined
+              ? empNormalized.avatarUrl
+              : data.avatarUrl || null,
           coverUrl: data.coverUrl || null,
           templateId: resolvedTpl,
           themeId: resolvedTpl,
           themeConfig: data.themeConfig || data.customThemeColors || {},
           customFields: data.customFields || {},
-          socialLinks: Array.isArray(data.socialLinks) ? data.socialLinks : [],
+          socialLinks:
+            empNormalized?.personalSocials !== undefined
+              ? empNormalized.personalSocials
+              : Array.isArray(data.socialLinks)
+                ? data.socialLinks
+                : [],
           status: 'DRAFT',
           profileType: effectiveProfileType,
-          phone: data.phone || data.phoneNumber || data.directPhone || null,
-          whatsapp: data.whatsapp || data.whatsappNumber || data.whatsappDirectNumber || null,
-          email: data.email || null,
+          phone:
+            empNormalized?.directPhone !== undefined
+              ? empNormalized.directPhone
+              : data.phone || data.phoneNumber || data.directPhone || null,
+          whatsapp:
+            empNormalized?.whatsapp !== undefined
+              ? empNormalized.whatsapp
+              : data.whatsapp || data.whatsappNumber || data.whatsappDirectNumber || null,
+          email:
+            empNormalized?.workEmail !== undefined
+              ? empNormalized.workEmail
+              : data.email || null,
           website: data.website || null,
           address: data.address || null,
-          location: data.location || null,
+          location:
+            empNormalized?.locationOverride !== undefined
+              ? empNormalized.locationOverride
+              : data.location || null,
+          ...(effectiveProfileType === 'business'
+            ? {
+              companyId: linkedCompanyId,
+              assignedTeamMemberId: empNormalized?.assignedTeamMemberId ?? null,
+              designation: empNormalized?.designation ?? null,
+              department: empNormalized?.department ?? null,
+              employeeCode: empNormalized?.employeeCode ?? null,
+              directPhone: empNormalized?.directPhone ?? null,
+              workEmail: empNormalized?.workEmail ?? null,
+              phoneExtension: empNormalized?.phoneExtension ?? null,
+              personalSocials: empNormalized?.personalSocials ?? [],
+              locationOverride: empNormalized?.locationOverride ?? null,
+              visibility: normalizeVisibility(empNormalized?.visibility),
+            }
+            : {}),
         })
         .returning();
+
+      if (effectiveProfileType === 'business' && empNormalized?.assignedTeamMemberId) {
+        await syncTeamMemberAssignment(
+          tx,
+          actor.userId,
+          profileId,
+          empNormalized.assignedTeamMemberId,
+        );
+      }
 
       // Seed default contact info section
       await tx.insert(schema.profileSections).values({
@@ -772,28 +855,28 @@ export class ProfilesService {
         }
       }
 
-        // Drafts must never be set active; only auto-activate if created already published.
-        if (res?.profileType === 'personal' && res?.status === 'PUBLISHED') {
-          const [ownerRow] = await tx
-            .select({ activeProfileId: schema.users.activeProfileId })
-            .from(schema.users)
-            .where(eq(schema.users.id, actor.userId))
-            .limit(1);
-          if (!ownerRow?.activeProfileId) {
-            await tx
-              .update(schema.profiles)
-              .set({ isActive: true, updatedAt: new Date() })
-              .where(eq(schema.profiles.id, res.id));
-            await tx
-              .update(schema.users)
-              .set({ activeProfileId: res.id, updatedAt: new Date() })
-              .where(eq(schema.users.id, actor.userId));
-            res.isActive = true;
-          }
+      // Drafts must never be set active; only auto-activate if created already published.
+      if (res?.profileType === 'personal' && res?.status === 'PUBLISHED') {
+        const [ownerRow] = await tx
+          .select({ activeProfileId: schema.users.activeProfileId })
+          .from(schema.users)
+          .where(eq(schema.users.id, actor.userId))
+          .limit(1);
+        if (!ownerRow?.activeProfileId) {
+          await tx
+            .update(schema.profiles)
+            .set({ isActive: true, updatedAt: new Date() })
+            .where(eq(schema.profiles.id, res.id));
+          await tx
+            .update(schema.users)
+            .set({ activeProfileId: res.id, updatedAt: new Date() })
+            .where(eq(schema.users.id, actor.userId));
+          res.isActive = true;
         }
+      }
 
-        return res;
-      });
+      return res;
+    });
 
     return created;
   }
@@ -859,32 +942,132 @@ export class ProfilesService {
       nextSlug = requestedSlug;
     }
 
+    const isBusiness =
+      (data.profileType !== undefined ? data.profileType : existing.profileType) === 'business';
+    const empNormalized = isBusiness
+      ? validateAndNormalizeBusinessEmployeeDraft(data, false)
+      : null;
+
+    let nextCompanyId = (existing as any).companyId || null;
+    if (isBusiness && !nextCompanyId) {
+      const [comp] = await this.dbService.db
+        .select({ id: schema.companies.id })
+        .from(schema.companies)
+        .where(
+          and(
+            eq(schema.companies.businessAccountId, existing.ownerId),
+            isNull(schema.companies.deletedAt),
+          ),
+        )
+        .limit(1);
+      nextCompanyId = comp?.id || null;
+    }
+
     const updated = await this.dbService.withActor(actor, async (tx) => {
       const [res] = await tx
         .update(schema.profiles)
         .set({
           slug: nextSlug,
           profileType: data.profileType !== undefined ? data.profileType : existing.profileType,
-          displayName: data.displayName !== undefined ? data.displayName : existing.displayName,
-          headline: data.headline !== undefined ? data.headline : existing.headline,
-          bio: data.bio !== undefined ? data.bio : existing.bio,
-          avatarUrl: data.avatarUrl !== undefined ? data.avatarUrl : existing.avatarUrl,
+          displayName:
+            empNormalized?.displayName !== undefined
+              ? empNormalized.displayName
+              : data.displayName !== undefined
+                ? data.displayName
+                : existing.displayName,
+          headline:
+            empNormalized?.designation !== undefined
+              ? empNormalized.designation
+              : data.headline !== undefined
+                ? data.headline
+                : existing.headline,
+          bio:
+            empNormalized?.bio !== undefined
+              ? empNormalized.bio
+              : data.bio !== undefined
+                ? data.bio
+                : existing.bio,
+          avatarUrl:
+            empNormalized?.avatarUrl !== undefined
+              ? empNormalized.avatarUrl
+              : data.avatarUrl !== undefined
+                ? data.avatarUrl
+                : existing.avatarUrl,
           coverUrl: data.coverUrl !== undefined ? data.coverUrl : existing.coverUrl,
-          phone: data.phone !== undefined ? data.phone : data.phoneNumber !== undefined ? data.phoneNumber : existing.phone,
+          phone:
+            empNormalized?.directPhone !== undefined
+              ? empNormalized.directPhone
+              : data.phone !== undefined
+                ? data.phone
+                : data.phoneNumber !== undefined
+                  ? data.phoneNumber
+                  : existing.phone,
           whatsapp:
-            data.whatsapp !== undefined
-              ? data.whatsapp
-              : data.whatsappNumber !== undefined
-                ? data.whatsappNumber
-                : data.whatsappDirectNumber !== undefined
-                  ? data.whatsappDirectNumber
-                  : existing.whatsapp,
-          email: data.email !== undefined ? data.email : existing.email,
+          empNormalized?.whatsapp !== undefined
+          ? empNormalized.whatsapp
+          : data.whatsapp !== undefined
+            ? data.whatsapp
+            : data.whatsappNumber !== undefined
+              ? data.whatsappNumber
+              : data.whatsappDirectNumber !== undefined
+                ? data.whatsappDirectNumber
+                : existing.whatsapp,
+          email:
+          empNormalized?.workEmail !== undefined
+            ? empNormalized.workEmail
+            : data.email !== undefined
+              ? data.email
+              : existing.email,
           website: data.website !== undefined ? data.website : existing.website,
           address: data.address !== undefined ? data.address : existing.address,
-          location: data.location !== undefined ? data.location : existing.location,
-          socialLinks: data.socialLinks !== undefined ? data.socialLinks : existing.socialLinks,
+          location:
+          empNormalized?.locationOverride !== undefined
+            ? empNormalized.locationOverride
+            : data.location !== undefined
+              ? data.location
+              : existing.location,
+          socialLinks:
+          empNormalized?.personalSocials !== undefined
+            ? empNormalized.personalSocials
+            : data.socialLinks !== undefined
+              ? data.socialLinks
+              : existing.socialLinks,
           customFields: data.customFields !== undefined ? data.customFields : existing.customFields,
+          ...(isBusiness
+            ? {
+              companyId: nextCompanyId,
+              ...(empNormalized?.assignedTeamMemberId !== undefined
+                ? { assignedTeamMemberId: empNormalized.assignedTeamMemberId }
+                : {}),
+              ...(empNormalized?.designation !== undefined
+                ? { designation: empNormalized.designation }
+                : {}),
+              ...(empNormalized?.department !== undefined
+                ? { department: empNormalized.department }
+                : {}),
+              ...(empNormalized?.employeeCode !== undefined
+                ? { employeeCode: empNormalized.employeeCode }
+                : {}),
+              ...(empNormalized?.directPhone !== undefined
+                ? { directPhone: empNormalized.directPhone }
+                : {}),
+              ...(empNormalized?.workEmail !== undefined
+                ? { workEmail: empNormalized.workEmail }
+                : {}),
+              ...(empNormalized?.phoneExtension !== undefined
+                ? { phoneExtension: empNormalized.phoneExtension }
+                : {}),
+              ...(empNormalized?.personalSocials !== undefined
+                ? { personalSocials: empNormalized.personalSocials }
+                : {}),
+              ...(empNormalized?.locationOverride !== undefined
+                ? { locationOverride: empNormalized.locationOverride }
+                : {}),
+              ...(empNormalized?.visibility !== undefined
+                ? { visibility: empNormalized.visibility }
+                : {}),
+            }
+            : {}),
           templateId: resolveActiveTemplateId(
             data.templateId !== undefined
               ? data.templateId
@@ -902,352 +1085,369 @@ export class ProfilesService {
             data.profileType !== undefined ? data.profileType : existing.profileType,
           ),
           themeConfig:
-            data.themeConfig !== undefined
-              ? data.themeConfig
-              : data.customThemeColors !== undefined
-                ? data.customThemeColors
-                : existing.themeConfig,
+          data.themeConfig !== undefined
+            ? data.themeConfig
+            : data.customThemeColors !== undefined
+              ? data.customThemeColors
+              : existing.themeConfig,
+          ...(isBusiness ? { publishedJson: {} } : {}),
           updatedAt: new Date(),
         })
-        .where(eq(schema.profiles.id, profileId))
-        .returning();
+      .where(eq(schema.profiles.id, profileId))
+      .returning();
 
-      // Update businesses if provided
-      if (Array.isArray(data.businesses)) {
-        await tx
-          .delete(schema.profileBusinesses)
-          .where(eq(schema.profileBusinesses.profileId, profileId));
-
-        for (let i = 0; i < data.businesses.length; i++) {
-          const b = data.businesses[i];
-          if (b.companyName || b.name) {
-            await tx.insert(schema.profileBusinesses).values({
-              id: b.id || crypto.randomUUID(),
-              profileId,
-              name: b.companyName || b.name,
-              tagline: b.jobTitle || b.tagline || null,
-              description: b.description || null,
-              logoUrl: b.logoUrl || null,
-              website: b.businessWebsite || b.website || b.websiteUrl || null,
-              address: b.businessAddress || b.address || null,
-              email: b.businessEmail || b.email || null,
-              phone: b.businessPhone || b.phone || null,
-              whatsapp: b.whatsapp || null,
-              displayOrder: i,
-            });
-          }
-        }
-      }
-
-      // Update catalogue items if provided
-      if (Array.isArray(data.catalogue)) {
-        await tx
-          .delete(schema.profileCatalogueItems)
-          .where(eq(schema.profileCatalogueItems.profileId, profileId));
-
-        for (let i = 0; i < data.catalogue.length; i++) {
-          const c = data.catalogue[i];
-          if (c.title) {
-            await tx.insert(schema.profileCatalogueItems).values({
-              id: c.id || crypto.randomUUID(),
-              profileId,
-              type: c.type || (c as any).itemType || 'product',
-              title: c.title,
-              description: c.description || null,
-              price: c.price ? String(c.price) : null,
-              currency: c.currency || 'INR',
-              imageUrl: c.imageUrl || null,
-              actionUrl: c.actionUrl || null,
-              actionLabel: c.actionLabel || 'Enquire',
-              displayOrder: i,
-            });
-          }
-        }
-      }
-
-      // Preserve old username as a permanent alias & sync linked purchased cards
-      if (slugChanged && existing.slug) {
-        try {
-          await tx.insert(schema.usernameAliases).values({
-            id: crypto.randomUUID(),
-            profileId,
-            alias: existing.slug.toLowerCase(),
-          });
-        } catch {
-          // Alias already exists
-        }
-        await tx
-          .update(schema.purchasedCards)
-          .set({
-            profileUsername: nextSlug,
-            updatedAt: new Date(),
-          })
-          .where(eq(schema.purchasedCards.profileId, profileId));
-      }
-
-      return res;
-    });
-
-    // Invalidate Redis cache (including negative cache if slug was visited before update)
-    if (existing?.slug) {
-      await this.redisService.del(`profile:slug:${existing.slug.toLowerCase()}`);
-      await this.redisService.del(`profile:notfound:${existing.slug.toLowerCase()}`);
-    }
-    if (updated?.slug && updated.slug !== existing?.slug) {
-      await this.redisService.del(`profile:slug:${updated.slug.toLowerCase()}`);
-      await this.redisService.del(`profile:notfound:${updated.slug.toLowerCase()}`);
+    if (!res) {
+      throw new NotFoundException(`Profile "${profileId}" could not be updated (0 rows affected).`);
     }
 
-    return updated;
-  }
+    if (isBusiness && empNormalized?.assignedTeamMemberId !== undefined) {
+      await syncTeamMemberAssignment(
+        tx,
+        existing.ownerId,
+        profileId,
+        empNormalized.assignedTeamMemberId,
+      );
+    }
 
-  async publish(actor: ActorContext, profileId: string) {
-    const profile = await this.findOne(actor, profileId);
-    const cleanSlug = profile.slug.toLowerCase();
-
-    // Invalidate any existing stale cache (positive and negative) before compiling fresh snapshot
-    await Promise.all([
-      this.redisService.del(`profile:slug:${cleanSlug}`),
-      this.redisService.del(`profile:notfound:${cleanSlug}`),
-    ]);
-
-    // Pre-compile snapshot directly from fresh DB records and mark status PUBLISHED
-    const snapshot = await this.findBySlug(profile.slug, { allowUnpublished: true });
-    snapshot.status = 'PUBLISHED';
-
-    const [published] = await this.dbService.withActor(actor, async (tx) => {
-      let shouldActivate = false;
-      if (profile.profileType === 'personal' && profile.ownerId) {
-        const [ownerRow] = await tx
-          .select({ activeProfileId: schema.users.activeProfileId })
-          .from(schema.users)
-          .where(eq(schema.users.id, profile.ownerId))
-          .limit(1);
-        if (!ownerRow?.activeProfileId) {
-          shouldActivate = true;
-        }
-      }
-
-      const updatedRows = await tx
-        .update(schema.profiles)
-        .set({
-          status: 'PUBLISHED',
-          publishedJson: snapshot as any,
-          publishedAt: new Date(),
-          updatedAt: new Date(),
-          ...(shouldActivate ? { isActive: true } : {}),
-        })
-        .where(eq(schema.profiles.id, profileId))
-        .returning();
-
-      if (shouldActivate && profile.ownerId) {
-        await tx
-          .update(schema.users)
-          .set({ activeProfileId: profileId, updatedAt: new Date() })
-          .where(eq(schema.users.id, profile.ownerId));
-      }
-
-      return updatedRows;
-    });
-
-    // Sync fresh Redis cache for 24h with PUBLISHED status
-    await this.redisService.set(`profile:slug:${profile.slug.toLowerCase()}`, JSON.stringify(snapshot), 86400);
-
-    return published;
-  }
-
-  async updateSections(actor: ActorContext, profileId: string, sections: any[]) {
-    await this.findOne(actor, profileId);
-
-    await this.dbService.withActor(actor, async (tx) => {
-      for (let i = 0; i < sections.length; i++) {
-        const s = sections[i];
-        if (s.id) {
-          await tx
-            .update(schema.profileSections)
-            .set({
-              displayOrder: i,
-              isEnabled: s.isEnabled ?? true,
-              title: s.title || '',
-              configJson: s.content || {},
-            })
-            .where(
-              and(
-                eq(schema.profileSections.id, s.id),
-                eq(schema.profileSections.profileId, profileId),
-              ),
-            );
-        }
-      }
-    });
-
-    return { success: true };
-  }
-
-  async remove(actor: ActorContext, profileId: string) {
-    const profile = await this.findOne(actor, profileId);
-
-    await this.dbService.withActor(actor, async (tx) => {
-      // Soft-delete by marking status = 'DELETED' and isActive = false so the user's limit is freed
+    // Update businesses if provided
+    if (Array.isArray(data.businesses)) {
       await tx
-        .update(schema.profiles)
-        .set({
-          status: 'DELETED',
-          isActive: false,
-          deletedAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.profiles.id, profileId));
+        .delete(schema.profileBusinesses)
+        .where(eq(schema.profileBusinesses.profileId, profileId));
 
-      // Detach any cards linked to this deleted profile
+      for (let i = 0; i < data.businesses.length; i++) {
+        const b = data.businesses[i];
+        if (b.companyName || b.name) {
+          await tx.insert(schema.profileBusinesses).values({
+            id: b.id || crypto.randomUUID(),
+            profileId,
+            name: b.companyName || b.name,
+            tagline: b.jobTitle || b.tagline || null,
+            description: b.description || null,
+            logoUrl: b.logoUrl || null,
+            website: b.businessWebsite || b.website || b.websiteUrl || null,
+            address: b.businessAddress || b.address || null,
+            email: b.businessEmail || b.email || null,
+            phone: b.businessPhone || b.phone || null,
+            whatsapp: b.whatsapp || null,
+            displayOrder: i,
+          });
+        }
+      }
+    }
+
+    // Update catalogue items if provided
+    if (Array.isArray(data.catalogue)) {
+      await tx
+        .delete(schema.profileCatalogueItems)
+        .where(eq(schema.profileCatalogueItems.profileId, profileId));
+
+      for (let i = 0; i < data.catalogue.length; i++) {
+        const c = data.catalogue[i];
+        if (c.title) {
+          await tx.insert(schema.profileCatalogueItems).values({
+            id: c.id || crypto.randomUUID(),
+            profileId,
+            type: c.type || (c as any).itemType || 'product',
+            title: c.title,
+            description: c.description || null,
+            price: c.price ? String(c.price) : null,
+            currency: c.currency || 'INR',
+            imageUrl: c.imageUrl || null,
+            actionUrl: c.actionUrl || null,
+            actionLabel: c.actionLabel || 'Enquire',
+            displayOrder: i,
+          });
+        }
+      }
+    }
+
+    // Preserve old username as a permanent alias & sync linked purchased cards
+    if (slugChanged && existing.slug) {
+      try {
+        await tx.insert(schema.usernameAliases).values({
+          id: crypto.randomUUID(),
+          profileId,
+          alias: existing.slug.toLowerCase(),
+        });
+      } catch {
+        // Alias already exists
+      }
       await tx
         .update(schema.purchasedCards)
         .set({
-          profileId: null,
-          profileUsername: null,
-          status: 'UNASSIGNED',
-          assignedAt: null,
+          profileUsername: nextSlug,
           updatedAt: new Date(),
         })
         .where(eq(schema.purchasedCards.profileId, profileId));
-
-      // If this was the user's active personal profile, fall back to next published personal profile or null
-      if (profile.profileType === 'personal') {
-        const [ownerRow] = await tx
-          .select({ activeProfileId: schema.users.activeProfileId })
-          .from(schema.users)
-          .where(eq(schema.users.id, profile.ownerId))
-          .limit(1);
-
-        if (ownerRow?.activeProfileId === profileId || profile.isActive) {
-          const [nextPublished] = await tx
-            .select({ id: schema.profiles.id })
-            .from(schema.profiles)
-            .where(
-              and(
-                eq(schema.profiles.ownerId, profile.ownerId),
-                eq(schema.profiles.profileType, 'personal'),
-                ne(schema.profiles.id, profileId),
-                activeProfiles(),
-                inArray(schema.profiles.status, ['PUBLISHED', 'ACTIVE', 'APPROVED']),
-              ),
-            )
-            .orderBy(desc(schema.profiles.updatedAt), desc(schema.profiles.createdAt))
-            .limit(1);
-
-          await tx
-            .update(schema.users)
-            .set({ activeProfileId: nextPublished?.id ?? null, updatedAt: new Date() })
-            .where(eq(schema.users.id, profile.ownerId));
-
-          if (nextPublished?.id) {
-            await tx
-              .update(schema.profiles)
-              .set({ isActive: true, updatedAt: new Date() })
-              .where(eq(schema.profiles.id, nextPublished.id));
-          }
-        }
-      }
-    });
-
-    if (profile?.slug) {
-      await this.redisService.del(`profile:slug:${profile.slug.toLowerCase()}`);
     }
 
-    return { success: true, id: profileId };
+    return res;
+  });
+
+  // Invalidate Redis cache (including negative cache if slug was visited before update)
+  if(existing?.slug) {
+    await this.redisService.del(`profile:slug:${existing.slug.toLowerCase()}`);
+    await this.redisService.del(`profile:notfound:${existing.slug.toLowerCase()}`);
+  }
+  if(updated?.slug && updated.slug !== existing?.slug) {
+  await this.redisService.del(`profile:slug:${updated.slug.toLowerCase()}`);
+  await this.redisService.del(`profile:notfound:${updated.slug.toLowerCase()}`);
+}
+
+return updated;
   }
 
-  async getPersonalNfcUrl(actor: ActorContext) {
-    const { resolveUserAccountType } = await import('../auth/account-type');
-    const { ensurePersonalNfcToken } = await import('../auth/personal-nfc');
-
-    const [user] = await this.dbService.db
-      .select({
-        id: schema.users.id,
-        accountType: schema.users.accountType,
-        business: schema.users.business,
-      })
-      .from(schema.users)
-      .where(eq(schema.users.id, actor.userId))
-      .limit(1);
-
-    if (!user) {
-      throw new NotFoundException('User account not found.');
-    }
-
-    const resolvedType = await resolveUserAccountType(this.dbService.db, user);
-    if (resolvedType === 'business') {
-      return { accountType: 'business' as const, token: null, url: null };
-    }
-
-    const { token, url } = await ensurePersonalNfcToken(this.dbService.db, actor.userId);
-    return { accountType: 'personal' as const, token, url };
+  async publish(actor: ActorContext, profileId: string) {
+  const profile = await this.findOne(actor, profileId);
+  if (profile.profileType === 'business') {
+    await validateBusinessProfileForPublish(this.dbService.db, profile as any);
   }
+  const cleanSlug = profile.slug.toLowerCase();
 
-  async activatePersonalProfile(actor: ActorContext, profileId: string) {
-    const result = await this.dbService.db.transaction(async (tx: any) => {
-      const [profile] = await tx
-        .select()
-        .from(schema.profiles)
-        .where(and(eq(schema.profiles.id, profileId), activeProfiles()))
-        .for('update')
+  // Invalidate any existing stale cache (positive and negative) before compiling fresh snapshot
+  await Promise.all([
+    this.redisService.del(`profile:slug:${cleanSlug}`),
+    this.redisService.del(`profile:notfound:${cleanSlug}`),
+  ]);
+
+  // Pre-compile snapshot directly from fresh DB records and mark status PUBLISHED
+  const snapshot = await this.findBySlug(profile.slug, { allowUnpublished: true });
+  snapshot.status = 'PUBLISHED';
+
+  const [published] = await this.dbService.withActor(actor, async (tx) => {
+    let shouldActivate = false;
+    if (profile.profileType === 'personal' && profile.ownerId) {
+      const [ownerRow] = await tx
+        .select({ activeProfileId: schema.users.activeProfileId })
+        .from(schema.users)
+        .where(eq(schema.users.id, profile.ownerId))
         .limit(1);
-
-      if (!profile) {
-        throw new NotFoundException(`Profile ${profileId} not found.`);
+      if (!ownerRow?.activeProfileId) {
+        shouldActivate = true;
       }
+    }
 
-      if (profile.ownerId !== actor.userId && !actor.isAdmin) {
-        throw new ForbiddenException('You do not have permission to activate this profile.');
-      }
+    const updatedRows = await tx
+      .update(schema.profiles)
+      .set({
+        status: 'PUBLISHED',
+        publishedJson: snapshot as any,
+        publishedAt: new Date(),
+        updatedAt: new Date(),
+        ...(shouldActivate ? { isActive: true } : {}),
+      })
+      .where(eq(schema.profiles.id, profileId))
+      .returning();
 
-      if (profile.profileType === 'business') {
-        throw new BadRequestException('Business profiles do not use single-active switching.');
-      }
-
-      if (profile.status === 'SUSPENDED' || profile.status === 'REJECTED') {
-        throw new BadRequestException('Suspended or rejected profiles cannot be activated.');
-      }
-
-      await tx
-        .update(schema.profiles)
-        .set({ isActive: false, updatedAt: new Date() })
-        .where(
-          and(
-            eq(schema.profiles.ownerId, profile.ownerId),
-            eq(schema.profiles.profileType, 'personal'),
-            activeProfiles(),
-          ),
-        );
-
-      const nextStatus = profile.status === 'DRAFT' ? 'PUBLISHED' : profile.status;
-      await tx
-        .update(schema.profiles)
-        .set({
-          isActive: true,
-          status: nextStatus,
-          publishedAt: profile.publishedAt ?? new Date(),
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.profiles.id, profileId));
-
+    if (shouldActivate && profile.ownerId) {
       await tx
         .update(schema.users)
         .set({ activeProfileId: profileId, updatedAt: new Date() })
         .where(eq(schema.users.id, profile.ownerId));
-
-      return { slug: profile.slug, status: nextStatus };
-    });
-
-    if (result.slug && this.redisService) {
-      await this.redisService.del(`profile:slug:${result.slug.toLowerCase()}`);
     }
 
-    return {
-      success: true,
-      id: profileId,
-      isActive: true,
-      status: result.status,
-    };
+    return updatedRows;
+  });
+
+  // Sync fresh Redis cache for 24h with PUBLISHED status
+  await this.redisService.set(`profile:slug:${profile.slug.toLowerCase()}`, JSON.stringify(snapshot), 86400);
+
+  return published;
+}
+
+  async updateSections(actor: ActorContext, profileId: string, sections: any[]) {
+  await this.findOne(actor, profileId);
+
+  await this.dbService.withActor(actor, async (tx) => {
+    for (let i = 0; i < sections.length; i++) {
+      const s = sections[i];
+      if (s.id) {
+        await tx
+          .update(schema.profileSections)
+          .set({
+            displayOrder: i,
+            isEnabled: s.isEnabled ?? true,
+            title: s.title || '',
+            configJson: s.content || {},
+          })
+          .where(
+            and(
+              eq(schema.profileSections.id, s.id),
+              eq(schema.profileSections.profileId, profileId),
+            ),
+          );
+      }
+    }
+  });
+
+  return { success: true };
+}
+
+  async remove(actor: ActorContext, profileId: string) {
+  const profile = await this.findOne(actor, profileId);
+
+  await this.dbService.withActor(actor, async (tx) => {
+    // Soft-delete by marking status = 'DELETED' and isActive = false so the user's limit is freed
+    await tx
+      .update(schema.profiles)
+      .set({
+        status: 'DELETED',
+        isActive: false,
+        deletedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.profiles.id, profileId));
+
+    // Detach any cards linked to this deleted profile
+    await tx
+      .update(schema.purchasedCards)
+      .set({
+        profileId: null,
+        profileUsername: null,
+        status: 'UNASSIGNED',
+        assignedAt: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.purchasedCards.profileId, profileId));
+
+    // If this was the user's active personal profile, fall back to next published personal profile or null
+    if (profile.profileType === 'personal') {
+      const [ownerRow] = await tx
+        .select({ activeProfileId: schema.users.activeProfileId })
+        .from(schema.users)
+        .where(eq(schema.users.id, profile.ownerId))
+        .limit(1);
+
+      if (ownerRow?.activeProfileId === profileId || profile.isActive) {
+        const [nextPublished] = await tx
+          .select({ id: schema.profiles.id })
+          .from(schema.profiles)
+          .where(
+            and(
+              eq(schema.profiles.ownerId, profile.ownerId),
+              eq(schema.profiles.profileType, 'personal'),
+              ne(schema.profiles.id, profileId),
+              activeProfiles(),
+              inArray(schema.profiles.status, ['PUBLISHED', 'ACTIVE', 'APPROVED']),
+            ),
+          )
+          .orderBy(desc(schema.profiles.updatedAt), desc(schema.profiles.createdAt))
+          .limit(1);
+
+        await tx
+          .update(schema.users)
+          .set({ activeProfileId: nextPublished?.id ?? null, updatedAt: new Date() })
+          .where(eq(schema.users.id, profile.ownerId));
+
+        if (nextPublished?.id) {
+          await tx
+            .update(schema.profiles)
+            .set({ isActive: true, updatedAt: new Date() })
+            .where(eq(schema.profiles.id, nextPublished.id));
+        }
+      }
+    }
+  });
+
+  if (profile?.slug) {
+    await this.redisService.del(`profile:slug:${profile.slug.toLowerCase()}`);
   }
+
+  return { success: true, id: profileId };
+}
+
+  async getPersonalNfcUrl(actor: ActorContext) {
+  const { resolveUserAccountType } = await import('../auth/account-type');
+  const { ensurePersonalNfcToken } = await import('../auth/personal-nfc');
+
+  const [user] = await this.dbService.db
+    .select({
+      id: schema.users.id,
+      accountType: schema.users.accountType,
+      business: schema.users.business,
+    })
+    .from(schema.users)
+    .where(eq(schema.users.id, actor.userId))
+    .limit(1);
+
+  if (!user) {
+    throw new NotFoundException('User account not found.');
+  }
+
+  const resolvedType = await resolveUserAccountType(this.dbService.db, user);
+  if (resolvedType === 'business') {
+    return { accountType: 'business' as const, token: null, url: null };
+  }
+
+  const { token, url } = await ensurePersonalNfcToken(this.dbService.db, actor.userId);
+  return { accountType: 'personal' as const, token, url };
+}
+
+  async activatePersonalProfile(actor: ActorContext, profileId: string) {
+  const result = await this.dbService.db.transaction(async (tx: any) => {
+    const [profile] = await tx
+      .select()
+      .from(schema.profiles)
+      .where(and(eq(schema.profiles.id, profileId), activeProfiles()))
+      .for('update')
+      .limit(1);
+
+    if (!profile) {
+      throw new NotFoundException(`Profile ${profileId} not found.`);
+    }
+
+    if (profile.ownerId !== actor.userId && !actor.isAdmin) {
+      throw new ForbiddenException('You do not have permission to activate this profile.');
+    }
+
+    if (profile.profileType === 'business') {
+      throw new BadRequestException('Business profiles do not use single-active switching.');
+    }
+
+    if (profile.status === 'SUSPENDED' || profile.status === 'REJECTED') {
+      throw new BadRequestException('Suspended or rejected profiles cannot be activated.');
+    }
+
+    await tx
+      .update(schema.profiles)
+      .set({ isActive: false, updatedAt: new Date() })
+      .where(
+        and(
+          eq(schema.profiles.ownerId, profile.ownerId),
+          eq(schema.profiles.profileType, 'personal'),
+          activeProfiles(),
+        ),
+      );
+
+    const nextStatus = profile.status === 'DRAFT' ? 'PUBLISHED' : profile.status;
+    await tx
+      .update(schema.profiles)
+      .set({
+        isActive: true,
+        status: nextStatus,
+        publishedAt: profile.publishedAt ?? new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.profiles.id, profileId));
+
+    await tx
+      .update(schema.users)
+      .set({ activeProfileId: profileId, updatedAt: new Date() })
+      .where(eq(schema.users.id, profile.ownerId));
+
+    return { slug: profile.slug, status: nextStatus };
+  });
+
+  if (result.slug && this.redisService) {
+    await this.redisService.del(`profile:slug:${result.slug.toLowerCase()}`);
+  }
+
+  return {
+    success: true,
+    id: profileId,
+    isActive: true,
+    status: result.status,
+  };
+}
 }

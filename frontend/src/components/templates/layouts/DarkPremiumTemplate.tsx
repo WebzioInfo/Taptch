@@ -41,7 +41,10 @@ export function DarkPremiumTemplate({ profile, onDownloadVCard }: TemplateLayout
 
   // Hero & profile-level fields strictly from profile props (never overwritten by ventures/businesses)
   const primaryName = profile.displayName?.trim() || '';
-  const heroTagline = profile.headline?.trim() || '';
+  const heroTagline = [profile.designation?.trim() || profile.headline?.trim(), profile.department?.trim()]
+    .filter(Boolean)
+    .join(' · ');
+  const company = isBusiness ? profile.company || null : null;
   const locationText =
     profile.location?.trim() ||
     profile.address?.trim() ||
@@ -71,7 +74,7 @@ export function DarkPremiumTemplate({ profile, onDownloadVCard }: TemplateLayout
   if (phone && telHref) {
     contactRows.push({
       key: 'Direct Line',
-      value: phone,
+      value: profile.phoneExtension ? `${phone} (Ext. ${profile.phoneExtension})` : phone,
       href: telHref,
     });
   }
@@ -327,6 +330,86 @@ export function DarkPremiumTemplate({ profile, onDownloadVCard }: TemplateLayout
                     </div>
                   );
                 })}
+              </div>
+            </section>
+          )}
+
+          {/* Company Zone (Business Employee Profiles) */}
+          {company && (
+            <section className="content-block" aria-labelledby="dp-company-title" data-testid="dp-company-zone">
+              <div className="block-header">
+                <h2 id="dp-company-title" className="block-label">
+                  Company
+                </h2>
+              </div>
+              <div className="venture-card" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  {company.logoUrl ? (
+                    <img
+                      src={resolveMediaUrl(company.logoUrl)}
+                      alt={company.name}
+                      className="venture-logo"
+                    />
+                  ) : null}
+                  <div style={{ minWidth: 0 }}>
+                    <div className="venture-name">{company.name}</div>
+                    {(company.tagline || company.industry) && (
+                      <div className="venture-tagline">
+                        {[company.tagline, company.industry].filter(Boolean).join(' · ')}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                {company.about && <p className="bio-text" style={{ margin: 0 }}>{company.about}</p>}
+                {company.gstNumber && (
+                  <div className="venture-tagline">GST: {company.gstNumber}</div>
+                )}
+                {company.branches && company.branches.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', paddingTop: '6px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                    <div className="block-label" style={{ fontSize: '10px' }}>Branches</div>
+                    {company.branches.map((br, bIdx) => (
+                      <div key={`${br.name}-${bIdx}`} className="venture-tagline" style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                        <span>{[br.name, br.city, br.address].filter(Boolean).join(' — ')}</span>
+                        {br.mapsUrl && (
+                          <a href={normalizeUrl(br.mapsUrl) || '#'} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline', flexShrink: 0 }}>
+                            Map
+                          </a>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {company.businessHours && company.businessHours.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '6px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                    <div className="block-label" style={{ fontSize: '10px' }}>Business Hours</div>
+                    {company.businessHours.map((h) => (
+                      <div key={h.day} className="venture-tagline" style={{ display: 'flex', justifyContent: 'space-between', textTransform: 'capitalize' }}>
+                        <span>{h.day}</span>
+                        <span>{h.closed ? 'Closed' : `${h.open || '09:00'} – ${h.close || '18:00'}`}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {company.socialLinks && company.socialLinks.length > 0 && (
+                  <div className="social-pills" style={{ paddingTop: '4px' }}>
+                    {company.socialLinks.map((cl, cIdx) => {
+                      const resolved = buildSocialProfileUrl(cl.platform, cl.url);
+                      if (!resolved?.url) return null;
+                      return (
+                        <a
+                          key={`${cl.platform}-${cIdx}`}
+                          href={resolved.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="social-pill"
+                        >
+                          <span>{resolved.platform?.name || cl.platform}</span>
+                          <ExternalLink className="icon-sm" aria-hidden="true" />
+                        </a>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </section>
           )}

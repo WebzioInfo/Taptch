@@ -47,6 +47,18 @@ const profileMutationSchema = z.object({
   socialLinks: z.array(z.record(z.unknown())).optional(),
   businesses: z.array(z.record(z.unknown())).optional(),
   catalogue: z.array(z.record(z.unknown())).optional(),
+  // Business employee profile fields
+  companyId: z.string().max(64).nullable().optional(),
+  assignedTeamMemberId: z.string().max(64).nullable().optional(),
+  designation: z.string().max(80).nullable().optional(),
+  department: z.string().max(60).nullable().optional(),
+  employeeCode: z.string().max(64).nullable().optional(),
+  directPhone: z.string().max(32).nullable().optional(),
+  workEmail: z.string().max(254).nullable().optional(),
+  phoneExtension: z.string().max(6).nullable().optional(),
+  personalSocials: z.array(z.record(z.unknown())).optional(),
+  locationOverride: z.string().max(255).nullable().optional(),
+  visibility: z.record(z.boolean()).optional(),
 });
 
 const updateSectionsSchema = z.object({

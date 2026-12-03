@@ -93,12 +93,39 @@ export interface BusinessItem {
 export interface CatalogueItem {
   id: string;
   title: string;
-  itemType: 'product' | 'service';
+  itemType: 'product' | 'service' | string;
+  type?: string;
   description?: string | null;
   price?: string | null;
   currency?: string | null;
   imageUrl?: string | null;
   actionUrl?: string | null;
+  actionLabel?: string | null;
+}
+
+export interface PublicCompanyData {
+  name: string;
+  tagline?: string | null;
+  industry?: string | null;
+  logoUrl?: string | null;
+  coverUrl?: string | null;
+  brandColor?: string | null;
+  foundedYear?: number | null;
+  mainPhone?: string | null;
+  generalEmail?: string | null;
+  website?: string | null;
+  address?: string | null;
+  about?: string | null;
+  businessHours?: Array<{ day: string; closed: boolean; open?: string; close?: string }>;
+  gstNumber?: string | null;
+  socialLinks?: Array<{ platform: string; url: string }>;
+  branches?: Array<{
+    name: string;
+    address?: string | null;
+    city?: string | null;
+    phone?: string | null;
+    mapsUrl?: string | null;
+  }>;
 }
 
 export interface ProfileRenderData {
@@ -106,6 +133,9 @@ export interface ProfileRenderData {
   slug: string;
   displayName: string;
   headline?: string | null;
+  designation?: string | null;
+  department?: string | null;
+  phoneExtension?: string | null;
   bio?: string | null;
   avatarUrl?: string | null;
   coverUrl?: string | null;
@@ -114,6 +144,8 @@ export interface ProfileRenderData {
   publishedJson?: Record<string, unknown> | null;
   businesses?: BusinessItem[];
   catalogue?: CatalogueItem[];
+  company?: PublicCompanyData | null;
+  visibility?: Record<string, boolean> | null;
   // Extended fields for marketing & previews
   category?: string;
   categoryLabel?: string;
@@ -419,9 +451,9 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
       backgroundColor: background,
       color: text,
     } as React.CSSProperties;
-}, [profile.themeConfig, resolvedTemplateId, defaultPalette]);
+  }, [profile.themeConfig, resolvedTemplateId, defaultPalette]);
 
-return (
+  return (
     <div key={resolvedTemplateId} className="w-full relative min-h-full transition-colors duration-150" style={themeStyles}>
       {renderLayout()}
 
@@ -592,5 +624,5 @@ return (
         </div>
       )}
     </div>
-    );
+  );
 }

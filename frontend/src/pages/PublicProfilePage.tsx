@@ -62,7 +62,10 @@ export function PublicProfilePage() {
       id: profile.id,
       slug: profile.slug,
       displayName: profile.displayName,
-      headline: profile.headline,
+      headline: profile.designation || profile.headline,
+      designation: profile.designation || undefined,
+      department: profile.department || undefined,
+      phoneExtension: profile.phoneExtension || undefined,
       bio: profile.bio,
       avatarUrl: resolveMediaUrl(profile.avatarUrl),
       coverUrl: resolveMediaUrl(profile.coverUrl),
@@ -77,6 +80,8 @@ export function PublicProfilePage() {
       address: profile.address,
       location: profile.location || profile.address,
       profileType: profile.profileType || 'personal',
+      company: profile.company || null,
+      visibility: profile.visibility || null,
       socialLinks: profile.socialLinks || [],
       templateId: canonicalTemplateId(profile.templateId || profile.themeId, profile.profileType),
       customTemplate: profile.customTemplate || null,
@@ -108,8 +113,8 @@ export function PublicProfilePage() {
         price: c.price,
         currency: c.currency || '₹',
         imageUrl: c.imageUrl,
-        actionUrl: c.actionUrl,
-        actionLabel: c.actionLabel || 'Enquire',
+        actionUrl: c.actionUrl || undefined,
+        actionLabel: c.actionUrl ? c.actionLabel || 'Enquire' : undefined,
       })),
       // Respect section visibility settings
       sections: (profile.sections || [])
@@ -246,26 +251,26 @@ export function PublicProfilePage() {
 
   const jsonLd = isBusiness
     ? {
-        '@context': 'https://schema.org',
-        '@type': 'Organization',
-        name: profile.displayName,
-        description: pageDescription,
-        url: canonicalUrl,
-        logo: ogImage || profile.avatarUrl || undefined,
-        email: profile.email || undefined,
-        telephone: profile.phone || undefined,
-      }
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: profile.displayName,
+      description: pageDescription,
+      url: canonicalUrl,
+      logo: ogImage || profile.avatarUrl || undefined,
+      email: profile.email || undefined,
+      telephone: profile.phone || undefined,
+    }
     : {
-        '@context': 'https://schema.org',
-        '@type': 'Person',
-        name: profile.displayName,
-        jobTitle: profile.headline || undefined,
-        description: pageDescription,
-        image: ogImage || profile.avatarUrl || undefined,
-        url: canonicalUrl,
-        email: profile.email || undefined,
-        telephone: profile.phone || undefined,
-      };
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      name: profile.displayName,
+      jobTitle: profile.headline || undefined,
+      description: pageDescription,
+      image: ogImage || profile.avatarUrl || undefined,
+      url: canonicalUrl,
+      email: profile.email || undefined,
+      telephone: profile.phone || undefined,
+    };
 
   return (
     <div className="min-h-screen bg-black">

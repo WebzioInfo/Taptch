@@ -43,6 +43,13 @@ interface AdminProfileRow {
   ownerEmail: string | null;
   ownerPhone: string | null;
   ownerAccountType?: 'personal' | 'business' | null;
+  companyName?: string | null;
+  designation?: string | null;
+  assignedTeamMember?: {
+    id: string;
+    fullName: string | null;
+    email: string | null;
+  } | null;
   plan: string;
   attachedCards: AttachedCardSummary[];
   views: number;
@@ -441,6 +448,13 @@ export function AdminProfilesPage() {
                             <div className="font-mono text-xs text-[#5f5e61] truncate">
                               /{p.slug}
                             </div>
+                            {p.profileType === 'business' && (p.companyName || p.designation || p.assignedTeamMember?.fullName) && (
+                              <div className="text-[11px] text-[#5f5e61] truncate max-w-[240px]">
+                                {[p.designation, p.companyName, p.assignedTeamMember?.fullName ? `Team: ${p.assignedTeamMember.fullName}` : null]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -564,6 +578,13 @@ export function AdminProfilesPage() {
                         /{p.slug}
                         {firstCard?.cardCode ? ` · ${firstCard.cardCode}` : ''}
                       </div>
+                      {p.profileType === 'business' && (p.companyName || p.designation || p.assignedTeamMember?.fullName) && (
+                        <div className="text-[11px] text-[#5f5e61] truncate">
+                          {[p.designation, p.companyName, p.assignedTeamMember?.fullName ? `Team: ${p.assignedTeamMember.fullName}` : null]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </div>
+                      )}
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-1 shrink-0">

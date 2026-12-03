@@ -110,10 +110,40 @@ export const profiles = pgTable('profiles', {
    */
   usernameLocked: boolean('username_locked').notNull().default(false),
   usernameLockedAt: timestamp('username_locked_at'),
+  companyId: varchar('company_id', { length: 64 }),
+  assignedTeamMemberId: varchar('assigned_team_member_id', { length: 64 }),
+  designation: varchar('designation', { length: 80 }),
+  department: varchar('department', { length: 60 }),
+  employeeCode: varchar('employee_code', { length: 64 }),
+  directPhone: varchar('direct_phone', { length: 32 }),
+  workEmail: varchar('work_email', { length: 254 }),
+  phoneExtension: varchar('phone_extension', { length: 6 }),
+  personalSocials: jsonb('personal_socials').$type<{ platform: string; url: string }[]>().notNull().default([]),
+  locationOverride: varchar('location_override', { length: 255 }),
+  visibility: jsonb('visibility').$type<{
+    showAbout: boolean;
+    showBranches: boolean;
+    showVentures: boolean;
+    showCatalogue: boolean;
+    showCompanySocials: boolean;
+    showBusinessHours: boolean;
+    showGst: boolean;
+  }>().notNull().default({
+    showAbout: true,
+    showBranches: true,
+    showVentures: true,
+    showCatalogue: true,
+    showCompanySocials: true,
+    showBusinessHours: true,
+    showGst: true,
+  }),
   deletedAt: timestamp('deleted_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
-});
+}, (table) => ({
+  companyIdIdx: index('idx_profiles_company_id').on(table.companyId),
+  assignedTeamMemberIdIdx: index('idx_profiles_assigned_team_member_id').on(table.assignedTeamMemberId),
+}));
 
 /**
  * Associated Businesses Table (Multiple Business Support for Personal Profiles)
