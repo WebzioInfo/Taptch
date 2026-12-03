@@ -1,0 +1,10 @@
+.tb-root {
+  font-family: 'Figtree', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: #E9DCCB;
+  color: #2B1B14;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tb-root * {
+  box-sizing: border-box;
+}

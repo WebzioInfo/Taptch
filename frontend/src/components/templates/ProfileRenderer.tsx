@@ -25,6 +25,9 @@ import { CreativeAgencyTemplate } from './layouts/CreativeAgencyTemplate';
 import { NfcPreviewStudio } from './layouts/NfcPreviewStudio';
 import { CinematicProfileTemplate } from './layouts/CinematicProfileTemplate';
 import { DarkPremiumTemplate } from './layouts/DarkPremiumTemplate';
+import { IndigoBannerTemplate } from './layouts/IndigoBannerTemplate';
+import { TerracottaHeroTemplate } from './layouts/TerracottaHeroTemplate';
+import { TealBentoTemplate } from './layouts/TealBentoTemplate';
 import { CustomHtmlTemplateRenderer } from './CustomHtmlTemplateRenderer';
 import type { CompiledTemplatePackage } from '@/lib/custom-template-renderer';
 import { getTemplateDefaultThemeConfig } from '../../modules/templates/constants';
@@ -250,6 +253,9 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
   const isKnownTemplate =
     templateId === 'cinematic-noir' ||
     templateId === 'dark-premium' ||
+    templateId === 'indigo-banner' ||
+    templateId === 'terracotta-hero' ||
+    templateId === 'teal-bento' ||
     KNOWN_BUSINESS_TEMPLATE_IDS.has(templateId);
   if (!rawTemplateNorm || !isKnownTemplate) {
     console.warn('[ProfileRenderer] Unknown or missing templateId:', {
@@ -341,6 +347,12 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
         return <CreativeAgencyTemplate key="creative-agency" {...layoutProps} />;
       case 'dark-premium':
         return <DarkPremiumTemplate key="dark-premium" {...layoutProps} />;
+      case 'indigo-banner':
+        return <IndigoBannerTemplate key="indigo-banner" {...layoutProps} />;
+      case 'terracotta-hero':
+        return <TerracottaHeroTemplate key="terracotta-hero" {...layoutProps} />;
+      case 'teal-bento':
+        return <TealBentoTemplate key="teal-bento" {...layoutProps} />;
       case 'cinematic-noir':
         return <CinematicProfileTemplate key="cinematic-noir" {...layoutProps} />;
       case 'unknown':

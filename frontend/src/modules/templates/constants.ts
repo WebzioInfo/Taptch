@@ -39,9 +39,54 @@ export const DARK_PREMIUM_DEFAULT_PALETTE: ThemeColorsConfig = {
   border: '#22252A',
 };
 
+export const INDIGO_BANNER_DEFAULT_PALETTE: ThemeColorsConfig = {
+  primary: '#4338CA',
+  secondary: '#4F46E5',
+  accent: '#4338CA',
+  background: '#E8E9F5',
+  cardBackground: '#FFFFFF',
+  surface: '#F1F1FA',
+  text: '#14142B',
+  heading: '#14142B',
+  buttonBackground: '#4338CA',
+  buttonText: '#FFFFFF',
+  border: '#E0E1F0',
+};
+
+export const TERRACOTTA_HERO_DEFAULT_PALETTE: ThemeColorsConfig = {
+  primary: '#B4472B',
+  secondary: '#9E3C22',
+  accent: '#B4472B',
+  background: '#E9DCCB',
+  cardBackground: '#FFF8F0',
+  surface: '#F6EADB',
+  text: '#2B1B14',
+  heading: '#2B1B14',
+  buttonBackground: '#B4472B',
+  buttonText: '#FFFFFF',
+  border: '#E6D6C3',
+};
+
+export const TEAL_BENTO_DEFAULT_PALETTE: ThemeColorsConfig = {
+  primary: '#FF7A59',
+  secondary: '#FF8F72',
+  accent: '#FF7A59',
+  background: '#031A19',
+  cardBackground: '#0A2927',
+  surface: '#103836',
+  text: '#E9F5F2',
+  heading: '#E9F5F2',
+  buttonBackground: '#FF7A59',
+  buttonText: '#031A19',
+  border: '#1A4E49',
+};
+
 export const DEFAULT_THEME_PALETTES: Record<string, ThemeColorsConfig> = {
   'cinematic-noir': CINEMATIC_DEFAULT_PALETTE,
   'dark-premium': DARK_PREMIUM_DEFAULT_PALETTE,
+  'indigo-banner': INDIGO_BANNER_DEFAULT_PALETTE,
+  'terracotta-hero': TERRACOTTA_HERO_DEFAULT_PALETTE,
+  'teal-bento': TEAL_BENTO_DEFAULT_PALETTE,
 };
 
 export const PLAN_TIER_RANK: Record<'nano' | 'micro' | 'mini' | 'max', number> = {
@@ -133,6 +178,81 @@ export const STANDARD_TEMPLATES: StandardTemplateDefinition[] = [
       background: '#08090A',
       surface: '#121316',
       text: '#F4F4F6',
+    },
+  },
+  {
+    id: 'indigo-banner',
+    slug: 'indigo-banner',
+    name: 'Indigo Banner',
+    description:
+      'Crisp white card topped with a bold indigo banner, overlapping square portrait, swipeable venture cards, and 2x2 contact tiles.',
+    category: 'corporate',
+    templateType: 'PERSONAL',
+    supportedProfileTypes: ['personal'],
+    thumbnailUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&auto=format&fit=crop&q=80',
+    premiumTier: 'nano',
+    requiredPlanId: 'nano',
+    features: [
+      'Indigo Banner Header',
+      'Manrope Typography',
+      'Swipeable Venture Cards',
+      '2x2 Direct Contact Tiles & UPI QR',
+    ],
+    defaultColors: {
+      primary: '#4338CA',
+      background: '#E8E9F5',
+      surface: '#F1F1FA',
+      text: '#14142B',
+    },
+  },
+  {
+    id: 'terracotta-hero',
+    slug: 'terracotta-hero',
+    name: 'Terracotta Hero',
+    description:
+      'Warm sandstone editorial profile with a 4:5 hero portrait, overlapping cream sheet, vertical venture timeline, and sticky action bar.',
+    category: 'luxury',
+    templateType: 'PERSONAL',
+    supportedProfileTypes: ['personal'],
+    thumbnailUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&auto=format&fit=crop&q=80',
+    premiumTier: 'nano',
+    requiredPlanId: 'nano',
+    features: [
+      '4:5 Portrait Hero',
+      'Figtree Typography',
+      'Vertical Venture Timeline',
+      'Sticky Bottom Action Bar & UPI QR',
+    ],
+    defaultColors: {
+      primary: '#B4472B',
+      background: '#E9DCCB',
+      surface: '#F6EADB',
+      text: '#2B1B14',
+    },
+  },
+  {
+    id: 'teal-bento',
+    slug: 'teal-bento',
+    name: 'Teal Bento',
+    description:
+      'Deep botanical teal 2-column bento grid with coral accents, modular tiles for ventures and contacts, and crisp Sora typography.',
+    category: 'creative',
+    templateType: 'PERSONAL',
+    supportedProfileTypes: ['personal'],
+    thumbnailUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&auto=format&fit=crop&q=80',
+    premiumTier: 'nano',
+    requiredPlanId: 'nano',
+    features: [
+      '2-Column Bento Grid',
+      'Sora Typography',
+      'Modular Venture & Contact Tiles',
+      'Inline UPI Payment Tile',
+    ],
+    defaultColors: {
+      primary: '#FF7A59',
+      background: '#031A19',
+      surface: '#103836',
+      text: '#E9F5F2',
     },
   },
 ];

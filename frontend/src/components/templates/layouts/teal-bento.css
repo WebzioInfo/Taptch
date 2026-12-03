@@ -1,0 +1,10 @@
+.tc-root {
+  font-family: 'Sora', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: #031A19;
+  color: #E9F5F2;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tc-root * {
+  box-sizing: border-box;
+}

@@ -237,4 +237,83 @@ describe('Admin Template Management Dashboard & CustomHtmlTemplateRenderer', () 
     );
     expect(onSaved).toHaveBeenCalled();
   });
+
+  it('renders 4-block palette swatches instead of thumbnail photos in AdminTemplatesPage rows, and neutral empty swatch when palette data is missing', async () => {
+    vi.spyOn(ApiClient, 'get').mockResolvedValueOnce({
+      items: [
+        {
+          id: 'cinematic-noir',
+          name: 'Cinematic Digital Profile',
+          slug: 'cinematic-noir',
+          description: 'Dark editorial portrait profile',
+          category: 'luxury',
+          templateType: 'PERSONAL',
+          supportedProfileTypes: ['personal'],
+          thumbnailUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d',
+          status: 'PUBLISHED',
+          isActive: true,
+          templateSource: 'builtin',
+          currentVersion: 1,
+          publishedVersion: 1,
+          usageCount: 1,
+          createdAt: '2026-11-29T10:00:00.000Z',
+          updatedAt: '2026-11-30T10:00:00.000Z',
+        },
+        {
+          id: 'indigo-banner',
+          name: 'Indigo Banner',
+          slug: 'indigo-banner',
+          description: 'Crisp white card with indigo banner',
+          category: 'corporate',
+          templateType: 'PERSONAL',
+          supportedProfileTypes: ['personal'],
+          thumbnailUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d',
+          status: 'PUBLISHED',
+          isActive: true,
+          templateSource: 'builtin',
+          currentVersion: 1,
+          publishedVersion: 1,
+          usageCount: 0,
+          createdAt: '2026-11-29T10:00:00.000Z',
+          updatedAt: '2026-11-30T10:00:00.000Z',
+        },
+        {
+          id: 'custom-no-palette',
+          name: 'Custom No Palette',
+          slug: 'custom-no-palette',
+          description: 'Custom template without palette',
+          category: 'minimal',
+          templateType: 'BUSINESS',
+          supportedProfileTypes: ['business'],
+          thumbnailUrl: '',
+          status: 'DRAFT',
+          isActive: false,
+          templateSource: 'custom_html',
+          currentVersion: 1,
+          publishedVersion: null,
+          usageCount: 0,
+          createdAt: '2026-11-29T10:00:00.000Z',
+          updatedAt: '2026-11-30T10:00:00.000Z',
+        },
+      ],
+      total: 3,
+      page: 1,
+      pageSize: 20,
+      stats: { total: 3, active: 2, inactive: 0, draft: 1, personal: 2, business: 1 },
+    });
+
+    renderWithQuery(<AdminTemplatesPage />);
+    await flush();
+
+    // No person photos or thumbnail <img> tags in table rows
+    expect(container.querySelectorAll('table img').length).toBe(0);
+
+    // 2 palette swatches (cinematic-noir, indigo-banner) + 1 neutral empty swatch (custom-no-palette) in desktop table
+    const swatches = container.querySelectorAll('table [data-testid="template-palette-swatch"]');
+    const emptySwatches = container.querySelectorAll('table [data-testid="template-palette-swatch-empty"]');
+    expect(swatches.length).toBe(2);
+    expect(emptySwatches.length).toBe(1);
+    expect(swatches[0].textContent).toContain('Aa');
+    expect(swatches[1].textContent).toContain('Aa');
+  });
 });

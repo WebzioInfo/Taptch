@@ -7,6 +7,7 @@ import { useSession } from '../lib/auth/client';
 import { UsernameInput } from '../components/profiles/UsernameInput';
 import { validateUsernameFormat } from '../config/reservedUsernames';
 import { ProfileRenderer, canonicalTemplateId } from '../components/templates/ProfileRenderer';
+import { TemplatePaletteSwatch } from '../components/templates/TemplatePaletteSwatch';
 import { buildPreviewWithSampleFallback } from '../lib/builder-sample-preview';
 import {
   buildProfileSaveErrorNotification,
@@ -697,1443 +698,207 @@ export function BuilderPage() {
     ]);
   };
 
-      if (isLoading) {
-        return (
-          <div
-            data-theme="light"
-            data-studio="true"
-            className="min-h-screen bg-[#f8f9fa] text-[#191c1d] font-['Geist',sans-serif] flex flex-col"
-          >
-            <header className="sticky top-0 z-40 h-14 lg:h-16 bg-[#f8f9fa]/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-              <div className="h-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-[#e7e8e9] animate-pulse" />
-                  <div className="space-y-1.5">
-                    <div className="h-4 w-32 rounded-full bg-[#e7e8e9] animate-pulse" />
-                    <div className="h-3 w-24 rounded-full bg-[#edeeef] animate-pulse hidden sm:block" />
-                  </div>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <div className="h-4 w-12 rounded-full bg-[#edeeef] animate-pulse" />
-                  <div className="hidden lg:block h-9 w-24 rounded-full bg-[#e7e8e9] animate-pulse" />
-                  <div className="hidden lg:block h-9 w-24 rounded-full bg-[#e1e3e4] animate-pulse" />
-                </div>
-              </div>
-            </header>
-
-            <main className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-20 py-4 lg:py-6 flex flex-col gap-6">
-              <div className="flex flex-col gap-3">
-                <div className="grid grid-cols-4 gap-3">
-                  <div className="h-1.5 rounded-full bg-[#d9dadb] animate-pulse" />
-                  <div className="h-1.5 rounded-full bg-[#e7e8e9] animate-pulse" />
-                  <div className="h-1.5 rounded-full bg-[#edeeef] animate-pulse" />
-                  <div className="h-1.5 rounded-full bg-[#edeeef] animate-pulse" />
-                </div>
-                <div className="hidden lg:grid grid-cols-4 gap-3">
-                  <div className="h-9 rounded-full bg-[#e1e3e4] animate-pulse" />
-                  <div className="h-9 rounded-full bg-[#e7e8e9] animate-pulse" />
-                  <div className="h-9 rounded-full bg-[#edeeef] animate-pulse" />
-                  <div className="h-9 rounded-full bg-[#edeeef] animate-pulse" />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-                <div className="lg:col-span-7 max-w-[680px] w-full flex flex-col gap-6">
-                  <div className="space-y-2.5">
-                    <div className="h-8 w-72 max-w-full rounded-full bg-[#e7e8e9] animate-pulse" />
-                    <div className="h-4 w-96 max-w-full rounded-full bg-[#edeeef] animate-pulse" />
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="h-28 rounded-xl bg-[#f3f4f5] animate-pulse" />
-                    <div className="h-28 rounded-xl bg-[#f3f4f5] animate-pulse" />
-                    <div className="h-28 rounded-xl bg-[#f3f4f5] animate-pulse" />
-                  </div>
-                  <div className="h-48 rounded-2xl bg-[#f3f4f5] animate-pulse" />
-                </div>
-                <div className="hidden lg:flex lg:col-span-5 flex-col items-center">
-                  <div className="h-3 w-36 rounded-full bg-[#e7e8e9] animate-pulse mb-4" />
-                  <div className="w-[340px] h-[640px] rounded-[3rem] bg-[#e7e8e9] animate-pulse" />
-                </div>
-              </div>
-            </main>
-          </div>
-        );
-      }
-
-      if (!isNew && isProfileError) {
-        return (
-          <div data-theme="light" data-studio="true" className="min-h-screen flex items-center justify-center bg-[#f8f9fa] p-6 font-['Geist',sans-serif]">
-            <div className="max-w-md w-full p-8 rounded-2xl bg-[#ffffff] shadow-sm text-center space-y-5">
-              <AlertCircle className="w-8 h-8 text-[#ba1a1a] mx-auto" />
+  if (isLoading) {
+    return (
+      <div
+        data-theme="light"
+        data-studio="true"
+        className="min-h-screen bg-[#f8f9fa] text-[#191c1d] font-['Geist',sans-serif] flex flex-col"
+      >
+        <header className="sticky top-0 z-40 h-14 lg:h-16 bg-[#f8f9fa]/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+          <div className="h-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full bg-[#e7e8e9] animate-pulse" />
               <div className="space-y-1.5">
-                <h2 className="text-[18px] font-semibold text-[#191c1d]">Unable to Load Profile</h2>
-                <p className="text-[14px] text-[#4B4B4B]">
-                  {(profileError as Error)?.message || 'The requested profile could not be retrieved.'}
-                </p>
+                <div className="h-4 w-32 rounded-full bg-[#e7e8e9] animate-pulse" />
+                <div className="h-3 w-24 rounded-full bg-[#edeeef] animate-pulse hidden sm:block" />
               </div>
-              <div className="flex items-center justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => refetchProfile()}
-                  className="px-5 py-2.5 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-xs font-medium text-[#191c1d] transition-colors cursor-pointer"
-                >
-                  Retry
-                </button>
-                <Link
-                  to="/dashboard"
-                  className="px-5 py-2.5 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs font-medium text-[#ffffff] transition-colors"
-                >
-                  Back to Profiles
-                </Link>
-              </div>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <div className="h-4 w-12 rounded-full bg-[#edeeef] animate-pulse" />
+              <div className="hidden lg:block h-9 w-24 rounded-full bg-[#e7e8e9] animate-pulse" />
+              <div className="hidden lg:block h-9 w-24 rounded-full bg-[#e1e3e4] animate-pulse" />
             </div>
           </div>
-        );
-      }
+        </header>
 
-      const tabList = [
-        { id: 'theme', label: '1. Theme & Style', shortLabel: 'Theme & Style', icon: Palette },
-        { id: 'identity', label: profileType === 'personal' ? '2. Identity & Card' : '2. Company Info', shortLabel: profileType === 'personal' ? 'Identity & Card' : 'Company Info', icon: User },
-        { id: 'socials', label: '3. Social Channels', shortLabel: 'Social Channels', icon: Share2 },
-        { id: 'businesses', label: profileType === 'business' ? '4. Branches & Ventures' : '4. Ventures', shortLabel: profileType === 'business' ? 'Branches & Ventures' : 'Ventures', icon: Briefcase },
-        ...(profileType === 'business'
-          ? [
-            { id: 'catalogue', label: '5. Products & Menu', shortLabel: 'Products & Menu', icon: ShoppingBag },
-          ]
-          : []),
-      ];
-
-      const currentStepIndex = Math.max(0, tabList.findIndex((t) => t.id === activeTab));
-      const activeTabObj = tabList[currentStepIndex] ?? tabList[0];
-      const activeTabShort = activeTabObj?.shortLabel ?? 'Edit';
-      const progressPercent = Math.round(((currentStepIndex + 1) / tabList.length) * 100);
-      const prevTab = currentStepIndex > 0 ? tabList[currentStepIndex - 1] : null;
-      const nextTab = currentStepIndex < tabList.length - 1 ? tabList[currentStepIndex + 1] : null;
-
-      const filteredTemplates = availableTemplates.filter((tpl: any) => {
-        const requiredType = profileType.toUpperCase();
-        return (
-          tpl.templateType === 'BOTH' ||
-          tpl.templateType === requiredType ||
-          (tpl.supportedProfileTypes && tpl.supportedProfileTypes.includes(profileType))
-        );
-      });
-
-      const hasValidationErrors = Boolean(fieldErrors.displayName || fieldErrors.slug);
-
-      return (
-        <div
-          data-theme="light"
-          data-studio="true"
-          className="min-h-screen bg-[#f8f9fa] text-[#191c1d] font-['Geist',sans-serif] flex flex-col selection:bg-[#000000] selection:text-[#ffffff]"
-        >
-          {/* Top Studio Header Bar */}
-          <header className="sticky top-0 w-full z-40 bg-[#f8f9fa]/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe">
-            <div className="h-14 lg:h-16 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-                <Link
-                  to="/dashboard"
-                  onClick={(e) => {
-                    if (isBusy) e.preventDefault();
-                  }}
-                  aria-disabled={isBusy}
-                  className={`w-10 h-10 -ml-1.5 sm:ml-0 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#191c1d] transition-colors shrink-0 ${
-                    isBusy ? 'opacity-50 pointer-events-none' : ''
-                  }`}
-                  title="Back to Profiles"
-                  aria-label="Back to Profiles"
-                >
-                  <ArrowLeft className="w-5 h-5" />
-                </Link>
-                <div className="min-w-0">
-                  <div className="flex items-baseline gap-2 min-w-0">
-                    <h1 className="text-[15px] sm:text-base font-semibold tracking-[-0.01em] text-[#191c1d] truncate">
-                      {displayName || 'New Profile Studio'}
-                    </h1>
-                    {slug && (
-                      <a
-                        href={`/${slug}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-0.5 text-xs text-[#4B4B4B] hover:text-[#191c1d] font-mono shrink-0 transition-colors"
-                      >
-                        <span>/{slug}</span>
-                        <ExternalLink className="w-3 h-3 hidden sm:inline" />
-                      </a>
-                    )}
-                  </div>
-                  <p className="hidden sm:block text-xs uppercase tracking-[0.04em] font-medium text-[#4B4B4B]">
-                    Profile &amp; Template Studio
-                  </p>
-                </div>
-              </div>
-
-              {/* Right Header: Autosave status + Desktop Save Draft / Publish */}
-              <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-                <div className="flex items-center">
-                  {isAutosaving ? (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3f4f5] text-xs font-medium text-[#4B4B4B]">
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[#000000]" />
-                      <span>Autosaving...</span>
-                    </span>
-                  ) : isSavingDraft ? (
-                    <span className="hidden sm:inline-block text-xs font-medium text-[#4B4B4B]">
-                      Saving draft...
-                    </span>
-                  ) : isPublishing ? (
-                    <span className="hidden sm:inline-block text-xs font-medium text-[#4B4B4B]">
-                      Publishing...
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[#4B4B4B]">
-                      <Check className="w-3.5 h-3.5 text-[#166534] hidden sm:inline" />
-                      <span>{saveStatusText}</span>
-                    </span>
-                  )}
-                </div>
-
-                {/* Desktop Actions (>= lg) */}
-                <div className="hidden lg:flex items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => handleSaveAction('draft')}
-                    disabled={isBusy}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-xs font-medium text-[#191c1d] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[38px]"
-                  >
-                    {isSavingDraft ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Saving...</span>
-                      </>
-                    ) : (
-                      <span>Save Draft</span>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleSaveAction('publish')}
-                    disabled={isBusy}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs font-medium text-[#ffffff] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[38px]"
-                  >
-                    {isPublishing ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Publishing...</span>
-                      </>
-                    ) : (
-                      <span>Publish</span>
-                    )}
-                  </button>
-                </div>
-              </div>
+        <main className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-20 py-4 lg:py-6 flex flex-col gap-6">
+          <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-4 gap-3">
+              <div className="h-1.5 rounded-full bg-[#d9dadb] animate-pulse" />
+              <div className="h-1.5 rounded-full bg-[#e7e8e9] animate-pulse" />
+              <div className="h-1.5 rounded-full bg-[#edeeef] animate-pulse" />
+              <div className="h-1.5 rounded-full bg-[#edeeef] animate-pulse" />
             </div>
-          </header>
+            <div className="hidden lg:grid grid-cols-4 gap-3">
+              <div className="h-9 rounded-full bg-[#e1e3e4] animate-pulse" />
+              <div className="h-9 rounded-full bg-[#e7e8e9] animate-pulse" />
+              <div className="h-9 rounded-full bg-[#edeeef] animate-pulse" />
+              <div className="h-9 rounded-full bg-[#edeeef] animate-pulse" />
+            </div>
+          </div>
 
-          {/* Notification Toast */}
-          {notification && (
-            <div
-              role="alert"
-              className={`fixed top-16 sm:top-20 right-4 left-4 sm:left-auto sm:max-w-md z-50 px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-medium ${
-                notification.type === 'success'
-                  ? 'bg-[#000000] text-[#ffffff]'
-                  : notification.type === 'limit_reached'
-                    ? 'bg-[#ffffff] text-[#191c1d] ring-1 ring-[#000000]'
-                    : notification.type === 'info'
-                      ? 'bg-[#ffffff] text-[#191c1d] shadow-lg'
-                      : 'bg-[#ffdad6] text-[#93000a]'
-              }`}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            <div className="lg:col-span-7 max-w-[680px] w-full flex flex-col gap-6">
+              <div className="space-y-2.5">
+                <div className="h-8 w-72 max-w-full rounded-full bg-[#e7e8e9] animate-pulse" />
+                <div className="h-4 w-96 max-w-full rounded-full bg-[#edeeef] animate-pulse" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="h-28 rounded-xl bg-[#f3f4f5] animate-pulse" />
+                <div className="h-28 rounded-xl bg-[#f3f4f5] animate-pulse" />
+                <div className="h-28 rounded-xl bg-[#f3f4f5] animate-pulse" />
+              </div>
+              <div className="h-48 rounded-2xl bg-[#f3f4f5] animate-pulse" />
+            </div>
+            <div className="hidden lg:flex lg:col-span-5 flex-col items-center">
+              <div className="h-3 w-36 rounded-full bg-[#e7e8e9] animate-pulse mb-4" />
+              <div className="w-[340px] h-[640px] rounded-[3rem] bg-[#e7e8e9] animate-pulse" />
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (!isNew && isProfileError) {
+    return (
+      <div data-theme="light" data-studio="true" className="min-h-screen flex items-center justify-center bg-[#f8f9fa] p-6 font-['Geist',sans-serif]">
+        <div className="max-w-md w-full p-8 rounded-2xl bg-[#ffffff] shadow-sm text-center space-y-5">
+          <AlertCircle className="w-8 h-8 text-[#ba1a1a] mx-auto" />
+          <div className="space-y-1.5">
+            <h2 className="text-[18px] font-semibold text-[#191c1d]">Unable to Load Profile</h2>
+            <p className="text-[14px] text-[#4B4B4B]">
+              {(profileError as Error)?.message || 'The requested profile could not be retrieved.'}
+            </p>
+          </div>
+          <div className="flex items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => refetchProfile()}
+              className="px-5 py-2.5 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-xs font-medium text-[#191c1d] transition-colors cursor-pointer"
             >
-              {notification.type === 'success' ? (
-                <Check className="w-4 h-4 shrink-0" />
+              Retry
+            </button>
+            <Link
+              to="/dashboard"
+              className="px-5 py-2.5 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs font-medium text-[#ffffff] transition-colors"
+            >
+              Back to Profiles
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const tabList = [
+    { id: 'theme', label: '1. Theme & Style', shortLabel: 'Theme & Style', icon: Palette },
+    { id: 'identity', label: profileType === 'personal' ? '2. Identity & Card' : '2. Company Info', shortLabel: profileType === 'personal' ? 'Identity & Card' : 'Company Info', icon: User },
+    { id: 'socials', label: '3. Social Channels', shortLabel: 'Social Channels', icon: Share2 },
+    { id: 'businesses', label: profileType === 'business' ? '4. Branches & Ventures' : '4. Ventures', shortLabel: profileType === 'business' ? 'Branches & Ventures' : 'Ventures', icon: Briefcase },
+    ...(profileType === 'business'
+      ? [
+        { id: 'catalogue', label: '5. Products & Menu', shortLabel: 'Products & Menu', icon: ShoppingBag },
+      ]
+      : []),
+  ];
+
+  const currentStepIndex = Math.max(0, tabList.findIndex((t) => t.id === activeTab));
+  const activeTabObj = tabList[currentStepIndex] ?? tabList[0];
+  const activeTabShort = activeTabObj?.shortLabel ?? 'Edit';
+  const progressPercent = Math.round(((currentStepIndex + 1) / tabList.length) * 100);
+  const prevTab = currentStepIndex > 0 ? tabList[currentStepIndex - 1] : null;
+  const nextTab = currentStepIndex < tabList.length - 1 ? tabList[currentStepIndex + 1] : null;
+
+  const filteredTemplates = availableTemplates.filter((tpl: any) => {
+    const requiredType = profileType.toUpperCase();
+    return (
+      tpl.templateType === 'BOTH' ||
+      tpl.templateType === requiredType ||
+      (tpl.supportedProfileTypes && tpl.supportedProfileTypes.includes(profileType))
+    );
+  });
+
+  const hasValidationErrors = Boolean(fieldErrors.displayName || fieldErrors.slug);
+
+  return (
+    <div
+      data-theme="light"
+      data-studio="true"
+      className="min-h-screen bg-[#f8f9fa] text-[#191c1d] font-['Geist',sans-serif] flex flex-col selection:bg-[#000000] selection:text-[#ffffff]"
+    >
+      {/* Top Studio Header Bar */}
+      <header className="sticky top-0 w-full z-40 bg-[#f8f9fa]/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe">
+        <div className="h-14 lg:h-16 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+            <Link
+              to="/dashboard"
+              onClick={(e) => {
+                if (isBusy) e.preventDefault();
+              }}
+              aria-disabled={isBusy}
+              className={`w-10 h-10 -ml-1.5 sm:ml-0 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#191c1d] transition-colors shrink-0 ${isBusy ? 'opacity-50 pointer-events-none' : ''
+                }`}
+              title="Back to Profiles"
+              aria-label="Back to Profiles"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Link>
+            <div className="min-w-0">
+              <div className="flex items-baseline gap-2 min-w-0">
+                <h1 className="text-[15px] sm:text-base font-semibold tracking-[-0.01em] text-[#191c1d] truncate">
+                  {displayName || 'New Profile Studio'}
+                </h1>
+                {slug && (
+                  <a
+                    href={`/${slug}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-0.5 text-xs text-[#4B4B4B] hover:text-[#191c1d] font-mono shrink-0 transition-colors"
+                  >
+                    <span>/{slug}</span>
+                    <ExternalLink className="w-3 h-3 hidden sm:inline" />
+                  </a>
+                )}
+              </div>
+              <p className="hidden sm:block text-xs uppercase tracking-[0.04em] font-medium text-[#4B4B4B]">
+                Profile &amp; Template Studio
+              </p>
+            </div>
+          </div>
+
+          {/* Right Header: Autosave status + Desktop Save Draft / Publish */}
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div className="flex items-center">
+              {isAutosaving ? (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3f4f5] text-xs font-medium text-[#4B4B4B]">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#000000]" />
+                  <span>Autosaving...</span>
+                </span>
+              ) : isSavingDraft ? (
+                <span className="hidden sm:inline-block text-xs font-medium text-[#4B4B4B]">
+                  Saving draft...
+                </span>
+              ) : isPublishing ? (
+                <span className="hidden sm:inline-block text-xs font-medium text-[#4B4B4B]">
+                  Publishing...
+                </span>
               ) : (
-                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#4B4B4B]">
+                  <Check className="w-3.5 h-3.5 text-[#166534] hidden sm:inline" />
+                  <span>{saveStatusText}</span>
+                </span>
               )}
-              <span className="flex-1">{notification.message}</span>
-              <button
-                type="button"
-                onClick={dismissNotification}
-                aria-label="Dismiss notification"
-                className="p-1 rounded-full opacity-70 hover:opacity-100 shrink-0 cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
             </div>
-          )}
 
-          {/* Main Studio Content */}
-          <main className="w-full flex-1">
-            <div className="max-w-[1440px] mx-auto w-full px-4 sm:px-6 lg:px-12 xl:px-20 py-4 lg:py-6">
-              {/* Context Line */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 lg:pb-5">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="text-[14px] font-medium text-[#191c1d]">
-                    {profileType === 'business' ? 'Business Profile Studio' : 'Personal Visiting Card Studio'}
-                  </span>
-                  <span className="px-3 py-1 rounded-full bg-[#e7e8e9] text-[#4B4B4B] text-xs font-medium uppercase tracking-[0.04em]">
-                    {profileType === 'business' ? 'Business Account' : 'Personal Account'}
-                  </span>
-                </div>
-                {isNew && userAccountType === 'personal' && userProfiles.length > 0 ? (
-                  <Link
-                    to={`/builder/${userProfiles[0].id}`}
-                    className="text-xs sm:text-sm font-medium text-[#4B4B4B] hover:text-[#191c1d] transition-colors inline-flex items-center gap-1"
-                  >
-                    <span>Edit Existing Profile →</span>
-                  </Link>
-                ) : (
-                  <span className="text-xs font-medium text-[#4B4B4B]">
-                    {profileType === 'business' ? 'Business Templates' : 'Personal Templates'}
-                  </span>
-                )}
-              </div>
-
-              {/* Mobile Stepper & Expandable Step Switcher (< lg) */}
-              <div className="lg:hidden pb-5 relative">
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => setIsMobileStepSwitcherOpen((prev) => !prev)}
-                    aria-expanded={isMobileStepSwitcherOpen}
-                    className="inline-flex items-center gap-2 min-h-[44px] pr-2 text-left text-xs font-medium uppercase tracking-[0.04em] text-[#191c1d] disabled:opacity-50 cursor-pointer"
-                  >
-                    <span>
-                      Step {currentStepIndex + 1} of {tabList.length} · {activeTabShort}
-                    </span>
-                    <ChevronDown
-                      className={`w-4 h-4 text-[#4B4B4B] transition-transform duration-200 ${
-                        isMobileStepSwitcherOpen ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </button>
-                  <span className="text-xs font-medium text-[#4B4B4B]">{progressPercent}%</span>
-                </div>
-
-                {/* Segmented Progress Line */}
-                <div
-                  className="grid gap-1.5 w-full"
-                  style={{ gridTemplateColumns: `repeat(${tabList.length}, minmax(0, 1fr))` }}
-                >
-                  {tabList.map((tab, idx) => {
-                    const isFilled = idx <= currentStepIndex;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        disabled={isBusy}
-                        aria-label={tab.label}
-                        onClick={() => {
-                          setActiveTab(tab.id as any);
-                          setIsMobileStepSwitcherOpen(false);
-                        }}
-                        className="py-2 flex items-center focus:outline-none cursor-pointer disabled:opacity-50"
-                      >
-                        <span
-                          className={`w-full h-1.5 rounded-full transition-colors ${
-                            isFilled ? 'bg-[#000000]' : 'bg-[#e1e3e4]'
-                          }`}
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Mobile Step Switcher Dropdown */}
-                {isMobileStepSwitcherOpen && (
-                  <div className="mt-2 p-2 rounded-2xl bg-[#ffffff] shadow-xl flex flex-col gap-1 z-30 relative">
-                    {tabList.map((tab, idx) => {
-                      const isCurrent = idx === currentStepIndex;
-                      const isCompleted = idx < currentStepIndex;
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => {
-                            setActiveTab(tab.id as any);
-                            setIsMobileStepSwitcherOpen(false);
-                          }}
-                          className={`w-full min-h-[44px] px-4 py-2.5 rounded-xl flex items-center justify-between text-left text-[15px] transition-colors cursor-pointer ${
-                            isCurrent
-                              ? 'bg-[#000000] text-[#ffffff] font-medium'
-                              : 'text-[#191c1d] hover:bg-[#f3f4f5]'
-                          }`}
-                        >
-                          <span>{tab.label}</span>
-                          {isCompleted && <Check className="w-4 h-4 shrink-0" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Desktop Segmented Stepper (>= lg) */}
-              <nav aria-label="Studio Progress" className="hidden lg:block pb-6">
-                <div
-                  className="grid gap-4"
-                  style={{ gridTemplateColumns: `repeat(${tabList.length}, minmax(0, 1fr))` }}
-                >
-                  {tabList.map((tab, idx) => {
-                    const isCompleted = currentStepIndex > idx;
-                    const isCurrent = currentStepIndex === idx;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => setActiveTab(tab.id as any)}
-                        className="flex flex-col gap-2 text-left group cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
-                      >
-                        <div
-                          className={`h-1 w-full rounded-full transition-colors duration-200 ${
-                            isCurrent || isCompleted
-                              ? 'bg-[#000000]'
-                              : 'bg-[#e1e3e4] group-hover:bg-[#c7c6ca]'
-                          }`}
-                        />
-                        <span
-                          className={`text-xs sm:text-sm font-medium tracking-[0.01em] transition-colors flex items-center gap-1.5 ${
-                            isCurrent
-                              ? 'text-[#191c1d] font-semibold'
-                              : isCompleted
-                                ? 'text-[#4B4B4B]'
-                                : 'text-[#4B4B4B] opacity-75 group-hover:opacity-100 group-hover:text-[#191c1d]'
-                          }`}
-                        >
-                          {isCompleted && <Check className="w-3.5 h-3.5 text-[#191c1d] shrink-0" />}
-                          <span>{tab.label}</span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </nav>
-
-              {/* Main Two-Column Layout */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-                {/* Left Column: Form & Controls */}
-                <div className="lg:col-span-7 max-w-[680px] w-full flex flex-col gap-6 pb-28 lg:pb-8">
-                  {/* Validation Summary Banner */}
-                  {hasValidationErrors && (
-                    <div
-                      role="alert"
-                      className="rounded-2xl bg-[#ffdad6] text-[#93000a] px-5 py-3.5 flex items-center gap-3"
-                    >
-                      <AlertCircle className="w-5 h-5 shrink-0" />
-                      <p className="text-[14px] font-medium">
-                        Please fix the highlighted required fields before publishing.
-                      </p>
-                    </div>
-                  )}
-
-                  {/* STEP 1: THEME & STYLE */}
-                  {activeTab === 'theme' && (
-                    <div className="flex flex-col gap-6">
-                      <div className="flex flex-col gap-1.5">
-                        <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
-                          Step 1 — Select Visual Identity Template
-                        </h2>
-                        <p className="text-[14px] sm:text-[15px] text-[#4B4B4B] leading-relaxed">
-                          Select your architectural layout. Every theme automatically adapts your contact details and products, immediately visible in the live smartphone simulator.
-                        </p>
-                      </div>
-
-                      {/* Compact Colour-Combo Swatch Picker: 3 in a row on desktop, horizontal scroll with peek on mobile */}
-                      <div className="flex sm:grid sm:grid-cols-3 gap-3 overflow-x-auto sm:overflow-visible snap-x snap-mandatory py-1 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-none">
-                        {filteredTemplates.map((tpl: any) => {
-                          const canonical = canonicalTemplateId(tpl.id);
-                          const isSelected =
-                            templateId === canonical ||
-                            templateId === canonicalTemplateId(tpl.slug) ||
-                            templateId === tpl.id;
-                          const defaults = getTemplateDefaultThemeConfig(canonical);
-                          const rawCustom = isSelected ? themeColors : (themeCustomizations[canonical] || {});
-                          const cardColors: any = { ...defaults, ...rawCustom };
-
-                          const bgColor = tpl.defaultColors?.background || cardColors.background;
-                          const surfaceColor =
-                            tpl.defaultColors?.surface || cardColors.surface || cardColors.cardBackground;
-                          const accentColor =
-                            tpl.defaultColors?.primary || cardColors.accent || cardColors.primary;
-                          const textColor = tpl.defaultColors?.text || cardColors.text;
-
-                          return (
-                            <button
-                              key={tpl.id}
-                              type="button"
-                              onClick={() => handleSelectTheme(tpl.id)}
-                              className={`relative group text-left flex flex-col p-2.5 rounded-xl w-[240px] shrink-0 sm:w-auto sm:shrink snap-start transition-all duration-150 focus:outline-none cursor-pointer ${
-                                isSelected
-                                  ? 'ring-2 ring-[#000000] bg-[#ffffff]'
-                                  : 'bg-[#f3f4f5] hover:ring-1 hover:ring-[#77777b]'
-                              }`}
-                            >
-                              {isSelected && (
-                                <span className="absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-[#000000] text-[#ffffff] flex items-center justify-center">
-                                  <Check className="w-3 h-3 stroke-[2.5]" />
-                                </span>
-                              )}
-
-                              {/* 4-Block Real Palette Swatch Strip */}
-                              <div className="w-full h-14 rounded-lg overflow-hidden grid grid-cols-4">
-                                <div
-                                  className="h-full flex items-center justify-center text-xs font-semibold"
-                                  style={{ backgroundColor: bgColor, color: textColor }}
-                                >
-                                  Aa
-                                </div>
-                                <div className="h-full" style={{ backgroundColor: surfaceColor }} />
-                                <div className="h-full" style={{ backgroundColor: accentColor }} />
-                                <div className="h-full" style={{ backgroundColor: textColor }} />
-                              </div>
-
-                              {/* Compact Template Metadata */}
-                              <div className="mt-2.5 flex flex-col gap-0.5 min-w-0">
-                                <div className="flex items-center justify-between gap-2 min-w-0">
-                                  <span className="text-[14px] font-semibold text-[#191c1d] truncate">
-                                    {tpl.name}
-                                  </span>
-                                  <span className="px-2 py-0.5 rounded-full bg-[#e7e8e9] text-[#4B4B4B] text-xs font-medium uppercase tracking-[0.04em] shrink-0">
-                                    {(tpl.requiredPlanId || 'Free').toUpperCase()}
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-1.5 text-xs text-[#4B4B4B] min-w-0">
-                                  <span className="capitalize font-medium shrink-0">{tpl.category}</span>
-                                  <span aria-hidden="true">·</span>
-                                  <span className="truncate">{tpl.description}</span>
-                                </div>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {/* Profile Display Settings (Compact 5 Toggle Rows with thin dividers) */}
-                      <div className="flex flex-col gap-3">
-                        <div>
-                          <h3 className="text-[18px] leading-snug font-semibold tracking-[-0.01em] text-[#191c1d]">
-                            Profile Display Settings
-                          </h3>
-                          <p className="text-[14px] text-[#4B4B4B] mt-0.5">
-                            Control optional visual sections on your public profile. Empty sections are hidden automatically.
-                          </p>
-                        </div>
-
-                        <div className="flex flex-col divide-y divide-[#e1e3e4]">
-                          {[
-                            ...(profileType === 'personal'
-                              ? [
-                                  {
-                                    label: 'Cinematic Intro Curtain',
-                                    desc: 'Animated arrival sequence on first tap',
-                                    checked: showIntroOverlay,
-                                    setter: setShowIntroOverlay,
-                                  },
-                                ]
-                              : []),
-                            {
-                              label: 'Ventures',
-                              desc: 'Showcase companies, boards, and studios',
-                              checked: showVentures,
-                              setter: setShowVentures,
-                            },
-                            ...(profileType === 'personal'
-                              ? [
-                                  {
-                                    label: 'Education Line',
-                                    desc: 'Display alma mater and academic credentials',
-                                    checked: showEducation,
-                                    setter: setShowEducation,
-                                  },
-                                ]
-                              : []),
-                            {
-                              label: 'UPI Payment Card',
-                              desc: 'Instant QR and handle for seamless settlements',
-                              checked: showUpi,
-                              setter: setShowUpi,
-                            },
-                            ...(profileType === 'personal'
-                              ? [
-                                  {
-                                    label: 'Production Slate Footer',
-                                    desc: 'Subtle studio colophon at the base of your card',
-                                    checked: showFooterSlate,
-                                    setter: setShowFooterSlate,
-                                  },
-                                ]
-                              : []),
-                          ].map((toggle) => (
-                            <div
-                              key={toggle.label}
-                              className="flex items-center justify-between gap-4 py-2.5 min-h-[56px]"
-                            >
-                              <div className="flex flex-col min-w-0">
-                                <span className="text-[15px] font-medium text-[#191c1d]">
-                                  {toggle.label}
-                                </span>
-                                <span className="text-xs sm:text-[13px] text-[#4B4B4B] truncate">
-                                  {toggle.desc}
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                role="switch"
-                                aria-checked={toggle.checked}
-                                aria-label={toggle.label}
-                                onClick={() => toggle.setter(!toggle.checked)}
-                                className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full p-1 transition-colors duration-200 ${
-                                  toggle.checked ? 'bg-[#000000]' : 'bg-[#e1e3e4]'
-                                }`}
-                              >
-                                <span
-                                  className={`pointer-events-none inline-block h-5 w-5 rounded-full transition-transform duration-200 ${
-                                    toggle.checked
-                                      ? 'translate-x-5 bg-[#ffffff]'
-                                      : 'translate-x-0 bg-[#4B4B4B]'
-                                  }`}
-                                />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* STEP 2: IDENTITY & BASIC CONTACT */}
-                  {activeTab === 'identity' && (
-                    <div className="flex flex-col gap-6">
-                      <div className="flex flex-col gap-1.5">
-                        <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                          02 / Physical &amp; Digital Persona
-                        </span>
-                        <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
-                          Define your signature presence.
-                        </h2>
-                        <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
-                          Every detail below shapes both your NFC card’s digital handshake and your live visiting profile.
-                        </p>
-                      </div>
-
-                      <div className="flex flex-col gap-4">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div className="flex flex-col gap-1.5">
-                            <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                              {profileType === 'business' ? 'Business / Company Name *' : 'Full Display Name *'}
-                            </Label>
-                            <Input
-                              value={displayName}
-                              onChange={(e) => {
-                                setDisplayName(e.target.value);
-                                if (fieldErrors.displayName) {
-                                  setFieldErrors((prev) => ({ ...prev, displayName: undefined }));
-                                }
-                              }}
-                              aria-invalid={Boolean(fieldErrors.displayName)}
-                              placeholder={profileType === 'business' ? 'e.g. Nova Technologies' : 'e.g. Alex Morgan'}
-                              className={`min-h-[44px] rounded-xl px-4 text-[15px] text-[#191c1d] ${
-                                fieldErrors.displayName
-                                  ? 'bg-[#ffdad6]/25 border-[#ba1a1a]'
-                                  : 'bg-[#ffffff] border-[#c7c6ca]'
-                              }`}
-                            />
-                            {fieldErrors.displayName && (
-                              <p className="text-xs text-[#ba1a1a] flex items-center gap-1">
-                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                                <span>{fieldErrors.displayName}</span>
-                              </p>
-                            )}
-                          </div>
-
-                          <div className="flex flex-col gap-1.5">
-                            <UsernameInput
-                              value={slug}
-                              onChange={(val) => {
-                                setSlug(val);
-                                if (fieldErrors.slug) {
-                                  setFieldErrors((prev) => ({ ...prev, slug: undefined }));
-                                }
-                              }}
-                              originalUsername={profile?.slug}
-                              isLocked={Boolean(profile?.usernameLocked)}
-                              label="Username *"
-                              placeholder="john"
-                              onAvailabilityChange={setIsUsernameAvailable}
-                              hasError={Boolean(fieldErrors.slug)}
-                            />
-                            {fieldErrors.slug && (
-                              <p className="text-xs text-[#ba1a1a] flex items-center gap-1">
-                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                                <span>{fieldErrors.slug}</span>
-                              </p>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div className="flex flex-col gap-1.5">
-                            <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                              {profileType === 'business' ? 'Business Tagline / Industry' : 'Professional Headline / Role'}
-                            </Label>
-                            <Input
-                              value={headline}
-                              onChange={(e) => setHeadline(e.target.value)}
-                              placeholder={profileType === 'business' ? 'Enterprise Technology Solutions' : 'Managing Director • Nova Technologies'}
-                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
-                            />
-                          </div>
-                          <div className="flex flex-col gap-1.5">
-                            <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                              {profileType === 'business' ? 'Business Address / Location' : 'Location'}
-                            </Label>
-                            <Input
-                              value={address}
-                              onChange={(e) => setAddress(e.target.value)}
-                              placeholder="London, UK or Bengaluru, India"
-                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
-                            />
-                          </div>
-                        </div>
-
-                        <ImageUploadField
-                          label={profileType === 'business' ? 'Business Logo / Brand Photo' : 'Profile Photo / Avatar'}
-                          value={avatarUrl}
-                          onChange={setAvatarUrl}
-                          category="avatar"
-                          placeholder="https://images.unsplash.com/photo-..."
-                        />
-
-                        <div className="flex flex-col gap-1.5">
-                          <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                            {profileType === 'business' ? 'Business Description / About' : 'Bio / About Profile'}
-                          </Label>
-                          <Textarea
-                            value={bio}
-                            onChange={(e) => setBio(e.target.value)}
-                            rows={3}
-                            placeholder={
-                              profileType === 'business'
-                                ? 'Describe your company, products, services, and value proposition...'
-                                : 'Short intro about your work, expertise, or brand...'
-                            }
-                            className="rounded-xl bg-[#ffffff] border-[#c7c6ca] p-4 text-[15px] text-[#191c1d] resize-none"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Hairline Divider */}
-                      <div className="h-[1px] w-full bg-[#e1e3e4]" />
-
-                      {/* Direct Contact & Payment */}
-                      <div className="flex flex-col gap-4">
-                        <h3 className="text-[18px] leading-snug font-semibold tracking-[-0.01em] text-[#191c1d]">
-                          Direct Contact &amp; Payment
-                        </h3>
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div className="flex flex-col gap-1.5">
-                            <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                              Phone Number
-                            </Label>
-                            <Input
-                              type="tel"
-                              value={phone}
-                              onChange={(e) => setPhone(e.target.value)}
-                              placeholder="+91 98200 12345"
-                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
-                            />
-                          </div>
-                          <div className="flex flex-col gap-1.5">
-                            <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                              WhatsApp Number
-                            </Label>
-                            <Input
-                              type="tel"
-                              value={whatsapp}
-                              onChange={(e) => setWhatsapp(e.target.value)}
-                              placeholder="+91 98200 12345"
-                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
-                            />
-                          </div>
-                          <div className="flex flex-col gap-1.5">
-                            <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                              Business Email
-                            </Label>
-                            <Input
-                              type="email"
-                              value={email}
-                              onChange={(e) => setEmail(e.target.value)}
-                              placeholder="alex@example.com"
-                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
-                            />
-                          </div>
-                          {(profileType === 'business' || templateId !== 'cinematic-noir') && (
-                            <div className="flex flex-col gap-1.5">
-                              <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                                {profileType === 'business' ? 'Business Website' : 'Website'}
-                              </Label>
-                              <Input
-                                type="url"
-                                value={website}
-                                onChange={(e) => setWebsite(e.target.value)}
-                                placeholder="https://example.com"
-                                className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
-                              />
-                            </div>
-                          )}
-                        </div>
-
-                        {profileType === 'personal' && (
-                          <div className="flex flex-col gap-1.5">
-                            <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                              Education (Optional)
-                            </Label>
-                            <Input
-                              value={education}
-                              onChange={(e) => setEducation(e.target.value)}
-                              placeholder="e.g. Business Administration"
-                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
-                            />
-                          </div>
-                        )}
-
-                        {/* UPI Payment & QR Section */}
-                        <div className="rounded-2xl bg-[#f3f4f5] p-5 flex flex-col gap-4">
-                          <div className="flex items-center justify-between gap-3">
-                            <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#191c1d]">
-                              UPI Payment &amp; QR
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleGenerateUpiQr()}
-                              className="inline-flex items-center gap-2 px-4 min-h-[38px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs font-medium text-[#ffffff] transition-colors cursor-pointer"
-                            >
-                              <QrCode className="w-3.5 h-3.5" />
-                              <span>Generate QR</span>
-                            </button>
-                          </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div className="flex flex-col gap-1.5">
-                              <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                                UPI ID / Payee VPA
-                              </Label>
-                              <Input
-                                value={upiId}
-                                onChange={(e) => {
-                                  setUpiId(e.target.value);
-                                  setUpiQrDataUrl(null);
-                                  setUpiQrError(null);
-                                }}
-                                placeholder="name@upi"
-                                className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 font-mono text-[14px] text-[#191c1d]"
-                              />
-                            </div>
-                            <div className="flex flex-col gap-1.5">
-                              <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                                Payee Name
-                              </Label>
-                              <Input
-                                value={upiPayeeName}
-                                onChange={(e) => {
-                                  setUpiPayeeName(e.target.value);
-                                  setUpiQrDataUrl(null);
-                                  setUpiQrError(null);
-                                }}
-                                placeholder="Payee display name"
-                                className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d]"
-                              />
-                            </div>
-                          </div>
-
-                          {upiQrError && (
-                            <p className="text-xs text-[#ba1a1a] flex items-center gap-1.5">
-                              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                              <span>{upiQrError}</span>
-                            </p>
-                          )}
-
-                          {upiQrDataUrl && (
-                            <div className="flex items-center gap-4 pt-1">
-                              <div className="w-24 h-24 rounded-2xl bg-[#ffffff] p-2 shadow-sm shrink-0">
-                                <img src={upiQrDataUrl} alt="Generated UPI QR" className="w-full h-full object-contain" />
-                              </div>
-                              <div className="min-w-0 space-y-1">
-                                <p className="text-[14px] font-semibold text-[#191c1d]">UPI QR Ready</p>
-                                <p className="text-xs font-mono text-[#4B4B4B] truncate">{upiId.trim()}</p>
-                                <p className="text-xs text-[#4B4B4B]">
-                                  Synced to live preview &amp; saved with profile.
-                                </p>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* STEP 3: SOCIAL CHANNELS */}
-                  {activeTab === 'socials' && (
-                    <div className="flex flex-col gap-6">
-                      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                        <div className="flex flex-col gap-1.5">
-                          <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                            03 — Network Presence
-                          </span>
-                          <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
-                            Social &amp; Channel Links
-                          </h2>
-                          <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
-                            Display high-impact icons for your network channels
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={handleAddSocial}
-                          className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs sm:text-sm font-medium text-[#ffffff] transition-colors shrink-0 self-start sm:self-auto cursor-pointer"
-                        >
-                          <Plus className="w-4 h-4" />
-                          <span>Add Channel</span>
-                        </button>
-                      </div>
-
-                      <div className="flex flex-col gap-3">
-                        {socialLinks.map((item, idx) => {
-                          const platformCfg = getSocialPlatform(item.platform) || SOCIAL_PLATFORMS[0];
-                          const rawUsername = item.username ?? extractSocialUsername(item.platform, item.url);
-                          const validation = rawUsername
-                            ? validateSocialUsername(item.platform, rawUsername)
-                            : { valid: false, username: '', error: undefined };
-                          const generated = rawUsername
-                            ? buildSocialProfileUrl(item.platform, rawUsername)
-                            : null;
-
-                          return (
-                            <div
-                              key={idx}
-                              className="p-3.5 sm:p-4 rounded-2xl bg-[#f3f4f5] flex flex-col gap-2"
-                            >
-                              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                                <select
-                                  value={item.platform}
-                                  onChange={(e) => handleUpdateSocial(idx, 'platform', e.target.value)}
-                                  className="min-h-[44px] sm:w-48 rounded-full bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] font-medium text-[#191c1d] shrink-0"
-                                >
-                                  {SOCIAL_PLATFORMS.map((p) => {
-                                    const isUsedElsewhere = socialLinks.some(
-                                      (other, otherIdx) => otherIdx !== idx && other.platform === p.id,
-                                    );
-                                    return (
-                                      <option key={p.id} value={p.id} disabled={isUsedElsewhere}>
-                                        {p.name}
-                                      </option>
-                                    );
-                                  })}
-                                </select>
-
-                                <Input
-                                  type="text"
-                                  value={rawUsername}
-                                  onChange={(e) => handleUpdateSocial(idx, 'username', e.target.value)}
-                                  placeholder={`Enter ${platformCfg.name} username`}
-                                  className="flex-1 min-h-[44px] rounded-full bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
-                                />
-
-                                <div className="flex items-center justify-end gap-1 shrink-0">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleMoveItem(socialLinks, setSocialLinks, idx, -1)}
-                                    disabled={idx === 0}
-                                    className="w-10 h-10 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#191c1d] disabled:opacity-30 transition-colors cursor-pointer"
-                                    title="Move Up"
-                                    aria-label="Move channel up"
-                                  >
-                                    <ArrowUp className="w-4 h-4" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleMoveItem(socialLinks, setSocialLinks, idx, 1)}
-                                    disabled={idx === socialLinks.length - 1}
-                                    className="w-10 h-10 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#191c1d] disabled:opacity-30 transition-colors cursor-pointer"
-                                    title="Move Down"
-                                    aria-label="Move channel down"
-                                  >
-                                    <ArrowDown className="w-4 h-4" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleRemoveSocial(idx)}
-                                    className="w-10 h-10 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#ffdad6] hover:text-[#93000a] transition-colors cursor-pointer"
-                                    title="Remove"
-                                    aria-label="Remove channel"
-                                  >
-                                    <Trash2 className="w-4 h-4" />
-                                  </button>
-                                </div>
-                              </div>
-
-                              {generated ? (
-                                <p className="text-xs font-mono text-[#4B4B4B] truncate px-2">
-                                  Link: <span className="text-[#191c1d]">{generated.url}</span>
-                                </p>
-                              ) : validation.error ? (
-                                <p className="text-xs text-[#ba1a1a] px-2">{validation.error}</p>
-                              ) : null}
-                            </div>
-                          );
-                        })}
-
-                        {socialLinks.length === 0 && (
-                          <div className="py-8 flex flex-col gap-2">
-                            <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
-                              No social media links added yet.
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* STEP 4: VENTURES & COMPANIES */}
-                  {activeTab === 'businesses' && (
-                    <div className="flex flex-col gap-6">
-                      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                        <div className="flex flex-col gap-1.5">
-                          <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                            04 / Portfolio
-                          </span>
-                          <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
-                            {profileType === 'business' ? 'Branches & Associated Ventures' : 'Ventures & Companies'}
-                          </h2>
-                          <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
-                            Add, reorder, or edit ventures displayed in your profile
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={handleAddBusiness}
-                          className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs sm:text-sm font-medium text-[#ffffff] transition-colors shrink-0 self-start sm:self-auto cursor-pointer"
-                        >
-                          <Plus className="w-4 h-4" />
-                          <span>Add Venture</span>
-                        </button>
-                      </div>
-
-                      <div className="h-[1px] w-full bg-[#e1e3e4]" />
-
-                      <div className="flex flex-col divide-y divide-[#e1e3e4]">
-                        {businesses.map((biz, idx) => (
-                          <div key={biz.id || idx} className="py-5 first:pt-0 flex flex-col gap-4">
-                            {/* Venture Header Row */}
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                                Venture {String(idx + 1).padStart(2, '0')}
-                              </span>
-                              <div className="flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => handleMoveItem(businesses, setBusinesses, idx, -1)}
-                                  disabled={idx === 0}
-                                  className="w-9 h-9 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#191c1d] disabled:opacity-30 transition-colors cursor-pointer"
-                                  title="Move Up"
-                                  aria-label="Move venture up"
-                                >
-                                  <ChevronUp className="w-4 h-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleMoveItem(businesses, setBusinesses, idx, 1)}
-                                  disabled={idx === businesses.length - 1}
-                                  className="w-9 h-9 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#191c1d] disabled:opacity-30 transition-colors cursor-pointer"
-                                  title="Move Down"
-                                  aria-label="Move venture down"
-                                >
-                                  <ChevronDown className="w-4 h-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setBusinesses(businesses.filter((_, i) => i !== idx))}
-                                  className="w-9 h-9 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#ffdad6] hover:text-[#93000a] transition-colors ml-1 cursor-pointer"
-                                  title="Delete Venture"
-                                  aria-label="Delete venture"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              </div>
-                            </div>
-
-                            {/* Row 1: Name + Role */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                              <div className="flex flex-col gap-1.5 min-w-0">
-                                <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                                  Venture / Company Name *
-                                </Label>
-                                <Input
-                                  value={biz.companyName || biz.name || ''}
-                                  onChange={(e) => {
-                                    const nextName = e.target.value;
-                                    setBusinesses((prev) =>
-                                      prev.map((item, itemIdx) =>
-                                        itemIdx === idx
-                                          ? { ...item, companyName: nextName, name: nextName }
-                                          : item,
-                                      ),
-                                    );
-                                  }}
-                                  placeholder="e.g. Nova Technologies"
-                                  className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d] w-full"
-                                />
-                              </div>
-
-                              <div className="flex flex-col gap-1.5 min-w-0">
-                                <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                                  Role / Designation
-                                </Label>
-                                <Input
-                                  value={biz.jobTitle || biz.tagline || ''}
-                                  onChange={(e) => {
-                                    const nextRole = e.target.value;
-                                    setBusinesses((prev) =>
-                                      prev.map((item, itemIdx) =>
-                                        itemIdx === idx
-                                          ? { ...item, jobTitle: nextRole, tagline: nextRole }
-                                          : item,
-                                      ),
-                                    );
-                                  }}
-                                  placeholder="e.g. Founder & CEO"
-                                  className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d] w-full"
-                                />
-                              </div>
-                            </div>
-
-                            {/* Row 2: Company Logo */}
-                            <ImageUploadField
-                              label="Company Logo"
-                              value={biz.logoUrl || ''}
-                              onChange={(nextUrl) => {
-                                setBusinesses((prev) =>
-                                  prev.map((item, itemIdx) =>
-                                    itemIdx === idx ? { ...item, logoUrl: nextUrl } : item,
-                                  ),
-                                );
-                              }}
-                              category="logo"
-                              placeholder="https://example.com/logo.png"
-                              compact
-                            />
-
-                            {/* Row 3: Description, Website, Location */}
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                              <div className="flex flex-col gap-1.5 min-w-0">
-                                <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                                  Short Description (Optional)
-                                </Label>
-                                <Input
-                                  value={biz.description || ''}
-                                  onChange={(e) => {
-                                    const nextDesc = e.target.value;
-                                    setBusinesses((prev) =>
-                                      prev.map((item, itemIdx) =>
-                                        itemIdx === idx ? { ...item, description: nextDesc } : item,
-                                      ),
-                                    );
-                                  }}
-                                  placeholder="Brief summary of venture"
-                                  className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d] w-full"
-                                />
-                              </div>
-
-                              <div className="flex flex-col gap-1.5 min-w-0">
-                                <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                                  Website URL
-                                </Label>
-                                <Input
-                                  type="url"
-                                  value={biz.websiteUrl || biz.businessWebsite || biz.website || ''}
-                                  onChange={(e) => {
-                                    const nextWeb = e.target.value;
-                                    setBusinesses((prev) =>
-                                      prev.map((item, itemIdx) =>
-                                        itemIdx === idx
-                                          ? {
-                                              ...item,
-                                              websiteUrl: nextWeb,
-                                              businessWebsite: nextWeb,
-                                              website: nextWeb,
-                                            }
-                                          : item,
-                                      ),
-                                    );
-                                  }}
-                                  placeholder="https://example.com"
-                                  className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 font-mono text-[13px] text-[#191c1d] w-full"
-                                />
-                              </div>
-
-                              <div className="flex flex-col gap-1.5 min-w-0">
-                                <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                                  Location (Optional)
-                                </Label>
-                                <Input
-                                  value={biz.address || biz.businessAddress || ''}
-                                  onChange={(e) => {
-                                    const nextLoc = e.target.value;
-                                    setBusinesses((prev) =>
-                                      prev.map((item, itemIdx) =>
-                                        itemIdx === idx
-                                          ? {
-                                              ...item,
-                                              address: nextLoc,
-                                              businessAddress: nextLoc,
-                                            }
-                                          : item,
-                                      ),
-                                    );
-                                  }}
-                                  placeholder="e.g. Kozhikode, Kerala"
-                                  className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d] w-full"
-                                />
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-
-                        {businesses.length === 0 && (
-                          <div className="py-8 flex flex-col items-start gap-5">
-                            <p className="text-[14px] sm:text-[15px] text-[#4B4B4B] max-w-md">
-                              No ventures added yet. Add your companies or ventures to showcase them on your profile.
-                            </p>
-                            <button
-                              type="button"
-                              onClick={handleAddBusiness}
-                              className="inline-flex items-center gap-2.5 px-6 min-h-[44px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs sm:text-sm font-medium text-[#ffffff] transition-colors cursor-pointer"
-                            >
-                              <Plus className="w-4 h-4" />
-                              <span>Add First Venture</span>
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* STEP 5: PRODUCTS & CATALOGUE (Business Profile Only) */}
-                  {activeTab === 'catalogue' && profileType === 'business' && (
-                    <div className="flex flex-col gap-6">
-                      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                        <div className="flex flex-col gap-1.5">
-                          <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                            05 / Catalogue
-                          </span>
-                          <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
-                            Products &amp; Service Catalogue
-                          </h2>
-                          <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
-                            Display items with pricing, images, and enquiry buttons
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={handleAddCatalogue}
-                          className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs sm:text-sm font-medium text-[#ffffff] transition-colors shrink-0 self-start sm:self-auto cursor-pointer"
-                        >
-                          <Plus className="w-4 h-4" />
-                          <span>Add Item</span>
-                        </button>
-                      </div>
-
-                      <div className="flex flex-col divide-y divide-[#e1e3e4]">
-                        {catalogue.map((item, idx) => (
-                          <div key={item.id || idx} className="py-5 first:pt-0 flex flex-col gap-4">
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                                Item #{idx + 1}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => setCatalogue(catalogue.filter((_, i) => i !== idx))}
-                                className="w-9 h-9 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#ffdad6] hover:text-[#93000a] transition-colors cursor-pointer"
-                                title="Delete Item"
-                                aria-label="Delete item"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                              <div className="flex flex-col gap-1.5">
-                                <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                                  Item Title *
-                                </Label>
-                                <Input
-                                  value={item.title || ''}
-                                  onChange={(e) => {
-                                    const updated = [...catalogue];
-                                    updated[idx].title = e.target.value;
-                                    setCatalogue(updated);
-                                  }}
-                                  placeholder="e.g. Executive NFC Card"
-                                  className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px]"
-                                />
-                              </div>
-                              <div className="flex flex-col gap-1.5">
-                                <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                                  Type
-                                </Label>
-                                <select
-                                  value={item.type || item.itemType || 'product'}
-                                  onChange={(e) => {
-                                    const updated = [...catalogue];
-                                    updated[idx].type = e.target.value;
-                                    updated[idx].itemType = e.target.value;
-                                    setCatalogue(updated);
-                                  }}
-                                  className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d]"
-                                >
-                                  <option value="product">Product</option>
-                                  <option value="service">Service</option>
-                                </select>
-                              </div>
-                              <div className="flex flex-col gap-1.5">
-                                <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                                  Price
-                                </Label>
-                                <Input
-                                  value={item.price || ''}
-                                  onChange={(e) => {
-                                    const updated = [...catalogue];
-                                    updated[idx].price = e.target.value;
-                                    setCatalogue(updated);
-                                  }}
-                                  placeholder="₹2,499"
-                                  className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px]"
-                                />
-                              </div>
-                            </div>
-
-                            <div className="flex flex-col gap-1.5">
-                              <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                                Description
-                              </Label>
-                              <Input
-                                value={item.description || ''}
-                                onChange={(e) => {
-                                  const updated = [...catalogue];
-                                  updated[idx].description = e.target.value;
-                                  setCatalogue(updated);
-                                }}
-                                placeholder="Short product or service summary"
-                                className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px]"
-                              />
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                              <div className="flex flex-col gap-1.5">
-                                <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                                  Image URL
-                                </Label>
-                                <Input
-                                  value={item.imageUrl || ''}
-                                  onChange={(e) => {
-                                    const updated = [...catalogue];
-                                    updated[idx].imageUrl = e.target.value;
-                                    setCatalogue(updated);
-                                  }}
-                                  placeholder="https://..."
-                                  className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 font-mono text-[13px]"
-                                />
-                              </div>
-                              <div className="flex flex-col gap-1.5">
-                                <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                                  Action URL (WhatsApp or Link)
-                                </Label>
-                                <Input
-                                  value={item.actionUrl || ''}
-                                  onChange={(e) => {
-                                    const updated = [...catalogue];
-                                    updated[idx].actionUrl = e.target.value;
-                                    setCatalogue(updated);
-                                  }}
-                                  placeholder="https://wa.me/..."
-                                  className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 font-mono text-[13px]"
-                                />
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-
-                        {catalogue.length === 0 && (
-                          <div className="py-8">
-                            <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
-                              No catalogue products or services added.
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Step Footer Navigation (Back / Next) */}
-                  <div className="flex items-center justify-between pt-4 border-t border-[#e1e3e4]">
-                    {prevTab ? (
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => setActiveTab(prevTab.id as any)}
-                        className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full text-sm font-medium text-[#4B4B4B] hover:text-[#191c1d] hover:bg-[#e7e8e9] transition-colors disabled:opacity-50 cursor-pointer"
-                      >
-                        <ArrowLeft className="w-4 h-4" />
-                        <span>Back</span>
-                      </button>
-                    ) : (
-                      <div />
-                    )}
-
-                    {nextTab && (
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => setActiveTab(nextTab.id as any)}
-                        className="inline-flex items-center gap-2 min-h-[44px] px-6 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-sm font-medium text-[#191c1d] transition-colors disabled:opacity-50 cursor-pointer"
-                      >
-                        <span>Next</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Right Column: Sticky Live Smartphone Preview (Desktop >= lg) */}
-                <aside className="hidden lg:flex lg:col-span-5 lg:sticky lg:top-20 flex-col items-center">
-                  <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B] mb-4">
-                    Live Smartphone Preview
-                  </span>
-                  <SmartphoneSimulator profile={livePreviewData} templateId={templateId} />
-                </aside>
-              </div>
-            </div>
-          </main>
-
-          {/* Mobile Fixed Bottom Action Bar (< lg) */}
-          <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#f8f9fa]/90 backdrop-blur-xl px-4 py-3 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
-            <div className="flex items-center gap-2 max-w-lg mx-auto">
-              <button
-                type="button"
-                onClick={() => setIsLookModalOpen(true)}
-                className="min-h-[44px] px-3.5 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] text-[#191c1d] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors shrink-0 cursor-pointer"
-              >
-                <Eye className="w-4 h-4" />
-                <span>Preview</span>
-              </button>
-
+            {/* Desktop Actions (>= lg) */}
+            <div className="hidden lg:flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => handleSaveAction('draft')}
                 disabled={isBusy}
-                className="flex-1 min-h-[44px] px-3.5 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-[#191c1d] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-xs font-medium text-[#191c1d] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[38px]"
               >
                 {isSavingDraft ? (
                   <>
@@ -2149,7 +914,7 @@ export function BuilderPage() {
                 type="button"
                 onClick={() => handleSaveAction('publish')}
                 disabled={isBusy}
-                className="flex-1 min-h-[44px] px-4 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs font-medium text-[#ffffff] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[38px]"
               >
                 {isPublishing ? (
                   <>
@@ -2162,77 +927,1309 @@ export function BuilderPage() {
               </button>
             </div>
           </div>
+        </div>
+      </header>
 
-          {/* Mobile Full-Height Preview Bottom Sheet */}
-          {isLookModalOpen && (
-            <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm">
-              <div
-                className="absolute inset-0"
-                onClick={() => setIsLookModalOpen(false)}
-              />
+      {/* Notification Toast */}
+      {notification && (
+        <div
+          role="alert"
+          className={`fixed top-16 sm:top-20 right-4 left-4 sm:left-auto sm:max-w-md z-50 px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-medium ${notification.type === 'success'
+              ? 'bg-[#000000] text-[#ffffff]'
+              : notification.type === 'limit_reached'
+                ? 'bg-[#ffffff] text-[#191c1d] ring-1 ring-[#000000]'
+                : notification.type === 'info'
+                  ? 'bg-[#ffffff] text-[#191c1d] shadow-lg'
+                  : 'bg-[#ffdad6] text-[#93000a]'
+            }`}
+        >
+          {notification.type === 'success' ? (
+            <Check className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertCircle className="w-4 h-4 shrink-0" />
+          )}
+          <span className="flex-1">{notification.message}</span>
+          <button
+            type="button"
+            onClick={dismissNotification}
+            aria-label="Dismiss notification"
+            className="p-1 rounded-full opacity-70 hover:opacity-100 shrink-0 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
-              <div className="relative z-10 w-full sm:max-w-md h-[94dvh] sm:h-[85vh] bg-[#ffffff] text-[#191c1d] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
-                <div className="w-full flex justify-center pt-3 pb-1 shrink-0 bg-[#f8f9fa]">
-                  <div className="w-10 h-1 rounded-full bg-[#c7c6ca]" />
+      {/* Main Studio Content */}
+      <main className="w-full flex-1">
+        <div className="max-w-[1440px] mx-auto w-full px-4 sm:px-6 lg:px-12 xl:px-20 py-4 lg:py-6">
+          {/* Context Line */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 lg:pb-5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="text-[14px] font-medium text-[#191c1d]">
+                {profileType === 'business' ? 'Business Profile Studio' : 'Personal Visiting Card Studio'}
+              </span>
+              <span className="px-3 py-1 rounded-full bg-[#e7e8e9] text-[#4B4B4B] text-xs font-medium uppercase tracking-[0.04em]">
+                {profileType === 'business' ? 'Business Account' : 'Personal Account'}
+              </span>
+            </div>
+            {isNew && userAccountType === 'personal' && userProfiles.length > 0 ? (
+              <Link
+                to={`/builder/${userProfiles[0].id}`}
+                className="text-xs sm:text-sm font-medium text-[#4B4B4B] hover:text-[#191c1d] transition-colors inline-flex items-center gap-1"
+              >
+                <span>Edit Existing Profile →</span>
+              </Link>
+            ) : (
+              <span className="text-xs font-medium text-[#4B4B4B]">
+                {profileType === 'business' ? 'Business Templates' : 'Personal Templates'}
+              </span>
+            )}
+          </div>
+
+          {/* Mobile Stepper & Expandable Step Switcher (< lg) */}
+          <div className="lg:hidden pb-5 relative">
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => setIsMobileStepSwitcherOpen((prev) => !prev)}
+                aria-expanded={isMobileStepSwitcherOpen}
+                className="inline-flex items-center gap-2 min-h-[44px] pr-2 text-left text-xs font-medium uppercase tracking-[0.04em] text-[#191c1d] disabled:opacity-50 cursor-pointer"
+              >
+                <span>
+                  Step {currentStepIndex + 1} of {tabList.length} · {activeTabShort}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-[#4B4B4B] transition-transform duration-200 ${isMobileStepSwitcherOpen ? 'rotate-180' : ''
+                    }`}
+                />
+              </button>
+              <span className="text-xs font-medium text-[#4B4B4B]">{progressPercent}%</span>
+            </div>
+
+            {/* Segmented Progress Line */}
+            <div
+              className="grid gap-1.5 w-full"
+              style={{ gridTemplateColumns: `repeat(${tabList.length}, minmax(0, 1fr))` }}
+            >
+              {tabList.map((tab, idx) => {
+                const isFilled = idx <= currentStepIndex;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    disabled={isBusy}
+                    aria-label={tab.label}
+                    onClick={() => {
+                      setActiveTab(tab.id as any);
+                      setIsMobileStepSwitcherOpen(false);
+                    }}
+                    className="py-2 flex items-center focus:outline-none cursor-pointer disabled:opacity-50"
+                  >
+                    <span
+                      className={`w-full h-1.5 rounded-full transition-colors ${isFilled ? 'bg-[#000000]' : 'bg-[#e1e3e4]'
+                        }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Mobile Step Switcher Dropdown */}
+            {isMobileStepSwitcherOpen && (
+              <div className="mt-2 p-2 rounded-2xl bg-[#ffffff] shadow-xl flex flex-col gap-1 z-30 relative">
+                {tabList.map((tab, idx) => {
+                  const isCurrent = idx === currentStepIndex;
+                  const isCompleted = idx < currentStepIndex;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => {
+                        setActiveTab(tab.id as any);
+                        setIsMobileStepSwitcherOpen(false);
+                      }}
+                      className={`w-full min-h-[44px] px-4 py-2.5 rounded-xl flex items-center justify-between text-left text-[15px] transition-colors cursor-pointer ${isCurrent
+                          ? 'bg-[#000000] text-[#ffffff] font-medium'
+                          : 'text-[#191c1d] hover:bg-[#f3f4f5]'
+                        }`}
+                    >
+                      <span>{tab.label}</span>
+                      {isCompleted && <Check className="w-4 h-4 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Desktop Segmented Stepper (>= lg) */}
+          <nav aria-label="Studio Progress" className="hidden lg:block pb-6">
+            <div
+              className="grid gap-4"
+              style={{ gridTemplateColumns: `repeat(${tabList.length}, minmax(0, 1fr))` }}
+            >
+              {tabList.map((tab, idx) => {
+                const isCompleted = currentStepIndex > idx;
+                const isCurrent = currentStepIndex === idx;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => setActiveTab(tab.id as any)}
+                    className="flex flex-col gap-2 text-left group cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
+                  >
+                    <div
+                      className={`h-1 w-full rounded-full transition-colors duration-200 ${isCurrent || isCompleted
+                          ? 'bg-[#000000]'
+                          : 'bg-[#e1e3e4] group-hover:bg-[#c7c6ca]'
+                        }`}
+                    />
+                    <span
+                      className={`text-xs sm:text-sm font-medium tracking-[0.01em] transition-colors flex items-center gap-1.5 ${isCurrent
+                          ? 'text-[#191c1d] font-semibold'
+                          : isCompleted
+                            ? 'text-[#4B4B4B]'
+                            : 'text-[#4B4B4B] opacity-75 group-hover:opacity-100 group-hover:text-[#191c1d]'
+                        }`}
+                    >
+                      {isCompleted && <Check className="w-3.5 h-3.5 text-[#191c1d] shrink-0" />}
+                      <span>{tab.label}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+
+          {/* Main Two-Column Layout */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            {/* Left Column: Form & Controls */}
+            <div className="lg:col-span-7 max-w-[680px] w-full flex flex-col gap-6 pb-28 lg:pb-8">
+              {/* Validation Summary Banner */}
+              {hasValidationErrors && (
+                <div
+                  role="alert"
+                  className="rounded-2xl bg-[#ffdad6] text-[#93000a] px-5 py-3.5 flex items-center gap-3"
+                >
+                  <AlertCircle className="w-5 h-5 shrink-0" />
+                  <p className="text-[14px] font-medium">
+                    Please fix the highlighted required fields before publishing.
+                  </p>
                 </div>
+              )}
 
-                <div className="px-5 py-3 bg-[#f8f9fa] border-b border-[#e1e3e4] flex items-center justify-between shrink-0">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-2 h-2 rounded-full bg-[#000000] shrink-0" />
-                    <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#191c1d]">
-                      Live Smartphone Preview
-                    </span>
-                    <span className="text-xs text-[#4B4B4B] font-mono truncate">
-                      /{slug || 'preview'}
-                    </span>
+              {/* STEP 1: THEME & STYLE */}
+              {activeTab === 'theme' && (
+                <div className="flex flex-col gap-6">
+                  <div className="flex flex-col gap-1.5">
+                    <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
+                      Step 1 — Select Visual Identity Template
+                    </h2>
+                    <p className="text-[14px] sm:text-[15px] text-[#4B4B4B] leading-relaxed">
+                      Select your architectural layout. Every theme automatically adapts your contact details and products, immediately visible in the live smartphone simulator.
+                    </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setIsLookModalOpen(false)}
-                    className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#191c1d] transition-colors cursor-pointer"
-                    title="Close Preview"
-                    aria-label="Close Preview"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
+                  {/* Compact Colour-Combo Swatch Picker: 3 in a row on desktop, horizontal scroll with peek on mobile */}
+                  <div className="flex sm:grid sm:grid-cols-3 gap-3 overflow-x-auto sm:overflow-visible snap-x snap-mandatory py-1 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-none">
+                    {filteredTemplates.map((tpl: any) => {
+                      const canonical = canonicalTemplateId(tpl.id);
+                      const isSelected =
+                        templateId === canonical ||
+                        templateId === canonicalTemplateId(tpl.slug) ||
+                        templateId === tpl.id;
+                      const defaults = getTemplateDefaultThemeConfig(canonical);
+                      const rawCustom = isSelected ? themeColors : (themeCustomizations[canonical] || {});
+                      const cardColors: any = { ...defaults, ...rawCustom };
+
+                      const bgColor = tpl.defaultColors?.background || cardColors.background;
+                      const surfaceColor =
+                        tpl.defaultColors?.surface || cardColors.surface || cardColors.cardBackground;
+                      const accentColor =
+                        tpl.defaultColors?.primary || cardColors.accent || cardColors.primary;
+                      const textColor = tpl.defaultColors?.text || cardColors.text;
+
+                      return (
+                        <button
+                          key={tpl.id}
+                          type="button"
+                          onClick={() => handleSelectTheme(tpl.id)}
+                          className={`relative group text-left flex flex-col p-2.5 rounded-xl w-[240px] shrink-0 sm:w-auto sm:shrink snap-start transition-all duration-150 focus:outline-none cursor-pointer ${isSelected
+                              ? 'ring-2 ring-[#000000] bg-[#ffffff]'
+                              : 'bg-[#f3f4f5] hover:ring-1 hover:ring-[#77777b]'
+                            }`}
+                        >
+                          {isSelected && (
+                            <span className="absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-[#000000] text-[#ffffff] flex items-center justify-center">
+                              <Check className="w-3 h-3 stroke-[2.5]" />
+                            </span>
+                          )}
+
+                          {/* 4-Block Real Palette Swatch Strip */}
+                          <div className="w-full h-14 rounded-lg overflow-hidden grid grid-cols-4">
+                            <div
+                              className="h-full flex items-center justify-center text-xs font-semibold"
+                              style={{ backgroundColor: bgColor, color: textColor }}
+                            >
+                              Aa
+                            </div>
+                            <div className="h-full" style={{ backgroundColor: surfaceColor }} />
+                            <div className="h-full" style={{ backgroundColor: accentColor }} />
+                            <div className="h-full" style={{ backgroundColor: textColor }} />
+                          </div>
+                          <TemplatePaletteSwatch
+                            templateId={tpl.id}
+                            slug={tpl.slug}
+                            defaultColors={tpl.defaultColors}
+                            overrideColors={rawCustom}
+                            size="lg"
+                          />
+
+                          {/* Compact Template Metadata */}
+                          <div className="mt-2.5 flex flex-col gap-0.5 min-w-0">
+                            <div className="flex items-center justify-between gap-2 min-w-0">
+                              <span className="text-[14px] font-semibold text-[#191c1d] truncate">
+                                {tpl.name}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-full bg-[#e7e8e9] text-[#4B4B4B] text-xs font-medium uppercase tracking-[0.04em] shrink-0">
+                                {(tpl.requiredPlanId || 'Free').toUpperCase()}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1.5 text-xs text-[#4B4B4B] min-w-0">
+                              <span className="capitalize font-medium shrink-0">{tpl.category}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className="truncate">{tpl.description}</span>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Profile Display Settings (Compact 5 Toggle Rows with thin dividers) */}
+                  <div className="flex flex-col gap-3">
+                    <div>
+                      <h3 className="text-[18px] leading-snug font-semibold tracking-[-0.01em] text-[#191c1d]">
+                        Profile Display Settings
+                      </h3>
+                      <p className="text-[14px] text-[#4B4B4B] mt-0.5">
+                        Control optional visual sections on your public profile. Empty sections are hidden automatically.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col divide-y divide-[#e1e3e4]">
+                      {[
+                        ...(profileType === 'personal'
+                          ? [
+                            {
+                              label: 'Cinematic Intro Curtain',
+                              desc: 'Animated arrival sequence on first tap',
+                              checked: showIntroOverlay,
+                              setter: setShowIntroOverlay,
+                            },
+                          ]
+                          : []),
+                        {
+                          label: 'Ventures',
+                          desc: 'Showcase companies, boards, and studios',
+                          checked: showVentures,
+                          setter: setShowVentures,
+                        },
+                        ...(profileType === 'personal'
+                          ? [
+                            {
+                              label: 'Education Line',
+                              desc: 'Display alma mater and academic credentials',
+                              checked: showEducation,
+                              setter: setShowEducation,
+                            },
+                          ]
+                          : []),
+                        {
+                          label: 'UPI Payment Card',
+                          desc: 'Instant QR and handle for seamless settlements',
+                          checked: showUpi,
+                          setter: setShowUpi,
+                        },
+                        ...(profileType === 'personal'
+                          ? [
+                            {
+                              label: 'Production Slate Footer',
+                              desc: 'Subtle studio colophon at the base of your card',
+                              checked: showFooterSlate,
+                              setter: setShowFooterSlate,
+                            },
+                          ]
+                          : []),
+                      ].map((toggle) => (
+                        <div
+                          key={toggle.label}
+                          className="flex items-center justify-between gap-4 py-2.5 min-h-[56px]"
+                        >
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-[15px] font-medium text-[#191c1d]">
+                              {toggle.label}
+                            </span>
+                            <span className="text-xs sm:text-[13px] text-[#4B4B4B] truncate">
+                              {toggle.desc}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={toggle.checked}
+                            aria-label={toggle.label}
+                            onClick={() => toggle.setter(!toggle.checked)}
+                            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full p-1 transition-colors duration-200 ${toggle.checked ? 'bg-[#000000]' : 'bg-[#e1e3e4]'
+                              }`}
+                          >
+                            <span
+                              className={`pointer-events-none inline-block h-5 w-5 rounded-full transition-transform duration-200 ${toggle.checked
+                                  ? 'translate-x-5 bg-[#ffffff]'
+                                  : 'translate-x-0 bg-[#4B4B4B]'
+                                }`}
+                            />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
+              )}
 
-                <div className="flex-1 overflow-y-auto bg-black scrollbar-none">
-                  <ProfileRenderer key={templateId} profile={livePreviewData} />
-                </div>
+              {/* STEP 2: IDENTITY & BASIC CONTACT */}
+              {activeTab === 'identity' && (
+                <div className="flex flex-col gap-6">
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                      02 / Physical &amp; Digital Persona
+                    </span>
+                    <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
+                      Define your signature presence.
+                    </h2>
+                    <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
+                      Every detail below shapes both your NFC card’s digital handshake and your live visiting profile.
+                    </p>
+                  </div>
 
-                <div className="p-3.5 bg-[#f8f9fa] border-t border-[#e1e3e4] flex items-center justify-between gap-2.5 shrink-0 pb-safe">
-                  <button
-                    type="button"
-                    onClick={() => setIsLookModalOpen(false)}
-                    className="flex-1 min-h-[44px] px-4 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-[#191c1d] text-xs font-medium transition-colors text-center cursor-pointer"
-                  >
-                    Back to Editing
-                  </button>
+                  <div className="flex flex-col gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                          {profileType === 'business' ? 'Business / Company Name *' : 'Full Display Name *'}
+                        </Label>
+                        <Input
+                          value={displayName}
+                          onChange={(e) => {
+                            setDisplayName(e.target.value);
+                            if (fieldErrors.displayName) {
+                              setFieldErrors((prev) => ({ ...prev, displayName: undefined }));
+                            }
+                          }}
+                          aria-invalid={Boolean(fieldErrors.displayName)}
+                          placeholder={profileType === 'business' ? 'e.g. Nova Technologies' : 'e.g. Alex Morgan'}
+                          className={`min-h-[44px] rounded-xl px-4 text-[15px] text-[#191c1d] ${fieldErrors.displayName
+                              ? 'bg-[#ffdad6]/25 border-[#ba1a1a]'
+                              : 'bg-[#ffffff] border-[#c7c6ca]'
+                            }`}
+                        />
+                        {fieldErrors.displayName && (
+                          <p className="text-xs text-[#ba1a1a] flex items-center gap-1">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                            <span>{fieldErrors.displayName}</span>
+                          </p>
+                        )}
+                      </div>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsLookModalOpen(false);
-                      handleSaveAction('publish');
-                    }}
-                    disabled={isBusy}
-                    className="flex-1 min-h-[44px] px-5 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
-                  >
-                    {isPublishing ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Publishing...</span>
-                      </>
-                    ) : (
-                      <span>Publish</span>
+                      <div className="flex flex-col gap-1.5">
+                        <UsernameInput
+                          value={slug}
+                          onChange={(val) => {
+                            setSlug(val);
+                            if (fieldErrors.slug) {
+                              setFieldErrors((prev) => ({ ...prev, slug: undefined }));
+                            }
+                          }}
+                          originalUsername={profile?.slug}
+                          isLocked={Boolean(profile?.usernameLocked)}
+                          label="Username *"
+                          placeholder="john"
+                          onAvailabilityChange={setIsUsernameAvailable}
+                          hasError={Boolean(fieldErrors.slug)}
+                        />
+                        {fieldErrors.slug && (
+                          <p className="text-xs text-[#ba1a1a] flex items-center gap-1">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                            <span>{fieldErrors.slug}</span>
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                          {profileType === 'business' ? 'Business Tagline / Industry' : 'Professional Headline / Role'}
+                        </Label>
+                        <Input
+                          value={headline}
+                          onChange={(e) => setHeadline(e.target.value)}
+                          placeholder={profileType === 'business' ? 'Enterprise Technology Solutions' : 'Managing Director • Nova Technologies'}
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                          {profileType === 'business' ? 'Business Address / Location' : 'Location'}
+                        </Label>
+                        <Input
+                          value={address}
+                          onChange={(e) => setAddress(e.target.value)}
+                          placeholder="London, UK or Bengaluru, India"
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                        />
+                      </div>
+                    </div>
+
+                    <ImageUploadField
+                      label={profileType === 'business' ? 'Business Logo / Brand Photo' : 'Profile Photo / Avatar'}
+                      value={avatarUrl}
+                      onChange={setAvatarUrl}
+                      category="avatar"
+                      placeholder="https://images.unsplash.com/photo-..."
+                    />
+
+                    <div className="flex flex-col gap-1.5">
+                      <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                        {profileType === 'business' ? 'Business Description / About' : 'Bio / About Profile'}
+                      </Label>
+                      <Textarea
+                        value={bio}
+                        onChange={(e) => setBio(e.target.value)}
+                        rows={3}
+                        placeholder={
+                          profileType === 'business'
+                            ? 'Describe your company, products, services, and value proposition...'
+                            : 'Short intro about your work, expertise, or brand...'
+                        }
+                        className="rounded-xl bg-[#ffffff] border-[#c7c6ca] p-4 text-[15px] text-[#191c1d] resize-none"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Hairline Divider */}
+                  <div className="h-[1px] w-full bg-[#e1e3e4]" />
+
+                  {/* Direct Contact & Payment */}
+                  <div className="flex flex-col gap-4">
+                    <h3 className="text-[18px] leading-snug font-semibold tracking-[-0.01em] text-[#191c1d]">
+                      Direct Contact &amp; Payment
+                    </h3>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                          Phone Number
+                        </Label>
+                        <Input
+                          type="tel"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="+91 98200 12345"
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                          WhatsApp Number
+                        </Label>
+                        <Input
+                          type="tel"
+                          value={whatsapp}
+                          onChange={(e) => setWhatsapp(e.target.value)}
+                          placeholder="+91 98200 12345"
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                          Business Email
+                        </Label>
+                        <Input
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="alex@example.com"
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                        />
+                      </div>
+                      {(profileType === 'business' || templateId !== 'cinematic-noir') && (
+                        <div className="flex flex-col gap-1.5">
+                          <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                            {profileType === 'business' ? 'Business Website' : 'Website'}
+                          </Label>
+                          <Input
+                            type="url"
+                            value={website}
+                            onChange={(e) => setWebsite(e.target.value)}
+                            placeholder="https://example.com"
+                            className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    {profileType === 'personal' && (
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                          Education (Optional)
+                        </Label>
+                        <Input
+                          value={education}
+                          onChange={(e) => setEducation(e.target.value)}
+                          placeholder="e.g. Business Administration"
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                        />
+                      </div>
                     )}
-                  </button>
+
+                    {/* UPI Payment & QR Section */}
+                    <div className="rounded-2xl bg-[#f3f4f5] p-5 flex flex-col gap-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#191c1d]">
+                          UPI Payment &amp; QR
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleGenerateUpiQr()}
+                          className="inline-flex items-center gap-2 px-4 min-h-[38px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs font-medium text-[#ffffff] transition-colors cursor-pointer"
+                        >
+                          <QrCode className="w-3.5 h-3.5" />
+                          <span>Generate QR</span>
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="flex flex-col gap-1.5">
+                          <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                            UPI ID / Payee VPA
+                          </Label>
+                          <Input
+                            value={upiId}
+                            onChange={(e) => {
+                              setUpiId(e.target.value);
+                              setUpiQrDataUrl(null);
+                              setUpiQrError(null);
+                            }}
+                            placeholder="name@upi"
+                            className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 font-mono text-[14px] text-[#191c1d]"
+                          />
+                        </div>
+                        <div className="flex flex-col gap-1.5">
+                          <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                            Payee Name
+                          </Label>
+                          <Input
+                            value={upiPayeeName}
+                            onChange={(e) => {
+                              setUpiPayeeName(e.target.value);
+                              setUpiQrDataUrl(null);
+                              setUpiQrError(null);
+                            }}
+                            placeholder="Payee display name"
+                            className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d]"
+                          />
+                        </div>
+                      </div>
+
+                      {upiQrError && (
+                        <p className="text-xs text-[#ba1a1a] flex items-center gap-1.5">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                          <span>{upiQrError}</span>
+                        </p>
+                      )}
+
+                      {upiQrDataUrl && (
+                        <div className="flex items-center gap-4 pt-1">
+                          <div className="w-24 h-24 rounded-2xl bg-[#ffffff] p-2 shadow-sm shrink-0">
+                            <img src={upiQrDataUrl} alt="Generated UPI QR" className="w-full h-full object-contain" />
+                          </div>
+                          <div className="min-w-0 space-y-1">
+                            <p className="text-[14px] font-semibold text-[#191c1d]">UPI QR Ready</p>
+                            <p className="text-xs font-mono text-[#4B4B4B] truncate">{upiId.trim()}</p>
+                            <p className="text-xs text-[#4B4B4B]">
+                              Synced to live preview &amp; saved with profile.
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
+              )}
+
+              {/* STEP 3: SOCIAL CHANNELS */}
+              {activeTab === 'socials' && (
+                <div className="flex flex-col gap-6">
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div className="flex flex-col gap-1.5">
+                      <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                        03 — Network Presence
+                      </span>
+                      <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
+                        Social &amp; Channel Links
+                      </h2>
+                      <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
+                        Display high-impact icons for your network channels
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddSocial}
+                      className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs sm:text-sm font-medium text-[#ffffff] transition-colors shrink-0 self-start sm:self-auto cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Add Channel</span>
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col gap-3">
+                    {socialLinks.map((item, idx) => {
+                      const platformCfg = getSocialPlatform(item.platform) || SOCIAL_PLATFORMS[0];
+                      const rawUsername = item.username ?? extractSocialUsername(item.platform, item.url);
+                      const validation = rawUsername
+                        ? validateSocialUsername(item.platform, rawUsername)
+                        : { valid: false, username: '', error: undefined };
+                      const generated = rawUsername
+                        ? buildSocialProfileUrl(item.platform, rawUsername)
+                        : null;
+
+                      return (
+                        <div
+                          key={idx}
+                          className="p-3.5 sm:p-4 rounded-2xl bg-[#f3f4f5] flex flex-col gap-2"
+                        >
+                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                            <select
+                              value={item.platform}
+                              onChange={(e) => handleUpdateSocial(idx, 'platform', e.target.value)}
+                              className="min-h-[44px] sm:w-48 rounded-full bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] font-medium text-[#191c1d] shrink-0"
+                            >
+                              {SOCIAL_PLATFORMS.map((p) => {
+                                const isUsedElsewhere = socialLinks.some(
+                                  (other, otherIdx) => otherIdx !== idx && other.platform === p.id,
+                                );
+                                return (
+                                  <option key={p.id} value={p.id} disabled={isUsedElsewhere}>
+                                    {p.name}
+                                  </option>
+                                );
+                              })}
+                            </select>
+
+                            <Input
+                              type="text"
+                              value={rawUsername}
+                              onChange={(e) => handleUpdateSocial(idx, 'username', e.target.value)}
+                              placeholder={`Enter ${platformCfg.name} username`}
+                              className="flex-1 min-h-[44px] rounded-full bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                            />
+
+                            <div className="flex items-center justify-end gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleMoveItem(socialLinks, setSocialLinks, idx, -1)}
+                                disabled={idx === 0}
+                                className="w-10 h-10 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#191c1d] disabled:opacity-30 transition-colors cursor-pointer"
+                                title="Move Up"
+                                aria-label="Move channel up"
+                              >
+                                <ArrowUp className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleMoveItem(socialLinks, setSocialLinks, idx, 1)}
+                                disabled={idx === socialLinks.length - 1}
+                                className="w-10 h-10 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#191c1d] disabled:opacity-30 transition-colors cursor-pointer"
+                                title="Move Down"
+                                aria-label="Move channel down"
+                              >
+                                <ArrowDown className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveSocial(idx)}
+                                className="w-10 h-10 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#ffdad6] hover:text-[#93000a] transition-colors cursor-pointer"
+                                title="Remove"
+                                aria-label="Remove channel"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+
+                          {generated ? (
+                            <p className="text-xs font-mono text-[#4B4B4B] truncate px-2">
+                              Link: <span className="text-[#191c1d]">{generated.url}</span>
+                            </p>
+                          ) : validation.error ? (
+                            <p className="text-xs text-[#ba1a1a] px-2">{validation.error}</p>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+
+                    {socialLinks.length === 0 && (
+                      <div className="py-8 flex flex-col gap-2">
+                        <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
+                          No social media links added yet.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 4: VENTURES & COMPANIES */}
+              {activeTab === 'businesses' && (
+                <div className="flex flex-col gap-6">
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div className="flex flex-col gap-1.5">
+                      <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                        04 / Portfolio
+                      </span>
+                      <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
+                        {profileType === 'business' ? 'Branches & Associated Ventures' : 'Ventures & Companies'}
+                      </h2>
+                      <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
+                        Add, reorder, or edit ventures displayed in your profile
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddBusiness}
+                      className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs sm:text-sm font-medium text-[#ffffff] transition-colors shrink-0 self-start sm:self-auto cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Add Venture</span>
+                    </button>
+                  </div>
+
+                  <div className="h-[1px] w-full bg-[#e1e3e4]" />
+
+                  <div className="flex flex-col divide-y divide-[#e1e3e4]">
+                    {businesses.map((biz, idx) => (
+                      <div key={biz.id || idx} className="py-5 first:pt-0 flex flex-col gap-4">
+                        {/* Venture Header Row */}
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                            Venture {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleMoveItem(businesses, setBusinesses, idx, -1)}
+                              disabled={idx === 0}
+                              className="w-9 h-9 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#191c1d] disabled:opacity-30 transition-colors cursor-pointer"
+                              title="Move Up"
+                              aria-label="Move venture up"
+                            >
+                              <ChevronUp className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleMoveItem(businesses, setBusinesses, idx, 1)}
+                              disabled={idx === businesses.length - 1}
+                              className="w-9 h-9 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#191c1d] disabled:opacity-30 transition-colors cursor-pointer"
+                              title="Move Down"
+                              aria-label="Move venture down"
+                            >
+                              <ChevronDown className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setBusinesses(businesses.filter((_, i) => i !== idx))}
+                              className="w-9 h-9 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#ffdad6] hover:text-[#93000a] transition-colors ml-1 cursor-pointer"
+                              title="Delete Venture"
+                              aria-label="Delete venture"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Row 1: Name + Role */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div className="flex flex-col gap-1.5 min-w-0">
+                            <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                              Venture / Company Name *
+                            </Label>
+                            <Input
+                              value={biz.companyName || biz.name || ''}
+                              onChange={(e) => {
+                                const nextName = e.target.value;
+                                setBusinesses((prev) =>
+                                  prev.map((item, itemIdx) =>
+                                    itemIdx === idx
+                                      ? { ...item, companyName: nextName, name: nextName }
+                                      : item,
+                                  ),
+                                );
+                              }}
+                              placeholder="e.g. Nova Technologies"
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d] w-full"
+                            />
+                          </div>
+
+                          <div className="flex flex-col gap-1.5 min-w-0">
+                            <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                              Role / Designation
+                            </Label>
+                            <Input
+                              value={biz.jobTitle || biz.tagline || ''}
+                              onChange={(e) => {
+                                const nextRole = e.target.value;
+                                setBusinesses((prev) =>
+                                  prev.map((item, itemIdx) =>
+                                    itemIdx === idx
+                                      ? { ...item, jobTitle: nextRole, tagline: nextRole }
+                                      : item,
+                                  ),
+                                );
+                              }}
+                              placeholder="e.g. Founder & CEO"
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d] w-full"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Row 2: Company Logo */}
+                        <ImageUploadField
+                          label="Company Logo"
+                          value={biz.logoUrl || ''}
+                          onChange={(nextUrl) => {
+                            setBusinesses((prev) =>
+                              prev.map((item, itemIdx) =>
+                                itemIdx === idx ? { ...item, logoUrl: nextUrl } : item,
+                              ),
+                            );
+                          }}
+                          category="logo"
+                          placeholder="https://example.com/logo.png"
+                          compact
+                        />
+
+                        {/* Row 3: Description, Website, Location */}
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                          <div className="flex flex-col gap-1.5 min-w-0">
+                            <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                              Short Description (Optional)
+                            </Label>
+                            <Input
+                              value={biz.description || ''}
+                              onChange={(e) => {
+                                const nextDesc = e.target.value;
+                                setBusinesses((prev) =>
+                                  prev.map((item, itemIdx) =>
+                                    itemIdx === idx ? { ...item, description: nextDesc } : item,
+                                  ),
+                                );
+                              }}
+                              placeholder="Brief summary of venture"
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d] w-full"
+                            />
+                          </div>
+
+                          <div className="flex flex-col gap-1.5 min-w-0">
+                            <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                              Website URL
+                            </Label>
+                            <Input
+                              type="url"
+                              value={biz.websiteUrl || biz.businessWebsite || biz.website || ''}
+                              onChange={(e) => {
+                                const nextWeb = e.target.value;
+                                setBusinesses((prev) =>
+                                  prev.map((item, itemIdx) =>
+                                    itemIdx === idx
+                                      ? {
+                                        ...item,
+                                        websiteUrl: nextWeb,
+                                        businessWebsite: nextWeb,
+                                        website: nextWeb,
+                                      }
+                                      : item,
+                                  ),
+                                );
+                              }}
+                              placeholder="https://example.com"
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 font-mono text-[13px] text-[#191c1d] w-full"
+                            />
+                          </div>
+
+                          <div className="flex flex-col gap-1.5 min-w-0">
+                            <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                              Location (Optional)
+                            </Label>
+                            <Input
+                              value={biz.address || biz.businessAddress || ''}
+                              onChange={(e) => {
+                                const nextLoc = e.target.value;
+                                setBusinesses((prev) =>
+                                  prev.map((item, itemIdx) =>
+                                    itemIdx === idx
+                                      ? {
+                                        ...item,
+                                        address: nextLoc,
+                                        businessAddress: nextLoc,
+                                      }
+                                      : item,
+                                  ),
+                                );
+                              }}
+                              placeholder="e.g. Kozhikode, Kerala"
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d] w-full"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+
+                    {businesses.length === 0 && (
+                      <div className="py-8 flex flex-col items-start gap-5">
+                        <p className="text-[14px] sm:text-[15px] text-[#4B4B4B] max-w-md">
+                          No ventures added yet. Add your companies or ventures to showcase them on your profile.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleAddBusiness}
+                          className="inline-flex items-center gap-2.5 px-6 min-h-[44px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs sm:text-sm font-medium text-[#ffffff] transition-colors cursor-pointer"
+                        >
+                          <Plus className="w-4 h-4" />
+                          <span>Add First Venture</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* STEP 5: PRODUCTS & CATALOGUE (Business Profile Only) */}
+              {activeTab === 'catalogue' && profileType === 'business' && (
+                <div className="flex flex-col gap-6">
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div className="flex flex-col gap-1.5">
+                      <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                        05 / Catalogue
+                      </span>
+                      <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
+                        Products &amp; Service Catalogue
+                      </h2>
+                      <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
+                        Display items with pricing, images, and enquiry buttons
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddCatalogue}
+                      className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs sm:text-sm font-medium text-[#ffffff] transition-colors shrink-0 self-start sm:self-auto cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Add Item</span>
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col divide-y divide-[#e1e3e4]">
+                    {catalogue.map((item, idx) => (
+                      <div key={item.id || idx} className="py-5 first:pt-0 flex flex-col gap-4">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                            Item #{idx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setCatalogue(catalogue.filter((_, i) => i !== idx))}
+                            className="w-9 h-9 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#ffdad6] hover:text-[#93000a] transition-colors cursor-pointer"
+                            title="Delete Item"
+                            aria-label="Delete item"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                          <div className="flex flex-col gap-1.5">
+                            <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                              Item Title *
+                            </Label>
+                            <Input
+                              value={item.title || ''}
+                              onChange={(e) => {
+                                const updated = [...catalogue];
+                                updated[idx].title = e.target.value;
+                                setCatalogue(updated);
+                              }}
+                              placeholder="e.g. Executive NFC Card"
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px]"
+                            />
+                          </div>
+                          <div className="flex flex-col gap-1.5">
+                            <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                              Type
+                            </Label>
+                            <select
+                              value={item.type || item.itemType || 'product'}
+                              onChange={(e) => {
+                                const updated = [...catalogue];
+                                updated[idx].type = e.target.value;
+                                updated[idx].itemType = e.target.value;
+                                setCatalogue(updated);
+                              }}
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d]"
+                            >
+                              <option value="product">Product</option>
+                              <option value="service">Service</option>
+                            </select>
+                          </div>
+                          <div className="flex flex-col gap-1.5">
+                            <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                              Price
+                            </Label>
+                            <Input
+                              value={item.price || ''}
+                              onChange={(e) => {
+                                const updated = [...catalogue];
+                                updated[idx].price = e.target.value;
+                                setCatalogue(updated);
+                              }}
+                              placeholder="₹2,499"
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px]"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col gap-1.5">
+                          <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                            Description
+                          </Label>
+                          <Input
+                            value={item.description || ''}
+                            onChange={(e) => {
+                              const updated = [...catalogue];
+                              updated[idx].description = e.target.value;
+                              setCatalogue(updated);
+                            }}
+                            placeholder="Short product or service summary"
+                            className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px]"
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div className="flex flex-col gap-1.5">
+                            <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                              Image URL
+                            </Label>
+                            <Input
+                              value={item.imageUrl || ''}
+                              onChange={(e) => {
+                                const updated = [...catalogue];
+                                updated[idx].imageUrl = e.target.value;
+                                setCatalogue(updated);
+                              }}
+                              placeholder="https://..."
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 font-mono text-[13px]"
+                            />
+                          </div>
+                          <div className="flex flex-col gap-1.5">
+                            <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                              Action URL (WhatsApp or Link)
+                            </Label>
+                            <Input
+                              value={item.actionUrl || ''}
+                              onChange={(e) => {
+                                const updated = [...catalogue];
+                                updated[idx].actionUrl = e.target.value;
+                                setCatalogue(updated);
+                              }}
+                              placeholder="https://wa.me/..."
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 font-mono text-[13px]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+
+                    {catalogue.length === 0 && (
+                      <div className="py-8">
+                        <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
+                          No catalogue products or services added.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Step Footer Navigation (Back / Next) */}
+              <div className="flex items-center justify-between pt-4 border-t border-[#e1e3e4]">
+                {prevTab ? (
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => setActiveTab(prevTab.id as any)}
+                    className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full text-sm font-medium text-[#4B4B4B] hover:text-[#191c1d] hover:bg-[#e7e8e9] transition-colors disabled:opacity-50 cursor-pointer"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>Back</span>
+                  </button>
+                ) : (
+                  <div />
+                )}
+
+                {nextTab && (
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => setActiveTab(nextTab.id as any)}
+                    className="inline-flex items-center gap-2 min-h-[44px] px-6 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-sm font-medium text-[#191c1d] transition-colors disabled:opacity-50 cursor-pointer"
+                  >
+                    <span>Next</span>
+                  </button>
+                )}
               </div>
             </div>
-          )}
+
+            {/* Right Column: Sticky Live Smartphone Preview (Desktop >= lg) */}
+            <aside className="hidden lg:flex lg:col-span-5 lg:sticky lg:top-20 flex-col items-center">
+              <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B] mb-4">
+                Live Smartphone Preview
+              </span>
+              <SmartphoneSimulator profile={livePreviewData} templateId={templateId} />
+            </aside>
+          </div>
         </div>
-      );
-    }
+      </main>
+
+      {/* Mobile Fixed Bottom Action Bar (< lg) */}
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#f8f9fa]/90 backdrop-blur-xl px-4 py-3 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+        <div className="flex items-center gap-2 max-w-lg mx-auto">
+          <button
+            type="button"
+            onClick={() => setIsLookModalOpen(true)}
+            className="min-h-[44px] px-3.5 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] text-[#191c1d] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+          >
+            <Eye className="w-4 h-4" />
+            <span>Preview</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSaveAction('draft')}
+            disabled={isBusy}
+            className="flex-1 min-h-[44px] px-3.5 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-[#191c1d] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            {isSavingDraft ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Saving...</span>
+              </>
+            ) : (
+              <span>Save Draft</span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSaveAction('publish')}
+            disabled={isBusy}
+            className="flex-1 min-h-[44px] px-4 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            {isPublishing ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Publishing...</span>
+              </>
+            ) : (
+              <span>Publish</span>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Full-Height Preview Bottom Sheet */}
+      {isLookModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm">
+          <div
+            className="absolute inset-0"
+            onClick={() => setIsLookModalOpen(false)}
+          />
+
+          <div className="relative z-10 w-full sm:max-w-md h-[94dvh] sm:h-[85vh] bg-[#ffffff] text-[#191c1d] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+            <div className="w-full flex justify-center pt-3 pb-1 shrink-0 bg-[#f8f9fa]">
+              <div className="w-10 h-1 rounded-full bg-[#c7c6ca]" />
+            </div>
+
+            <div className="px-5 py-3 bg-[#f8f9fa] border-b border-[#e1e3e4] flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-2 h-2 rounded-full bg-[#000000] shrink-0" />
+                <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#191c1d]">
+                  Live Smartphone Preview
+                </span>
+                <span className="text-xs text-[#4B4B4B] font-mono truncate">
+                  /{slug || 'preview'}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsLookModalOpen(false)}
+                className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#191c1d] transition-colors cursor-pointer"
+                title="Close Preview"
+                aria-label="Close Preview"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto bg-black scrollbar-none">
+              <ProfileRenderer key={templateId} profile={livePreviewData} />
+            </div>
+
+            <div className="p-3.5 bg-[#f8f9fa] border-t border-[#e1e3e4] flex items-center justify-between gap-2.5 shrink-0 pb-safe">
+              <button
+                type="button"
+                onClick={() => setIsLookModalOpen(false)}
+                className="flex-1 min-h-[44px] px-4 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-[#191c1d] text-xs font-medium transition-colors text-center cursor-pointer"
+              >
+                Back to Editing
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsLookModalOpen(false);
+                  handleSaveAction('publish');
+                }}
+                disabled={isBusy}
+                className="flex-1 min-h-[44px] px-5 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                {isPublishing ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Publishing...</span>
+                  </>
+                ) : (
+                  <span>Publish</span>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

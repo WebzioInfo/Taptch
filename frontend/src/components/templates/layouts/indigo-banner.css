@@ -1,0 +1,19 @@
+.ta-root {
+  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: #E8E9F5;
+  color: #14142B;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ta-root * {
+  box-sizing: border-box;
+}
+
+.ta-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.ta-carousel {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
