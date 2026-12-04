@@ -8,6 +8,13 @@ import {
   InternalServerErrorException,
 } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.service';
+import {
+  amountToIndianWords,
+  buildInvoiceHtml,
+  formatInvoiceDate,
+  renderInvoicePdfBuffer,
+  type OrderInvoiceData,
+} from './order-invoice';
 import { buildCardUrl, serializePurchasedCardForUser } from '../cards/card-serializer';
 import { resolveCanonicalCardNfcUrl } from '../auth/personal-nfc';
 import { CouponsService, calculateDiscountedOrderPricing } from '../coupons/coupons.service';
@@ -1629,148 +1636,148 @@ export class OrdersService {
         throw new ForbiddenException('Unauthorized to cancel this order.');
       }
 
-        const currentStatus = String(order.orderStatus || '').toUpperCase();
-        if (currentStatus === 'CANCELLED') {
-          throw new BadRequestException('Order is already cancelled.');
-        }
+      const currentStatus = String(order.orderStatus || '').toUpperCase();
+      if (currentStatus === 'CANCELLED') {
+        throw new BadRequestException('Order is already cancelled.');
+      }
 
-        if (SHIPPED_OR_DELIVERED_STATUSES.has(currentStatus)) {
-          throw new BadRequestException(
-            'Order cancellation is no longer available because this order has been shipped.',
-          );
-        }
-
-        const historyRows = await tx
-          .select({ status: schema.orderStatusHistory.status })
-          .from(schema.orderStatusHistory)
-          .where(eq(schema.orderStatusHistory.orderId, order.id));
-        const hasShippedHistory = (historyRows || []).some((h: any) =>
-          SHIPPED_OR_DELIVERED_STATUSES.has(String(h.status || '').toUpperCase()),
+      if (SHIPPED_OR_DELIVERED_STATUSES.has(currentStatus)) {
+        throw new BadRequestException(
+          'Order cancellation is no longer available because this order has been shipped.',
         );
-        if (hasShippedHistory) {
-          throw new BadRequestException(
-            'Order cancellation is no longer available because this order has been shipped.',
-          );
-        }
+      }
 
-        if (!ELIGIBLE_STATUSES.has(currentStatus)) {
-          throw new BadRequestException(
-            'Order cannot be cancelled once manufacturing or shipment has commenced.',
-          );
-        }
+      const historyRows = await tx
+        .select({ status: schema.orderStatusHistory.status })
+        .from(schema.orderStatusHistory)
+        .where(eq(schema.orderStatusHistory.orderId, order.id));
+      const hasShippedHistory = (historyRows || []).some((h: any) =>
+        SHIPPED_OR_DELIVERED_STATUSES.has(String(h.status || '').toUpperCase()),
+      );
+      if (hasShippedHistory) {
+        throw new BadRequestException(
+          'Order cancellation is no longer available because this order has been shipped.',
+        );
+      }
 
-        const paymentRows = await tx
+      if (!ELIGIBLE_STATUSES.has(currentStatus)) {
+        throw new BadRequestException(
+          'Order cannot be cancelled once manufacturing or shipment has commenced.',
+        );
+      }
+
+      const paymentRows = await tx
+        .select()
+        .from(schema.payments)
+        .where(eq(schema.payments.orderId, order.id))
+        .orderBy(desc(schema.payments.createdAt));
+
+      const latestPayment = paymentRows[0] || null;
+      const paidPaymentRow =
+        paymentRows.find((p: any) => String(p.status || '').toUpperCase() === 'PAID') || null;
+      const paymentMethod = String(
+        order.paymentMethod || latestPayment?.paymentMethod || '',
+      ).toLowerCase();
+      const orderPayStatus = String(order.paymentStatus || '').toUpperCase();
+      const isPaidRazorpay = paymentMethod === 'razorpay' && orderPayStatus === 'PAID';
+      const gatewayPaymentId =
+        paidPaymentRow?.gatewayPaymentId || (isPaidRazorpay ? order.paymentReference : null);
+      const refundableAmount = isPaidRazorpay
+        ? Math.max(0, Number(paidPaymentRow?.amount ?? order.totalAmount ?? 0))
+        : 0;
+
+      const now = new Date();
+      const requiresAutoRefund = Boolean(isPaidRazorpay && gatewayPaymentId && refundableAmount > 0);
+      const refundIdempotencyKey = `refund:${order.id}`;
+
+      let existingRefund: any = null;
+      if (requiresAutoRefund) {
+        const [foundRefund] = await tx
           .select()
-          .from(schema.payments)
-          .where(eq(schema.payments.orderId, order.id))
-          .orderBy(desc(schema.payments.createdAt));
+          .from(schema.orderRefunds)
+          .where(eq(schema.orderRefunds.idempotencyKey, refundIdempotencyKey))
+          .limit(1);
+        existingRefund = foundRefund || null;
+      }
 
-        const latestPayment = paymentRows[0] || null;
-        const paidPaymentRow =
-          paymentRows.find((p: any) => String(p.status || '').toUpperCase() === 'PAID') || null;
-        const paymentMethod = String(
-          order.paymentMethod || latestPayment?.paymentMethod || '',
-        ).toLowerCase();
-        const orderPayStatus = String(order.paymentStatus || '').toUpperCase();
-        const isPaidRazorpay = paymentMethod === 'razorpay' && orderPayStatus === 'PAID';
-        const gatewayPaymentId =
-          paidPaymentRow?.gatewayPaymentId || (isPaidRazorpay ? order.paymentReference : null);
-        const refundableAmount = isPaidRazorpay
-          ? Math.max(0, Number(paidPaymentRow?.amount ?? order.totalAmount ?? 0))
-          : 0;
+      const [cancelledOrder] = await tx
+        .update(schema.orders)
+        .set({
+          orderStatus: 'CANCELLED',
+          cancellationReason: cleanReason,
+          cancellationNote: cleanNote || null,
+          cancelledAt: now,
+          cancelledBy: actor.userId,
+          refundStatus: requiresAutoRefund ? (existingRefund?.status || 'PENDING') : 'NOT_REQUIRED',
+          refundAmount: requiresAutoRefund ? refundableAmount : 0,
+          refundMethod: requiresAutoRefund ? 'Original payment method' : null,
+          refundInitiatedAt: requiresAutoRefund ? (existingRefund?.initiatedAt || now) : null,
+          updatedAt: now,
+        })
+        .where(
+          and(
+            eq(schema.orders.id, orderId),
+            inArray(schema.orders.orderStatus, Array.from(ELIGIBLE_STATUSES)),
+          ),
+        )
+        .returning();
 
-        const now = new Date();
-        const requiresAutoRefund = Boolean(isPaidRazorpay && gatewayPaymentId && refundableAmount > 0);
-        const refundIdempotencyKey = `refund:${order.id}`;
+      if (!cancelledOrder) {
+        throw new BadRequestException(
+          'Order cancellation is no longer available because this order has been shipped.',
+        );
+      }
 
-        let existingRefund: any = null;
-        if (requiresAutoRefund) {
-          const [foundRefund] = await tx
-            .select()
-            .from(schema.orderRefunds)
-            .where(eq(schema.orderRefunds.idempotencyKey, refundIdempotencyKey))
-            .limit(1);
-          existingRefund = foundRefund || null;
-        }
-
-        const [cancelledOrder] = await tx
-          .update(schema.orders)
-          .set({
-            orderStatus: 'CANCELLED',
-            cancellationReason: cleanReason,
-            cancellationNote: cleanNote || null,
-            cancelledAt: now,
-            cancelledBy: actor.userId,
-            refundStatus: requiresAutoRefund ? (existingRefund?.status || 'PENDING') : 'NOT_REQUIRED',
-            refundAmount: requiresAutoRefund ? refundableAmount : 0,
-            refundMethod: requiresAutoRefund ? 'Original payment method' : null,
-            refundInitiatedAt: requiresAutoRefund ? (existingRefund?.initiatedAt || now) : null,
-            updatedAt: now,
-          })
-          .where(
-            and(
-              eq(schema.orders.id, orderId),
-              inArray(schema.orders.orderStatus, Array.from(ELIGIBLE_STATUSES)),
-            ),
-          )
-          .returning();
-
-        if (!cancelledOrder) {
-          throw new BadRequestException(
-            'Order cancellation is no longer available because this order has been shipped.',
-          );
-        }
-
-        const refundRowId = existingRefund?.id || crypto.randomUUID();
-        if (requiresAutoRefund && !existingRefund) {
-          await tx.insert(schema.orderRefunds).values({
-            id: refundRowId,
-            orderId: order.id,
-            paymentId: paidPaymentRow?.id || null,
-            userId: order.userId,
-            gateway: 'razorpay',
-            gatewayPaymentId,
-            idempotencyKey: refundIdempotencyKey,
-            amount: refundableAmount,
-            currency: order.currency || 'INR',
-            status: 'PENDING',
-            initiatedAt: now,
-            createdAt: now,
-            updatedAt: now,
-          });
-        }
-
-        // Safely revoke pre-fulfillment purchased cards without deleting historical records
-        await tx
-          .update(schema.purchasedCards)
-          .set({
-            profileId: null,
-            destinationType: null,
-            profileAssignmentStatus: 'REVOKED',
-            updatedAt: now,
-          })
-          .where(eq(schema.purchasedCards.orderId, orderId));
-
-        const historyDesc = cleanNote ? `${cleanReason} — ${cleanNote}` : cleanReason;
-        await tx.insert(schema.orderStatusHistory).values({
-          id: crypto.randomUUID(),
-          orderId,
-          status: 'CANCELLED',
-          title: 'Order Cancelled',
-          description: historyDesc,
-          updatedBy: actor.userId,
-        });
-
-        return {
-          cancelledOrder,
-          requiresAutoRefund,
-          existingRefund,
-          refundRowId,
-          paidPaymentRow,
+      const refundRowId = existingRefund?.id || crypto.randomUUID();
+      if (requiresAutoRefund && !existingRefund) {
+        await tx.insert(schema.orderRefunds).values({
+          id: refundRowId,
+          orderId: order.id,
+          paymentId: paidPaymentRow?.id || null,
+          userId: order.userId,
+          gateway: 'razorpay',
           gatewayPaymentId,
-          refundableAmount,
-        };
+          idempotencyKey: refundIdempotencyKey,
+          amount: refundableAmount,
+          currency: order.currency || 'INR',
+          status: 'PENDING',
+          initiatedAt: now,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+
+      // Safely revoke pre-fulfillment purchased cards without deleting historical records
+      await tx
+        .update(schema.purchasedCards)
+        .set({
+          profileId: null,
+          destinationType: null,
+          profileAssignmentStatus: 'REVOKED',
+          updatedAt: now,
+        })
+        .where(eq(schema.purchasedCards.orderId, orderId));
+
+      const historyDesc = cleanNote ? `${cleanReason} — ${cleanNote}` : cleanReason;
+      await tx.insert(schema.orderStatusHistory).values({
+        id: crypto.randomUUID(),
+        orderId,
+        status: 'CANCELLED',
+        title: 'Order Cancelled',
+        description: historyDesc,
+        updatedBy: actor.userId,
       });
+
+      return {
+        cancelledOrder,
+        requiresAutoRefund,
+        existingRefund,
+        refundRowId,
+        paidPaymentRow,
+        gatewayPaymentId,
+        refundableAmount,
+      };
+    });
 
     if (
       prep.requiresAutoRefund &&
@@ -2143,5 +2150,192 @@ export class OrdersService {
         order: updatedOrder,
       };
     });
+  }
+
+  async getOrderInvoiceForActor(
+    orderId: string,
+    actor: ActorContext,
+  ): Promise<{ invoice: OrderInvoiceData; html: string }> {
+    return this.dbService.withActor(actor, async (tx) => {
+      const [order] = await tx
+        .select()
+        .from(schema.orders)
+        .where(
+          or(
+            eq(schema.orders.id, orderId),
+            eq(schema.orders.orderNumber, orderId),
+          ),
+        )
+        .limit(1);
+
+      if (!order) {
+        throw new NotFoundException(`Order ${orderId} not found.`);
+      }
+      if (order.userId !== actor.userId && !actor.isAdmin) {
+        throw new ForbiddenException('You do not have permission to access this invoice.');
+      }
+
+      if (
+        String(order.orderStatus || '').toUpperCase() === 'CANCELLED' &&
+        !order.invoiceNumber
+      ) {
+        throw new BadRequestException('Invoice not available for cancelled orders');
+      }
+
+      const addr = (order.shippingAddress || {}) as Record<string, any>;
+      const buyerAddressParts = [
+        addr.addressLine1,
+        addr.addressLine2,
+        addr.city,
+      ]
+        .filter(Boolean)
+        .join(', ');
+      if (!buyerAddressParts && !addr.state && !addr.pincode) {
+        throw new BadRequestException('Order delivery address is incomplete for invoicing.');
+      }
+
+      let invoiceNumber = order.invoiceNumber;
+      let invoiceIssuedAt = order.invoiceIssuedAt;
+      if (!invoiceNumber) {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = now.getMonth() + 1;
+        const fyStart = month >= 4 ? year : year - 1;
+        const fyPrefix = `INV/${fyStart}-${String((fyStart + 1) % 100).padStart(2, '0')}/`;
+
+        const countRows = await tx
+          .select({ count: sql<number>`count(*)` })
+          .from(schema.orders)
+          .where(sql`${schema.orders.invoiceNumber} LIKE ${fyPrefix + '%'}`);
+        const nextSeq = Number(countRows[0]?.count || 0) + 1;
+        invoiceNumber = `${fyPrefix}${String(nextSeq).padStart(5, '0')}`;
+        invoiceIssuedAt = now;
+
+        await tx
+          .update(schema.orders)
+          .set({
+            invoiceNumber,
+            invoiceIssuedAt,
+            updatedAt: now,
+          })
+          .where(eq(schema.orders.id, order.id));
+      }
+
+      const [taxRow] = await tx.select().from(schema.taxSettings).limit(1);
+      const taxMeta = (taxRow || {}) as Record<string, any>;
+      const sellerState = String(taxMeta.state || '').trim();
+      const buyerState = String(addr.state || '').trim();
+      const isIntraState =
+        Boolean(sellerState && buyerState) &&
+        sellerState.toLowerCase() === buyerState.toLowerCase();
+
+      const rawItems = await tx
+        .select()
+        .from(schema.orderItems)
+        .where(eq(schema.orderItems.orderId, order.id));
+
+      const gstRate = Number((order as any).taxRatePercent ?? taxRow?.gstRate ?? 18);
+      const items = rawItems.map((it: any, idx: number) => {
+        const qty = Number(it.quantity || 1);
+        const unitPrice = Number(it.unitPrice || 0);
+        const taxableValue = Number((unitPrice * qty).toFixed(2));
+        const gstAmt = Number(((taxableValue * gstRate) / 100).toFixed(2));
+        return {
+          index: idx + 1,
+          description: [it.productName || 'NFC Card', it.variantName].filter(Boolean).join(' — '),
+          hsnSac: String(taxMeta.hsnCode || '852352'),
+          quantity: qty,
+          unitPriceInr: unitPrice,
+          taxableValueInr: taxableValue,
+          gstRatePercent: gstRate,
+          gstAmountInr: gstAmt,
+          lineTotalInr: Number((taxableValue + gstAmt).toFixed(2)),
+        };
+      });
+
+      const subtotalInr = Number(order.subtotal ?? order.totalAmount ?? 0);
+      const discountInr = Number(order.discountAmount ?? 0);
+      const shippingInr = Number((order as any).shippingFee ?? 0);
+      const totalTaxInr = Number(order.taxAmount ?? 0);
+      const grandTotalInr = Number(order.totalAmount ?? 0);
+      const computedSum = Number(
+        (subtotalInr - discountInr + shippingInr + totalTaxInr).toFixed(2),
+      );
+      const roundOffInr = Number((grandTotalInr - computedSum).toFixed(2));
+
+      const cgstInr = isIntraState ? Number((totalTaxInr / 2).toFixed(2)) : 0;
+      const sgstInr = isIntraState ? Number((totalTaxInr - cgstInr).toFixed(2)) : 0;
+      const igstInr = isIntraState ? 0 : totalTaxInr;
+
+      const missingConfig = !taxRow?.gstin || !taxMeta.legalName
+        ? 'Seller GSTIN or legal name is not configured in Admin Tax & GST Settings.'
+        : null;
+
+      const invoice: OrderInvoiceData = {
+        invoiceNumber,
+        invoiceDate: formatInvoiceDate(invoiceIssuedAt || order.createdAt),
+        orderNumber: order.orderNumber,
+        orderDate: formatInvoiceDate(order.createdAt),
+        paymentMode:
+          String(order.paymentMethod || '').toUpperCase() === 'COD'
+            ? 'COD'
+            : 'Online',
+        paymentStatus: (() => {
+          const raw = String(order.paymentStatus || 'PENDING').toUpperCase();
+          if (raw === 'COD_PENDING') return 'Pay on delivery';
+          if (raw === 'PAID') return 'Paid';
+          if (raw === 'PENDING') return 'Pending';
+          if (raw === 'FAILED') return 'Failed';
+          if (raw === 'REFUNDED') return 'Refunded';
+          return raw;
+        })(),
+        seller: {
+          legalName: String(taxMeta.legalName || ''),
+          address: String(taxMeta.registeredAddress || ''),
+          gstin: taxRow?.gstin || '',
+          state: sellerState,
+          stateCode: String(taxMeta.stateCode || ''),
+          email: String(taxMeta.supportEmail || ''),
+          phone: String(taxMeta.supportPhone || ''),
+          terms: String(taxMeta.invoiceTerms || ''),
+          missingConfigWarning: missingConfig,
+        },
+        buyer: {
+          name: String(addr.fullName || 'Customer'),
+          phone: String(addr.phone || ''),
+          email: String(addr.email || ''),
+          address: buyerAddressParts || String(addr.city || ''),
+          state: buyerState,
+          pincode: String(addr.pincode || addr.postalCode || addr.zip || ''),
+          stateCode: String(addr.stateCode || ''),
+        },
+        items,
+        isIntraState,
+        gstRatePercent: gstRate,
+        subtotalInr,
+        discountInr,
+        couponCode: order.couponCode || null,
+        shippingInr,
+        cgstInr,
+        sgstInr,
+        igstInr,
+        totalTaxInr,
+        roundOffInr,
+        grandTotalInr,
+        amountInWords: amountToIndianWords(grandTotalInr),
+      };
+
+      return { invoice, html: buildInvoiceHtml(invoice) };
+    });
+  }
+
+  async getOrderInvoicePdfForActor(
+    orderId: string,
+    actor: ActorContext,
+  ): Promise<{ buffer: Buffer; filename: string }> {
+    const { invoice } = await this.getOrderInvoiceForActor(orderId, actor);
+    const buffer = await renderInvoicePdfBuffer(invoice);
+    const safeOrderNum = (invoice.orderNumber || orderId).replace(/[^A-Za-z0-9_-]/g, '');
+    return { buffer, filename: `${safeOrderNum}.pdf` };
   }
 }

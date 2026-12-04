@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Param, Body, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Param, Body, UseGuards, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthGuard } from '../../common/guards/auth.guard';
 import { Public } from '../../common/decorators/public.decorator';
@@ -87,6 +88,28 @@ export class OrdersController {
   @ApiOperation({ summary: 'Cancel an unpaid/dismissed Razorpay payment attempt' })
   async cancelPayment(@Param('id') id: string, @CurrentActor() actor: ActorContext) {
     return this.ordersService.cancelPayment(id, actor);
+  }
+
+  @Get(':id/invoice')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get or issue tax invoice data and A4 HTML for an order' })
+  async getOrderInvoice(@Param('id') id: string, @CurrentActor() actor: ActorContext) {
+    return this.ordersService.getOrderInvoiceForActor(id, actor);
+  }
+
+  @Get(':id/invoice.pdf')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Download A4 tax invoice PDF for an order' })
+  async downloadOrderInvoicePdf(
+    @Param('id') id: string,
+    @CurrentActor() actor: ActorContext,
+    @Res() res: Response,
+  ) {
+    const { buffer, filename } = await this.ordersService.getOrderInvoicePdfForActor(id, actor);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Length', String(buffer.length));
+    res.send(buffer);
   }
 
   @Post(':id/cancel')

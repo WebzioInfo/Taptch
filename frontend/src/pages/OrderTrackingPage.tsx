@@ -21,6 +21,7 @@ import { CardPreview } from '../components/cards/CardPreview';
 import { NfcCardArtwork } from '../components/cards/NfcCardArtwork';
 import { parseOrderSnapshotToCardDesign } from '../types/cardDesign';
 import { DesignAssistanceButton } from '../components/common/DesignAssistanceButton';
+import { InvoicePreviewModal } from '../components/orders/InvoicePreviewModal';
 import { buildOrderDesignAssistanceMessage } from '../utils/whatsappAssistance';
 import {
   formatInr,
@@ -75,6 +76,7 @@ export function OrderTrackingPage() {
   const [cancelReason, setCancelReason] = useState<string>('');
   const [cancelNote, setCancelNote] = useState<string>('');
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [invoiceModalOpen, setInvoiceModalOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshToast, setRefreshToast] = useState<{
     kind: 'success' | 'error';
@@ -347,39 +349,39 @@ export function OrderTrackingPage() {
             <StatusDot tone={fulfillment.tone} label={fulfillment.label} />
           </div>
 
-            <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={isRefreshing}
+              aria-label="Refresh order"
+              className="w-11 h-11 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] disabled:opacity-60 flex items-center justify-center text-[#000000] transition-colors cursor-pointer"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            </button>
+
+            {isEligibleForCancellation && (
               <button
                 type="button"
-                onClick={handleRefresh}
-                disabled={isRefreshing}
-                aria-label="Refresh order"
-                className="w-11 h-11 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] disabled:opacity-60 flex items-center justify-center text-[#000000] transition-colors cursor-pointer"
+                onClick={() => {
+                  setCancelError(null);
+                  setCancelModalOpen(true);
+                }}
+                className="min-h-[40px] px-4 py-2 rounded-full border border-[#ba1a1a]/30 bg-[#ffffff] hover:bg-[#fef2f2] text-xs font-medium text-[#ba1a1a] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
-                <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+                <XCircle className="w-3.5 h-3.5" />
+                <span>Cancel Order</span>
               </button>
-
-              {isEligibleForCancellation && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCancelError(null);
-                    setCancelModalOpen(true);
-                  }}
-                  className="min-h-[40px] px-4 py-2 rounded-full border border-[#ba1a1a]/30 bg-[#ffffff] hover:bg-[#fef2f2] text-xs font-medium text-[#ba1a1a] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                >
-                  <XCircle className="w-3.5 h-3.5" />
-                  <span>Cancel Order</span>
-                </button>
-              )}
-            </div>
+            )}
+          </div>
         </div>
 
         {refreshToast && (
           <div
             role="status"
             className={`mt-4 rounded-xl border px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2 ${refreshToast.kind === 'error'
-                ? 'bg-[#ffdad6] border-[#fecaca] text-[#93000a]'
-                : 'bg-[#dcfce7] border-[#bbf7d0] text-[#166534]'
+              ? 'bg-[#ffdad6] border-[#fecaca] text-[#93000a]'
+              : 'bg-[#dcfce7] border-[#bbf7d0] text-[#166534]'
               }`}
           >
             <span>{refreshToast.text}</span>
@@ -794,13 +796,31 @@ export function OrderTrackingPage() {
           <div className="pt-2">
             <button
               type="button"
-              onClick={() => window.print()}
-              className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] text-xs font-medium text-[#000000] inline-flex items-center gap-2 cursor-pointer"
+              disabled={isCancelled && !order.invoiceNumber}
+              title={
+                isCancelled && !order.invoiceNumber
+                  ? 'Invoice not available for cancelled orders'
+                  : 'View tax invoice'
+              }
+              onClick={() => setInvoiceModalOpen(true)}
+              className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] disabled:opacity-50 disabled:cursor-not-allowed text-xs font-medium text-[#000000] inline-flex items-center gap-2 cursor-pointer"
             >
               <Receipt className="w-4 h-4" />
               <span>View tax invoice</span>
             </button>
+            {isCancelled && !order.invoiceNumber && (
+              <p className="mt-1.5 text-[11px] text-[#5f5e61]">
+                Invoice not available for cancelled orders
+              </p>
+            )}
           </div>
+
+          <InvoicePreviewModal
+            open={invoiceModalOpen}
+            orderId={order.id}
+            orderNumber={orderNum}
+            onClose={() => setInvoiceModalOpen(false)}
+          />
         </div>
       </div>
 

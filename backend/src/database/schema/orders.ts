@@ -67,6 +67,8 @@ export const orders = pgTable('orders', {
   refundFailureReason: text('refund_failure_reason'),
   refundMethod: varchar('refund_method', { length: 64 }),
   idempotencyKey: varchar('idempotency_key', { length: 128 }),
+  invoiceNumber: varchar('invoice_number', { length: 64 }),
+  invoiceIssuedAt: timestamp('invoice_issued_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 }, (table) => ({
