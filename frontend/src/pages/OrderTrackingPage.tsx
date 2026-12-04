@@ -75,6 +75,11 @@ export function OrderTrackingPage() {
   const [cancelReason, setCancelReason] = useState<string>('');
   const [cancelNote, setCancelNote] = useState<string>('');
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshToast, setRefreshToast] = useState<{
+    kind: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
   const {
     data: order,
@@ -85,7 +90,14 @@ export function OrderTrackingPage() {
     queryKey: ['order', 'track', id],
     queryFn: () => ApiClient.get<any>(`/api/v1/orders/${id}`),
     enabled: Boolean(id),
-    refetchInterval: 8000,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchInterval: (query) => {
+      const st = mapOrderStatus((query.state.data as any)?.orderStatus);
+      return st.isCancelled || st.step >= 4 ? false : 30_000;
+    },
+    refetchIntervalInBackground: false,
   });
 
   const cancelMutation = useMutation({
@@ -196,6 +208,7 @@ export function OrderTrackingPage() {
   const currentTimelineIndex = Math.max(0, fulfillment.step - 1);
 
   const findStageDate = (stepIndex: number) => {
+    if (fulfillment.isCancelled || stepIndex > currentTimelineIndex) return null;
     if (stepIndex === 0) return order.createdAt ? new Date(order.createdAt) : null;
     if (stepIndex === 1) {
       const h = statusHistory.find((it: any) =>
@@ -246,7 +259,7 @@ export function OrderTrackingPage() {
   const isCancelled = currentOrderStatusUpper === 'CANCELLED' || fulfillment.isCancelled;
   const isShippedOrDelivered = SHIPPED_OR_DELIVERED_STATUSES.has(currentOrderStatusUpper);
   const isEligibleForCancellation =
-  !isCancelled &&
+    !isCancelled &&
     !isShippedOrDelivered &&
     CANCELLATION_ELIGIBLE_STATUSES.has(currentOrderStatusUpper);
 
@@ -290,6 +303,30 @@ export function OrderTrackingPage() {
     });
   };
 
+  const handleRefresh = async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    try {
+      const [res] = await Promise.all([
+        refetch({ throwOnError: true }),
+        queryClient.invalidateQueries({ queryKey: ['orders', 'my'], refetchType: 'active' }),
+      ]);
+      if (res?.isError) {
+        throw new Error('Failed to refresh order.');
+      }
+      setRefreshToast({ kind: 'success', text: 'Order updated' });
+      window.setTimeout(() => setRefreshToast(null), 3000);
+    } catch (err: any) {
+      setRefreshToast({
+        kind: 'error',
+        text: err?.message || 'Failed to refresh order. Showing last loaded data.',
+      });
+      window.setTimeout(() => setRefreshToast(null), 4000);
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
   return (
     <div className="w-full max-w-[1160px] mx-auto px-[clamp(16px,4vw,32px)] lg:px-12 py-6 sm:py-10 pb-28 md:pb-12">
       {/* Back + Order Title */}
@@ -310,20 +347,52 @@ export function OrderTrackingPage() {
             <StatusDot tone={fulfillment.tone} label={fulfillment.label} />
           </div>
 
-          {isEligibleForCancellation && (
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                aria-label="Refresh order"
+                className="w-11 h-11 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] disabled:opacity-60 flex items-center justify-center text-[#000000] transition-colors cursor-pointer"
+              >
+                <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+              </button>
+
+              {isEligibleForCancellation && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCancelError(null);
+                    setCancelModalOpen(true);
+                  }}
+                  className="min-h-[40px] px-4 py-2 rounded-full border border-[#ba1a1a]/30 bg-[#ffffff] hover:bg-[#fef2f2] text-xs font-medium text-[#ba1a1a] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <XCircle className="w-3.5 h-3.5" />
+                  <span>Cancel Order</span>
+                </button>
+              )}
+            </div>
+        </div>
+
+        {refreshToast && (
+          <div
+            role="status"
+            className={`mt-4 rounded-xl border px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2 ${refreshToast.kind === 'error'
+                ? 'bg-[#ffdad6] border-[#fecaca] text-[#93000a]'
+                : 'bg-[#dcfce7] border-[#bbf7d0] text-[#166534]'
+              }`}
+          >
+            <span>{refreshToast.text}</span>
             <button
               type="button"
-              onClick={() => {
-                setCancelError(null);
-                setCancelModalOpen(true);
-              }}
-              className="min-h-[40px] px-4 py-2 rounded-full border border-[#ba1a1a]/30 bg-[#ffffff] hover:bg-[#fef2f2] text-xs font-medium text-[#ba1a1a] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              onClick={() => setRefreshToast(null)}
+              className="opacity-70 hover:opacity-100 cursor-pointer"
+              aria-label="Dismiss notification"
             >
-              <XCircle className="w-3.5 h-3.5" />
-              <span>Cancel Order</span>
+              ×
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
         {isShippedOrDelivered && (
           <p className="mt-3 text-xs text-[#5f5e61]">

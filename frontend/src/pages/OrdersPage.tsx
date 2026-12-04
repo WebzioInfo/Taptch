@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, CreditCard, Plus, RefreshCw, Truck } from 'lucide-react';
@@ -16,6 +16,11 @@ import { parseOrderSnapshotToCardDesign } from '../types/cardDesign';
 
 export function OrdersPage() {
   const navigate = useNavigate();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshToast, setRefreshToast] = useState<{
+    kind: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
   const {
     data: rawOrders = [],
@@ -25,9 +30,32 @@ export function OrdersPage() {
   } = useQuery<any[]>({
     queryKey: ['orders', 'my'],
     queryFn: () => ApiClient.get<any[]>('/api/v1/orders'),
+    staleTime: 0,
+    refetchOnMount: 'always',
     refetchOnWindowFocus: true,
     refetchInterval: 30_000,
   });
+
+  const handleRefresh = async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    try {
+      const res = await refetch({ throwOnError: true });
+      if (res?.isError) {
+        throw new Error('Failed to refresh orders.');
+      }
+      setRefreshToast({ kind: 'success', text: 'Orders updated' });
+      window.setTimeout(() => setRefreshToast(null), 3000);
+    } catch (err: any) {
+      setRefreshToast({
+        kind: 'error',
+        text: err?.message || 'Failed to refresh orders. Showing last loaded data.',
+      });
+      window.setTimeout(() => setRefreshToast(null), 4000);
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   const orders = Array.isArray(rawOrders) ? rawOrders : [];
 
@@ -62,14 +90,46 @@ export function OrdersPage() {
           </p>
         </div>
 
-        <Link
-          to="/studio"
-          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] transition-colors shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Design new card</span>
-        </Link>
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            aria-label="Refresh orders"
+            className="w-11 h-11 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] disabled:opacity-60 flex items-center justify-center text-[#000000] transition-colors cursor-pointer"
+          >
+            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+          </button>
+          <Link
+            to="/studio"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] transition-colors shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Design new card</span>
+          </Link>
+        </div>
       </div>
+
+      {refreshToast && (
+        <div
+          role="status"
+          className={`mt-4 rounded-xl border px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2 ${
+            refreshToast.kind === 'error'
+              ? 'bg-[#ffdad6] border-[#fecaca] text-[#93000a]'
+              : 'bg-[#dcfce7] border-[#bbf7d0] text-[#166534]'
+          }`}
+        >
+          <span>{refreshToast.text}</span>
+          <button
+            type="button"
+            onClick={() => setRefreshToast(null)}
+            className="opacity-70 hover:opacity-100 cursor-pointer"
+            aria-label="Dismiss notification"
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       {/* Content */}
       <div className="mt-2">

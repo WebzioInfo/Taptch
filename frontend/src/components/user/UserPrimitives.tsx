@@ -102,7 +102,12 @@ export function mapOrderStatus(statusRaw?: string | null): {
   if (s === 'delivered') {
     return { label: 'Delivered', tone: 'green', step: 4, isCancelled: false };
   }
-  if (s === 'shipped' || s === 'in_transit') {
+  if (
+    s === 'shipped' ||
+    s === 'dispatched' ||
+    s === 'in_transit' ||
+    s === 'out_for_delivery'
+  ) {
     return { label: 'Shipped', tone: 'amber', step: 3, isCancelled: false };
   }
   if (

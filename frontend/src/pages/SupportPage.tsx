@@ -255,8 +255,9 @@ export function SupportPage() {
           <button
             type="button"
             onClick={() => refetch()}
+            disabled={isFetching}
             aria-label="Refresh tickets"
-            className="w-11 h-11 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] flex items-center justify-center text-[#000000] transition-colors cursor-pointer"
+            className="w-11 h-11 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] disabled:opacity-60 flex items-center justify-center text-[#000000] transition-colors cursor-pointer"
           >
             <RefreshCw
               className={`w-4 h-4 ${isFetching && !isLoading ? 'animate-spin' : ''}`}

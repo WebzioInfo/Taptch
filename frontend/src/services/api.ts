@@ -83,12 +83,14 @@ export class ApiClient {
       const opts = headersOrOptions as { headers?: Record<string, string>; signal?: AbortSignal };
       return this.request<T>(endpoint, {
         method: 'GET',
+        cache: 'no-store',
         headers: opts.headers,
         signal: opts.signal,
       });
     }
     return this.request<T>(endpoint, {
       method: 'GET',
+      cache: 'no-store',
       headers: headersOrOptions as Record<string, string> | undefined,
     });
   }
