@@ -507,7 +507,7 @@ export function OrderDetailsModal({
                                       <span>
                                         Linked Profile:{' '}
                                         <strong className="text-[var(--ink)] font-medium">
-                                          {item.attachedProfile.displayName || item.attachedProfile.name} (/p/
+                                          {item.attachedProfile.displayName || item.attachedProfile.name} (/
                                           {item.attachedProfile.slug})
                                         </strong>
                                       </span>
@@ -545,7 +545,7 @@ export function OrderDetailsModal({
                       </div>
                       <div className="text-[11px] mt-0.5">
                         {order.attachedProfile
-                          ? `Linked Profile: ${order.attachedProfile.displayName || order.attachedProfile.name} (/p/${order.attachedProfile.slug})`
+                          ? `Linked Profile: ${order.attachedProfile.displayName || order.attachedProfile.name} (/${order.attachedProfile.slug})`
                           : 'Legacy or admin-issued order without itemized breakdown.'}
                       </div>
                     </div>
@@ -866,9 +866,9 @@ function CardAllocationRow({
   const normalizedStatus = normalizeCardStatus(card.status);
   const identifier = card.cardCode || card.redirectToken || null;
   const profileLabel = card.profile
-    ? `${card.profile.displayName || card.profile.name} (/p/${card.profile.slug})`
+    ? `${card.profile.displayName || card.profile.name} (/${card.profile.slug})`
     : card.profileUsername
-      ? `/p/${card.profileUsername}`
+      ? `/${card.profileUsername}`
       : 'Unassigned';
 
   return (

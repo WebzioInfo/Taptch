@@ -297,7 +297,7 @@ describe('Phase 3A AdminOrdersPage', () => {
     expect(modalText).toContain('Obsidian Metal NFC Card');
     expect(modalText).toContain('Matte Black PVC Card');
     expect(modalText).toContain('TP-GOLD-01');
-    expect(modalText).toContain('Priya Essar (/p/priya-essar)');
+    expect(modalText).toContain('Priya Essar (/priya-essar)');
     expect(modalText).toContain('Pending Allocation');
     expect(modalText).toContain('Razorpay');
     expect(modalText).toContain('pay_Rzp123');

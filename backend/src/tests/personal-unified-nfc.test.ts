@@ -122,11 +122,11 @@ describe('Personal Account: Single Active Profile & Unified NFC URL', () => {
     const cardsService = new CardsService({ db } as any);
 
     const resA = await cardsService.resolvePublicNfcToken('k8m2p9x4');
-    expect(resA).toMatchObject({ status: 'active', destinationUrl: '/p/john-a', profileSlug: 'john-a' });
+    expect(resA).toMatchObject({ status: 'active', destinationUrl: '/john-a', profileSlug: 'john-a' });
 
     activeSlug = 'john-b';
     const resB = await cardsService.resolvePublicNfcToken('k8m2p9x4');
-    expect(resB).toMatchObject({ status: 'active', destinationUrl: '/p/john-b', profileSlug: 'john-b' });
+    expect(resB).toMatchObject({ status: 'active', destinationUrl: '/john-b', profileSlug: 'john-b' });
 
     activeSlug = '';
     const resNone = await cardsService.resolvePublicNfcToken('k8m2p9x4');

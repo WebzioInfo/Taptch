@@ -655,7 +655,7 @@ export class CardsService {
         return {
           status: 'active',
           destinationType: 'profile',
-          destinationUrl: `/p/${activeProf.slug}`,
+          destinationUrl: `/${activeProf.slug}`,
           profileId: activeProf.id,
           profileSlug: activeProf.slug,
           profileType: 'personal',
@@ -724,7 +724,7 @@ export class CardsService {
             return {
               status: 'active',
               destinationType: 'profile',
-              destinationUrl: `/${resolvedType === 'business' ? 'b' : 'p'}/${prof.slug}`,
+              destinationUrl: `/${prof.slug}`,
               profileId: prof.id,
               profileSlug: prof.slug,
               profileType: resolvedType,
@@ -804,233 +804,233 @@ export class CardsService {
           .where(eq(schema.users.id, purchasedCard.userId))
           .limit(1);
 
-          if (owner && (owner.status === 'suspended' || owner.status === 'deactivated')) {
-            return { status: 'unavailable', destinationType: null, destinationUrl: null };
-          }
+        if (owner && (owner.status === 'suspended' || owner.status === 'deactivated')) {
+          return { status: 'unavailable', destinationType: null, destinationUrl: null };
+        }
 
-          if ((owner?.accountType || 'personal').toLowerCase() !== 'business') {
-            const activeRows = owner?.activeProfileId
-              ? await this.dbService.db
-                .select({
-                  id: schema.profiles.id,
-                  slug: schema.profiles.slug,
-                  status: schema.profiles.status,
-                  profileType: schema.profiles.profileType,
-                  templateId: schema.profiles.templateId,
-                })
-                .from(schema.profiles)
-                .where(and(eq(schema.profiles.id, owner.activeProfileId), activeProfiles()))
-                .limit(1)
-              : await this.dbService.db
-                .select({
-                  id: schema.profiles.id,
-                  slug: schema.profiles.slug,
-                  status: schema.profiles.status,
-                  profileType: schema.profiles.profileType,
-                  templateId: schema.profiles.templateId,
-                })
-                .from(schema.profiles)
-                .where(
-                  and(
-                    eq(schema.profiles.ownerId, purchasedCard.userId),
-                    eq(schema.profiles.profileType, 'personal'),
-                    eq(schema.profiles.isActive, true),
-                    activeProfiles(),
-                  ),
-                )
-                .limit(1);
-
-            const activePersonal = activeRows[0];
-            if (
-            activePersonal &&
-                (activePersonal.status === 'PUBLISHED' ||
-                  activePersonal.status === 'ACTIVE' ||
-                  activePersonal.status === 'APPROVED')
-          ) {
-              await this.dbService.db
-                .update(schema.purchasedCards)
-                .set({
-                  tapCount: sql`${schema.purchasedCards.tapCount} + 1`,
-                  lastTappedAt: new Date(),
-                })
-                .where(eq(schema.purchasedCards.id, purchasedCard.id))
-                .catch(() => undefined);
-
-              return {
-                status: 'active',
-                destinationType: 'profile',
-                destinationUrl: `/p/${activePersonal.slug}`,
-                profileId: activePersonal.id,
-                profileSlug: activePersonal.slug,
-                profileType: 'personal',
-                templateId: resolveActiveTemplateId(
-                  activePersonal.templateId,
-                  activePersonal.profileType,
+        if ((owner?.accountType || 'personal').toLowerCase() !== 'business') {
+          const activeRows = owner?.activeProfileId
+            ? await this.dbService.db
+              .select({
+                id: schema.profiles.id,
+                slug: schema.profiles.slug,
+                status: schema.profiles.status,
+                profileType: schema.profiles.profileType,
+                templateId: schema.profiles.templateId,
+              })
+              .from(schema.profiles)
+              .where(and(eq(schema.profiles.id, owner.activeProfileId), activeProfiles()))
+              .limit(1)
+            : await this.dbService.db
+              .select({
+                id: schema.profiles.id,
+                slug: schema.profiles.slug,
+                status: schema.profiles.status,
+                profileType: schema.profiles.profileType,
+                templateId: schema.profiles.templateId,
+              })
+              .from(schema.profiles)
+              .where(
+                and(
+                  eq(schema.profiles.ownerId, purchasedCard.userId),
+                  eq(schema.profiles.profileType, 'personal'),
+                  eq(schema.profiles.isActive, true),
+                  activeProfiles(),
                 ),
-              };
-            }
+              )
+              .limit(1);
+
+          const activePersonal = activeRows[0];
+          if (
+            activePersonal &&
+            (activePersonal.status === 'PUBLISHED' ||
+              activePersonal.status === 'ACTIVE' ||
+              activePersonal.status === 'APPROVED')
+          ) {
+            await this.dbService.db
+              .update(schema.purchasedCards)
+              .set({
+                tapCount: sql`${schema.purchasedCards.tapCount} + 1`,
+                lastTappedAt: new Date(),
+              })
+              .where(eq(schema.purchasedCards.id, purchasedCard.id))
+              .catch(() => undefined);
 
             return {
-              status: 'no_active_profile',
-              destinationType: null,
-              destinationUrl: null,
-              message: 'No active profile set.',
+              status: 'active',
+              destinationType: 'profile',
+              destinationUrl: `/${activePersonal.slug}`,
+              profileId: activePersonal.id,
+              profileSlug: activePersonal.slug,
+              profileType: 'personal',
+              templateId: resolveActiveTemplateId(
+                activePersonal.templateId,
+                activePersonal.profileType,
+              ),
             };
           }
-        }
 
-        if (purchasedCard.profileId) {
-          const [prof] = await this.dbService.db
-            .select({
-              id: schema.profiles.id,
-              ownerId: schema.profiles.ownerId,
-              slug: schema.profiles.slug,
-              status: schema.profiles.status,
-              profileType: schema.profiles.profileType,
-              templateId: schema.profiles.templateId,
-            })
-            .from(schema.profiles)
-            .where(and(eq(schema.profiles.id, purchasedCard.profileId), activeProfiles()))
-            .limit(1);
-          if (prof) {
-            if (prof.ownerId) {
-              const [owner] = await this.dbService.db
-                .select({ status: schema.users.status })
-                .from(schema.users)
-                .where(eq(schema.users.id, prof.ownerId))
-                .limit(1);
-              if (owner && (owner.status === 'suspended' || owner.status === 'deactivated')) {
-                return { status: 'unavailable', destinationType: null, destinationUrl: null };
-              }
-            }
-            if (prof.status === 'PUBLISHED' || prof.status === 'ACTIVE' || prof.status === 'APPROVED') {
-              const resolvedType = prof.profileType === 'business' ? 'business' : 'personal';
-              return {
-                status: 'active',
-                destinationType: 'profile',
-                destinationUrl: `/${resolvedType === 'business' ? 'b' : 'p'}/${prof.slug}`,
-                profileId: prof.id,
-                profileSlug: prof.slug,
-                profileType: resolvedType,
-                templateId: resolveActiveTemplateId(prof.templateId, prof.profileType),
-              };
-            }
-            return { status: 'unavailable', destinationType: null, destinationUrl: null };
-          }
-        }
-
-        return { status: 'unconfigured', destinationType: null, destinationUrl: null };
-      }
-
-      // 3. Fallback: if someone opens a legacy /p/{username} URL (e.g. /p/sinan),
-      //    check if the identifier matches a published profile slug or username alias.
-      const normalizedSlug = cleanToken.toLowerCase();
-      let [slugProfile] = await this.dbService.db
-        .select({
-          id: schema.profiles.id,
-          ownerId: schema.profiles.ownerId,
-          slug: schema.profiles.slug,
-          status: schema.profiles.status,
-          profileType: schema.profiles.profileType,
-          templateId: schema.profiles.templateId,
-        })
-        .from(schema.profiles)
-        .where(eq(schema.profiles.slug, normalizedSlug))
-        .limit(1);
-
-      if (!slugProfile) {
-        const [aliasRow] = await this.dbService.db
-          .select({ profileId: schema.usernameAliases.profileId })
-          .from(schema.usernameAliases)
-          .where(eq(schema.usernameAliases.alias, normalizedSlug))
-          .limit(1);
-
-        if (aliasRow) {
-          [slugProfile] = await this.dbService.db
-            .select({
-              id: schema.profiles.id,
-              ownerId: schema.profiles.ownerId,
-              slug: schema.profiles.slug,
-              status: schema.profiles.status,
-              profileType: schema.profiles.profileType,
-              templateId: schema.profiles.templateId,
-            })
-            .from(schema.profiles)
-            .where(eq(schema.profiles.id, aliasRow.profileId))
-            .limit(1);
-        }
-      }
-
-      if (slugProfile) {
-        if (slugProfile.ownerId) {
-          const [owner] = await this.dbService.db
-            .select({ status: schema.users.status })
-            .from(schema.users)
-            .where(eq(schema.users.id, slugProfile.ownerId))
-            .limit(1);
-          if (owner && (owner.status === 'suspended' || owner.status === 'deactivated')) {
-            return { status: 'unavailable', destinationType: null, destinationUrl: null };
-          }
-        }
-        if (slugProfile.status === 'PUBLISHED' || slugProfile.status === 'ACTIVE' || slugProfile.status === 'APPROVED') {
-          const resolvedType = slugProfile.profileType === 'business' ? 'business' : 'personal';
           return {
-            status: 'active',
-            destinationType: 'profile',
-            destinationUrl: `/${resolvedType === 'business' ? 'b' : 'p'}/${slugProfile.slug}`,
-            profileId: slugProfile.id,
-            profileSlug: slugProfile.slug,
-            profileType: resolvedType,
-            templateId: resolveActiveTemplateId(slugProfile.templateId, slugProfile.profileType),
+            status: 'no_active_profile',
+            destinationType: null,
+            destinationUrl: null,
+            message: 'No active profile set.',
           };
         }
-        return { status: 'unavailable', destinationType: null, destinationUrl: null };
       }
 
-      return { status: 'not_found', destinationType: null, destinationUrl: null };
+      if (purchasedCard.profileId) {
+        const [prof] = await this.dbService.db
+          .select({
+            id: schema.profiles.id,
+            ownerId: schema.profiles.ownerId,
+            slug: schema.profiles.slug,
+            status: schema.profiles.status,
+            profileType: schema.profiles.profileType,
+            templateId: schema.profiles.templateId,
+          })
+          .from(schema.profiles)
+          .where(and(eq(schema.profiles.id, purchasedCard.profileId), activeProfiles()))
+          .limit(1);
+        if (prof) {
+          if (prof.ownerId) {
+            const [owner] = await this.dbService.db
+              .select({ status: schema.users.status })
+              .from(schema.users)
+              .where(eq(schema.users.id, prof.ownerId))
+              .limit(1);
+            if (owner && (owner.status === 'suspended' || owner.status === 'deactivated')) {
+              return { status: 'unavailable', destinationType: null, destinationUrl: null };
+            }
+          }
+          if (prof.status === 'PUBLISHED' || prof.status === 'ACTIVE' || prof.status === 'APPROVED') {
+            const resolvedType = prof.profileType === 'business' ? 'business' : 'personal';
+            return {
+              status: 'active',
+              destinationType: 'profile',
+              destinationUrl: `/${prof.slug}`,
+              profileId: prof.id,
+              profileSlug: prof.slug,
+              profileType: resolvedType,
+              templateId: resolveActiveTemplateId(prof.templateId, prof.profileType),
+            };
+          }
+          return { status: 'unavailable', destinationType: null, destinationUrl: null };
+        }
+      }
+
+      return { status: 'unconfigured', destinationType: null, destinationUrl: null };
     }
 
-  async resolveRootSlug(
-      slug: string,
-      requestMeta ?: { rawIp?: string; userAgent?: string; country?: string | null; city?: string | null },
-    ): Promise < {
-      type: 'card' | 'profile';
-      target: string | null;
-      cardStatus?: string;
-      message?: string;
-      profileSlug?: string | null;
-    } > {
-      const clean = (slug || '').trim().toLowerCase();
-      if(!clean) {
-        throw new NotFoundException('Not found.');
+    // 3. Fallback: if someone opens a legacy /p/{username} URL (e.g. /p/sinan),
+    //    check if the identifier matches a published profile slug or username alias.
+    const normalizedSlug = cleanToken.toLowerCase();
+    let [slugProfile] = await this.dbService.db
+      .select({
+        id: schema.profiles.id,
+        ownerId: schema.profiles.ownerId,
+        slug: schema.profiles.slug,
+        status: schema.profiles.status,
+        profileType: schema.profiles.profileType,
+        templateId: schema.profiles.templateId,
+      })
+      .from(schema.profiles)
+      .where(eq(schema.profiles.slug, normalizedSlug))
+      .limit(1);
+
+    if (!slugProfile) {
+      const [aliasRow] = await this.dbService.db
+        .select({ profileId: schema.usernameAliases.profileId })
+        .from(schema.usernameAliases)
+        .where(eq(schema.usernameAliases.alias, normalizedSlug))
+        .limit(1);
+
+      if (aliasRow) {
+        [slugProfile] = await this.dbService.db
+          .select({
+            id: schema.profiles.id,
+            ownerId: schema.profiles.ownerId,
+            slug: schema.profiles.slug,
+            status: schema.profiles.status,
+            profileType: schema.profiles.profileType,
+            templateId: schema.profiles.templateId,
+          })
+          .from(schema.profiles)
+          .where(eq(schema.profiles.id, aliasRow.profileId))
+          .limit(1);
       }
+    }
+
+    if (slugProfile) {
+      if (slugProfile.ownerId) {
+        const [owner] = await this.dbService.db
+          .select({ status: schema.users.status })
+          .from(schema.users)
+          .where(eq(schema.users.id, slugProfile.ownerId))
+          .limit(1);
+        if (owner && (owner.status === 'suspended' || owner.status === 'deactivated')) {
+          return { status: 'unavailable', destinationType: null, destinationUrl: null };
+        }
+      }
+      if (slugProfile.status === 'PUBLISHED' || slugProfile.status === 'ACTIVE' || slugProfile.status === 'APPROVED') {
+        const resolvedType = slugProfile.profileType === 'business' ? 'business' : 'personal';
+        return {
+          status: 'active',
+          destinationType: 'profile',
+          destinationUrl: `/${slugProfile.slug}`,
+          profileId: slugProfile.id,
+          profileSlug: slugProfile.slug,
+          profileType: resolvedType,
+          templateId: resolveActiveTemplateId(slugProfile.templateId, slugProfile.profileType),
+        };
+      }
+      return { status: 'unavailable', destinationType: null, destinationUrl: null };
+    }
+
+    return { status: 'not_found', destinationType: null, destinationUrl: null };
+  }
+
+  async resolveRootSlug(
+    slug: string,
+    requestMeta?: { rawIp?: string; userAgent?: string; country?: string | null; city?: string | null },
+  ): Promise<{
+    type: 'card' | 'profile';
+    target: string | null;
+    cardStatus?: string;
+    message?: string;
+    profileSlug?: string | null;
+  }> {
+    const clean = (slug || '').trim().toLowerCase();
+    if (!clean) {
+      throw new NotFoundException('Not found.');
+    }
 
     // 1. Check card ID first (case-insensitive)
     const [purchasedCard] = await this.dbService.db
-        .select({ id: schema.purchasedCards.id })
-        .from(schema.purchasedCards)
-        .where(
-          or(
-            sql`lower(${schema.purchasedCards.cardCode}) = ${clean}`,
-            eq(schema.purchasedCards.redirectToken, clean),
-          ),
-        )
-        .limit(1);
+      .select({ id: schema.purchasedCards.id })
+      .from(schema.purchasedCards)
+      .where(
+        or(
+          sql`lower(${schema.purchasedCards.cardCode}) = ${clean}`,
+          eq(schema.purchasedCards.redirectToken, clean),
+        ),
+      )
+      .limit(1);
 
-      if(purchasedCard) {
-        const cardRes = await this.resolvePublicNfcToken(clean, undefined, requestMeta);
-        return {
-          type: 'card',
-          target: cardRes.destinationUrl || null,
-          cardStatus: cardRes.status,
-          message: cardRes.message,
-          profileSlug: cardRes.profileSlug || null,
-        };
-      }
+    if (purchasedCard) {
+      const cardRes = await this.resolvePublicNfcToken(clean, undefined, requestMeta);
+      return {
+        type: 'card',
+        target: cardRes.destinationUrl || null,
+        cardStatus: cardRes.status,
+        message: cardRes.message,
+        profileSlug: cardRes.profileSlug || null,
+      };
+    }
 
     // 2. Check active profile username or alias
     const profRes = await this.resolvePublicUsername(clean);
-      if(profRes.status === 'active' && profRes.profileSlug) {
+    if (profRes.status === 'active' && profRes.profileSlug) {
       return {
         type: 'profile',
         target: `/${profRes.profileSlug}`,

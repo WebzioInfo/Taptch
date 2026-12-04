@@ -11,18 +11,21 @@ export function buildCardUrl(id: string): string {
 }
 
 /**
- * Single shared helper for building the public profile URL:
- * https://{base}/p/{slug} (personal) or https://{base}/b/{slug} (business)
+ * Single shared helper for building the universal public profile URL:
+ * https://{base}/{slug}
  */
+export function getPublicProfileUrl(username: string): string {
+  const base = (env.nfcPublicBaseUrl || env.appUrl || '').trim().replace(/\/+$/, '');
+  const clean = (username || '').trim();
+  if (!clean) return base;
+  return `${base}/${encodeURIComponent(clean)}`;
+}
+
 export function buildProfileUrl(profile: {
   slug?: string | null;
   profileType?: string | null;
 }): string {
-  const base = (env.nfcPublicBaseUrl || env.appUrl || '').trim().replace(/\/+$/, '');
-  const slug = (profile?.slug || '').trim();
-  const prefix = profile?.profileType === 'business' ? 'b' : 'p';
-  if (!slug) return base;
-  return `${base}/${prefix}/${encodeURIComponent(slug)}`;
+  return getPublicProfileUrl(profile?.slug || '');
 }
 
 export function formatCardUrlDisplay(id: string): string {

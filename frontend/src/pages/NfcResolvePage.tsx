@@ -2,12 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { ApiClient } from '../services/api';
 import { BrandLogo } from '../components/brand';
+import { PublicProfilePage } from './PublicProfilePage';
 import { Wifi, AlertCircle, ArrowRight, RefreshCw } from 'lucide-react';
 
 interface NfcResolveResponse {
   status: 'active' | 'unconfigured' | 'no_active_profile' | 'unavailable' | 'suspended' | 'lost' | 'not_found';
   destinationType: 'profile' | 'custom_url' | null;
   destinationUrl: string | null;
+  profileSlug?: string | null;
   message?: string;
 }
 
@@ -25,6 +27,7 @@ export function NfcResolvePage({ expectedProfileType }: NfcResolvePageProps = {}
   const [status, setStatus] = useState<'loading' | 'network_error' | NfcResolveResponse['status']>(
     presetStatus || 'loading',
   );
+  const [resolvedProfileSlug, setResolvedProfileSlug] = useState<string | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
   const lastFetchedRef = useRef<string | null>(null);
 
@@ -58,6 +61,13 @@ export function NfcResolvePage({ expectedProfileType }: NfcResolvePageProps = {}
         window.clearTimeout(timeoutId);
         if (!mounted) return;
         if (res?.status === 'active' && res.destinationUrl) {
+          const currentSegment = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+          const targetSlug = (res.profileSlug || '').trim().toLowerCase();
+          if (res.destinationType === 'profile' && targetSlug && currentSegment === targetSlug) {
+            setResolvedProfileSlug(res.profileSlug || targetSlug);
+            setStatus('active');
+            return;
+          }
           window.location.replace(res.destinationUrl);
           return;
         }
@@ -82,6 +92,10 @@ export function NfcResolvePage({ expectedProfileType }: NfcResolvePageProps = {}
       window.clearTimeout(timeoutId);
     };
   }, [resolvedKey, expectedProfileType, presetStatus, retryNonce, navigate]);
+
+  if (status === 'active' && resolvedProfileSlug) {
+    return <PublicProfilePage slugOverride={resolvedProfileSlug} />;
+  }
 
   if (status === 'loading') {
     return (

@@ -20,15 +20,18 @@ export function getPublicBaseUrl(): string {
     return `${base}/${encodeURIComponent(cleanId)}`;
   }
 
+  export function getPublicProfileUrl(username: string): string {
+    const base = getPublicBaseUrl();
+    const clean = (username || '').trim();
+    if (!clean) return base;
+    return `${base}/${encodeURIComponent(clean)}`;
+  }
+
   export function buildProfileUrl(profile: {
     slug?: string | null;
     profileType?: string | null;
   }): string {
-    const base = getPublicBaseUrl();
-    const slug = (profile?.slug || '').trim();
-    const prefix = profile?.profileType === 'business' ? 'b' : 'p';
-    if (!slug) return base;
-    return `${base}/${prefix}/${encodeURIComponent(slug)}`;
+    return getPublicProfileUrl(profile?.slug || '');
   }
 
   export type CanonicalCardStatus = 'UNASSIGNED' | 'ASSIGNED' | 'ACTIVE' | 'SUSPENDED' | 'LOST';

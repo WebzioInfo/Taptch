@@ -77,7 +77,7 @@ function HandshakePhoneScreen({
           }`}
       >
         <div className="bg-neutral-100 py-1.5 px-3 rounded-full text-center text-[10px] text-neutral-500 font-mono">
-          {brandConfig.primaryDomain}/p/ananya-rao
+          {brandConfig.primaryDomain}/ananya-rao
         </div>
 
         <div className="flex flex-col items-center text-center my-auto py-2">

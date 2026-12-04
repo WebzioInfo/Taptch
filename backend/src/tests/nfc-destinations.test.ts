@@ -79,132 +79,139 @@ describe('CardsService — Username-Based NFC Profiles & Legacy Token Compatibil
     ).rejects.toThrow(ForbiddenException);
   });
 
-    it('buildCanonicalNfcUrl generates permanent URL using configured base URL and token', () => {
-      const prevBase = process.env.PUBLIC_BASE_URL;
-      process.env.PUBLIC_BASE_URL = 'https://taptch.com';
-      try {
-        expect(
-          cardsService.buildCanonicalNfcUrl({
-            profileUsername: 'john',
-            redirectToken: '50f8b595acd3',
-          }),
-        ).toBe('https://taptch.com/50f8b595acd3');
+  it('buildCanonicalNfcUrl generates permanent URL using configured base URL and token', () => {
+    const prevBase = process.env.PUBLIC_BASE_URL;
+    process.env.PUBLIC_BASE_URL = 'https://taptch.com';
+    try {
+      expect(
+        cardsService.buildCanonicalNfcUrl({
+          profileUsername: 'john',
+          redirectToken: '50f8b595acd3',
+        }),
+      ).toBe('https://taptch.com/50f8b595acd3');
 
-        expect(
-          cardsService.buildCanonicalNfcUrl({
-            profileUsername: 'acmecompany',
-            profileType: 'business',
-            redirectToken: 'abc123def456',
+      expect(
+        cardsService.buildCanonicalNfcUrl({
+          profileUsername: 'acmecompany',
+          profileType: 'business',
+          redirectToken: 'abc123def456',
+        }),
+      ).toBe('https://taptch.com/abc123def456');
+    } finally {
+      if (prevBase === undefined) delete process.env.PUBLIC_BASE_URL;
+      else process.env.PUBLIC_BASE_URL = prevBase;
+    }
+  });
+
+  it('resolvePublicNfcToken resolves legacy token to /{username} and unconfigured states safely', async () => {
+    // 1. Legacy purchased card linked to published profile
+    mockDbService.db.select
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            limit: vi.fn().mockResolvedValue([]),
           }),
-        ).toBe('https://taptch.com/abc123def456');
-      } finally {
-        if (prevBase === undefined) delete process.env.PUBLIC_BASE_URL;
-        else process.env.PUBLIC_BASE_URL = prevBase;
-      }
+        }),
+      })
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            limit: vi.fn().mockResolvedValue([
+              { id: 'pc_1', redirectToken: 'tok_legacy', profileId: 'prof_1' },
+            ]),
+          }),
+        }),
+      })
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            limit: vi.fn().mockResolvedValue([
+              { id: 'prof_john', slug: 'john', status: 'PUBLISHED', profileType: 'personal', templateId: 'cinematic-noir' },
+            ]),
+          }),
+        }),
+      });
+
+    const activeRes = await cardsService.resolvePublicNfcToken('tok_legacy');
+    expect(activeRes).toEqual({
+      status: 'active',
+      destinationType: 'profile',
+      destinationUrl: '/john',
+      profileId: 'prof_john',
+      profileSlug: 'john',
+      profileType: 'personal',
+      templateId: 'cinematic-noir',
     });
 
-    it('resolvePublicNfcToken resolves legacy token to /{username} and unconfigured states safely', async () => {
-      // 1. Legacy purchased card linked to published profile
-      mockDbService.db.select
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue([]),
-            }),
+    // 2. Unconfigured card
+    mockDbService.db.select
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            limit: vi.fn().mockResolvedValue([]),
           }),
-        })
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue([
-                { id: 'pc_1', redirectToken: 'tok_legacy', profileId: 'prof_1' },
-              ]),
-            }),
+        }),
+      })
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            limit: vi.fn().mockResolvedValue([
+              { id: 'pc_2', redirectToken: 'tok_empty', profileId: null },
+            ]),
           }),
-        })
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue([
-                { id: 'prof_john', slug: 'john', status: 'PUBLISHED', profileType: 'personal', templateId: 'cinematic-noir' },
-              ]),
-            }),
-          }),
-        });
-
-      const activeRes = await cardsService.resolvePublicNfcToken('tok_legacy');
-      expect(activeRes).toEqual({
-        status: 'active',
-        destinationType: 'profile',
-        destinationUrl: '/p/john',
-        profileId: 'prof_john',
-        profileSlug: 'john',
-        profileType: 'personal',
-        templateId: 'cinematic-noir',
+        }),
       });
 
-      // 2. Unconfigured card
-      mockDbService.db.select
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue([]),
-            }),
-          }),
-        })
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue([
-                { id: 'pc_2', redirectToken: 'tok_empty', profileId: null },
-              ]),
-            }),
-          }),
-        });
-
-      const emptyRes = await cardsService.resolvePublicNfcToken('tok_empty');
-      expect(emptyRes).toEqual({
-        status: 'unconfigured',
-        destinationType: null,
-        destinationUrl: null,
-      });
-    });
-
-    it('resolvePublicNfcToken falls back to published profile slug for legacy /p/:slug URLs', async () => {
-      mockDbService.db.select
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue([]),
-            }),
-          }),
-        })
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue([]),
-            }),
-          }),
-        })
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue([
-                { id: 'prof_sinan', slug: 'sinan', status: 'PUBLISHED', profileType: 'personal', templateId: 'obsidian-luxury' },
-              ]),
-            }),
-          }),
-        });
-
-      const slugRes = await cardsService.resolvePublicNfcToken('sinan', 'personal');
-      expect(slugRes).toEqual({
-        status: 'active',
-        destinationType: 'profile',
-        destinationUrl: '/p/sinan',
-        profileId: 'prof_sinan',
-        profileSlug: 'sinan',
-        profileType: 'personal',
-        templateId: 'cinematic-noir',
-      });
+    const emptyRes = await cardsService.resolvePublicNfcToken('tok_empty');
+    expect(emptyRes).toEqual({
+      status: 'unconfigured',
+      destinationType: null,
+      destinationUrl: null,
     });
   });
+
+  it('resolvePublicNfcToken falls back to published profile slug for legacy /p/:slug URLs', async () => {
+    mockDbService.db.select
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            limit: vi.fn().mockResolvedValue([]),
+          }),
+        }),
+      })
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            limit: vi.fn().mockResolvedValue([]),
+          }),
+        }),
+      })
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            limit: vi.fn().mockResolvedValue([]),
+          }),
+        }),
+      })
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            limit: vi.fn().mockResolvedValue([
+              { id: 'prof_sinan', slug: 'sinan', status: 'PUBLISHED', profileType: 'personal', templateId: 'obsidian-luxury' },
+            ]),
+          }),
+        }),
+      });
+
+    const slugRes = await cardsService.resolvePublicNfcToken('sinan', 'personal');
+    expect(slugRes).toEqual({
+      status: 'active',
+      destinationType: 'profile',
+      destinationUrl: '/sinan',
+      profileId: 'prof_sinan',
+      profileSlug: 'sinan',
+      profileType: 'personal',
+      templateId: 'cinematic-noir',
+    });
+  });
+});

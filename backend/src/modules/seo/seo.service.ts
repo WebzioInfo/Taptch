@@ -186,7 +186,6 @@ ${urls.join('\n')}
     return `# Taptch Production Robots Directives
 User-agent: *
 Allow: /
-Allow: /p/
 Allow: /templates
 Allow: /pricing
 Allow: /features

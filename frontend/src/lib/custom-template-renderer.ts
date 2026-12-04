@@ -247,7 +247,7 @@ export function buildTemplateDataContext(profile: CustomTemplateProfileInput): R
     upiQrUrl,
     username: slug,
     slug,
-    profileUrl: `/p/${slug}`,
+    profileUrl: `/${slug}`,
     whatsappUrl,
     telUrl,
     mailtoUrl,

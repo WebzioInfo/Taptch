@@ -33,8 +33,8 @@ export class SeoController {
   }
 
   @Public()
-  @Get('p/:slug')
-  @ApiOperation({ summary: 'Crawler-compatible server-side rendered HTML metadata for public profiles' })
+  @Get(['p/:slug', 'b/:slug'])
+  @ApiOperation({ summary: 'Legacy /p/:slug and /b/:slug redirect + crawler-compatible metadata' })
   async renderPublicProfileMeta(
     @Param('slug') slug: string,
     @Req() req: Request,
@@ -46,10 +46,12 @@ export class SeoController {
     );
 
     const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '');
+    const queryIdx = req.originalUrl?.indexOf('?') ?? -1;
+    const querySuffix = queryIdx >= 0 ? req.originalUrl.slice(queryIdx) : '';
 
-    // Non-bots visiting old /p/:slug are permanently redirected to /:slug
+    // Non-bots visiting legacy /p/:slug or /b/:slug are permanently redirected to /:slug (preserving query params)
     if (!isBot) {
-      return res.redirect(301, `${frontendUrl}/${encodeURIComponent(slug)}`);
+      return res.redirect(301, `${frontendUrl}/${encodeURIComponent(slug)}${querySuffix}`);
     }
 
     try {
@@ -90,10 +92,10 @@ export class SeoController {
       ? `
   <script>
     // Redirect human visitor to full interactive React application
-    window.location.replace("${frontendUrl}/p/${encodeURIComponent(slug)}");
+    window.location.replace("${frontendUrl}/${encodeURIComponent(slug)}");
   </script>
   <noscript>
-    <meta http-equiv="refresh" content="0;url=${frontendUrl}/p/${encodeURIComponent(slug)}">
+    <meta http-equiv="refresh" content="0;url=${frontendUrl}/${encodeURIComponent(slug)}">
   </noscript>
   `
       : ''

@@ -147,7 +147,7 @@ describe('NFC Resolution & Card Lifecycle Real PGlite Integration Tests', () => 
       expect(resolved1).toMatchObject({
         status: 'active',
         destinationType: 'profile',
-        destinationUrl: '/p/sdf',
+        destinationUrl: '/sdf',
         profileSlug: 'sdf',
       });
 
@@ -162,7 +162,7 @@ describe('NFC Resolution & Card Lifecycle Real PGlite Integration Tests', () => 
       expect(resolved2).toMatchObject({
         status: 'active',
         destinationType: 'profile',
-        destinationUrl: '/b/second-prof',
+        destinationUrl: '/second-prof',
         profileSlug: 'second-prof',
       });
     } finally {
@@ -193,7 +193,7 @@ describe('NFC Resolution & Card Lifecycle Real PGlite Integration Tests', () => 
       expect(resolved).toMatchObject({
         status: 'active',
         destinationType: 'profile',
-        destinationUrl: '/p/sdf',
+        destinationUrl: '/sdf',
         profileSlug: 'sdf',
       });
     } finally {

@@ -669,7 +669,7 @@ export function AdminProfilesPage() {
               <StatusBadge status={selectedProfile.status} />
               <div className="flex flex-wrap items-center gap-2">
                 <a
-                  href={`/p/${selectedProfile.slug}`}
+                  href={`/${selectedProfile.slug}`}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d4d4cf] bg-[#ffffff] text-xs font-medium text-[#111111] hover:bg-[#f3f4f5]"

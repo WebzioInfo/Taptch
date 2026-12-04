@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom';
+import { createBrowserRouter, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import { GlobalScrollReset } from '../components/common/GlobalScrollReset';
 import { StudioRouteError } from '../components/common/StudioErrorBoundary';
 
@@ -129,10 +129,10 @@ const PostPurchaseProfileSetupPage = lazy(() =>
 );
 const CardArtworkGalleryPage = import.meta.env.DEV
   ? lazy(() =>
-      import('../pages/dev/CardArtworkGalleryPage').then((m) => ({
-        default: m.CardArtworkGalleryPage,
-      })),
-    )
+    import('../pages/dev/CardArtworkGalleryPage').then((m) => ({
+      default: m.CardArtworkGalleryPage,
+    })),
+  )
   : null;
 
 function RouteSuspenseFallback() {
@@ -159,6 +159,18 @@ function RootScrollBoundary() {
         <Outlet />
       </Suspense>
     </>
+  );
+}
+
+function LegacyProfileRedirect() {
+  const { slug } = useParams<{ slug: string }>();
+  const location = useLocation();
+  if (!slug) return <Navigate to="/" replace />;
+  return (
+    <Navigate
+      to={`/${encodeURIComponent(slug)}${location.search}${location.hash}`}
+      replace
+    />
   );
 }
 
@@ -273,13 +285,13 @@ export const router = createBrowserRouter([
         ? [{ path: '/dev/card-artwork', element: <CardArtworkGalleryPage /> }]
         : []),
 
-      // Public Profile Routes (/p/:slug for personal, /b/:slug for business)
-      { path: '/p/:slug', element: <PublicProfilePage /> },
-      { path: '/b/:slug', element: <PublicProfilePage /> },
+      // Legacy Public Profile Redirects (/p/:slug and /b/:slug -> /:slug, preserving query params)
+      { path: '/p/:slug', element: <LegacyProfileRedirect /> },
+      { path: '/b/:slug', element: <LegacyProfileRedirect /> },
       { path: '/nfc/:token', element: <NfcResolvePage /> },
       { path: '/claim/:token', element: <RegisterPage /> },
 
-      // Root NFC Card Resolution (/:cardId — must be last before fallback)
+      // Universal Public Profile & Root NFC Card Resolution (/:cardId — must be last before fallback)
       { path: '/:cardId', element: <NfcResolvePage /> },
 
       // Fallback

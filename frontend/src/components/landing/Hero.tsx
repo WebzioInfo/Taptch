@@ -79,84 +79,84 @@ export function Hero() {
           </div>
 
           {/* Phone Hardware Frame */}
-            <Phone statusBarTone="dark">
-              {/* State A: iOS Lockscreen with Notification */}
-                <div
-                  className="absolute inset-0 text-white p-6 pt-10 flex flex-col justify-between animate-lock-screen z-20"
-                  style={{ background: 'linear-gradient(180deg, #0C0C0D 0%, #2A2A2E 100%)' }}
-                >
-                  <div className="text-center">
-                    <span className="text-xs text-neutral-400">Tuesday, 14 October</span>
-                    <div className="font-display-hero text-6xl tracking-tight font-light mt-1">09:41</div>
-                  </div>
+          <Phone statusBarTone="dark">
+            {/* State A: iOS Lockscreen with Notification */}
+            <div
+              className="absolute inset-0 text-white p-6 pt-10 flex flex-col justify-between animate-lock-screen z-20"
+              style={{ background: 'linear-gradient(180deg, #0C0C0D 0%, #2A2A2E 100%)' }}
+            >
+              <div className="text-center">
+                <span className="text-xs text-neutral-400">Tuesday, 14 October</span>
+                <div className="font-display-hero text-6xl tracking-tight font-light mt-1">09:41</div>
+              </div>
 
-                  {/* Tap banner pops */}
-                  <div className="bg-neutral-900/90 rounded-2xl p-4 flex items-center gap-3 backdrop-blur-md shadow-2xl">
-                    <div className="w-9 h-9 rounded-full bg-black flex items-center justify-center shrink-0">
-                      <Wifi className="w-4 h-4 rotate-90 text-white" strokeWidth={1.5} />
-                    </div>
-                    <div className="text-left flex-1 min-w-0">
-                      <div className="text-xs font-semibold text-white">{shortLower}. &bull; NFC Detected</div>
-                      <div className="text-xs text-neutral-300 truncate">
-                        Tap to view Ananya Rao&apos;s profile
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex justify-between items-center text-xs text-neutral-500 pb-2">
-                    <Flashlight className="w-4 h-4" strokeWidth={1.5} />
-                    <div className="w-28 h-1 bg-white/30 rounded-full" />
-                    <Camera className="w-4 h-4" strokeWidth={1.5} />
+              {/* Tap banner pops */}
+              <div className="bg-neutral-900/90 rounded-2xl p-4 flex items-center gap-3 backdrop-blur-md shadow-2xl">
+                <div className="w-9 h-9 rounded-full bg-black flex items-center justify-center shrink-0">
+                  <Wifi className="w-4 h-4 rotate-90 text-white" strokeWidth={1.5} />
+                </div>
+                <div className="text-left flex-1 min-w-0">
+                  <div className="text-xs font-semibold text-white">{shortLower}. &bull; NFC Detected</div>
+                  <div className="text-xs text-neutral-300 truncate">
+                    Tap to view Ananya Rao&apos;s profile
                   </div>
                 </div>
+              </div>
 
-                {/* State B: Profile Loaded in Browser */}
-                <div className="w-full h-full flex flex-col animate-phone-profile overflow-y-auto">
-                  <div className="pt-10 px-4 pb-2 bg-neutral-50 flex items-center justify-center">
-                    <span className="text-[11px] text-neutral-500 font-mono">
-                      {brandConfig.primaryDomain}/p/ananya
+              <div className="flex justify-between items-center text-xs text-neutral-500 pb-2">
+                <Flashlight className="w-4 h-4" strokeWidth={1.5} />
+                <div className="w-28 h-1 bg-white/30 rounded-full" />
+                <Camera className="w-4 h-4" strokeWidth={1.5} />
+              </div>
+            </div>
+
+            {/* State B: Profile Loaded in Browser */}
+            <div className="w-full h-full flex flex-col animate-phone-profile overflow-y-auto">
+              <div className="pt-10 px-4 pb-2 bg-neutral-50 flex items-center justify-center">
+                <span className="text-[11px] text-neutral-500 font-mono">
+                  {brandConfig.primaryDomain}/ananya
+                </span>
+              </div>
+
+              <div className="p-6 flex flex-col items-center text-center">
+                <div className="w-20 h-20 rounded-full bg-neutral-900 text-white font-medium text-xl flex items-center justify-center mb-4 shadow-md">
+                  AR
+                </div>
+                <h3 className="text-xl font-semibold text-black tracking-tight mb-0.5">
+                  Ananya Rao
+                </h3>
+                <p className="text-xs text-neutral-500 mb-1">Product Designer &bull; Bengaluru</p>
+                <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full font-medium mb-6">
+                  Open for advisory
+                </span>
+
+                <div className="w-full py-2.5 bg-black text-white text-xs font-medium rounded-full mb-5 shadow-sm">
+                  Save contact +
+                </div>
+
+                <div className="w-full space-y-2 text-left text-xs">
+                  <div className="p-3 bg-neutral-100 rounded-xl flex items-center justify-between text-black font-medium">
+                    <span className="flex items-center gap-2">
+                      <MessageCircle className="w-3.5 h-3.5" strokeWidth={1.5} /> WhatsApp
                     </span>
+                    <span className="text-neutral-400 font-editorial-accent italic text-sm">&rarr;</span>
                   </div>
-
-                  <div className="p-6 flex flex-col items-center text-center">
-                    <div className="w-20 h-20 rounded-full bg-neutral-900 text-white font-medium text-xl flex items-center justify-center mb-4 shadow-md">
-                      AR
-                    </div>
-                    <h3 className="text-xl font-semibold text-black tracking-tight mb-0.5">
-                      Ananya Rao
-                    </h3>
-                    <p className="text-xs text-neutral-500 mb-1">Product Designer &bull; Bengaluru</p>
-                    <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full font-medium mb-6">
-                      Open for advisory
+                  <div className="p-3 bg-neutral-100 rounded-xl flex items-center justify-between text-black font-medium">
+                    <span className="flex items-center gap-2">
+                      <Globe className="w-3.5 h-3.5" strokeWidth={1.5} /> Portfolio
                     </span>
-
-                    <div className="w-full py-2.5 bg-black text-white text-xs font-medium rounded-full mb-5 shadow-sm">
-                      Save contact +
-                    </div>
-
-                    <div className="w-full space-y-2 text-left text-xs">
-                      <div className="p-3 bg-neutral-100 rounded-xl flex items-center justify-between text-black font-medium">
-                        <span className="flex items-center gap-2">
-                          <MessageCircle className="w-3.5 h-3.5" strokeWidth={1.5} /> WhatsApp
-                        </span>
-                        <span className="text-neutral-400 font-editorial-accent italic text-sm">&rarr;</span>
-                      </div>
-                      <div className="p-3 bg-neutral-100 rounded-xl flex items-center justify-between text-black font-medium">
-                        <span className="flex items-center gap-2">
-                          <Globe className="w-3.5 h-3.5" strokeWidth={1.5} /> Portfolio
-                        </span>
-                        <span className="text-neutral-400 font-editorial-accent italic text-sm">&rarr;</span>
-                      </div>
-                      <div className="p-3 bg-neutral-900 text-white rounded-xl flex items-center justify-between font-medium">
-                        <span className="flex items-center gap-2">
-                          <IndianRupee className="w-3.5 h-3.5" strokeWidth={1.5} /> Pay via UPI
-                        </span>
-                        <span className="text-white/60 font-editorial-accent italic text-sm">&rarr;</span>
-                      </div>
-                    </div>
+                    <span className="text-neutral-400 font-editorial-accent italic text-sm">&rarr;</span>
+                  </div>
+                  <div className="p-3 bg-neutral-900 text-white rounded-xl flex items-center justify-between font-medium">
+                    <span className="flex items-center gap-2">
+                      <IndianRupee className="w-3.5 h-3.5" strokeWidth={1.5} /> Pay via UPI
+                    </span>
+                    <span className="text-white/60 font-editorial-accent italic text-sm">&rarr;</span>
                   </div>
                 </div>
-            </Phone>
+              </div>
+            </div>
+          </Phone>
         </div>
       </div>
     </section>
