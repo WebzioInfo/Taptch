@@ -20,6 +20,13 @@ import {
 } from '../../common/rbac/permissions';
 import { CurrentActor } from '../../common/decorators/current-user.decorator';
 import { parseWithZod } from '../../common/validation/zod-validate';
+import {
+  assignPlanSchema,
+  createPlanSchema,
+  updatePlanSchema,
+  updatePlanStatusSchema,
+  updateSubscriptionSchema,
+} from './plans-validation';
 import { AdminService } from './admin.service';
 import { AdminOperationsService } from './admin-operations.service';
 import { ActivityLogService } from './activity-log.service';
@@ -125,11 +132,6 @@ const updateOrderPaymentSchema = z.object({
   ]),
   paymentReference: z.string().max(255).optional(),
   notes: z.string().max(1000).optional(),
-});
-
-const assignSubscriptionSchema = z.object({
-  userId: z.string().trim().min(1),
-  planTier: z.enum(['nano', 'micro', 'mini', 'max']),
 });
 
 const updateAdminRoleSchema = z.object({
@@ -426,13 +428,32 @@ export class AdminController {
 
   @Post('subscriptions/assign')
   @RequirePermissions('users.edit')
-  @ApiOperation({ summary: 'Manually assign plan tier to user' })
+  @ApiOperation({ summary: 'Assign a subscription plan to a user with full metadata & compatibility validation' })
   async assignSubscription(
     @CurrentActor() actor: ActorContext,
-    @Body() body: { userId: string; planTier: PlanTier },
+    @Body() body: any,
   ) {
-    const validated = parseWithZod(assignSubscriptionSchema, body, 'Subscription assignment');
-    return this.adminService.assignSubscription(validated.userId, validated.planTier, actor);
+    const validated = parseWithZod(assignPlanSchema, body, 'Subscription assignment');
+    return this.adminService.assignSubscription(validated, actor);
+  }
+
+  @Patch('subscriptions/:id')
+  @RequirePermissions('users.edit')
+  @ApiOperation({ summary: 'Update subscription lifecycle (extend, suspend, reactivate, cancel, change plan)' })
+  async updateSubscription(
+    @Param('id') id: string,
+    @CurrentActor() actor: ActorContext,
+    @Body() body: any,
+  ) {
+    const validated = parseWithZod(updateSubscriptionSchema, body, 'Subscription update');
+    return this.adminService.updateSubscriptionLifecycle(id, validated, actor);
+  }
+
+  @Get('subscriptions/users-lookup')
+  @RequirePermissions('users.view')
+  @ApiOperation({ summary: 'Search users for plan assignment' })
+  async lookupUsersForSubscription(@Query('q') q?: string) {
+    return this.adminService.lookupUsersForSubscription(q);
   }
 
   @Get('profiles')
@@ -726,21 +747,94 @@ export class AdminController {
     return this.adminService.createBatch(validated as any, actor);
   }
 
+  @Get('plans/stats')
+  @RequirePermissions('dashboard.view')
+  @ApiOperation({ summary: 'Get aggregated plans and subscription statistics' })
+  async getPlanStats() {
+    return this.adminService.getPlansAndSubscriptionsStats();
+  }
+
+  @Get('plans/check-code')
+  @RequirePermissions('dashboard.view')
+  @ApiOperation({ summary: 'Validate plan code format and uniqueness' })
+  async checkPlanCode(
+    @Query('code') code?: string,
+    @Query('excludeId') excludeId?: string,
+  ) {
+    return this.adminService.checkPlanCodeAvailability(code || '', excludeId);
+  }
+
   @Get('plans')
   @RequirePermissions('dashboard.view')
   @ApiOperation({ summary: 'List plans, entitlements, and tenant subscriptions' })
   async getPlansAndSubscriptions(
     @Query('q') q?: string,
     @Query('status') status?: string,
+    @Query('planType') planType?: string,
+    @Query('planId') planId?: string,
+    @Query('accountType') accountType?: string,
+    @Query('planAccountType') planAccountType?: string,
+    @Query('planStatus') planStatus?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
   ) {
     return this.adminService.getPlansAndSubscriptions({
       q,
       status,
+      planType,
+      planId,
+      accountType,
+      planAccountType,
+      planStatus,
       page: page ? Number(page) : 1,
-      pageSize: pageSize ? Number(pageSize) : 20,
+      pageSize: pageSize ? Number(pageSize) : 10,
     });
+  }
+
+  @Post('plans')
+  @RequirePermissions('users.edit')
+  @ApiOperation({ summary: 'Create a new subscription plan' })
+  async createPlan(@CurrentActor() actor: ActorContext, @Body() body: any) {
+    const validated = parseWithZod(createPlanSchema, body, 'Create plan');
+    return this.adminService.createPlan(validated, actor);
+  }
+
+  @Patch('plans/:id')
+  @RequirePermissions('users.edit')
+  @ApiOperation({ summary: 'Update an existing subscription plan' })
+  async updatePlan(
+    @Param('id') id: string,
+    @CurrentActor() actor: ActorContext,
+    @Body() body: any,
+  ) {
+    const validated = parseWithZod(updatePlanSchema, body, 'Update plan');
+    return this.adminService.updatePlan(id, validated, actor);
+  }
+
+  @Patch('plans/:id/status')
+  @RequirePermissions('users.edit')
+  @ApiOperation({ summary: 'Activate or deactivate a subscription plan' })
+  async updatePlanStatus(
+    @Param('id') id: string,
+    @CurrentActor() actor: ActorContext,
+    @Body() body: any,
+  ) {
+    const validated = parseWithZod(updatePlanStatusSchema, body, 'Update plan status');
+    return this.adminService.updatePlanStatus(id, validated.isActive, actor);
+  }
+
+  @Post('plans/:id/duplicate')
+  @RequirePermissions('users.edit')
+  @ApiOperation({ summary: 'Duplicate an existing subscription plan' })
+  async duplicatePlan(@Param('id') id: string, @CurrentActor() actor: ActorContext) {
+    return this.adminService.duplicatePlan(id, actor);
+  }
+
+  @Delete('plans/:id')
+  @RequirePermissions('users.edit')
+  @ApiOperation({ summary: 'Delete a plan only if it has zero subscribers' })
+  async deletePlan(@Param('id') id: string, @CurrentActor() actor: ActorContext) {
+    return this.adminService.deletePlan(id, actor);
   }
 
   @Get('templates')
@@ -751,6 +845,7 @@ export class AdminController {
     @Query('category') category?: string,
     @Query('accountType') accountType?: string,
     @Query('status') status?: string,
+    @Query('sort') sort?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
   ) {
@@ -759,8 +854,45 @@ export class AdminController {
       category,
       accountType,
       status,
+      sort,
       page: page ? Number(page) : 1,
       pageSize: pageSize ? Number(pageSize) : 20,
+    });
+  }
+
+  @Get('templates/check-name')
+  @RequirePermissions('products.view')
+  @ApiOperation({ summary: 'Check if a template name is unique' })
+  async checkTemplateName(
+    @Query('name') name: string,
+    @Query('excludeId') excludeId?: string,
+  ) {
+    return this.adminService.checkTemplateName(name || '', excludeId);
+  }
+
+  @Get('templates/preview-context')
+  @RequirePermissions('products.view')
+  @ApiOperation({ summary: 'Get live sample profile context for template preview rendering' })
+  async getTemplatePreviewContext() {
+    return this.adminService.getTemplatePreviewContext();
+  }
+
+  @Post('templates/upload')
+  @RequirePermissions('products.manage')
+  @ApiOperation({ summary: 'Validate and sanitize uploaded .html or .css template file (max 2MB)' })
+  async uploadTemplateFile(
+    @Body() body: { fileName: string; content: string; target?: 'html' | 'css' },
+  ) {
+    const schema = z.object({
+      fileName: z.string().trim().min(1, 'File name is required.').max(255),
+      content: z.string().max(2 * 1024 * 1024 + 1024, 'Upload failed: file exceeds 2MB limit.'),
+      target: z.enum(['html', 'css']).optional(),
+    });
+    const validated = parseWithZod(schema, body, 'Template upload');
+    return this.adminService.validateTemplateUpload({
+      fileName: validated.fileName ?? '',
+      content: validated.content ?? '',
+      target: validated.target,
     });
   }
 
@@ -769,8 +901,8 @@ export class AdminController {
   @ApiOperation({ summary: 'Compile and validate HTML + CSS template preview without saving' })
   async previewTemplate(@Body() body: { html: string; css?: string }) {
     const schema = z.object({
-      html: z.string().min(1).max(524288),
-      css: z.string().max(524288).optional(),
+      html: z.string().max(2097152),
+      css: z.string().max(2097152).optional(),
     });
     const validated = parseWithZod(schema, body, 'Template preview');
     return this.adminService.previewTemplateCompilation({
@@ -798,8 +930,8 @@ export class AdminController {
       thumbnailUrl: z.string().max(1000).optional(),
       tags: z.array(z.string().max(48)).max(15).optional(),
       requiredPlanId: z.enum(['nano', 'micro', 'mini', 'max']).optional(),
-      htmlContent: z.string().min(1, 'HTML template content is required.').max(524288),
-      cssContent: z.string().max(524288).optional(),
+      htmlContent: z.string().min(1, 'HTML template content is required.').max(2097152),
+      cssContent: z.string().max(2097152).optional(),
       publishImmediately: z.boolean().optional(),
     });
     const validated = parseWithZod(schema, body, 'Template creation');
@@ -858,6 +990,27 @@ export class AdminController {
     });
     const validated = parseWithZod(schema, body || {}, 'Template publish');
     return this.adminService.publishTemplate(id, validated.versionNumber, actor);
+  }
+
+  @Post('templates/:id/rollback')
+  @RequirePermissions('products.manage')
+  @ApiOperation({ summary: 'Rollback a profile template by creating a new version from an earlier version' })
+  async rollbackTemplate(
+    @Param('id') id: string,
+    @Body() body: { versionNumber: number; changeNotes?: string },
+    @CurrentActor() actor: ActorContext,
+  ) {
+    const schema = z.object({
+      versionNumber: z.number().int().positive(),
+      changeNotes: z.string().max(500).optional(),
+    });
+    const validated = parseWithZod(schema, body, 'Template rollback');
+    return this.adminService.rollbackTemplate(
+      id,
+      validated.versionNumber ?? 1,
+      validated.changeNotes,
+      actor,
+    );
   }
 
   @Post('templates/:id/duplicate')

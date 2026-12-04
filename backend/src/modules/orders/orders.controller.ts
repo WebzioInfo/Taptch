@@ -91,13 +91,13 @@ export class OrdersController {
 
   @Post(':id/cancel')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Cancel pending or confirmed card order' })
+  @ApiOperation({ summary: 'Cancel eligible card order and initiate automatic Razorpay refund if paid' })
   async cancelOrder(
     @Param('id') id: string,
     @CurrentActor() actor: ActorContext,
-    @Body() body: { reason?: string },
+    @Body() body: { reason?: string; note?: string },
   ) {
-    return this.ordersService.cancelOrder(id, actor, body?.reason);
+    return this.ordersService.cancelOrder(id, actor, body?.reason, body?.note);
   }
 }
 

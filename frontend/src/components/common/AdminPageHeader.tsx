@@ -2,31 +2,37 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 
 export interface AdminPageHeaderProps {
-  title: string;
+  title: React.ReactNode;
   subtitle: string;
+  eyebrow?: string;
   action?: React.ReactNode;
   className?: string;
 }
 
 /**
- * Unified page header matching the "My Orders" pattern:
- * title, subtitle, and a primary action button on the right.
+ * Unified Stitch editorial page header:
+ * optional eyebrow, title (supports italic serif accent), subtitle, and pill actions.
  */
-export function AdminPageHeader({ title, subtitle, action, className }: AdminPageHeaderProps) {
+export function AdminPageHeader({ title, subtitle, eyebrow, action, className }: AdminPageHeaderProps) {
   return (
     <div
       className={cn(
-        'flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border)]',
+        'flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2',
         className,
       )}
     >
       <div className="min-w-0">
-        <h1 className="text-[20px] font-bold text-[var(--ink)] tracking-tight leading-tight">
+        {eyebrow && (
+          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--ink-subtle)] mb-1">
+            {eyebrow}
+          </p>
+        )}
+        <h1 className="text-[28px] font-semibold text-[var(--ink)] tracking-[-0.025em] leading-tight">
           {title}
         </h1>
-        <p className="text-[13px] text-[var(--ink-muted)] mt-0.5">{subtitle}</p>
+        <p className="text-[13px] text-[var(--ink-muted)] mt-1">{subtitle}</p>
       </div>
-      {action && <div className="shrink-0 flex items-center gap-2">{action}</div>}
+      {action && <div className="shrink-0 flex items-center gap-2.5">{action}</div>}
     </div>
   );
 }

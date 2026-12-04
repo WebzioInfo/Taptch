@@ -195,14 +195,51 @@ export class RazorpayWebhookController {
 if (event === 'refund.created' || event === 'refund.processed' || event === 'refund.failed') {
   const refundAmountInr = refundEntity?.amount ? Number(refundEntity.amount) / 100 : orderRow.totalAmount;
   const isFullRefund = refundAmountInr >= Number(orderRow.totalAmount || 0);
+  const now = new Date();
+  const nextRefundStatus =
+    event === 'refund.processed'
+      ? 'PROCESSED'
+      : event === 'refund.failed'
+        ? 'FAILED'
+        : 'PROCESSING';
+
+  await tx
+    .update(schema.orders)
+    .set({
+      refundStatus: nextRefundStatus,
+      refundAmount: refundAmountInr,
+      razorpayRefundId: refundEntity?.id || orderRow.razorpayRefundId,
+      refundProcessedAt: event === 'refund.processed' ? now : orderRow.refundProcessedAt,
+      refundFailureReason:
+        event === 'refund.failed'
+          ? (refundEntity?.error_description || 'Razorpay refund failed.')
+          : null,
+      paymentStatus:
+        event === 'refund.processed' && isFullRefund ? 'REFUNDED' : orderRow.paymentStatus,
+      updatedAt: now,
+    })
+    .where(eq(schema.orders.id, orderRow.id));
+
+  await tx
+    .update(schema.orderRefunds)
+    .set({
+      gatewayRefundId: refundEntity?.id || undefined,
+      status: nextRefundStatus,
+      speedProcessed: refundEntity?.speed_processed || undefined,
+      failureReason:
+        event === 'refund.failed'
+          ? (refundEntity?.error_description || 'Razorpay refund failed.')
+          : null,
+      gatewayResponse: refundEntity || undefined,
+      processedAt: event === 'refund.processed' ? now : undefined,
+      updatedAt: now,
+    })
+    .where(eq(schema.orderRefunds.orderId, orderRow.id));
+
   if (event === 'refund.processed' && isFullRefund) {
     await tx
-      .update(schema.orders)
-      .set({ paymentStatus: 'REFUNDED', updatedAt: new Date() })
-      .where(eq(schema.orders.id, orderRow.id));
-    await tx
       .update(schema.payments)
-      .set({ status: 'REFUNDED', updatedAt: new Date() })
+      .set({ status: 'REFUNDED', updatedAt: now })
       .where(eq(schema.payments.id, paymentRow.id));
   }
 

@@ -17,14 +17,24 @@ import {
   compileProfileTemplate,
   assertValidCompiledTemplate,
 } from '../templates/template-compiler';
-import { SEEDED_TEMPLATES } from '../templates/templates.service';
+import {
+  SEEDED_TEMPLATES,
+  PUBLIC_TEMPLATES_CACHE_KEYS,
+} from '../templates/templates.service';
 import { RedisService } from '../../database/redis.service';
 import { ActivityLogService } from './activity-log.service';
 import { getPermissionsForRole, hasRolePermission } from '../../common/rbac/permissions';
 import * as schema from '../../database/schema';
-import { eq, desc, sql, or, ilike, and, inArray, ne } from 'drizzle-orm';
+import { eq, desc, sql, or, ilike, and, inArray, ne, isNull } from 'drizzle-orm';
 import type { ActorContext, PlanTier } from '../../common/types';
 import * as crypto from 'crypto';
+import {
+  buildLegacyEntitlementRows,
+  type AssignPlanDto,
+  type CreatePlanDto,
+  type UpdatePlanDto,
+  type UpdateSubscriptionDto,
+} from './plans-validation';
 
 const UNIT_COGS_BY_MATERIAL: Record<string, number> = {
   metal: 450,
@@ -1721,29 +1731,187 @@ export class AdminService {
     });
   }
 
-  async assignSubscription(userId: string, planTier: PlanTier, assignedBy: ActorContext) {
+  private isAccountTypeCompatible(planAccountType: string, userAccountType: 'personal' | 'business'): boolean {
+    const pType = (planAccountType || 'BOTH').toUpperCase();
+    if (pType === 'BOTH') return true;
+    return pType === userAccountType.toUpperCase();
+  }
+
+  private computeDefaultValidUntil(startDate: Date, billingType: string, billingDuration?: number | null): Date | null {
+    const bt = (billingType || 'FREE').toUpperCase();
+    if (bt === 'FREE' || bt === 'LIFETIME') return null;
+    const months = billingDuration && billingDuration > 0 ? billingDuration : bt === 'YEARLY' ? 12 : 1;
+    const end = new Date(startDate);
+    end.setMonth(end.getMonth() + months);
+    return end;
+  }
+
+  private buildPlanSnapshot(plan: any) {
+    return {
+      planId: plan.id,
+      code: plan.code,
+      name: plan.name,
+      accountType: plan.accountType,
+      price: plan.price,
+      currency: plan.currency,
+      billingType: plan.billingType,
+      billingDuration: plan.billingDuration,
+      limits: plan.limits,
+      features: plan.features,
+      settings: plan.settings,
+    };
+  }
+
+  async assignSubscription(
+    userIdOrDto: string | AssignPlanDto,
+    planTierOrActor: PlanTier | ActorContext,
+    maybeActor?: ActorContext,
+  ) {
+    const dto: AssignPlanDto =
+      typeof userIdOrDto === 'string'
+        ? {
+          userId: userIdOrDto,
+          planId: planTierOrActor as string,
+          status: 'active',
+          assignmentType: 'MANUAL',
+        }
+        : userIdOrDto;
+    const assignedBy: ActorContext =
+      typeof userIdOrDto === 'string' ? maybeActor! : (planTierOrActor as ActorContext);
+
+    const requestedPlanId = (dto.planId || dto.planTier || '').trim();
+
     return this.dbService.db.transaction(async (tx: any) => {
-      const user = await tx
-        .select({ id: schema.users.id })
+      const [user] = await tx
+        .select({
+          id: schema.users.id,
+          name: schema.users.name,
+          email: schema.users.email,
+          accountType: schema.users.accountType,
+          business: schema.users.business,
+        })
         .from(schema.users)
-        .where(eq(schema.users.id, userId))
+        .where(eq(schema.users.id, dto.userId))
         .limit(1);
 
-      if (user.length === 0) {
-        throw new NotFoundException(`User ${userId} not found.`);
+      if (!user) {
+        throw new NotFoundException(`User ${dto.userId} not found.`);
       }
 
+      const [plan] = await tx
+        .select()
+        .from(schema.plans)
+        .where(
+          or(
+            eq(schema.plans.id, requestedPlanId),
+            eq(schema.plans.code, requestedPlanId.toUpperCase()),
+          ),
+        )
+        .limit(1);
+
+      if (!plan) {
+        throw new NotFoundException(`Plan ${requestedPlanId} not found.`);
+      }
+
+      if (!plan.isActive && !dto.adminOverride) {
+        throw new BadRequestException(`Plan "${plan.name}" is inactive and cannot be assigned without override.`);
+      }
+
+      const userAccountType = await resolveUserAccountType(tx, user);
+      if (!this.isAccountTypeCompatible(plan.accountType, userAccountType)) {
+        throw new BadRequestException(
+          `Plan "${plan.name}" (${plan.accountType}) is not compatible with ${userAccountType} accounts.`,
+        );
+      }
+
+      const startDate = dto.startDate ? new Date(dto.startDate) : new Date();
+      if (Number.isNaN(startDate.getTime())) {
+        throw new BadRequestException('Invalid start date.');
+      }
+
+      let validUntil: Date | null = null;
+      if (dto.validUntil) {
+        validUntil = new Date(dto.validUntil);
+        if (Number.isNaN(validUntil.getTime())) {
+          throw new BadRequestException('Invalid expiry date.');
+        }
+        if (validUntil <= startDate) {
+          throw new BadRequestException('Expiry date must be after start date.');
+        }
+      } else {
+        validUntil = this.computeDefaultValidUntil(startDate, plan.billingType, plan.billingDuration);
+      }
+
+      // Supersede any existing active subscription for this user to avoid duplicate active rows
+      const existingActive = await tx
+        .select({ id: schema.tenantSubscriptions.id, planId: schema.tenantSubscriptions.planId })
+        .from(schema.tenantSubscriptions)
+        .where(
+          and(
+            eq(schema.tenantSubscriptions.userId, user.id),
+            eq(schema.tenantSubscriptions.status, 'active'),
+          ),
+        );
+
+      const previousPlanId = existingActive[0]?.planId || null;
+      const now = new Date();
+      if (existingActive.length > 0 && dto.status === 'active') {
+        await tx
+          .update(schema.tenantSubscriptions)
+          .set({ status: 'inactive', updatedAt: now })
+          .where(
+            and(
+              eq(schema.tenantSubscriptions.userId, user.id),
+              eq(schema.tenantSubscriptions.status, 'active'),
+            ),
+          );
+      }
+
+      const isFreePlan = (plan.billingType || '').toUpperCase() === 'FREE' || Number(plan.price || 0) === 0;
+      const resolvedPaymentStatus =
+        dto.paymentStatus ||
+        (isFreePlan || dto.assignmentType === 'FREE' ? 'WAIVED' : dto.assignmentType === 'PAID' ? 'PAID' : 'NOT_RECORDED');
+      const resolvedAmountInr =
+        dto.amountInr ?? (isFreePlan ? '0' : String(plan.price ?? 0));
+      const resolvedRenewal =
+        dto.renewalEnabled ?? Boolean((plan.settings as any)?.renewalEnabled);
+
       const subscriptionId = crypto.randomUUID();
-      await tx.insert(schema.tenantSubscriptions).values({
-        id: subscriptionId,
-        userId,
-        planId: planTier,
+      const [created] = await tx
+        .insert(schema.tenantSubscriptions)
+        .values({
+          id: subscriptionId,
+          userId: user.id,
+          planId: plan.id,
+          assignedBy: assignedBy.userId,
+          status: dto.status || 'active',
+          paymentStatus: resolvedPaymentStatus,
+          amountInr: resolvedAmountInr,
+          startDate,
+          validUntil,
+          renewalEnabled: resolvedRenewal,
+          assignmentType: dto.assignmentType || 'MANUAL',
+          assignmentReason: dto.assignmentReason || null,
+          planSnapshot: this.buildPlanSnapshot(plan),
+          notes: dto.notes || 'Manual Admin Assignment',
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning();
+
+      await tx.insert(schema.planAssignmentHistory).values({
+        id: crypto.randomUUID(),
+        subscriptionId,
+        userId: user.id,
+        fromPlanId: previousPlanId,
+        toPlanId: plan.id,
         assignedBy: assignedBy.userId,
-        status: 'active',
-        paymentStatus: 'WAIVED',
-        notes: 'Manual Super Admin Assignment',
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        action: previousPlanId ? 'REASSIGN' : 'ASSIGN',
+        paymentStatus: resolvedPaymentStatus,
+        amountInr: resolvedAmountInr,
+        validUntil,
+        notes: dto.assignmentReason || dto.notes || 'Admin plan assignment',
+        createdAt: now,
       });
 
       if (this.activityLogService) {
@@ -1753,15 +1921,186 @@ export class AdminService {
             actorRole: assignedBy.role,
             action: 'admin:subscription_assign',
             resourceType: 'user',
-            resourceId: userId,
-            after: { planTier, subscriptionId },
+            resourceId: user.id,
+            after: { planId: plan.id, subscriptionId, previousPlanId },
           },
           tx,
         );
       }
 
-      return { success: true, userId, planTier };
+      return { success: true, userId: user.id, planId: plan.id, planTier: plan.id, subscription: created };
     });
+  }
+
+  async updateSubscriptionLifecycle(
+    subscriptionId: string,
+    dto: UpdateSubscriptionDto,
+    actor: ActorContext,
+  ) {
+    return this.dbService.db.transaction(async (tx: any) => {
+      const [sub] = await tx
+        .select()
+        .from(schema.tenantSubscriptions)
+        .where(eq(schema.tenantSubscriptions.id, subscriptionId))
+        .limit(1);
+
+      if (!sub) {
+        throw new NotFoundException(`Subscription ${subscriptionId} not found.`);
+      }
+
+      const now = new Date();
+      let updates: Record<string, any> = { updatedAt: now };
+      let toPlanId = sub.planId;
+      let actionName = dto.action.toUpperCase();
+
+      if (dto.action === 'suspend') {
+        updates.status = 'suspended';
+      } else if (dto.action === 'reactivate') {
+        updates.status = 'active';
+        updates.cancelledAt = null;
+      } else if (dto.action === 'cancel') {
+        updates.status = 'cancelled';
+        updates.renewalEnabled = false;
+        updates.cancelledAt = now;
+      } else if (dto.action === 'expire') {
+        updates.status = 'expired';
+        updates.validUntil = now;
+      } else if (dto.action === 'extend') {
+        let nextExpiry: Date;
+        if (dto.validUntil) {
+          nextExpiry = new Date(dto.validUntil);
+          if (Number.isNaN(nextExpiry.getTime())) {
+            throw new BadRequestException('Invalid expiry date.');
+          }
+        } else {
+          const days = dto.extendDays || 30;
+          const baseDate = sub.validUntil && new Date(sub.validUntil) > now ? new Date(sub.validUntil) : now;
+          nextExpiry = new Date(baseDate.getTime() + days * 24 * 60 * 60 * 1000);
+        }
+        updates.validUntil = nextExpiry;
+        if (sub.status === 'expired') {
+          updates.status = 'active';
+        }
+      } else if (dto.action === 'change_plan') {
+        if (!dto.newPlanId) {
+          throw new BadRequestException('newPlanId is required for change_plan.');
+        }
+        const [newPlan] = await tx
+          .select()
+          .from(schema.plans)
+          .where(eq(schema.plans.id, dto.newPlanId))
+          .limit(1);
+        if (!newPlan) {
+          throw new NotFoundException(`Plan ${dto.newPlanId} not found.`);
+        }
+        if (!newPlan.isActive) {
+          throw new BadRequestException(`Plan "${newPlan.name}" is inactive.`);
+        }
+        if (sub.userId) {
+          const [user] = await tx
+            .select({ id: schema.users.id, accountType: schema.users.accountType, business: schema.users.business })
+            .from(schema.users)
+            .where(eq(schema.users.id, sub.userId))
+            .limit(1);
+          if (user) {
+            const uType = await resolveUserAccountType(tx, user);
+            if (!this.isAccountTypeCompatible(newPlan.accountType, uType)) {
+              throw new BadRequestException(
+                `Plan "${newPlan.name}" (${newPlan.accountType}) is not compatible with ${uType} accounts.`,
+              );
+            }
+          }
+        }
+        toPlanId = newPlan.id;
+        updates.planId = newPlan.id;
+        updates.planSnapshot = this.buildPlanSnapshot(newPlan);
+        updates.validUntil = dto.validUntil
+          ? new Date(dto.validUntil)
+          : this.computeDefaultValidUntil(now, newPlan.billingType, newPlan.billingDuration);
+      }
+
+      if (dto.renewalEnabled !== undefined) {
+        updates.renewalEnabled = dto.renewalEnabled;
+      }
+      const effectiveNotes = dto.reason?.trim() || dto.notes?.trim();
+      if (effectiveNotes !== undefined) {
+        updates.notes = effectiveNotes || null;
+      }
+
+      const [updated] = await tx
+        .update(schema.tenantSubscriptions)
+        .set(updates)
+        .where(eq(schema.tenantSubscriptions.id, subscriptionId))
+        .returning();
+
+      await tx.insert(schema.planAssignmentHistory).values({
+        id: crypto.randomUUID(),
+        subscriptionId,
+        userId: sub.userId,
+        fromPlanId: sub.planId,
+        toPlanId,
+        assignedBy: actor.userId,
+        action: actionName,
+        paymentStatus: updated.paymentStatus,
+        amountInr: updated.amountInr,
+        validUntil: updated.validUntil,
+        notes: effectiveNotes || `Subscription ${dto.action} by admin`,
+        createdAt: now,
+      });
+
+      if (this.activityLogService) {
+        await this.activityLogService.record(
+          {
+            actorId: actor.userId,
+            actorRole: actor.role,
+            action: `admin:subscription_${dto.action}`,
+            resourceType: 'subscription',
+            resourceId: subscriptionId,
+            before: { status: sub.status, planId: sub.planId, validUntil: sub.validUntil },
+            after: { status: updated.status, planId: updated.planId, validUntil: updated.validUntil },
+          },
+          tx,
+        );
+      }
+
+      return updated;
+    });
+  }
+
+  async lookupUsersForSubscription(q?: string) {
+    const clean = (q || '').trim();
+    const whereClause = clean
+      ? or(
+        ilike(schema.users.name, `%${clean}%`),
+        ilike(schema.users.email, `%${clean}%`),
+        eq(schema.users.id, clean),
+      )
+      : undefined;
+
+    const rows = await this.dbService.db
+      .select({
+        id: schema.users.id,
+        name: schema.users.name,
+        email: schema.users.email,
+        accountType: schema.users.accountType,
+        business: schema.users.business,
+      })
+      .from(schema.users)
+      .where(whereClause)
+      .orderBy(desc(schema.users.createdAt))
+      .limit(20);
+
+    const enriched = [];
+    for (const u of rows) {
+      const resolvedType = await resolveUserAccountType(this.dbService.db, u);
+      enriched.push({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        accountType: resolvedType,
+      });
+    }
+    return enriched;
   }
 
   async getAdminAccounts() {
@@ -2020,10 +2359,10 @@ export class AdminService {
         companyName: r.companyName || null,
         assignedTeamMember: r.assignedTeamMemberId
           ? {
-              id: r.assignedTeamMemberId,
-              fullName: r.assignedTeamMemberName || null,
-              email: r.assignedTeamMemberEmail || null,
-            }
+            id: r.assignedTeamMemberId,
+            fullName: r.assignedTeamMemberName || null,
+            email: r.assignedTeamMemberEmail || null,
+          }
           : null,
         plan: sub?.planId || 'nano',
         attachedCards: cards,
@@ -2128,10 +2467,10 @@ export class AdminService {
         companyName: row.companyName || null,
         assignedTeamMember: row.assignedTeamMemberId
           ? {
-              id: row.assignedTeamMemberId,
-              fullName: row.assignedTeamMemberName || null,
-              email: row.assignedTeamMemberEmail || null,
-            }
+            id: row.assignedTeamMemberId,
+            fullName: row.assignedTeamMemberName || null,
+            email: row.assignedTeamMemberEmail || null,
+          }
           : null,
         createdAt: row.createdAt,
         updatedAt: row.updatedAt,
@@ -4007,22 +4346,174 @@ export class AdminService {
     });
   }
 
-  async getPlansAndSubscriptions(options?: { q?: string; status?: string; page?: number; pageSize?: number }) {
-    const allPlans = await this.dbService.db.select().from(schema.plans).orderBy(schema.plans.id);
-    const allEntitlements = await this.dbService.db.select().from(schema.planEntitlements);
+  private async invalidatePublicPlansCache() {
+    if (this.redisService) {
+      await this.redisService.del('public_plans:v1').catch(() => { });
+    }
+  }
 
-    const plansWithEntitlements = allPlans.map((p: any) => ({
-      ...p,
-      entitlements: allEntitlements.filter((e: any) => e.planId === p.id),
-    }));
+  async getPlansAndSubscriptionsStats() {
+    const [planStats] = await this.dbService.db
+      .select({
+        totalPlans: sql<number>`count(*)`,
+        activePlans: sql<number>`count(*) filter (where ${schema.plans.isActive} = true)`,
+      })
+      .from(schema.plans);
+
+    const [subStats] = await this.dbService.db
+      .select({
+        activeSubscribers: sql<number>`count(*) filter (where ${schema.tenantSubscriptions.status} = 'active')`,
+        totalSubscribers: sql<number>`count(*)`,
+        annualRevenueInr: sql<number>`coalesce(sum(
+          case
+            when ${schema.tenantSubscriptions.status} = 'active' then
+              case
+                when ${schema.plans.billingType} = 'MONTHLY' then coalesce(${schema.plans.price}, 0) * 12
+                when ${schema.plans.billingType} = 'YEARLY' then coalesce(${schema.plans.price}, 0)
+                when ${schema.plans.billingType} = 'LIFETIME' then coalesce(${schema.plans.price}, 0)
+                else 0
+              end
+            else 0
+          end
+        ), 0)`,
+      })
+      .from(schema.tenantSubscriptions)
+      .leftJoin(schema.plans, eq(schema.tenantSubscriptions.planId, schema.plans.id));
+
+    return {
+      totalPlans: Number(planStats?.totalPlans || 0),
+      activePlans: Number(planStats?.activePlans || 0),
+      activeSubscribers: Number(subStats?.activeSubscribers || 0),
+      totalSubscribers: Number(subStats?.totalSubscribers || 0),
+      annualRevenueInr: Math.round(Number(subStats?.annualRevenueInr || 0)),
+    };
+  }
+
+  async checkPlanCodeAvailability(rawCode: string, excludeId?: string) {
+    const clean = (rawCode || '').trim().toUpperCase();
+    if (!clean || !/^[A-Z0-9_-]{2,64}$/.test(clean)) {
+      return {
+        valid: false,
+        available: false,
+        message: 'Plan code must be uppercase alphanumeric (2-64 chars, _ or -)',
+      };
+    }
+
+    const conditions: any[] = [eq(schema.plans.code, clean)];
+    if (excludeId) {
+      conditions.push(ne(schema.plans.id, excludeId));
+    }
+
+    const [existing] = await this.dbService.db
+      .select({ id: schema.plans.id })
+      .from(schema.plans)
+      .where(and(...conditions))
+      .limit(1);
+
+    if (existing) {
+      return { valid: true, available: false, message: 'Code already in use' };
+    }
+    return { valid: true, available: true };
+  }
+
+  async getPlansAndSubscriptions(options?: {
+    q?: string;
+    status?: string;
+    planType?: string;
+    planId?: string;
+    accountType?: string;
+    planAccountType?: string;
+    planStatus?: string;
+    page?: number;
+    pageSize?: number;
+  }) {
+    const planConditions: any[] = [];
+    if (options?.planAccountType && options.planAccountType !== 'ALL') {
+      planConditions.push(eq(schema.plans.accountType, options.planAccountType.toUpperCase()));
+    }
+    if (options?.planStatus === 'active') {
+      planConditions.push(eq(schema.plans.isActive, true));
+    } else if (options?.planStatus === 'inactive') {
+      planConditions.push(eq(schema.plans.isActive, false));
+    }
+
+    const allPlans = await this.dbService.db
+      .select()
+      .from(schema.plans)
+      .where(planConditions.length > 0 ? and(...planConditions) : undefined)
+      .orderBy(schema.plans.displayOrder, schema.plans.createdAt);
+
+    const allEntitlements = await this.dbService.db.select().from(schema.planEntitlements);
+    const activeCountsRows = await this.dbService.db
+      .select({
+        planId: schema.tenantSubscriptions.planId,
+        count: sql<number>`count(*)`,
+      })
+      .from(schema.tenantSubscriptions)
+      .where(eq(schema.tenantSubscriptions.status, 'active'))
+      .groupBy(schema.tenantSubscriptions.planId);
+
+    const activeCountMap = new Map(
+      activeCountsRows.map((r: any) => [r.planId, Number(r.count || 0)]),
+    );
+
+    const plansWithEntitlements = allPlans.map((p: any) => {
+      const subCount = activeCountMap.get(p.id) || 0;
+      const annualMultiplier = p.billingType === 'MONTHLY' ? 12 : p.billingType === 'FREE' ? 0 : 1;
+      return {
+        ...p,
+        subscriberCount: subCount,
+        annualRevenue: Math.round(Number(p.price || 0) * annualMultiplier * subCount),
+        entitlements: allEntitlements.filter((e: any) => e.planId === p.id),
+      };
+    });
 
     const page = Math.max(1, options?.page || 1);
-    const pageSize = Math.min(100, Math.max(1, options?.pageSize || 20));
+    const pageSize = Math.min(100, Math.max(1, options?.pageSize || 10));
     const offset = (page - 1) * pageSize;
 
     const conditions: any[] = [];
-    if (options?.status && options.status !== 'ALL') {
-      conditions.push(eq(schema.tenantSubscriptions.status, options.status));
+    if (options?.status && options.status !== 'ALL' && options.status !== 'all') {
+      if (options.status === 'expiring') {
+        const now = new Date();
+        const in30Days = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+        conditions.push(eq(schema.tenantSubscriptions.status, 'active'));
+        conditions.push(sql`${schema.tenantSubscriptions.validUntil} IS NOT NULL AND ${schema.tenantSubscriptions.validUntil} > ${now} AND ${schema.tenantSubscriptions.validUntil} <= ${in30Days}`);
+      } else {
+        conditions.push(eq(schema.tenantSubscriptions.status, options.status));
+      }
+      if (options?.planType === 'free') {
+        conditions.push(eq(schema.plans.billingType, 'FREE'));
+      } else if (options?.planType === 'paid') {
+        conditions.push(ne(schema.plans.billingType, 'FREE'));
+      }
+      if (options?.accountType && options.accountType !== 'ALL') {
+        conditions.push(eq(schema.users.accountType, options.accountType.toLowerCase()));
+      }
+      if (options?.q?.trim()) {
+        const q = `%${options.q.trim()}%`;
+        conditions.push(
+          or(
+            ilike(schema.users.name, q),
+            ilike(schema.users.email, q),
+            ilike(schema.plans.name, q),
+            ilike(schema.plans.code, q),
+            ilike(schema.tenantSubscriptions.planId, q),
+          ),
+        );
+      }
+      const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    }
+    if (options?.planId && options.planId !== 'ALL' && options.planId !== 'all') {
+      conditions.push(eq(schema.tenantSubscriptions.planId, options.planId));
+    }
+    if (options?.planType === 'free') {
+      conditions.push(eq(schema.plans.billingType, 'FREE'));
+    } else if (options?.planType === 'paid') {
+      conditions.push(ne(schema.plans.billingType, 'FREE'));
+    }
+    if (options?.accountType && options.accountType !== 'ALL' && options.accountType !== 'all') {
+      conditions.push(eq(schema.users.accountType, options.accountType.toLowerCase()));
     }
     if (options?.q?.trim()) {
       const q = `%${options.q.trim()}%`;
@@ -4030,7 +4521,10 @@ export class AdminService {
         or(
           ilike(schema.users.name, q),
           ilike(schema.users.email, q),
+          ilike(schema.plans.name, q),
+          ilike(schema.plans.code, q),
           ilike(schema.tenantSubscriptions.planId, q),
+          ilike(schema.tenantSubscriptions.id, q),
         ),
       );
     }
@@ -4040,16 +4534,31 @@ export class AdminService {
       .select({
         id: schema.tenantSubscriptions.id,
         userId: schema.tenantSubscriptions.userId,
+        organizationId: schema.tenantSubscriptions.organizationId,
         planId: schema.tenantSubscriptions.planId,
         status: schema.tenantSubscriptions.status,
         paymentStatus: schema.tenantSubscriptions.paymentStatus,
+        amountInr: schema.tenantSubscriptions.amountInr,
+        startDate: schema.tenantSubscriptions.startDate,
         validUntil: schema.tenantSubscriptions.validUntil,
+        renewalEnabled: schema.tenantSubscriptions.renewalEnabled,
+        assignmentType: schema.tenantSubscriptions.assignmentType,
+        assignmentReason: schema.tenantSubscriptions.assignmentReason,
+        planSnapshot: schema.tenantSubscriptions.planSnapshot,
+        notes: schema.tenantSubscriptions.notes,
         createdAt: schema.tenantSubscriptions.createdAt,
         userName: schema.users.name,
         userEmail: schema.users.email,
+        userAccountType: schema.users.accountType,
+        planName: schema.plans.name,
+        planCode: schema.plans.code,
+        planPrice: schema.plans.price,
+        planCurrency: schema.plans.currency,
+        planBillingType: schema.plans.billingType,
       })
       .from(schema.tenantSubscriptions)
       .leftJoin(schema.users, eq(schema.tenantSubscriptions.userId, schema.users.id))
+      .leftJoin(schema.plans, eq(schema.tenantSubscriptions.planId, schema.plans.id))
       .where(whereClause)
       .orderBy(desc(schema.tenantSubscriptions.createdAt))
       .limit(pageSize)
@@ -4059,9 +4568,13 @@ export class AdminService {
       .select({ count: sql<number>`count(*)` })
       .from(schema.tenantSubscriptions)
       .leftJoin(schema.users, eq(schema.tenantSubscriptions.userId, schema.users.id))
+      .leftJoin(schema.plans, eq(schema.tenantSubscriptions.planId, schema.plans.id))
       .where(whereClause);
 
+    const stats = await this.getPlansAndSubscriptionsStats();
+
     return {
+      stats,
       plans: plansWithEntitlements,
       subscriptions: {
         items: subscriptions,
@@ -4072,11 +4585,374 @@ export class AdminService {
     };
   }
 
+  async createPlan(dto: CreatePlanDto, actor: ActorContext) {
+    const result = await this.dbService.db.transaction(async (tx: any) => {
+      const [existingByCode] = await tx
+        .select({ id: schema.plans.id })
+        .from(schema.plans)
+        .where(eq(schema.plans.code, dto.code))
+        .limit(1);
+
+      if (existingByCode) {
+        throw new ConflictException(`A plan with code "${dto.code}" already exists.`);
+      }
+
+      if (dto.isFeatured) {
+        const [existingFeatured] = await tx
+          .select({ id: schema.plans.id, name: schema.plans.name })
+          .from(schema.plans)
+          .where(and(eq(schema.plans.accountType, dto.accountType), eq(schema.plans.isFeatured, true)))
+          .limit(1);
+        if (existingFeatured) {
+          if (dto.replaceFeatured) {
+            await tx
+              .update(schema.plans)
+              .set({ isFeatured: false, updatedAt: new Date() })
+              .where(eq(schema.plans.id, existingFeatured.id));
+          } else {
+            throw new ConflictException({
+              code: 'FEATURED_CONFLICT',
+              existingPlanId: existingFeatured.id,
+              existingPlanName: existingFeatured.name,
+              message: `"${existingFeatured.name}" is already featured for ${dto.accountType}. Confirm to replace it.`,
+            });
+          }
+        }
+      }
+
+      const planId = dto.code.toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 48);
+      const [existingById] = await tx
+        .select({ id: schema.plans.id })
+        .from(schema.plans)
+        .where(eq(schema.plans.id, planId))
+        .limit(1);
+      const finalPlanId = existingById ? `${planId}-${crypto.randomUUID().slice(0, 6)}` : planId;
+      const now = new Date();
+
+      const [created] = await tx
+        .insert(schema.plans)
+        .values({
+          id: finalPlanId,
+          code: dto.code,
+          name: dto.name,
+          description: dto.description,
+          detailedDescription: dto.detailedDescription || null,
+          accountType: dto.accountType,
+          price: dto.price,
+          currency: dto.currency,
+          billingType: dto.billingType,
+          billingDuration: dto.billingDuration ?? null,
+          trialDays: dto.trialDays,
+          isActive: dto.isActive,
+          isPublic: dto.isPublic,
+          isFeatured: dto.isFeatured,
+          displayOrder: dto.displayOrder,
+          limits: dto.limits,
+          features: dto.features,
+          settings: dto.settings,
+          adminNotes: dto.adminNotes || null,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning();
+
+      const entitlementRows = buildLegacyEntitlementRows(finalPlanId, dto.limits, dto.features);
+      await tx.insert(schema.planEntitlements).values(entitlementRows);
+
+      if (this.activityLogService) {
+        await this.activityLogService.record(
+          {
+            actorId: actor.userId,
+            actorRole: actor.role,
+            action: 'admin:plan_create',
+            resourceType: 'plan',
+            resourceId: finalPlanId,
+            after: created,
+          },
+          tx,
+        );
+      }
+
+      return { ...created, subscriberCount: 0, entitlements: entitlementRows };
+    });
+    await this.invalidatePublicPlansCache();
+    return result;
+  }
+
+  async updatePlan(planId: string, dto: UpdatePlanDto, actor: ActorContext) {
+    const result = await this.dbService.db.transaction(async (tx: any) => {
+      const [existing] = await tx
+        .select()
+        .from(schema.plans)
+        .where(eq(schema.plans.id, planId))
+        .limit(1);
+
+      if (!existing) {
+        throw new NotFoundException(`Plan ${planId} not found.`);
+      }
+
+      if (existing.code && dto.code !== existing.code) {
+        const [subCountRow] = await tx
+          .select({ count: sql<number>`count(*)` })
+          .from(schema.tenantSubscriptions)
+          .where(eq(schema.tenantSubscriptions.planId, planId));
+        if (Number(subCountRow?.count || 0) > 0) {
+          throw new BadRequestException('Plan code cannot be changed while subscribers exist.');
+        }
+      }
+
+      const [codeConflict] = await tx
+        .select({ id: schema.plans.id })
+        .from(schema.plans)
+        .where(and(eq(schema.plans.code, dto.code), ne(schema.plans.id, planId)))
+        .limit(1);
+
+      if (codeConflict) {
+        throw new ConflictException(`A plan with code "${dto.code}" already exists.`);
+      }
+
+      if (dto.isFeatured) {
+        const [existingFeatured] = await tx
+          .select({ id: schema.plans.id, name: schema.plans.name })
+          .from(schema.plans)
+          .where(
+            and(
+              eq(schema.plans.accountType, dto.accountType),
+              eq(schema.plans.isFeatured, true),
+              ne(schema.plans.id, planId),
+            ),
+          )
+          .limit(1);
+        if (existingFeatured) {
+          if (dto.replaceFeatured) {
+            await tx
+              .update(schema.plans)
+              .set({ isFeatured: false, updatedAt: new Date() })
+              .where(eq(schema.plans.id, existingFeatured.id));
+          } else {
+            throw new ConflictException({
+              code: 'FEATURED_CONFLICT',
+              existingPlanId: existingFeatured.id,
+              existingPlanName: existingFeatured.name,
+              message: `"${existingFeatured.name}" is already featured for ${dto.accountType}. Confirm to replace it.`,
+            });
+          }
+        }
+      }
+
+      const now = new Date();
+      const [updated] = await tx
+        .update(schema.plans)
+        .set({
+          code: dto.code,
+          name: dto.name,
+          description: dto.description,
+          detailedDescription: dto.detailedDescription || null,
+          accountType: dto.accountType,
+          price: dto.price,
+          currency: dto.currency,
+          billingType: dto.billingType,
+          billingDuration: dto.billingDuration ?? null,
+          trialDays: dto.trialDays,
+          isActive: dto.isActive,
+          isPublic: dto.isPublic,
+          isFeatured: dto.isFeatured,
+          displayOrder: dto.displayOrder,
+          limits: dto.limits,
+          features: dto.features,
+          settings: dto.settings,
+          adminNotes: dto.adminNotes || null,
+          updatedAt: now,
+        })
+        .where(eq(schema.plans.id, planId))
+        .returning();
+
+      await tx.delete(schema.planEntitlements).where(eq(schema.planEntitlements.planId, planId));
+      const entitlementRows = buildLegacyEntitlementRows(planId, dto.limits, dto.features);
+      await tx.insert(schema.planEntitlements).values(entitlementRows);
+
+      if (this.activityLogService) {
+        await this.activityLogService.record(
+          {
+            actorId: actor.userId,
+            actorRole: actor.role,
+            action: 'admin:plan_update',
+            resourceType: 'plan',
+            resourceId: planId,
+            before: existing,
+            after: updated,
+          },
+          tx,
+        );
+      }
+
+      return { ...updated, entitlements: entitlementRows };
+    });
+    await this.invalidatePublicPlansCache();
+    return result;
+  }
+
+  async updatePlanStatus(planId: string, isActive: boolean, actor: ActorContext) {
+    const result = await this.dbService.db.transaction(async (tx: any) => {
+      const [existing] = await tx
+        .select()
+        .from(schema.plans)
+        .where(eq(schema.plans.id, planId))
+        .limit(1);
+
+      if (!existing) {
+        throw new NotFoundException(`Plan ${planId} not found.`);
+      }
+
+      const [updated] = await tx
+        .update(schema.plans)
+        .set({ isActive, updatedAt: new Date() })
+        .where(eq(schema.plans.id, planId))
+        .returning();
+
+      if (this.activityLogService) {
+        await this.activityLogService.record(
+          {
+            actorId: actor.userId,
+            actorRole: actor.role,
+            action: isActive ? 'admin:plan_activate' : 'admin:plan_deactivate',
+            resourceType: 'plan',
+            resourceId: planId,
+            before: { isActive: existing.isActive },
+            after: { isActive: updated.isActive },
+          },
+          tx,
+        );
+      }
+
+      return updated;
+    });
+    await this.invalidatePublicPlansCache();
+    return result;
+  }
+
+  async deletePlan(planId: string, actor: ActorContext) {
+    const res = await this.dbService.db.transaction(async (tx: any) => {
+      const [existing] = await tx
+        .select()
+        .from(schema.plans)
+        .where(eq(schema.plans.id, planId))
+        .limit(1);
+
+      if (!existing) {
+        throw new NotFoundException(`Plan ${planId} not found.`);
+      }
+
+      const [subCountRow] = await tx
+        .select({ count: sql<number>`count(*)` })
+        .from(schema.tenantSubscriptions)
+        .where(eq(schema.tenantSubscriptions.planId, planId));
+
+      if (Number(subCountRow?.count || 0) > 0) {
+        throw new BadRequestException('Cannot delete a plan that has subscribers; deactivate it instead.');
+      }
+
+      await tx.delete(schema.plans).where(eq(schema.plans.id, planId));
+
+      if (this.activityLogService) {
+        await this.activityLogService.record(
+          {
+            actorId: actor.userId,
+            actorRole: actor.role,
+            action: 'admin:plan_delete',
+            resourceType: 'plan',
+            resourceId: planId,
+            before: existing,
+          },
+          tx,
+        );
+      }
+      return { deleted: true, id: planId };
+    });
+    await this.invalidatePublicPlansCache();
+    return res;
+  }
+
+  async duplicatePlan(planId: string, actor: ActorContext) {
+    return this.dbService.db.transaction(async (tx: any) => {
+      const [source] = await tx
+        .select()
+        .from(schema.plans)
+        .where(eq(schema.plans.id, planId))
+        .limit(1);
+
+      if (!source) {
+        throw new NotFoundException(`Plan ${planId} not found.`);
+      }
+
+      const suffix = crypto.randomUUID().slice(0, 4).toUpperCase();
+      const newCode = `${source.code || source.id.toUpperCase()}_COPY_${suffix}`.slice(0, 64);
+      const newId = `${source.id}-copy-${suffix.toLowerCase()}`.slice(0, 64);
+      const now = new Date();
+
+      const [created] = await tx
+        .insert(schema.plans)
+        .values({
+          id: newId,
+          code: newCode,
+          name: `${source.name} (Copy)`,
+          description: source.description,
+          detailedDescription: source.detailedDescription,
+          accountType: source.accountType,
+          price: source.price,
+          currency: source.currency,
+          billingType: source.billingType,
+          billingDuration: source.billingDuration,
+          trialDays: source.trialDays,
+          isActive: false,
+          isPublic: false,
+          isFeatured: false,
+          displayOrder: (source.displayOrder || 0) + 1,
+          limits: source.limits,
+          features: source.features,
+          settings: source.settings,
+          adminNotes: source.adminNotes,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning();
+
+      if (source.limits && source.features) {
+        const entitlementRows = buildLegacyEntitlementRows(newId, source.limits, source.features);
+        await tx.insert(schema.planEntitlements).values(entitlementRows);
+      }
+
+      if (this.activityLogService) {
+        await this.activityLogService.record(
+          {
+            actorId: actor.userId,
+            actorRole: actor.role,
+            action: 'admin:plan_duplicate',
+            resourceType: 'plan',
+            resourceId: newId,
+            after: { sourcePlanId: planId, newCode },
+          },
+          tx,
+        );
+      }
+
+      return created;
+    });
+  }
+
+  private async invalidatePublicTemplatesCache(): Promise<void> {
+    if (!this.redisService) return;
+    await Promise.all(
+      PUBLIC_TEMPLATES_CACHE_KEYS.map((key) => this.redisService!.del(key).catch(() => { })),
+    );
+  }
+
   async getTemplates(options?: {
     q?: string;
     category?: string;
     accountType?: string;
     status?: string;
+    sort?: string;
     page?: number;
     pageSize?: number;
   }) {
@@ -4087,6 +4963,7 @@ export class AdminService {
     const dbRows = await this.dbService.db
       .select()
       .from(schema.templates)
+      .where(isNull(schema.templates.deletedAt))
       .orderBy(desc(schema.templates.updatedAt));
 
     // Count profile usage per templateId (only active/non-deleted profiles)
@@ -4206,6 +5083,12 @@ export class AdminService {
       filtered = filtered.filter((t) => t.status.toUpperCase() === st);
     }
 
+    if (options?.sort === 'name_asc') {
+      filtered.sort((a, b) => a.name.localeCompare(b.name));
+    } else if (options?.sort === 'most_used') {
+      filtered.sort((a, b) => (b.usageCount || 0) - (a.usageCount || 0));
+    }
+
     const total = filtered.length;
     const items = filtered.slice(offset, offset + pageSize);
 
@@ -4218,11 +5101,173 @@ export class AdminService {
     };
   }
 
+  async checkTemplateName(name: string, excludeId?: string) {
+    const trimmed = (name || '').trim();
+    const normalizedSlug = trimmed
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 64);
+
+    if (!trimmed) {
+      return { available: false, normalizedSlug, reason: 'Template name is required.' };
+    }
+
+    const builtinConflict = SEEDED_TEMPLATES.some(
+      (t) => t.id !== excludeId && t.name.trim().toLowerCase() === trimmed.toLowerCase(),
+    );
+    if (builtinConflict) {
+      return { available: false, normalizedSlug, reason: 'A built-in template already uses this name.' };
+    }
+
+    const existing = await this.dbService.db
+      .select({ id: schema.templates.id, name: schema.templates.name })
+      .from(schema.templates)
+      .where(
+        and(
+          isNull(schema.templates.deletedAt),
+          ilike(schema.templates.name, trimmed),
+          excludeId ? ne(schema.templates.id, excludeId) : undefined,
+        ),
+      )
+      .limit(1);
+
+    if (existing.length > 0) {
+      return { available: false, normalizedSlug, reason: 'Another template already uses this name.' };
+    }
+
+    return { available: true, normalizedSlug };
+  }
+
+  validateTemplateUpload(input: { fileName: string; content: string; target?: 'html' | 'css' }) {
+    const lowerName = (input.fileName || '').toLowerCase();
+    const isHtml = lowerName.endsWith('.html') || lowerName.endsWith('.htm');
+    const isCss = lowerName.endsWith('.css');
+    if (!isHtml && !isCss) {
+      throw new BadRequestException('Only .html or .css files are allowed.');
+    }
+
+    const byteLength = Buffer.byteLength(input.content || '', 'utf8');
+    const maxBytes = 2 * 1024 * 1024;
+    if (byteLength > maxBytes) {
+      throw new BadRequestException('Upload failed: file exceeds 2MB limit.');
+    }
+
+    const resolvedTarget: 'html' | 'css' = input.target || (isCss ? 'css' : 'html');
+    const compiled = compileProfileTemplate({
+      html: resolvedTarget === 'html' ? input.content : '<div></div>',
+      css: resolvedTarget === 'css' ? input.content : '',
+      strictRejectScripts: false,
+    });
+
+    return {
+      target: resolvedTarget,
+      sanitizedContent:
+        resolvedTarget === 'html'
+          ? compiled.compiledPackage.sanitizedHtml
+          : compiled.compiledPackage.rawCss,
+      warnings: compiled.warnings,
+      errors: resolvedTarget === 'html' ? compiled.errors : [],
+      errorLine: resolvedTarget === 'html' ? compiled.errorLine : null,
+      bytes: byteLength,
+    };
+  }
+
+  async getTemplatePreviewContext() {
+    const [sampleRow] = await this.dbService.db
+      .select({
+        displayName: schema.profiles.displayName,
+        headline: schema.profiles.headline,
+        bio: schema.profiles.bio,
+        avatarUrl: schema.profiles.avatarUrl,
+        phone: schema.profiles.phone,
+        whatsapp: schema.profiles.whatsapp,
+        email: schema.profiles.email,
+        website: schema.profiles.website,
+        location: schema.profiles.location,
+        socialLinks: schema.profiles.socialLinks,
+        profileType: schema.profiles.profileType,
+      })
+      .from(schema.profiles)
+      .where(activeProfiles())
+      .orderBy(desc(schema.profiles.updatedAt))
+      .limit(1);
+
+    const personal = sampleRow
+      ? {
+        displayName: sampleRow.displayName || 'Preview Profile',
+        headline: sampleRow.headline || 'Digital Identity',
+        bio: sampleRow.bio || 'Interactive NFC digital profile preview rendered with live data.',
+        avatarUrl: sampleRow.avatarUrl || '',
+        phone: sampleRow.phone || '+91 90000 00000',
+        whatsappUrl: sampleRow.whatsapp ? `https://wa.me/${sampleRow.whatsapp.replace(/[^0-9]/g, '')}` : 'https://wa.me/919000000000',
+        telUrl: `tel:${sampleRow.phone || '+919000000000'}`,
+        mailtoUrl: `mailto:${sampleRow.email || 'contact@example.com'}`,
+        email: sampleRow.email || 'contact@example.com',
+        website: sampleRow.website || 'https://example.com',
+        location: sampleRow.location || 'India',
+        socialLinks: Array.isArray(sampleRow.socialLinks) && sampleRow.socialLinks.length > 0
+          ? sampleRow.socialLinks.map((s) => ({ label: s.platform, url: s.url }))
+          : [
+            { label: 'LinkedIn', url: 'https://linkedin.com' },
+            { label: 'Website', url: 'https://example.com' },
+          ],
+        ventures: [],
+        products: [],
+      }
+      : {
+        displayName: 'Preview Member',
+        headline: 'Creative Director',
+        bio: 'Interactive NFC digital profile preview rendered from API.',
+        avatarUrl: '',
+        phone: '+91 90000 00000',
+        whatsappUrl: 'https://wa.me/919000000000',
+        telUrl: 'tel:+919000000000',
+        mailtoUrl: 'mailto:preview@example.com',
+        email: 'preview@example.com',
+        website: 'https://example.com',
+        location: 'Bengaluru, India',
+        socialLinks: [
+          { label: 'LinkedIn', url: 'https://linkedin.com' },
+          { label: 'Instagram', url: 'https://instagram.com' },
+        ],
+        ventures: [],
+        products: [],
+      };
+
+    return {
+      personal,
+      business: {
+        ...personal,
+        ventures: [
+          {
+            companyName: 'Studio Division',
+            roleTitle: 'Primary Branch',
+            description: 'Flagship studio & client operations.',
+            address: personal.location,
+          },
+        ],
+        products: [
+          {
+            title: 'Signature Consultation',
+            price: '₹2,500',
+            description: 'One-on-one brand & identity session.',
+          },
+        ],
+      },
+    };
+  }
+
   async getTemplateById(id: string) {
     const [row] = await this.dbService.db
       .select()
       .from(schema.templates)
-      .where(or(eq(schema.templates.id, id), eq(schema.templates.slug, id)))
+      .where(
+        and(
+          isNull(schema.templates.deletedAt),
+          or(eq(schema.templates.id, id), eq(schema.templates.slug, id)),
+        ),
+      )
       .limit(1);
 
     if (!row) {
@@ -4294,6 +5339,11 @@ export class AdminService {
     },
     actor: ActorContext,
   ) {
+    const nameCheck = await this.checkTemplateName(body.name);
+    if (!nameCheck.available) {
+      throw new ConflictException(nameCheck.reason || 'A template with this name already exists.');
+    }
+
     const compiled = assertValidCompiledTemplate({
       html: body.htmlContent,
       css: body.cssContent || '',
@@ -4319,7 +5369,7 @@ export class AdminService {
     const publishNow = Boolean(body.publishImmediately);
     const status = publishNow ? 'PUBLISHED' : 'DRAFT';
 
-    return this.dbService.db.transaction(async (tx: any) => {
+    const result = await this.dbService.db.transaction(async (tx: any) => {
       const [created] = await tx
         .insert(schema.templates)
         .values({
@@ -4378,6 +5428,10 @@ export class AdminService {
 
       return created;
     });
+    if (publishNow) {
+      await this.invalidatePublicTemplatesCache();
+    }
+    return result;
   }
 
   async updateTemplate(
@@ -4397,11 +5451,11 @@ export class AdminService {
     },
     actor: ActorContext,
   ) {
-    return this.dbService.db.transaction(async (tx: any) => {
+    const result = await this.dbService.db.transaction(async (tx: any) => {
       const [existing] = await tx
         .select()
         .from(schema.templates)
-        .where(eq(schema.templates.id, id))
+        .where(and(eq(schema.templates.id, id), isNull(schema.templates.deletedAt)))
         .limit(1);
 
       if (!existing) {
@@ -4548,14 +5602,16 @@ export class AdminService {
 
       return updated;
     });
+    await this.invalidatePublicTemplatesCache();
+    return result;
   }
 
   async publishTemplate(id: string, versionNumber: number | undefined, actor: ActorContext) {
-    return this.dbService.db.transaction(async (tx: any) => {
+    const result = await this.dbService.db.transaction(async (tx: any) => {
       const [existing] = await tx
         .select()
         .from(schema.templates)
-        .where(eq(schema.templates.id, id))
+        .where(and(eq(schema.templates.id, id), isNull(schema.templates.deletedAt)))
         .limit(1);
 
       if (!existing) {
@@ -4651,6 +5707,112 @@ export class AdminService {
 
       return published;
     });
+    await this.invalidatePublicTemplatesCache();
+    return result;
+  }
+
+  async rollbackTemplate(
+    id: string,
+    versionNumber: number,
+    changeNotes: string | undefined,
+    actor: ActorContext,
+  ) {
+    const rolledBack = await this.dbService.db.transaction(async (tx: any) => {
+      const [existing] = await tx
+        .select()
+        .from(schema.templates)
+        .where(and(eq(schema.templates.id, id), isNull(schema.templates.deletedAt)))
+        .limit(1);
+
+      if (!existing) {
+        throw new NotFoundException(`Template ${id} not found.`);
+      }
+
+      const [targetVersion] = await tx
+        .select()
+        .from(schema.templateVersions)
+        .where(
+          and(
+            eq(schema.templateVersions.templateId, id),
+            eq(schema.templateVersions.versionNumber, versionNumber),
+          ),
+        )
+        .limit(1);
+
+      if (!targetVersion) {
+        throw new NotFoundException(`Version v${versionNumber} not found for template ${id}.`);
+      }
+
+      const compiled = assertValidCompiledTemplate({
+        html: targetVersion.htmlContent,
+        css: targetVersion.cssContent || '',
+        strictRejectScripts: true,
+      });
+
+      const nextVersionNumber = (existing.currentVersion || 1) + 1;
+      const shouldPublish = existing.status === 'PUBLISHED' && existing.isActive;
+
+      if (shouldPublish) {
+        await tx
+          .update(schema.templateVersions)
+          .set({ status: 'ARCHIVED' })
+          .where(
+            and(
+              eq(schema.templateVersions.templateId, id),
+              eq(schema.templateVersions.status, 'PUBLISHED'),
+            ),
+          );
+      }
+
+      await tx.insert(schema.templateVersions).values({
+        id: `tplv-${crypto.randomUUID().slice(0, 10)}`,
+        templateId: id,
+        versionNumber: nextVersionNumber,
+        status: shouldPublish ? 'PUBLISHED' : 'DRAFT',
+        htmlContent: targetVersion.htmlContent,
+        cssContent: targetVersion.cssContent || '',
+        compiledPackage: compiled,
+        changeNotes: changeNotes?.trim() || `Rolled back to v${versionNumber}`,
+        createdBy: actor.userId,
+        publishedAt: shouldPublish ? new Date() : null,
+      });
+
+      const [updated] = await tx
+        .update(schema.templates)
+        .set({
+          htmlContent: targetVersion.htmlContent,
+          cssContent: targetVersion.cssContent || '',
+          compiledPackage: shouldPublish ? compiled : existing.compiledPackage,
+          currentVersion: nextVersionNumber,
+          publishedVersion: shouldPublish ? nextVersionNumber : existing.publishedVersion,
+          updatedBy: actor.userId,
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.templates.id, id))
+        .returning();
+
+      if (this.activityLogService) {
+        await this.activityLogService.record(
+          {
+            actorId: actor.userId,
+            actorRole: actor.role,
+            action: 'admin:template_rollback',
+            resourceType: 'profile_template',
+            resourceId: id,
+            after: {
+              rolledBackFrom: versionNumber,
+              newVersion: nextVersionNumber,
+              published: shouldPublish,
+            },
+          },
+          tx,
+        );
+      }
+
+      return updated;
+    });
+    await this.invalidatePublicTemplatesCache();
+    return rolledBack;
   }
 
   async duplicateTemplate(id: string, actor: ActorContext) {
@@ -4732,11 +5894,11 @@ export class AdminService {
   }
 
   async deleteTemplate(id: string, actor: ActorContext) {
-    return this.dbService.db.transaction(async (tx: any) => {
+    const result = await this.dbService.db.transaction(async (tx: any) => {
       const [existing] = await tx
         .select()
         .from(schema.templates)
-        .where(eq(schema.templates.id, id))
+        .where(and(eq(schema.templates.id, id), isNull(schema.templates.deletedAt)))
         .limit(1);
 
       if (!existing) {
@@ -4768,7 +5930,16 @@ export class AdminService {
         );
       }
 
-      await tx.delete(schema.templates).where(eq(schema.templates.id, id));
+      await tx
+        .update(schema.templates)
+        .set({
+          deletedAt: new Date(),
+          isActive: false,
+          status: 'INACTIVE',
+          updatedBy: actor.userId,
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.templates.id, id));
 
       if (this.activityLogService) {
         await this.activityLogService.record(
@@ -4786,6 +5957,8 @@ export class AdminService {
 
       return { deleted: true, id };
     });
+    await this.invalidatePublicTemplatesCache();
+    return result;
   }
 
   async getTickets(options?: {

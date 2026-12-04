@@ -1,8 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
 import type { CompiledTemplatePackage } from '../../database/schema/profiles';
 
-export const MAX_TEMPLATE_HTML_BYTES = 512 * 1024; // 512 KB
-export const MAX_TEMPLATE_CSS_BYTES = 512 * 1024; // 512 KB
+export const MAX_TEMPLATE_HTML_BYTES = 2 * 1024 * 1024; // 2 MB
+export const MAX_TEMPLATE_CSS_BYTES = 2 * 1024 * 1024; // 2 MB
 
 export interface CompileTemplateInput {
   html: string;
@@ -14,6 +14,7 @@ export interface CompileTemplateResult {
   compiledPackage: CompiledTemplatePackage;
   errors: string[];
   warnings: string[];
+  errorLine?: number | null;
 }
 
 const FORBIDDEN_HTML_TAGS_REGEX = /<\s*(script|iframe|object|embed|applet|base|meta\s+[^>]*http-equiv)\b[^>]*>([\s\S]*?<\s*\/\s*\1\s*>)?/gi;
@@ -30,15 +31,54 @@ export function compileProfileTemplate(input: CompileTemplateInput): CompileTemp
   const rawCss = (input.css || '').trim();
   const errors: string[] = [];
   const warnings: string[] = [];
+  let errorLine: number | null = null;
 
   if (!rawHtml) {
     errors.push('HTML template content is required.');
+    errorLine = 1;
   }
   if (Buffer.byteLength(rawHtml, 'utf8') > MAX_TEMPLATE_HTML_BYTES) {
-    errors.push(`HTML exceeds maximum allowed size of ${MAX_TEMPLATE_HTML_BYTES / 1024} KB.`);
+    errors.push('HTML exceeds maximum allowed size of 2 MB.');
   }
   if (Buffer.byteLength(rawCss, 'utf8') > MAX_TEMPLATE_CSS_BYTES) {
-    errors.push(`CSS exceeds maximum allowed size of ${MAX_TEMPLATE_CSS_BYTES / 1024} KB.`);
+    errors.push('CSS exceeds maximum allowed size of 2 MB.');
+  }
+
+  // Validate balanced Handlebars block tags ({{#if}} / {{/if}}, {{#each}} / {{/each}})
+  if (rawHtml) {
+    const stack: Array<{ tag: 'if' | 'each'; line: number }> = [];
+    const lines = (input.html || '').split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const lineNo = i + 1;
+      const lineText = lines[i];
+      const tagMatches = lineText.matchAll(/\{\{\s*(#if|#each|\/if|\/each)\b[^}]*\}\}/g);
+      for (const m of tagMatches) {
+        const token = m[1];
+        if (token === '#if' || token === '#each') {
+          stack.push({ tag: token === '#if' ? 'if' : 'each', line: lineNo });
+        } else if (token === '/if' || token === '/each') {
+          const expected = token === '/if' ? 'if' : 'each';
+          const top = stack[stack.length - 1];
+          if (!top) {
+            errors.push(`Syntax error: unexpected {{${token}}} at line ${lineNo}`);
+            if (errorLine === null) errorLine = lineNo;
+          } else if (top.tag !== expected) {
+            errors.push(
+              `Syntax error: expected {{/${top.tag}}} (opened at line ${top.line}) before {{${token}}} at line ${lineNo}`,
+            );
+            if (errorLine === null) errorLine = lineNo;
+            stack.pop();
+          } else {
+            stack.pop();
+          }
+        }
+      }
+    }
+    if (stack.length > 0) {
+      const unclosed = stack[stack.length - 1];
+      errors.push(`Syntax error: unclosed {{#${unclosed.tag}}} block at line ${unclosed.line}`);
+      if (errorLine === null) errorLine = unclosed.line;
+    }
   }
 
   // Check for executable scripts or unsafe markup
@@ -148,6 +188,7 @@ export function compileProfileTemplate(input: CompileTemplateInput): CompileTemp
     },
     errors,
     warnings,
+    errorLine,
   };
 }
 

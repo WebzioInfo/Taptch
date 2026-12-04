@@ -55,6 +55,17 @@ export const orders = pgTable('orders', {
   trackingUrl: text('tracking_url'),
   notes: text('notes'),
   internalNotes: text('internal_notes'),
+  cancellationReason: text('cancellation_reason'),
+  cancellationNote: text('cancellation_note'),
+  cancelledAt: timestamp('cancelled_at'),
+  cancelledBy: text('cancelled_by'),
+  refundStatus: varchar('refund_status', { length: 32 }), // 'NOT_REQUIRED' | 'PENDING' | 'PROCESSING' | 'PROCESSED' | 'FAILED'
+  refundAmount: real('refund_amount'),
+  razorpayRefundId: varchar('razorpay_refund_id', { length: 128 }),
+  refundInitiatedAt: timestamp('refund_initiated_at'),
+  refundProcessedAt: timestamp('refund_processed_at'),
+  refundFailureReason: text('refund_failure_reason'),
+  refundMethod: varchar('refund_method', { length: 64 }),
   idempotencyKey: varchar('idempotency_key', { length: 128 }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
@@ -99,6 +110,36 @@ export const payments = pgTable('payments', {
   gatewaySignature: text('gateway_signature'),
   errorMessage: text('error_message'),
   metadata: jsonb('metadata'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});
+
+/**
+ * Order Refunds Audit Table
+ * Stores idempotent Razorpay refund attempts, statuses, gateway responses, and timestamps.
+ */
+export const orderRefunds = pgTable('order_refunds', {
+  id: varchar('id', { length: 64 }).primaryKey(),
+  orderId: varchar('order_id', { length: 64 })
+    .notNull()
+    .references(() => orders.id, { onDelete: 'cascade' }),
+  paymentId: varchar('payment_id', { length: 64 })
+    .references(() => payments.id, { onDelete: 'set null' }),
+  userId: text('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  gateway: varchar('gateway', { length: 32 }).notNull().default('razorpay'),
+  gatewayPaymentId: varchar('gateway_payment_id', { length: 128 }),
+  gatewayRefundId: varchar('gateway_refund_id', { length: 128 }),
+  idempotencyKey: varchar('idempotency_key', { length: 128 }).notNull().unique(),
+  amount: real('amount').notNull(),
+  currency: varchar('currency', { length: 8 }).notNull().default('INR'),
+  status: varchar('status', { length: 32 }).notNull().default('PENDING'), // 'PENDING' | 'PROCESSING' | 'PROCESSED' | 'FAILED'
+  speedProcessed: varchar('speed_processed', { length: 32 }),
+  failureReason: text('failure_reason'),
+  gatewayResponse: jsonb('gateway_response'),
+  initiatedAt: timestamp('initiated_at').notNull().defaultNow(),
+  processedAt: timestamp('processed_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });

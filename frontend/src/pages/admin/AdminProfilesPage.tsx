@@ -197,7 +197,7 @@ export function AdminProfilesPage() {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pb-12 flex flex-col">
+    <div className="w-full flex flex-col">
       {/* Editorial Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 py-6 sm:py-8">
         <div className="flex flex-col gap-1.5 min-w-0">

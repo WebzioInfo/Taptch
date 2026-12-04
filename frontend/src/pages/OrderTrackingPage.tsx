@@ -1,15 +1,19 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  AlertCircle,
   ArrowLeft,
   Check,
+  CheckCircle2,
   Copy,
   CreditCard,
   ExternalLink,
   Receipt,
   RefreshCw,
   RotateCw,
+  X,
+  XCircle,
 } from 'lucide-react';
 import { ApiClient } from '../services/api';
 import { brandConfig } from '../config/brand';
@@ -34,11 +38,43 @@ const TIMELINE_STEPS = [
   { key: 'DELIVERED', label: 'Delivered', desc: 'Delivered to your address' },
 ];
 
+const CANCELLATION_ELIGIBLE_STATUSES = new Set([
+  'ORDER_PLACED',
+  'PAYMENT_PENDING',
+  'ORDER_CONFIRMED',
+  'DESIGN_REVIEW',
+  'ON_HOLD',
+  'PACKED',
+]);
+
+const SHIPPED_OR_DELIVERED_STATUSES = new Set([
+  'SHIPPED',
+  'DISPATCHED',
+  'IN_TRANSIT',
+  'OUT_FOR_DELIVERY',
+  'DELIVERED',
+]);
+
+const CANCELLATION_REASONS = [
+  'Ordered by mistake.',
+  'Changed my mind.',
+  'Found a better alternative.',
+  'Incorrect product selected.',
+  'Delivery taking too long.',
+  'Duplicate order.',
+  'Other.',
+] as const;
+
 export function OrderTrackingPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [cardSide, setCardSide] = useState<'front' | 'back'>('front');
   const [copiedWaybill, setCopiedWaybill] = useState(false);
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState<string>('');
+  const [cancelNote, setCancelNote] = useState<string>('');
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   const {
     data: order,
@@ -50,6 +86,22 @@ export function OrderTrackingPage() {
     queryFn: () => ApiClient.get<any>(`/api/v1/orders/${id}`),
     enabled: Boolean(id),
     refetchInterval: 8000,
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: (payload: { reason: string; note?: string }) =>
+      ApiClient.post<any>(`/api/v1/orders/${id}/cancel`, payload),
+    onSuccess: (updatedOrder) => {
+      queryClient.setQueryData(['order', 'track', id], updatedOrder);
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+      setCancelModalOpen(false);
+      setCancelError(null);
+      setCancelReason('');
+      setCancelNote('');
+    },
+    onError: (err: any) => {
+      setCancelError(err?.message || 'Unable to cancel this order. Please try again.');
+    },
   });
 
   if (isLoading) {
@@ -190,6 +242,53 @@ export function OrderTrackingPage() {
   const totalAmount = order.totalAmount || subtotal + shippingCost + taxAmount;
 
   const payment = mapPaymentStatus(order.paymentStatus, order.paymentMethod, totalAmount);
+  const currentOrderStatusUpper = String(order.orderStatus || '').toUpperCase();
+  const isCancelled = currentOrderStatusUpper === 'CANCELLED' || fulfillment.isCancelled;
+  const isShippedOrDelivered = SHIPPED_OR_DELIVERED_STATUSES.has(currentOrderStatusUpper);
+  const isEligibleForCancellation =
+  !isCancelled &&
+    !isShippedOrDelivered &&
+    CANCELLATION_ELIGIBLE_STATUSES.has(currentOrderStatusUpper);
+
+  const refundStatusUpper = String(order.refundStatus || order.refund?.status || '').toUpperCase();
+  const isPaidOrder =
+    String(order.paymentStatus || '').toUpperCase() === 'PAID' ||
+    String(order.paymentStatus || '').toUpperCase() === 'REFUNDED' ||
+    Number(order.refundAmount || 0) > 0 ||
+    ['PENDING', 'PROCESSING', 'PROCESSED', 'FAILED'].includes(refundStatusUpper);
+  const isCodOrder = String(order.paymentMethod || '').toLowerCase() === 'cod';
+  const refundRefId = order.razorpayRefundId || order.refund?.gatewayRefundId || null;
+  const refundInitiatedDate = order.refundInitiatedAt || order.refund?.initiatedAt || order.cancelledAt;
+
+  const formatFullDateTime = (d?: string | Date | null) => {
+    if (!d) return '—';
+    const parsed = new Date(d);
+    if (Number.isNaN(parsed.getTime())) return '—';
+    return parsed.toLocaleString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  const handleConfirmCancel = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cancelReason) {
+      setCancelError('Please select a cancellation reason.');
+      return;
+    }
+    if (cancelReason === 'Other.' && !cancelNote.trim()) {
+      setCancelError('Please provide an explanation for cancelling this order.');
+      return;
+    }
+    setCancelError(null);
+    cancelMutation.mutate({
+      reason: cancelReason,
+      note: cancelReason === 'Other.' ? cancelNote.trim() : undefined,
+    });
+  };
 
   return (
     <div className="w-full max-w-[1160px] mx-auto px-[clamp(16px,4vw,32px)] lg:px-12 py-6 sm:py-10 pb-28 md:pb-12">
@@ -203,13 +302,165 @@ export function OrderTrackingPage() {
           <span>Back to orders</span>
         </Link>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <h1 className="text-[28px] sm:text-[34px] font-medium tracking-[-0.02em] text-[#000000] tabular-nums wrap-anywhere">
-            Order #{orderNum}
-          </h1>
-          <StatusDot tone={fulfillment.tone} label={fulfillment.label} />
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <h1 className="text-[28px] sm:text-[34px] font-medium tracking-[-0.02em] text-[#000000] tabular-nums wrap-anywhere">
+              Order #{orderNum}
+            </h1>
+            <StatusDot tone={fulfillment.tone} label={fulfillment.label} />
+          </div>
+
+          {isEligibleForCancellation && (
+            <button
+              type="button"
+              onClick={() => {
+                setCancelError(null);
+                setCancelModalOpen(true);
+              }}
+              className="min-h-[40px] px-4 py-2 rounded-full border border-[#ba1a1a]/30 bg-[#ffffff] hover:bg-[#fef2f2] text-xs font-medium text-[#ba1a1a] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <XCircle className="w-3.5 h-3.5" />
+              <span>Cancel Order</span>
+            </button>
+          )}
         </div>
+
+        {isShippedOrDelivered && (
+          <p className="mt-3 text-xs text-[#5f5e61]">
+            Your order has already been shipped and can no longer be cancelled.
+          </p>
+        )}
       </div>
+
+      {/* Cancellation Confirmation & Refund Status (shown when order is cancelled) */}
+      {isCancelled && (
+        <div className="mb-10 space-y-4">
+          <div className="rounded-2xl border border-[#e1e3e4] bg-[#ffffff] p-5 sm:p-6">
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="w-5 h-5 text-[#000000] shrink-0 mt-0.5" />
+              <div className="flex-1 min-w-0">
+                <h2 className="text-base font-medium text-[#000000]">
+                  Order Cancelled Successfully
+                </h2>
+                <dl className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+                  <div>
+                    <dt className="text-[#5f5e61]">Order number</dt>
+                    <dd className="text-[#000000] font-medium mt-0.5">#{orderNum}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#5f5e61]">Cancellation date</dt>
+                    <dd className="text-[#000000] font-medium mt-0.5">
+                      {formatFullDateTime(order.cancelledAt || order.updatedAt)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#5f5e61]">Cancellation reason</dt>
+                    <dd className="text-[#000000] font-medium mt-0.5 break-words">
+                      {order.cancellationReason || 'Cancelled by customer'}
+                      {order.cancellationNote ? ` — ${order.cancellationNote}` : ''}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#5f5e61]">Status</dt>
+                    <dd className="text-[#ba1a1a] font-medium mt-0.5">Cancelled</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+          </div>
+
+          {isPaidOrder ? (
+            <div className="rounded-2xl border border-[#e1e3e4] bg-[#ffffff] p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h2 className="text-base font-medium text-[#000000]">Refund Information</h2>
+                <StatusDot
+                  tone={
+                    refundStatusUpper === 'PROCESSED'
+                      ? 'green'
+                      : refundStatusUpper === 'FAILED'
+                        ? 'red'
+                        : 'amber'
+                  }
+                  label={
+                    refundStatusUpper === 'PROCESSED'
+                      ? 'Refund completed'
+                      : refundStatusUpper === 'FAILED'
+                        ? 'Refund failed'
+                        : 'Refund processing'
+                  }
+                />
+              </div>
+
+              <p className="text-xs text-[#46464a] mb-4">
+                {refundStatusUpper === 'PROCESSED'
+                  ? 'Your refund has been successfully processed.'
+                  : refundStatusUpper === 'FAILED'
+                    ? "We couldn't complete your refund automatically. Our support team will assist you."
+                    : 'Your refund has been initiated successfully. Credit timing depends on your bank or payment provider and typically takes 5–7 business days.'}
+              </p>
+
+              <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs pt-3 border-t border-[#e1e3e4]">
+                <div>
+                  <dt className="text-[#5f5e61]">Original payment amount</dt>
+                  <dd className="text-[#000000] font-medium mt-0.5 tabular-nums">
+                    {formatInr(totalAmount)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[#5f5e61]">Refund amount</dt>
+                  <dd className="text-[#000000] font-medium mt-0.5 tabular-nums">
+                    {formatInr(order.refundAmount ?? totalAmount)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[#5f5e61]">Refund method</dt>
+                  <dd className="text-[#000000] font-medium mt-0.5">
+                    {order.refundMethod || 'Original payment method'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[#5f5e61]">Razorpay refund reference</dt>
+                  <dd className="text-[#000000] font-mono font-medium mt-0.5 break-all">
+                    {refundRefId || 'Pending assignment'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[#5f5e61]">Refund status</dt>
+                  <dd className="text-[#000000] font-medium mt-0.5">
+                    {refundStatusUpper === 'PROCESSED'
+                      ? 'Completed'
+                      : refundStatusUpper === 'FAILED'
+                        ? 'Failed'
+                        : 'Processing'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[#5f5e61]">Refund initiation date</dt>
+                  <dd className="text-[#000000] font-medium mt-0.5">
+                    {formatFullDateTime(refundInitiatedDate)}
+                  </dd>
+                </div>
+                <div className="sm:col-span-2 lg:col-span-3">
+                  <dt className="text-[#5f5e61]">Expected credit timeframe</dt>
+                  <dd className="text-[#000000] font-medium mt-0.5">
+                    {refundStatusUpper === 'PROCESSED'
+                      ? 'Processed by Razorpay (bank posting times may vary)'
+                      : refundStatusUpper === 'FAILED'
+                        ? 'Pending support assistance'
+                        : 'Typically 5–7 business days, subject to your bank or payment provider'}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-[#e1e3e4] bg-[#ffffff] px-5 py-4 text-xs text-[#46464a]">
+              {isCodOrder
+                ? 'Your order has been cancelled. No payment refund is required.'
+                : 'Your order has been cancelled. No payment was captured, so no refund is required.'}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Main 2-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
@@ -498,6 +749,126 @@ export function OrderTrackingPage() {
       )}
 
       <InlineToast visible={copiedWaybill} message="Tracking number copied" />
+
+      {/* Cancel Order Confirmation Modal */}
+      {cancelModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-[2px] p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cancel-order-modal-title"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-[#ffffff] border border-[#e1e3e4] shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#e1e3e4] flex items-center justify-between">
+              <h2 id="cancel-order-modal-title" className="text-base font-medium text-[#000000]">
+                Why do you want to cancel this order?
+              </h2>
+              <button
+                type="button"
+                onClick={() => !cancelMutation.isPending && setCancelModalOpen(false)}
+                className="p-1.5 rounded-full text-[#5f5e61] hover:text-[#000000] hover:bg-[#edeeef] cursor-pointer"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmCancel} className="p-6 space-y-5">
+              {/* Order Summary */}
+              <div className="rounded-xl bg-[#f8f9fa] border border-[#e1e3e4] p-3.5 text-xs space-y-1.5">
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#5f5e61]">Order number</span>
+                  <span className="font-medium text-[#000000]">#{orderNum}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#5f5e61]">Product</span>
+                  <span className="font-medium text-[#000000] text-right">{productName}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#5f5e61]">Quantity</span>
+                  <span className="font-medium text-[#000000] tabular-nums">{quantity}</span>
+                </div>
+                <div className="flex justify-between gap-2 pt-1.5 border-t border-[#e1e3e4]">
+                  <span className="text-[#5f5e61]">Total amount</span>
+                  <span className="font-semibold text-[#000000] tabular-nums">
+                    {formatInr(totalAmount)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Reason Options */}
+              <div className="space-y-2">
+                {CANCELLATION_REASONS.map((option) => (
+                  <label
+                    key={option}
+                    className={`flex items-center gap-3 p-2.5 rounded-xl border text-xs cursor-pointer transition-colors ${cancelReason === option
+                      ? 'border-[#000000] bg-[#f8f9fa] text-[#000000] font-medium'
+                      : 'border-[#e1e3e4] text-[#46464a] hover:bg-[#f8f9fa]'
+                      }`}
+                  >
+                    <input
+                      type="radio"
+                      name="cancelReason"
+                      value={option}
+                      checked={cancelReason === option}
+                      onChange={() => {
+                        setCancelReason(option);
+                        setCancelError(null);
+                      }}
+                      className="accent-[#000000]"
+                    />
+                    <span>{option}</span>
+                  </label>
+                ))}
+              </div>
+
+              {cancelReason === 'Other.' && (
+                <div>
+                  <label className="block text-xs font-medium text-[#000000] mb-1.5">
+                    Please explain <span className="text-[#ba1a1a]">*</span>
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={cancelNote}
+                    onChange={(e) => {
+                      setCancelNote(e.target.value);
+                      setCancelError(null);
+                    }}
+                    placeholder="Tell us why you are cancelling..."
+                    className="w-full rounded-xl border border-[#d9dadb] px-3 py-2 text-xs text-[#000000] focus:outline-none focus:border-[#000000]"
+                    required
+                  />
+                </div>
+              )}
+
+              {cancelError && (
+                <div className="flex items-start gap-2 rounded-xl bg-[#fef2f2] border border-[#fecaca] px-3 py-2.5 text-xs text-[#ba1a1a]">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{cancelError}</span>
+                </div>
+              )}
+
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={cancelMutation.isPending}
+                  onClick={() => setCancelModalOpen(false)}
+                  className="min-h-[42px] px-5 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] text-xs font-medium text-[#000000] cursor-pointer disabled:opacity-50"
+                >
+                  Keep My Order
+                </button>
+                <button
+                  type="submit"
+                  disabled={cancelMutation.isPending}
+                  className="min-h-[42px] px-5 rounded-full bg-[#ba1a1a] hover:bg-[#991b1b] text-xs font-medium text-[#ffffff] cursor-pointer disabled:opacity-50"
+                >
+                  {cancelMutation.isPending ? 'Cancelling...' : 'Confirm Cancellation'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div >
   );
 }

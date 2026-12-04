@@ -171,6 +171,15 @@ export interface OrderDetailsData {
   } | null;
   payment?: OrderDetailPayment | null;
   allPayments?: OrderDetailPayment[];
+  cancellationReason?: string | null;
+  cancellationNote?: string | null;
+  cancelledAt?: string | null;
+  refundStatus?: string | null;
+  refundAmount?: number | null;
+  razorpayRefundId?: string | null;
+  refundInitiatedAt?: string | null;
+  refundProcessedAt?: string | null;
+  refundFailureReason?: string | null;
   statusHistory?: Array<{
     id: string;
     status: string;
@@ -729,9 +738,52 @@ export function OrderDetailsModal({
                       </span>
                     </div>
                   )}
-                  {isRefunded && (
-                    <div className="mt-1 p-2 rounded-[8px] bg-[var(--bg-raised)] border border-[var(--border)] text-[var(--ink-muted)]">
-                      This order has been marked as refunded ({formatINR(totalAmount)}).
+                  {(isRefunded || order.orderStatus === 'CANCELLED' || order.refundStatus) && (
+                    <div className="mt-2 pt-2 border-t border-[var(--border)] space-y-1.5">
+                      {order.orderStatus === 'CANCELLED' && (
+                        <>
+                          <div className="flex justify-between gap-2">
+                            <span className="text-[var(--ink-muted)]">Cancellation Reason</span>
+                            <span className="text-[var(--ink)] font-medium text-right">
+                              {order.cancellationReason || 'Cancelled'}
+                              {order.cancellationNote ? ` (${order.cancellationNote})` : ''}
+                            </span>
+                          </div>
+                          {order.cancelledAt && (
+                            <div className="flex justify-between gap-2">
+                              <span className="text-[var(--ink-muted)]">Cancelled At</span>
+                              <span className="text-[var(--ink)]">{formatDateTime(order.cancelledAt)}</span>
+                            </div>
+                          )}
+                        </>
+                      )}
+                      {order.refundStatus && order.refundStatus !== 'NOT_REQUIRED' && (
+                        <>
+                          <div className="flex justify-between gap-2">
+                            <span className="text-[var(--ink-muted)]">Refund Status</span>
+                            <span className="font-semibold text-[var(--ink)]">{order.refundStatus}</span>
+                          </div>
+                          <div className="flex justify-between gap-2">
+                            <span className="text-[var(--ink-muted)]">Refund Amount</span>
+                            <span className="font-semibold text-[var(--ink)] tabular-nums">
+                              {formatINR(order.refundAmount ?? totalAmount)}
+                            </span>
+                          </div>
+                          {order.razorpayRefundId && (
+                            <div className="flex justify-between gap-2">
+                              <span className="text-[var(--ink-muted)]">Razorpay Refund ID</span>
+                              <span className="font-mono text-[var(--ink)] break-all text-right">
+                                {order.razorpayRefundId}
+                              </span>
+                            </div>
+                          )}
+                        </>
+                      )}
+                      {isRefunded && !order.refundStatus && (
+                        <div className="p-2 rounded-[8px] bg-[var(--bg-raised)] border border-[var(--border)] text-[var(--ink-muted)]">
+                          This order has been marked as refunded ({formatINR(totalAmount)}).
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

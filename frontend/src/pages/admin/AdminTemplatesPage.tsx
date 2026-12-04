@@ -1,557 +1,987 @@
-import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import {
   LayoutTemplate,
   RefreshCw,
-  AlertCircle,
   Plus,
+  Search,
+  List as ListIcon,
+  LayoutGrid,
   Eye,
   Pencil,
   Copy,
+  Ban,
   Trash2,
+  MoreHorizontal,
+  AlertCircle,
   CheckCircle2,
+  FilterX,
+  X,
 } from 'lucide-react';
 import { ApiClient } from '../../services/api';
 import { AdminPageHeader } from '../../components/common/AdminPageHeader';
-import { DataTable, type ColumnDef } from '../../components/ui/data-table';
 import { Button } from '../../components/ui/button';
-import { StatusBadge } from '../../components/ui/status-badge';
-import { Modal } from '../../components/ui/modal';
 import {
-  TemplateStudioModal,
-  type AdminTemplateDetail,
-} from '../../components/admin/TemplateStudioModal';
-import { AdminTemplatePreviewModal } from '../../components/admin/AdminTemplatePreviewModal';
+  TEMPLATE_CATEGORIES,
+  type TemplateRow,
+  type TemplatesResponse,
+} from '../../components/admin/templates/templateTypes';
+import { TemplateWorkspaceModal } from '../../components/admin/templates/TemplateWorkspaceModal';
+import { TemplatePreviewModal } from '../../components/admin/templates/TemplatePreviewModal';
 import {
-  TemplatePaletteSwatch,
-  type SwatchColorSource,
-} from '../../components/templates/TemplatePaletteSwatch';
+  DeleteTemplateModal,
+  DisableTemplateModal,
+} from '../../components/admin/templates/TemplateConfirmModals';
 
-interface TemplateRow {
-  id: string;
-  name: string;
-  slug: string;
-  description: string;
-  category: string;
-  templateType: 'PERSONAL' | 'BUSINESS' | 'BOTH';
-  supportedProfileTypes: string[];
-  thumbnailUrl: string;
-  defaultColors?: SwatchColorSource | null;
-  tags?: string[];
-  status: 'DRAFT' | 'PUBLISHED' | 'INACTIVE';
-  isActive: boolean;
-  templateSource?: 'builtin' | 'custom_html';
-  currentVersion: number;
-  publishedVersion?: number | null;
-  usageCount?: number;
-  createdAt: string;
-  updatedAt: string;
+const VIEW_STORAGE_KEY = 'taptch_admin_templates_view';
+const PAGE_SIZE = 10;
+
+function formatUpdatedDate(iso: string) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
 }
 
-interface TemplatesStats {
-  total: number;
-  active: number;
-  inactive: number;
-  draft: number;
-  personal: number;
-  business: number;
+function formatCompatibility(type: TemplateRow['templateType']) {
+  if (type === 'BOTH') return 'Both';
+  if (type === 'BUSINESS') return 'Business';
+  return 'Personal';
 }
 
-interface TemplatesResponse {
-  items: TemplateRow[];
-  total: number;
-  page: number;
-  pageSize: number;
-  stats?: TemplatesStats;
+function TemplateMiniSwatch({ row }: { row: TemplateRow }) {
+  const bg = row.defaultColors?.background || '#121216';
+  const surface = row.defaultColors?.surface || '#27272a';
+  const primary = row.defaultColors?.primary || '#ffffff';
+  const isEditorial = row.category === 'editorial' || row.category === 'serif';
+
+  return (
+    <div
+      className="w-9 h-9 rounded-lg border border-[#e1e3e4] flex items-center justify-center shrink-0 overflow-hidden"
+      style={{ backgroundColor: bg }}
+      aria-hidden="true"
+    >
+      {isEditorial ? (
+        <span className="font-editorial-accent italic text-xs" style={{ color: primary }}>
+          Aa
+        </span>
+      ) : (
+        <span
+          className="w-4 h-3 rounded-[3px] border"
+          style={{
+            backgroundColor: surface,
+            borderColor: `${primary}55`,
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function TemplateStatusPill({ row }: { row: TemplateRow }) {
+  if (row.status === 'DRAFT') {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#fef3c7] text-[#92400e] text-[11px] font-medium">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#d97706]" />
+        Draft
+      </span>
+    );
+  }
+  if (!row.isActive || row.status === 'INACTIVE') {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#f3f4f5] text-[#5f5e61] text-[11px] font-medium">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#77777b]" />
+        Inactive
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#dcfce7] text-[#166534] text-[11px] font-medium">
+      <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a]" />
+      Published
+    </span>
+  );
 }
 
 export function AdminTemplatesPage() {
   const queryClient = useQueryClient();
-  const [q, setQ] = useState('');
+  const [searchParams] = useSearchParams();
+
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>(() => {
+    try {
+      const saved = window.localStorage.getItem(VIEW_STORAGE_KEY);
+      return saved === 'grid' ? 'grid' : 'list';
+    } catch {
+      return 'list';
+    }
+  });
+
+  const initialQ = searchParams.get('q') || '';
+  const [searchInput, setSearchInput] = useState(initialQ);
+  const [debouncedQ, setDebouncedQ] = useState(initialQ);
   const [category, setCategory] = useState('ALL');
-  const [accountTypeFilter, setAccountTypeFilter] = useState('ALL');
+  const [accountType, setAccountType] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [sortBy, setSortBy] = useState('updated_desc');
   const [page, setPage] = useState(1);
 
-  const [studioOpen, setStudioOpen] = useState(false);
-  const [editTargetId, setEditTargetId] = useState<string | null>(null);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
   const [previewTemplateId, setPreviewTemplateId] = useState<string | null>(null);
+  const [disableTarget, setDisableTarget] = useState<TemplateRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<TemplateRow | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [mobileSheetRow, setMobileSheetRow] = useState<TemplateRow | null>(null);
 
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
 
-  const { data, isLoading, isFetching, isError, error, refetch } = useQuery<TemplatesResponse>({
-    queryKey: ['admin-templates', q, category, accountTypeFilter, statusFilter, page],
-    queryFn: () => {
-      const params = new URLSearchParams();
-      if (q.trim()) params.set('q', q.trim());
-      if (category !== 'ALL') params.set('category', category);
-      if (accountTypeFilter !== 'ALL') params.set('accountType', accountTypeFilter);
-      if (statusFilter !== 'ALL') params.set('status', statusFilter);
-      params.set('page', String(page));
-      params.set('pageSize', '20');
-      return ApiClient.get<TemplatesResponse>(`/api/v1/admin/templates?${params.toString()}`);
-    },
+  useEffect(() => {
+    const qParam = searchParams.get('q');
+    if (qParam !== null && qParam !== searchInput) {
+      setSearchInput(qParam);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQ(searchInput.trim());
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(VIEW_STORAGE_KEY, viewMode);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [viewMode]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  const queryParams = useMemo(() => {
+    const params = new URLSearchParams();
+    if (debouncedQ) params.set('q', debouncedQ);
+    if (category !== 'ALL') params.set('category', category);
+    if (accountType !== 'ALL') params.set('accountType', accountType);
+    if (statusFilter !== 'ALL') params.set('status', statusFilter);
+    if (sortBy !== 'updated_desc') params.set('sort', sortBy);
+    params.set('page', String(page));
+    params.set('pageSize', String(PAGE_SIZE));
+    return params.toString();
+  }, [debouncedQ, category, accountType, statusFilter, sortBy, page]);
+
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useQuery<TemplatesResponse>({
+    queryKey: ['admin', 'templates', queryParams],
+    queryFn: () => ApiClient.get<TemplatesResponse>(`/api/v1/admin/templates?${queryParams}`),
   });
 
-  const { data: previewDetail, isLoading: previewLoading } = useQuery<AdminTemplateDetail>({
-    queryKey: ['admin-template-detail', previewTemplateId],
-    queryFn: () => ApiClient.get<AdminTemplateDetail>(`/api/v1/admin/templates/${previewTemplateId}`),
-    enabled: Boolean(previewTemplateId),
-  });
-
-  const { data: editDetail, isLoading: editLoading } = useQuery<AdminTemplateDetail>({
-    queryKey: ['admin-template-detail', editTargetId],
-    queryFn: () => ApiClient.get<AdminTemplateDetail>(`/api/v1/admin/templates/${editTargetId}`),
-    enabled: Boolean(studioOpen && editTargetId),
-  });
-
-  const invalidateAll = () => {
-    queryClient.invalidateQueries({ queryKey: ['admin-templates'] });
-    queryClient.invalidateQueries({ queryKey: ['admin-template-detail'] });
-    queryClient.invalidateQueries({ queryKey: ['studio-templates'] });
+  const invalidateTemplates = () => {
+    queryClient.invalidateQueries({ queryKey: ['admin', 'templates'] });
+    queryClient.invalidateQueries({ queryKey: ['admin', 'template-detail'] });
   };
-
-  const toggleMutation = useMutation({
-    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
-      ApiClient.patch(`/api/v1/admin/templates/${id}`, { isActive }),
-    onSuccess: (_res, vars) => {
-      setErrorMsg(null);
-      setSuccessMsg(vars.isActive ? 'Template enabled.' : 'Template disabled.');
-      invalidateAll();
-    },
-    onError: (err: Error) => setErrorMsg(err.message || 'Failed to update template.'),
-  });
-
-  const publishMutation = useMutation({
-    mutationFn: ({ id, versionNumber }: { id: string; versionNumber?: number }) =>
-      ApiClient.post(`/api/v1/admin/templates/${id}/publish`, { versionNumber }),
-    onSuccess: () => {
-      setErrorMsg(null);
-      setSuccessMsg('Template published and available in Profile Studio.');
-      invalidateAll();
-    },
-    onError: (err: Error) => setErrorMsg(err.message || 'Failed to publish template.'),
-  });
 
   const duplicateMutation = useMutation({
     mutationFn: (id: string) => ApiClient.post(`/api/v1/admin/templates/${id}/duplicate`, {}),
     onSuccess: () => {
-      setErrorMsg(null);
-      setSuccessMsg('Template duplicated as a new draft.');
-      invalidateAll();
+      invalidateTemplates();
+      setToast({ kind: 'success', text: 'Template duplicated as a new Draft (v1).' });
     },
-    onError: (err: Error) => setErrorMsg(err.message || 'Failed to duplicate template.'),
+    onError: (err) => {
+      setToast({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Failed to duplicate template.',
+      });
+    },
+  });
+
+  const toggleActiveMutation = useMutation({
+    mutationFn: (row: TemplateRow) =>
+      ApiClient.patch(`/api/v1/admin/templates/${row.id}`, {
+        isActive: !row.isActive || row.status === 'INACTIVE',
+      }),
+    onSuccess: (_res, row) => {
+      const enabling = !row.isActive || row.status === 'INACTIVE';
+      setDisableTarget(null);
+      setConfirmError(null);
+      invalidateTemplates();
+      setToast({
+        kind: 'success',
+        text: enabling
+          ? `Enabled "${row.name}" in Profile Studio.`
+          : `Disabled "${row.name}". Existing profiles remain intact.`,
+      });
+    },
+    onError: (err) => {
+      setConfirmError(err instanceof Error ? err.message : 'Failed to update template state.');
+    },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => ApiClient.delete(`/api/v1/admin/templates/${id}`),
     onSuccess: () => {
-      setErrorMsg(null);
       setDeleteTarget(null);
-      setSuccessMsg('Template deleted.');
-      invalidateAll();
+      setConfirmError(null);
+      invalidateTemplates();
+      setToast({ kind: 'success', text: 'Template archived and removed from active lists.' });
     },
-    onError: (err: Error) => {
-      setDeleteTarget(null);
-      setErrorMsg(err.message || 'Failed to delete template.');
+    onError: (err) => {
+      setConfirmError(err instanceof Error ? err.message : 'Failed to delete template.');
     },
   });
 
-  const handleOpenEdit = (row: TemplateRow) => {
-    setErrorMsg(null);
-    setEditTargetId(row.id);
-    setStudioOpen(true);
+  const items = data?.items || [];
+  const total = data?.total || 0;
+  const stats = data?.stats;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const hasActiveFilters =
+    Boolean(debouncedQ) ||
+    category !== 'ALL' ||
+    accountType !== 'ALL' ||
+    statusFilter !== 'ALL';
+
+  const clearAllFilters = () => {
+    setSearchInput('');
+    setDebouncedQ('');
+    setCategory('ALL');
+    setAccountType('ALL');
+    setStatusFilter('ALL');
+    setSortBy('updated_desc');
+    setPage(1);
   };
 
-  const stats = data?.stats;
+  const openCreateModal = () => {
+    setEditingTemplateId(null);
+    setWorkspaceOpen(true);
+  };
 
-  const columns: ColumnDef<TemplateRow>[] = [
-    {
-      key: 'name',
-      header: 'Template',
-      render: (t) => (
-        <div className="flex items-center gap-3 min-w-[220px]">
-          <TemplatePaletteSwatch
-            templateId={t.id}
-            slug={t.slug}
-            defaultColors={t.defaultColors}
-            size="sm"
-          />
-          <div className="min-w-0">
-            <div className="font-semibold text-[var(--ink)] truncate">{t.name}</div>
-            <div className="text-[11px] text-[var(--ink-muted)] truncate max-w-[260px]">
-              {t.description || t.slug}
-            </div>
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: 'category',
-      header: 'Category',
-      render: (t) => (
-        <span className="capitalize text-[var(--ink-muted)]">{t.category}</span>
-      ),
-    },
-    {
-      key: 'templateType',
-      header: 'Compatibility',
-      render: (t) => (
-        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide bg-[var(--bg-raised)] border border-[var(--border)] text-[var(--ink)]">
-          {t.templateType === 'BOTH'
-            ? 'Personal & Business'
-            : t.templateType === 'BUSINESS'
-              ? 'Business'
-              : 'Personal'}
-        </span>
-      ),
-    },
-    {
-      key: 'version',
-      header: 'Version',
-      render: (t) => (
-        <div className="text-[11px]">
-          <div className="font-mono font-semibold text-[var(--ink)]">v{t.currentVersion || 1}</div>
-          {t.usageCount !== undefined && (
-            <div className="text-[10px] text-[var(--ink-muted)]">
-              {t.usageCount} profile{t.usageCount === 1 ? '' : 's'}
-            </div>
-          )}
-        </div>
-      ),
-    },
-    {
-      key: 'status',
-      header: 'Status',
-      render: (t) => (
-        <StatusBadge
-          status={t.status === 'PUBLISHED' && t.isActive ? 'active' : 'inactive'}
-          label={
-            t.status === 'DRAFT'
-              ? 'Draft'
-              : t.status === 'PUBLISHED' && t.isActive
-                ? 'Published'
-                : 'Inactive'
-          }
-        />
-      ),
-    },
-    {
-      key: 'updatedAt',
-      header: 'Updated',
-      render: (t) => (
-        <div className="text-[11px] text-[var(--ink-muted)]">
-          <div>{new Date(t.updatedAt || t.createdAt).toLocaleDateString('en-IN')}</div>
-          <div className="text-[10px]">
-            Created {new Date(t.createdAt).toLocaleDateString('en-IN')}
-          </div>
-        </div>
-      ),
-    },
-  ];
+  const openEditModal = (id: string) => {
+    setOpenMenuId(null);
+    setMobileSheetRow(null);
+    setEditingTemplateId(id);
+    setWorkspaceOpen(true);
+  };
 
   return (
-    <div className="w-full px-4 md:px-6 lg:px-8 py-5 sm:py-6 space-y-5">
+    <div className="space-y-5">
       <AdminPageHeader
-        title="Profile Templates"
-        subtitle="Upload HTML + CSS templates, preview with live profile data, manage versions, and control Studio availability"
+        title={
+          <>
+            Profile <span className="font-editorial-accent italic font-normal">Templates</span>
+          </>
+        }
+        subtitle="Manage digital profile layouts, HTML/CSS templates, and versioned releases."
         action={
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              loading={isFetching && !isLoading}
-              loadingText="Refreshing..."
-              onClick={() => refetch()}
-              className="min-h-[40px] md:min-h-[36px]"
-            >
-              {!(isFetching && !isLoading) && <RefreshCw className="w-3.5 h-3.5 mr-1.5" />}
-              Refresh
+          <div className="flex items-center gap-2.5">
+            <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
+              <RefreshCw className={`w-4 h-4 sm:mr-1.5 ${isFetching ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Refresh</span>
             </Button>
-            <Button
-              variant="accent"
-              size="sm"
-              onClick={() => {
-                setEditTargetId(null);
-                setStudioOpen(true);
-              }}
-              className="min-h-[40px] md:min-h-[36px]"
-            >
-              <Plus className="w-3.5 h-3.5 mr-1.5" />
-              Create New Template
+            <Button variant="primary" onClick={openCreateModal}>
+              <Plus className="w-4 h-4 mr-1.5" />
+              <span className="hidden sm:inline">Create New Template</span>
+              <span className="sm:hidden">Create</span>
             </Button>
           </div>
         }
       />
 
-      {/* Dashboard Stats */}
-      {stats && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
-          <StatCard label="Total Templates" value={stats.total} />
-          <StatCard label="Active / Published" value={stats.active} accent="emerald" />
-          <StatCard label="Inactive" value={stats.inactive} />
-          <StatCard label="Drafts" value={stats.draft} accent="amber" />
-          <StatCard label="Personal" value={stats.personal} />
-          <StatCard label="Business" value={stats.business} />
-        </div>
-      )}
-
-      {successMsg && (
-        <div className="p-3 rounded-[12px] bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-500 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>{successMsg}</span>
-          </div>
-          <button type="button" onClick={() => setSuccessMsg(null)} className="font-semibold">
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      {errorMsg && (
-        <div className="p-3 rounded-[12px] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-xs text-[var(--danger-text)] flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
-          <button type="button" onClick={() => setErrorMsg(null)} className="font-semibold">
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      {isError && (
-        <div className="p-4 rounded-[12px] bg-[var(--danger-bg)] border border-[var(--danger-border)] text-xs text-[var(--danger-text)]">
-          {(error as Error)?.message || 'Failed to load templates.'}
-        </div>
-      )}
-
-      <DataTable
-        columns={columns}
-        data={data?.items ?? []}
-        loading={isLoading}
-        keyExtractor={(t) => t.id}
-        searchValue={q}
-        onSearchChange={(val) => {
-          setQ(val);
-          setPage(1);
-        }}
-        searchPlaceholder="Search template name, slug, or description..."
-        filters={[
-          {
-            key: 'category',
-            label: 'Category',
-            value: category,
-            onChange: (v) => {
-              setCategory(v);
-              setPage(1);
-            },
-            options: [
-              { label: 'All Categories', value: 'ALL' },
-              { label: 'Luxury', value: 'luxury' },
-              { label: 'Minimal', value: 'minimal' },
-              { label: 'Corporate', value: 'corporate' },
-              { label: 'Creative', value: 'creative' },
-              { label: 'Business', value: 'business' },
-            ],
-          },
-          {
-            key: 'accountType',
-            label: 'Account Type',
-            value: accountTypeFilter,
-            onChange: (v) => {
-              setAccountTypeFilter(v);
-              setPage(1);
-            },
-            options: [
-              { label: 'All Accounts', value: 'ALL' },
-              { label: 'Personal', value: 'PERSONAL' },
-              { label: 'Business', value: 'BUSINESS' },
-            ],
-          },
-          {
-            key: 'status',
-            label: 'Status',
-            value: statusFilter,
-            onChange: (v) => {
-              setStatusFilter(v);
-              setPage(1);
-            },
-            options: [
-              { label: 'All Statuses', value: 'ALL' },
-              { label: 'Published', value: 'PUBLISHED' },
-              { label: 'Inactive', value: 'INACTIVE' },
-              { label: 'Draft', value: 'DRAFT' },
-            ],
-          },
-        ]}
-        page={page}
-        pageSize={data?.pageSize ?? 20}
-        total={data?.total ?? 0}
-        onPageChange={setPage}
-        emptyIcon={<LayoutTemplate className="w-7 h-7" />}
-        emptyTitle="No profile templates found"
-        emptyDescription="Upload an HTML & CSS template to get started."
-        rowActions={(t) => (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setPreviewTemplateId(t.id)}
-              title="Preview Template"
-            >
-              <Eye className="w-3.5 h-3.5 mr-1" />
-              Preview
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => handleOpenEdit(t)}
-              title="Edit Template"
-            >
-              <Pencil className="w-3.5 h-3.5 mr-1" />
-              Edit
-            </Button>
-            {t.templateSource !== 'builtin' && (
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={duplicateMutation.isPending}
-                onClick={() => duplicateMutation.mutate(t.id)}
-                title="Duplicate Template"
-              >
-                <Copy className="w-3.5 h-3.5" />
-              </Button>
-            )}
-            {t.status === 'DRAFT' ? (
-              <Button
-                variant="accent"
-                size="sm"
-                disabled={publishMutation.isPending}
-                onClick={() => publishMutation.mutate({ id: t.id })}
-              >
-                Publish
-              </Button>
-            ) : (
-              <Button
-                variant={t.isActive ? 'secondary' : 'accent'}
-                size="sm"
-                disabled={toggleMutation.isPending}
-                onClick={() => toggleMutation.mutate({ id: t.id, isActive: !t.isActive })}
-              >
-                {t.isActive ? 'Disable' : 'Enable'}
-              </Button>
-            )}
-            {t.templateSource !== 'builtin' && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setDeleteTarget(t)}
-                title="Delete Template"
-                className="text-[var(--danger-text)]"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </Button>
-            )}
-          </div>
+      {toast && (
+        <div
+      className={`rounded-2xl border px-4 py-3 text-xs font-medium flex items-center justify-between gap-3 ${toast.kind === 'success'
+          ? 'bg-[#dcfce7] border-[#bbf7d0] text-[#166534]'
+          : 'bg-[#ffdad6] border-[#fecaca] text-[#93000a]'
+        }`}
+                  >
+      <div className="flex items-center gap-2">
+        {toast.kind === 'success' ? (
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+        ) : (
+          <AlertCircle className="w-4 h-4 shrink-0" />
         )}
-      />
-
-      {/* Create / Edit HTML+CSS Template Modal */}
-      <TemplateStudioModal
-        open={studioOpen}
-        editingTemplate={editTargetId ? (editDetail || null) : null}
-        isLoadingTemplate={Boolean(editTargetId) && editLoading}
-        onClose={() => {
-          setStudioOpen(false);
-          setEditTargetId(null);
-        }}
-        onSaved={(msg) => {
-          setSuccessMsg(msg);
-          setErrorMsg(null);
-          invalidateAll();
-        }}
-      />
-
-      {/* Isolated Preview & Version History Modal */}
-      <AdminTemplatePreviewModal
-        open={Boolean(previewTemplateId)}
-        template={previewDetail || null}
-        isLoading={previewLoading}
-        onClose={() => setPreviewTemplateId(null)}
-        onPublishVersion={(id, versionNumber) => publishMutation.mutate({ id, versionNumber })}
-        isPublishing={publishMutation.isPending}
-      />
-
-      {/* Delete Confirmation Modal */}
-      <Modal
-        open={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
-        size="sm"
-        title="Delete Template"
-        subtitle={deleteTarget?.name}
-        footer={
-          <div className="w-full flex justify-end gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setDeleteTarget(null)}
-              disabled={deleteMutation.isPending}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={deleteMutation.isPending}
-              onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
-              className="bg-[var(--danger)] text-white border-transparent"
-            >
-              {deleteMutation.isPending ? 'Deleting...' : 'Delete Template'}
-            </Button>
-          </div>
-        }
+        <span>{toast.text}</span>
+      </div>
+      <button
+        type="button"
+        onClick={() => setToast(null)}
+        className="opacity-60 hover:opacity-100"
       >
-        <div className="text-xs text-[var(--ink-muted)] space-y-2">
-          <p>
-            Are you sure you want to delete <strong className="text-[var(--ink)]">{deleteTarget?.name}</strong>?
-          </p>
-          {(deleteTarget?.usageCount || 0) > 0 && (
-            <p className="text-[var(--danger-text)]">
-              Warning: {deleteTarget?.usageCount} active profile(s) currently use this template.
-              Deletion will be blocked to protect existing profiles—disable the template instead.
-            </p>
-          )}
-        </div>
-      </Modal>
+        <X className="w-3.5 h-3.5" />
+      </button>
     </div>
-  );
+  )
 }
 
-function StatCard({
-  label,
-  value,
-  accent,
-}: {
-  label: string;
-  value: number;
-  accent?: 'emerald' | 'amber';
-}) {
-  return (
-    <div className="p-3.5 rounded-[12px] border border-[var(--border)] bg-[var(--bg-surface)]" >
-      <div className="text-[11px] text-[var(--ink-muted)]">{label}</div>
-      <div
-        className={`text-lg font-bold tabular-nums mt-0.5 ${accent === 'emerald'
-          ? 'text-emerald-500'
-          : accent === 'amber'
-            ? 'text-amber-500'
-            : 'text-[var(--ink)]'
+{/* Slim Inline Stats Strip */ }
+<div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#5f5e61] py-1">
+  {[
+    {
+      label: 'Total',
+      value: stats?.total ?? 0,
+      active: statusFilter === 'ALL' && accountType === 'ALL',
+      onClick: () => {
+        setStatusFilter('ALL');
+        setAccountType('ALL');
+        setPage(1);
+      },
+    },
+    {
+      label: 'Published',
+      value: stats?.active ?? 0,
+      active: statusFilter === 'PUBLISHED',
+      onClick: () => {
+        setStatusFilter(statusFilter === 'PUBLISHED' ? 'ALL' : 'PUBLISHED');
+        setPage(1);
+      },
+    },
+    {
+      label: 'Inactive',
+      value: stats?.inactive ?? 0,
+      active: statusFilter === 'INACTIVE',
+      onClick: () => {
+        setStatusFilter(statusFilter === 'INACTIVE' ? 'ALL' : 'INACTIVE');
+        setPage(1);
+      },
+    },
+    {
+      label: 'Drafts',
+      value: stats?.draft ?? 0,
+      active: statusFilter === 'DRAFT',
+      onClick: () => {
+        setStatusFilter(statusFilter === 'DRAFT' ? 'ALL' : 'DRAFT');
+        setPage(1);
+      },
+    },
+    {
+      label: 'Personal',
+      value: stats?.personal ?? 0,
+      active: accountType === 'PERSONAL',
+      onClick: () => {
+        setAccountType(accountType === 'PERSONAL' ? 'ALL' : 'PERSONAL');
+        setPage(1);
+      },
+    },
+    {
+      label: 'Business',
+      value: stats?.business ?? 0,
+      active: accountType === 'BUSINESS',
+      onClick: () => {
+        setAccountType(accountType === 'BUSINESS' ? 'ALL' : 'BUSINESS');
+        setPage(1);
+      },
+    },
+  ].map((stat, idx) => (
+    <React.Fragment key={stat.label}>
+      {idx > 0 && <span className="text-[#c7c6ca] select-none">·</span>}
+      <button
+        type="button"
+        onClick={stat.onClick}
+        className={`inline-flex items-center gap-1 transition-colors hover:text-[#191c1d] ${stat.active ? 'text-[#191c1d] underline underline-offset-4' : ''
           }`}
       >
-        {value}
+        <span>{stat.label}</span>
+        <strong className="font-semibold text-[#191c1d] tabular-nums">{stat.value}</strong>
+      </button>
+    </React.Fragment>
+  ))}
+</div>
+
+{/* Stitch Pill Filter Row */ }
+<div className="flex flex-wrap items-center justify-between gap-3">
+  <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
+    <div className="relative flex-1 min-w-[200px] max-w-xs">
+      <Search className="w-4 h-4 text-[#77777b] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+      <input
+        type="text"
+        value={searchInput}
+        onChange={(e) => setSearchInput(e.target.value)}
+        placeholder="Search templates..."
+        className="w-full h-10 pl-10 pr-4 rounded-full border border-[#e1e3e4] bg-white text-xs text-[#191c1d] placeholder:text-[#77777b] focus:border-[#000000]"
+      />
+    </div>
+
+    <select
+      value={category}
+      onChange={(e) => {
+        setCategory(e.target.value);
+        setPage(1);
+      }}
+      aria-label="Filter by category"
+      className="h-10 rounded-full border border-[#e1e3e4] bg-white px-4 text-xs font-medium text-[#191c1d]"
+    >
+      <option value="ALL">Category: All</option>
+      {TEMPLATE_CATEGORIES.map((c) => (
+        <option key={c.value} value={c.value}>
+          Category: {c.label}
+        </option>
+      ))}
+    </select>
+
+    <select
+      value={accountType}
+      onChange={(e) => {
+        setAccountType(e.target.value);
+        setPage(1);
+      }}
+      aria-label="Filter by account compatibility"
+      className="h-10 rounded-full border border-[#e1e3e4] bg-white px-4 text-xs font-medium text-[#191c1d]"
+    >
+      <option value="ALL">Account: All</option>
+      <option value="PERSONAL">Account: Personal</option>
+      <option value="BUSINESS">Account: Business</option>
+      <option value="BOTH">Account: Both</option>
+    </select>
+
+    <select
+      value={statusFilter}
+      onChange={(e) => {
+        setStatusFilter(e.target.value);
+        setPage(1);
+      }}
+      aria-label="Filter by status"
+      className="h-10 rounded-full border border-[#e1e3e4] bg-white px-4 text-xs font-medium text-[#191c1d]"
+    >
+      <option value="ALL">Status: All</option>
+      <option value="PUBLISHED">Status: Published</option>
+      <option value="INACTIVE">Status: Inactive</option>
+      <option value="DRAFT">Status: Draft</option>
+    </select>
+
+    <select
+      value={sortBy}
+      onChange={(e) => {
+        setSortBy(e.target.value);
+        setPage(1);
+      }}
+      aria-label="Sort templates"
+      className="h-10 rounded-full border border-[#e1e3e4] bg-white px-4 text-xs font-medium text-[#191c1d]"
+    >
+      <option value="updated_desc">Sort: Recently Updated</option>
+      <option value="name_asc">Sort: Name (A–Z)</option>
+      <option value="most_used">Sort: Most Used</option>
+    </select>
+  </div>
+
+  <div className="hidden md:inline-flex items-center rounded-full border border-[#e1e3e4] bg-white p-0.5">
+    <button
+      type="button"
+      onClick={() => setViewMode('list')}
+      className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${viewMode === 'list'
+        ? 'bg-[#000000] text-white'
+        : 'text-[#5f5e61] hover:text-[#191c1d]'
+        }`}
+      aria-label="List view"
+    >
+      <ListIcon className="w-4 h-4" />
+    </button>
+    <button
+      type="button"
+      onClick={() => setViewMode('grid')}
+      className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${viewMode === 'grid'
+        ? 'bg-[#000000] text-white'
+        : 'text-[#5f5e61] hover:text-[#191c1d]'
+        }`}
+      aria-label="Grid view"
+    >
+      <LayoutGrid className="w-4 h-4" />
+    </button>
+  </div>
+</div>
+
+{/* Main Content */ }
+{
+  isLoading ? (
+    <div className="space-y-4 animate-pulse">
+      <div className="bg-white border border-[#e1e3e4] rounded-2xl overflow-hidden">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div
+            key={i}
+            className="h-14 px-5 flex items-center justify-between gap-4 border-b border-[#e1e3e4]/60 last:border-b-0"
+          >
+            <div className="flex items-center gap-3 flex-1">
+              <div className="w-9 h-9 rounded-full bg-[#edeeef]" />
+              <div className="h-3.5 w-44 rounded-full bg-[#edeeef]" />
+            </div>
+            <div className="h-3.5 w-16 rounded-full bg-[#f3f4f5]" />
+            <div className="h-5 w-20 rounded-full bg-[#f3f4f5]" />
+            <div className="h-3.5 w-14 rounded-full bg-[#f3f4f5]" />
+            <div className="h-5 w-20 rounded-full bg-[#edeeef]" />
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-full bg-[#edeeef]" />
+              <div className="w-7 h-7 rounded-full bg-[#edeeef]" />
+            </div>
+          </div>
+        ))}
       </div>
-    </div >
-  );
+    </div>
+  ) : isError ? (
+    <div className="bg-white border border-[#fecaca] rounded-2xl p-12 text-center space-y-3">
+      <AlertCircle className="w-8 h-8 text-[#ba1a1a] mx-auto" />
+      <h3 className="text-sm font-semibold text-[#191c1d]">Failed to load templates</h3>
+      <p className="text-xs text-[#5f5e61] max-w-sm mx-auto">
+        {error instanceof Error ? error.message : 'Unable to reach template registry.'}
+      </p>
+      <Button variant="outline" size="sm" onClick={() => refetch()}>
+        Retry
+      </Button>
+    </div>
+  ) : items.length === 0 ? (
+    <div className="bg-white border border-[#e1e3e4] rounded-2xl p-14 text-center space-y-3">
+      <div className="w-12 h-12 rounded-full bg-[#f3f4f5] flex items-center justify-center text-[#5f5e61] mx-auto">
+        {hasActiveFilters ? (
+          <FilterX className="w-5 h-5" />
+        ) : (
+          <LayoutTemplate className="w-5 h-5" />
+        )}
+      </div>
+      <h3 className="text-base font-semibold text-[#191c1d]">
+        {hasActiveFilters ? 'No results for the filters' : 'No templates yet'}
+      </h3>
+      <p className="text-xs text-[#5f5e61] max-w-sm mx-auto">
+        {hasActiveFilters
+          ? 'Try adjusting your search or filter criteria.'
+          : 'Create your first profile template to get started.'}
+      </p>
+      <div className="pt-2">
+        {hasActiveFilters ? (
+          <Button variant="outline" onClick={clearAllFilters}>
+            Clear filters
+          </Button>
+        ) : (
+          <Button variant="primary" onClick={openCreateModal}>
+            Create New Template
+          </Button>
+        )}
+      </div>
+    </div>
+  ) : (
+    <>
+      {/* Mobile Compact List */}
+      <div className="md:hidden bg-white border border-[#e1e3e4] rounded-2xl divide-y divide-[#e1e3e4]/70">
+        {items.map((row) => {
+          const dotColor =
+            row.status === 'PUBLISHED' && row.isActive
+              ? 'bg-[#16a34a]'
+              : row.status === 'DRAFT'
+                ? 'bg-[#d97706]'
+                : 'bg-[#77777b]';
+          return (
+            <div key={row.id} className="p-3.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <TemplateMiniSwatch row={row} />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-semibold text-[#191c1d] truncate">{row.name}</p>
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`} />
+                  </div>
+                  <p className="text-xs text-[#5f5e61] mt-0.5">
+                    {formatCompatibility(row.templateType)} · {row.usageCount ?? 0} profiles
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileSheetRow(row)}
+                className="p-2 rounded-full text-[#5f5e61] hover:bg-[#f3f4f5]"
+                aria-label={`Actions for ${row.name}`}
+              >
+                <MoreHorizontal className="w-4 h-4" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Desktop List View */}
+      {viewMode === 'list' ? (
+        <div className="hidden md:block bg-white border border-[#e1e3e4] rounded-2xl overflow-visible">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#e1e3e4] text-[11px] font-medium uppercase tracking-[0.06em] text-[#5f5e61]">
+                  <th className="py-3.5 px-5">Template</th>
+                  <th className="py-3.5 px-4">Category</th>
+                  <th className="py-3.5 px-4">Compatibility</th>
+                  <th className="py-3.5 px-4">Version</th>
+                  <th className="py-3.5 px-4">Status</th>
+                  <th className="py-3.5 px-4">Updated</th>
+                  <th className="py-3.5 px-5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#e1e3e4]/70 text-sm">
+                {items.map((row) => (
+                  <tr
+                    key={row.id}
+                    className="h-14 hover:bg-[#f8f9fa] transition-colors"
+                  >
+                    <td className="py-3 px-5 max-w-sm">
+                      <div className="flex items-center gap-3">
+                        <TemplateMiniSwatch row={row} />
+                        <div className="min-w-0">
+                          <p className="text-[13px] font-semibold text-[#191c1d] truncate">
+                            {row.name}
+                          </p>
+                          <p className="text-xs text-[#5f5e61] line-clamp-1">
+                            {row.description}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4 text-xs text-[#46464a] capitalize">
+                      {row.category}
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className="inline-flex px-2.5 py-0.5 rounded-full border border-[#e1e3e4] bg-white text-[11px] font-medium text-[#46464a]">
+                        {formatCompatibility(row.templateType)}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-xs text-[#46464a] tabular-nums">
+                      v{row.publishedVersion || row.currentVersion} · {row.usageCount ?? 0}{' '}
+                      profiles
+                    </td>
+                    <td className="py-3 px-4">
+                      <TemplateStatusPill row={row} />
+                    </td>
+                    <td className="py-3 px-4 text-xs text-[#5f5e61] whitespace-nowrap">
+                      {formatUpdatedDate(row.updatedAt)}
+                    </td>
+                    <td className="py-3 px-5 text-right">
+                      <div className="inline-flex items-center gap-1 relative">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(row.id)}
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-[#5f5e61] hover:text-[#191c1d] hover:bg-[#edeeef] transition-colors"
+                          title="Edit template"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewTemplateId(row.id)}
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-[#5f5e61] hover:text-[#191c1d] hover:bg-[#edeeef] transition-colors"
+                          title="Preview template"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenMenuId(openMenuId === row.id ? null : row.id)
+                          }
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-[#5f5e61] hover:text-[#191c1d] hover:bg-[#edeeef] transition-colors"
+                          title="More actions"
+                        >
+                          <MoreHorizontal className="w-4 h-4" />
+                        </button>
+
+                        {openMenuId === row.id && (
+                          <div className="absolute right-0 top-9 z-30 w-44 rounded-2xl border border-[#e1e3e4] bg-white shadow-xl py-1.5 text-left text-xs">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(row.id)}
+                              className="w-full px-3.5 py-2 flex items-center gap-2.5 text-[#191c1d] hover:bg-[#f3f4f5]"
+                            >
+                              <Pencil className="w-3.5 h-3.5" /> Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                duplicateMutation.mutate(row.id);
+                              }}
+                              className="w-full px-3.5 py-2 flex items-center gap-2.5 text-[#191c1d] hover:bg-[#f3f4f5]"
+                            >
+                              <Copy className="w-3.5 h-3.5" /> Duplicate
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                setConfirmError(null);
+                                setDisableTarget(row);
+                              }}
+                              className="w-full px-3.5 py-2 flex items-center gap-2.5 text-[#191c1d] hover:bg-[#f3f4f5]"
+                            >
+                              <Ban className="w-3.5 h-3.5" />{' '}
+                              {!row.isActive || row.status === 'INACTIVE'
+                                ? 'Enable'
+                                : 'Disable'}
+                            </button>
+                            <div className="my-1 border-t border-[#e1e3e4]" />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                setConfirmError(null);
+                                setDeleteTarget(row);
+                              }}
+                              className="w-full px-3.5 py-2 flex items-center gap-2.5 text-[#ba1a1a] hover:bg-[#ffdad6]/40"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" /> Delete
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        /* Stitch Grid View */
+        <div className="hidden md:grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {items.map((row) => {
+            const bg = row.defaultColors?.background || '#121216';
+            const surface = row.defaultColors?.surface || '#27272a';
+            const accent = row.defaultColors?.primary || '#ffffff';
+            const dotColor =
+              row.status === 'PUBLISHED' && row.isActive
+                ? 'bg-[#16a34a]'
+                : row.status === 'DRAFT'
+                  ? 'bg-[#d97706]'
+                  : 'bg-[#77777b]';
+
+            return (
+              <div
+                key={row.id}
+                className="bg-white border border-[#e1e3e4] rounded-2xl overflow-hidden flex flex-col group hover:border-[#c7c6ca] transition-colors"
+              >
+                {/* Miniature Wireframe Thumbnail */}
+                <div
+                  className="h-40 p-4 flex flex-col justify-between relative"
+                  style={{ backgroundColor: bg }}
+                >
+                  <div className="flex items-center justify-between">
+                    <span
+                      className="w-4 h-4 rounded-full"
+                      style={{ backgroundColor: surface, border: `1px solid ${accent}40` }}
+                    />
+                    <div className="flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: accent }} />
+                      <span className="w-1.5 h-1.5 rounded-full opacity-40" style={{ backgroundColor: accent }} />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div
+                      className="h-1.5 w-20 rounded-full"
+                      style={{ backgroundColor: accent, opacity: 0.7 }}
+                    />
+                    <div
+                      className="h-1.5 w-12 rounded-full"
+                      style={{ backgroundColor: accent, opacity: 0.35 }}
+                    />
+                  </div>
+
+                  {/* Hover Overlay Actions */}
+                  <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewTemplateId(row.id)}
+                      className="h-8 px-3.5 rounded-full bg-white text-[#191c1d] text-xs font-medium hover:bg-[#f3f4f5] transition-colors"
+                    >
+                      Preview
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(row.id)}
+                      className="h-8 px-3.5 rounded-full bg-[#000000] text-white text-xs font-medium border border-white/25 hover:bg-[#1c1b1c] transition-colors"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                </div>
+
+                {/* Card Footer */}
+                <div className="p-3.5 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-[13px] font-semibold text-[#191c1d] truncate">
+                      {row.name}
+                    </h3>
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`} />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-xs text-[#5f5e61]">
+                    <span>{formatCompatibility(row.templateType)}</span>
+                    <span className="tabular-nums">{row.usageCount ?? 0} profiles</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Pagination Footer */}
+      <div className="flex items-center justify-between gap-3 pt-1 text-xs text-[#5f5e61]">
+        <span>
+          Page {page} of {totalPages} · {total} total
+        </span>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            Previous
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+          >
+            Next
+          </Button>
+        </div>
+      </div>
+    </>
+  )
+}
+
+{/* Mobile Bottom Action Sheet */ }
+{
+  mobileSheetRow && (
+    <div
+      className="fixed inset-0 z-50 md:hidden bg-black/45 flex items-end"
+      onClick={() => setMobileSheetRow(null)}
+    >
+      <div
+        className="w-full bg-white rounded-t-3xl p-5 pb-7 space-y-1.5"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="w-10 h-1 rounded-full bg-[#c7c6ca] mx-auto mb-3" />
+        <div className="flex items-center justify-between pb-3 border-b border-[#e1e3e4]">
+          <div>
+            <p className="text-[11px] text-[#5f5e61] font-medium">Template Actions</p>
+            <p className="text-base font-semibold text-[#191c1d]">{mobileSheetRow.name}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileSheetRow(null)}
+            className="w-8 h-8 rounded-full bg-[#f3f4f5] flex items-center justify-center text-[#5f5e61]"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            const id = mobileSheetRow.id;
+            setMobileSheetRow(null);
+            setPreviewTemplateId(id);
+          }}
+          className="w-full px-3 py-3 rounded-xl flex items-center gap-3 text-sm text-[#191c1d] hover:bg-[#f3f4f5]"
+        >
+          <Eye className="w-4 h-4 text-[#5f5e61]" /> Preview
+        </button>
+        <button
+          type="button"
+          onClick={() => openEditModal(mobileSheetRow.id)}
+          className="w-full px-3 py-3 rounded-xl flex items-center gap-3 text-sm text-[#191c1d] hover:bg-[#f3f4f5]"
+        >
+          <Pencil className="w-4 h-4 text-[#5f5e61]" /> Edit
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            const id = mobileSheetRow.id;
+            setMobileSheetRow(null);
+            duplicateMutation.mutate(id);
+          }}
+          className="w-full px-3 py-3 rounded-xl flex items-center gap-3 text-sm text-[#191c1d] hover:bg-[#f3f4f5]"
+        >
+          <Copy className="w-4 h-4 text-[#5f5e61]" /> Duplicate
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            const target = mobileSheetRow;
+            setMobileSheetRow(null);
+            setConfirmError(null);
+            setDisableTarget(target);
+          }}
+          className="w-full px-3 py-3 rounded-xl flex items-center gap-3 text-sm text-[#191c1d] hover:bg-[#f3f4f5]"
+        >
+          <Ban className="w-4 h-4 text-[#5f5e61]" />{' '}
+          {!mobileSheetRow.isActive || mobileSheetRow.status === 'INACTIVE'
+            ? 'Enable'
+            : 'Disable'}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            const target = mobileSheetRow;
+            setMobileSheetRow(null);
+            setConfirmError(null);
+            setDeleteTarget(target);
+          }}
+          className="w-full px-3 py-3 rounded-xl flex items-center gap-3 text-sm text-[#ba1a1a] hover:bg-[#ffdad6]/40"
+        >
+          <Trash2 className="w-4 h-4" /> Delete
+        </button>
+      </div>
+    </div>
+  )
+}
+
+                                                                                            <TemplateWorkspaceModal
+                                                                                              open={workspaceOpen}
+                                                                                              editingTemplateId={editingTemplateId}
+                                                                                              onClose={() => setWorkspaceOpen(false)}
+                                                                                              onSaved={(message) => {
+                                                                                                setWorkspaceOpen(false);
+                                                                                                invalidateTemplates();
+                                                                                                setToast({ kind: 'success', text: message });
+                                                                                              }}
+                                                                                            />
+
+                                                                                            <TemplatePreviewModal
+                                                                                              templateId={previewTemplateId}
+                                                                                              onClose={() => setPreviewTemplateId(null)}
+                                                                                              onEdit={(id) => openEditModal(id)}
+                                                                                            />
+
+                                                                                            <DisableTemplateModal
+                                                                                              target={disableTarget}
+                                                                                              isSubmitting={toggleActiveMutation.isPending}
+                                                                                              error={confirmError}
+                                                                                              onClose={() => {
+                                                                                                setDisableTarget(null);
+                                                                                                setConfirmError(null);
+                                                                                              }}
+                                                                                              onConfirm={(row) => toggleActiveMutation.mutate(row)}
+                                                                                            />
+
+                                                                                            <DeleteTemplateModal
+                                                                                              target={deleteTarget}
+                                                                                              isSubmitting={deleteMutation.isPending}
+                                                                                              error={confirmError}
+                                                                                              onClose={() => {
+                                                                                                setDeleteTarget(null);
+                                                                                                setConfirmError(null);
+                                                                                              }}
+                                                                                              onConfirm={(row) => deleteMutation.mutate(row.id)}
+                                                                                            />
+                                                                                          </div >
+                                                                                        );
 }

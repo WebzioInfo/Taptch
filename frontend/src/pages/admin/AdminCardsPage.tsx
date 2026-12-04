@@ -282,8 +282,8 @@ export function AdminCardsPage() {
   const products = productsQuery.data?.items || [];
 
   return (
-    <div className="min-h-screen bg-[#f7f7f5] pb-24 md:pb-12">
-      <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-8 sm:py-8">
+    <div className="w-full">
+      <div className="w-full">
         {/* Editorial Header */}
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>

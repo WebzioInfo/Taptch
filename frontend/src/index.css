@@ -66,11 +66,33 @@
     box-shadow: 0 0 0 2px var(--accent) !important;
   }
 
-  /* Focus visible accessibility state (2px orange ring with 2px offset) */
+  /* Focus visible accessibility state (2px monochrome ring with 2px offset) */
   a:focus-visible,
   button:focus-visible {
     outline: 2px solid var(--accent) !important;
     outline-offset: 2px !important;
+  }
+
+  .font-editorial-accent {
+    font-family: var(--font-serif);
+  }
+
+  /* Shared Admin Page Container Standard */
+  .admin-page-container {
+    width: 100%;
+    padding: 16px;
+  }
+
+  @media (min-width: 769px) {
+    .admin-page-container {
+      padding: 20px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .admin-page-container {
+      padding: 24px 32px;
+    }
   }
 
   select option {

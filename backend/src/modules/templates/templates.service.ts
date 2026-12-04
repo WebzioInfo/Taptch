@@ -1,8 +1,17 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.service';
+import { RedisService } from '../../database/redis.service';
 import * as schema from '../../database/schema';
 import type { CompiledTemplatePackage } from '../../database/schema/profiles';
-import { and, eq, or } from 'drizzle-orm';
+import { and, eq, isNull, or } from 'drizzle-orm';
+
+export const PUBLIC_TEMPLATES_CACHE_KEYS = [
+  'public_templates:all',
+  'public_templates:account:personal',
+  'public_templates:account:business',
+  'public_templates:type:PERSONAL',
+  'public_templates:type:BUSINESS',
+] as const;
 
 export interface TemplateDefinition {
   id: string;
@@ -136,16 +145,45 @@ export const SEEDED_TEMPLATES: TemplateDefinition[] = [
 
 @Injectable()
 export class TemplatesService {
-  constructor(private dbService: DatabaseService) { }
+  constructor(
+    private dbService: DatabaseService,
+    @Optional() private redisService?: RedisService,
+  ) { }
+
+  private buildCacheKey(filter?: { accountType?: 'personal' | 'business'; templateType?: 'PERSONAL' | 'BUSINESS' }): string {
+    if (filter?.templateType) return `public_templates:type:${filter.templateType}`;
+    if (filter?.accountType) return `public_templates:account:${filter.accountType}`;
+    return 'public_templates:all';
+  }
+
+  async invalidateCache(): Promise<void> {
+    if (!this.redisService) return;
+    await Promise.all(
+      PUBLIC_TEMPLATES_CACHE_KEYS.map((key) => this.redisService!.del(key).catch(() => {})),
+    );
+  }
 
   async findAll(filter?: { accountType?: 'personal' | 'business'; templateType?: 'PERSONAL' | 'BUSINESS' }) {
+    const cacheKey = this.buildCacheKey(filter);
+    if (this.redisService) {
+      try {
+        const cached = await this.redisService.get(cacheKey);
+        if (cached) {
+          return JSON.parse(cached) as TemplateDefinition[];
+        }
+      } catch {
+        // Ignore cache read failures and query DB directly
+      }
+    }
+
     let customTemplates: TemplateDefinition[] = [];
     const disabledBuiltinIds = new Set<string>();
 
     try {
       const rows = await this.dbService.db
         .select()
-        .from(schema.templates);
+        .from(schema.templates)
+        .where(isNull(schema.templates.deletedAt));
 
       for (const row of rows) {
         if (row.templateSource === 'builtin') {
@@ -210,6 +248,14 @@ export class TemplatesService {
       );
     }
 
+    if (this.redisService) {
+      try {
+        await this.redisService.set(cacheKey, JSON.stringify(list), 300);
+      } catch {
+        // Ignore cache write failures
+      }
+    }
+
     return list;
   }
 
@@ -221,7 +267,12 @@ export class TemplatesService {
       const [dbTemplate] = await this.dbService.db
         .select()
         .from(schema.templates)
-        .where(or(eq(schema.templates.id, id), eq(schema.templates.slug, id)))
+        .where(
+          and(
+            isNull(schema.templates.deletedAt),
+            or(eq(schema.templates.id, id), eq(schema.templates.slug, id)),
+          ),
+        )
         .limit(1);
 
       if (dbTemplate) {

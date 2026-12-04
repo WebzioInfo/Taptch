@@ -74,6 +74,9 @@ export function mapPaymentStatus(
   if (status === 'refunded') {
     return { label: 'Refunded', tone: 'muted', isPendingOnline: false, isCod: false, isPaid: false };
   }
+  if (status === 'cancelled') {
+    return { label: 'Cancelled', tone: 'muted', isPendingOnline: false, isCod: false, isPaid: false };
+  }
   if (status === 'not_applicable' || !status) {
     return { label: 'None', tone: 'muted', isPendingOnline: false, isCod: false, isPaid: false };
   }

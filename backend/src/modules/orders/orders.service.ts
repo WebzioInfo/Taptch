@@ -14,7 +14,7 @@ import { CouponsService, calculateDiscountedOrderPricing } from '../coupons/coup
 import { DEFAULT_SHIPPING_SETTINGS, ShippingService } from '../shipping/shipping.service';
 import { DEFAULT_TAX_SETTINGS, TaxService } from '../tax/tax.service';
 import * as schema from '../../database/schema';
-import { eq, and, desc, asc, or, sql } from 'drizzle-orm';
+import { eq, and, desc, asc, or, sql, inArray } from 'drizzle-orm';
 import type { ActorContext } from '../../common/types';
 import * as crypto from 'crypto';
 import {
@@ -205,13 +205,19 @@ export class OrdersService {
         .where(eq(schema.orderStatusHistory.orderId, order.id))
         .orderBy(asc(schema.orderStatusHistory.createdAt));
 
-      // Fetch payment records & purchased card allocations
-      const [paymentRecords, purchasedCards] = await Promise.all([
+      // Fetch payment records, refund records & purchased card allocations
+      const [paymentRecords, refundRecords, purchasedCards] = await Promise.all([
         tx
           .select()
           .from(schema.payments)
           .where(eq(schema.payments.orderId, order.id))
           .orderBy(desc(schema.payments.createdAt)),
+        tx
+          .select()
+          .from(schema.orderRefunds)
+          .where(eq(schema.orderRefunds.orderId, order.id))
+          .orderBy(desc(schema.orderRefunds.createdAt))
+          .catch(() => []),
         tx
           .select()
           .from(schema.purchasedCards)
@@ -262,6 +268,8 @@ export class OrdersService {
         statusHistory,
         payment: paymentRecords[0] || null,
         allPayments: paymentRecords,
+        refund: refundRecords[0] || null,
+        refunds: refundRecords,
         purchasedCards: enrichedPurchasedCards,
       };
     });
@@ -1572,15 +1580,46 @@ export class OrdersService {
   }
 
   /**
-   * Cancel an order if it is still in pre-production stage
+   * Cancel an order if it is still in an eligible pre-production / pre-shipment stage,
+   * and automatically initiate a Razorpay refund for captured online payments.
    */
-  async cancelOrder(orderId: string, actor: ActorContext, reason?: string) {
-    return this.dbService.withActor(actor, async (tx) => {
-      const [order] = await tx
+  async cancelOrder(orderId: string, actor: ActorContext, reason?: string, note?: string) {
+    const cleanReason = (reason || '').trim();
+    const cleanNote = (note || '').trim();
+
+    if (!cleanReason) {
+      throw new BadRequestException('Please select a cancellation reason.');
+    }
+    if ((cleanReason === 'Other.' || cleanReason === 'Other') && !cleanNote) {
+      throw new BadRequestException('Please provide an explanation for cancelling this order.');
+    }
+
+    const ELIGIBLE_STATUSES = new Set([
+      'ORDER_PLACED',
+      'PAYMENT_PENDING',
+      'ORDER_CONFIRMED',
+      'DESIGN_REVIEW',
+      'ON_HOLD',
+      'PACKED',
+    ]);
+
+    const SHIPPED_OR_DELIVERED_STATUSES = new Set([
+      'SHIPPED',
+      'DISPATCHED',
+      'IN_TRANSIT',
+      'OUT_FOR_DELIVERY',
+      'DELIVERED',
+    ]);
+
+    const prep = await this.dbService.withActor(actor, async (tx) => {
+      const orderQuery: any = tx
         .select()
         .from(schema.orders)
-        .where(eq(schema.orders.id, orderId))
-        .limit(1);
+        .where(eq(schema.orders.id, orderId));
+      const [order] =
+        typeof orderQuery.for === 'function'
+          ? await orderQuery.for('update').limit(1)
+          : await orderQuery.limit(1);
 
       if (!order) {
         throw new NotFoundException(`Order ${orderId} not found.`);
@@ -1590,51 +1629,409 @@ export class OrdersService {
         throw new ForbiddenException('Unauthorized to cancel this order.');
       }
 
-      if (order.orderStatus === 'CANCELLED') {
-        throw new BadRequestException('Order is already cancelled.');
+        const currentStatus = String(order.orderStatus || '').toUpperCase();
+        if (currentStatus === 'CANCELLED') {
+          throw new BadRequestException('Order is already cancelled.');
+        }
+
+        if (SHIPPED_OR_DELIVERED_STATUSES.has(currentStatus)) {
+          throw new BadRequestException(
+            'Order cancellation is no longer available because this order has been shipped.',
+          );
+        }
+
+        const historyRows = await tx
+          .select({ status: schema.orderStatusHistory.status })
+          .from(schema.orderStatusHistory)
+          .where(eq(schema.orderStatusHistory.orderId, order.id));
+        const hasShippedHistory = (historyRows || []).some((h: any) =>
+          SHIPPED_OR_DELIVERED_STATUSES.has(String(h.status || '').toUpperCase()),
+        );
+        if (hasShippedHistory) {
+          throw new BadRequestException(
+            'Order cancellation is no longer available because this order has been shipped.',
+          );
+        }
+
+        if (!ELIGIBLE_STATUSES.has(currentStatus)) {
+          throw new BadRequestException(
+            'Order cannot be cancelled once manufacturing or shipment has commenced.',
+          );
+        }
+
+        const paymentRows = await tx
+          .select()
+          .from(schema.payments)
+          .where(eq(schema.payments.orderId, order.id))
+          .orderBy(desc(schema.payments.createdAt));
+
+        const latestPayment = paymentRows[0] || null;
+        const paidPaymentRow =
+          paymentRows.find((p: any) => String(p.status || '').toUpperCase() === 'PAID') || null;
+        const paymentMethod = String(
+          order.paymentMethod || latestPayment?.paymentMethod || '',
+        ).toLowerCase();
+        const orderPayStatus = String(order.paymentStatus || '').toUpperCase();
+        const isPaidRazorpay = paymentMethod === 'razorpay' && orderPayStatus === 'PAID';
+        const gatewayPaymentId =
+          paidPaymentRow?.gatewayPaymentId || (isPaidRazorpay ? order.paymentReference : null);
+        const refundableAmount = isPaidRazorpay
+          ? Math.max(0, Number(paidPaymentRow?.amount ?? order.totalAmount ?? 0))
+          : 0;
+
+        const now = new Date();
+        const requiresAutoRefund = Boolean(isPaidRazorpay && gatewayPaymentId && refundableAmount > 0);
+        const refundIdempotencyKey = `refund:${order.id}`;
+
+        let existingRefund: any = null;
+        if (requiresAutoRefund) {
+          const [foundRefund] = await tx
+            .select()
+            .from(schema.orderRefunds)
+            .where(eq(schema.orderRefunds.idempotencyKey, refundIdempotencyKey))
+            .limit(1);
+          existingRefund = foundRefund || null;
+        }
+
+        const [cancelledOrder] = await tx
+          .update(schema.orders)
+          .set({
+            orderStatus: 'CANCELLED',
+            cancellationReason: cleanReason,
+            cancellationNote: cleanNote || null,
+            cancelledAt: now,
+            cancelledBy: actor.userId,
+            refundStatus: requiresAutoRefund ? (existingRefund?.status || 'PENDING') : 'NOT_REQUIRED',
+            refundAmount: requiresAutoRefund ? refundableAmount : 0,
+            refundMethod: requiresAutoRefund ? 'Original payment method' : null,
+            refundInitiatedAt: requiresAutoRefund ? (existingRefund?.initiatedAt || now) : null,
+            updatedAt: now,
+          })
+          .where(
+            and(
+              eq(schema.orders.id, orderId),
+              inArray(schema.orders.orderStatus, Array.from(ELIGIBLE_STATUSES)),
+            ),
+          )
+          .returning();
+
+        if (!cancelledOrder) {
+          throw new BadRequestException(
+            'Order cancellation is no longer available because this order has been shipped.',
+          );
+        }
+
+        const refundRowId = existingRefund?.id || crypto.randomUUID();
+        if (requiresAutoRefund && !existingRefund) {
+          await tx.insert(schema.orderRefunds).values({
+            id: refundRowId,
+            orderId: order.id,
+            paymentId: paidPaymentRow?.id || null,
+            userId: order.userId,
+            gateway: 'razorpay',
+            gatewayPaymentId,
+            idempotencyKey: refundIdempotencyKey,
+            amount: refundableAmount,
+            currency: order.currency || 'INR',
+            status: 'PENDING',
+            initiatedAt: now,
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+
+        // Safely revoke pre-fulfillment purchased cards without deleting historical records
+        await tx
+          .update(schema.purchasedCards)
+          .set({
+            profileId: null,
+            destinationType: null,
+            profileAssignmentStatus: 'REVOKED',
+            updatedAt: now,
+          })
+          .where(eq(schema.purchasedCards.orderId, orderId));
+
+        const historyDesc = cleanNote ? `${cleanReason} — ${cleanNote}` : cleanReason;
+        await tx.insert(schema.orderStatusHistory).values({
+          id: crypto.randomUUID(),
+          orderId,
+          status: 'CANCELLED',
+          title: 'Order Cancelled',
+          description: historyDesc,
+          updatedBy: actor.userId,
+        });
+
+        return {
+          cancelledOrder,
+          requiresAutoRefund,
+          existingRefund,
+          refundRowId,
+          paidPaymentRow,
+          gatewayPaymentId,
+          refundableAmount,
+        };
+      });
+
+    if (
+      prep.requiresAutoRefund &&
+      prep.gatewayPaymentId &&
+      (!prep.existingRefund || prep.existingRefund.status === 'PENDING' || prep.existingRefund.status === 'FAILED') &&
+      !prep.existingRefund?.gatewayRefundId
+    ) {
+      await this.executeRazorpayRefund(actor, {
+        order: prep.cancelledOrder,
+        paidPaymentRow: prep.paidPaymentRow,
+        refundRowId: prep.refundRowId,
+        gatewayPaymentId: prep.gatewayPaymentId,
+        refundableAmount: prep.refundableAmount,
+        reason: cleanReason,
+      });
+    }
+
+    return this.findOneForActor(orderId, actor);
+  }
+
+  private async withGatewayTimeout<T>(promise: Promise<T>, ms = 15000): Promise<T> {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      return await Promise.race([
+        promise,
+        new Promise<T>((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Razorpay request timed out')), ms);
+        }),
+      ]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  private mapRazorpayRefundStatus(rawStatus?: string | null): 'PROCESSING' | 'PROCESSED' | 'FAILED' {
+    const s = String(rawStatus || '').toLowerCase();
+    if (s === 'processed') return 'PROCESSED';
+    if (s === 'failed') return 'FAILED';
+    return 'PROCESSING';
+  }
+
+  private async executeRazorpayRefund(
+    actor: ActorContext,
+    params: {
+      order: any;
+      paidPaymentRow: any;
+      refundRowId: string;
+      gatewayPaymentId: string;
+      refundableAmount: number;
+      reason: string;
+    },
+  ) {
+    const { order, paidPaymentRow, refundRowId, gatewayPaymentId, refundableAmount, reason } = params;
+    const expectedPaise = Math.round(refundableAmount * 100);
+    const now = new Date();
+
+    let rzp: any;
+    try {
+      rzp = createRazorpayClient();
+    } catch (err: any) {
+      await this.recordRefundFailure(actor, {
+        orderId: order.id,
+        refundRowId,
+        failureReason: err?.message || 'Razorpay client is not configured.',
+      });
+      return;
+    }
+
+    try {
+      // 1. Verify payment capture status, order ownership, and existing refunds on Razorpay
+      const rzpPayment: any = await this.withGatewayTimeout(rzp.payments.fetch(gatewayPaymentId), 15000);
+      if (!rzpPayment || rzpPayment.status !== 'captured') {
+        await this.recordRefundFailure(actor, {
+          orderId: order.id,
+          refundRowId,
+          failureReason: `Original payment is not captured on Razorpay (status: ${rzpPayment?.status || 'unknown'}).`,
+        });
+        return;
       }
 
-      if (
-        order.orderStatus === 'CARD_PRODUCTION' ||
-        order.orderStatus === 'CARD_READY' ||
-        order.orderStatus === 'DISPATCHED' ||
-        order.orderStatus === 'IN_TRANSIT' ||
-        order.orderStatus === 'OUT_FOR_DELIVERY' ||
-        order.orderStatus === 'DELIVERED'
-      ) {
-        throw new BadRequestException('Order cannot be cancelled once manufacturing has commenced.');
+      if (paidPaymentRow?.gatewayOrderId && rzpPayment.order_id && rzpPayment.order_id !== paidPaymentRow.gatewayOrderId) {
+        await this.recordRefundFailure(actor, {
+          orderId: order.id,
+          refundRowId,
+          failureReason: 'Payment gateway order ID mismatch.',
+        });
+        return;
       }
 
-      const [cancelledOrder] = await tx
+      // If Razorpay already shows refunded amount >= expectedPaise, reconcile instead of duplicating
+      if (Number(rzpPayment.amount_refunded || 0) >= expectedPaise) {
+        const reconciled = await this.reconcileExistingRazorpayRefund(rzp, gatewayPaymentId);
+        if (reconciled) {
+          await this.recordRefundSuccess(actor, {
+            orderId: order.id,
+            paymentId: paidPaymentRow?.id || null,
+            refundRowId,
+            rzpRefund: reconciled,
+            refundableAmount,
+          });
+          return;
+        }
+      }
+
+      // 2. Initiate Razorpay refund
+      const rzpRefund: any = await this.withGatewayTimeout(
+        rzp.payments.refund(gatewayPaymentId, {
+          amount: expectedPaise,
+          speed: 'normal',
+          notes: {
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            reason,
+          },
+        }),
+        15000,
+      );
+
+      await this.recordRefundSuccess(actor, {
+        orderId: order.id,
+        paymentId: paidPaymentRow?.id || null,
+        refundRowId,
+        rzpRefund,
+        refundableAmount,
+      });
+    } catch (err: any) {
+      // Reconcile uncertain timeout/network failures before marking as FAILED
+      try {
+        const reconciled = await this.reconcileExistingRazorpayRefund(rzp, gatewayPaymentId);
+        if (reconciled) {
+          await this.recordRefundSuccess(actor, {
+            orderId: order.id,
+            paymentId: paidPaymentRow?.id || null,
+            refundRowId,
+            rzpRefund: reconciled,
+            refundableAmount,
+          });
+          return;
+        }
+      } catch {
+        // ignore reconciliation lookup errors
+      }
+
+      const msg =
+        err?.error?.description ||
+        err?.description ||
+        err?.message ||
+        'Razorpay refund API request failed.';
+      await this.recordRefundFailure(actor, {
+        orderId: order.id,
+        refundRowId,
+        failureReason: msg,
+        now,
+      });
+    }
+  }
+
+  private async reconcileExistingRazorpayRefund(rzp: any, gatewayPaymentId: string): Promise<any | null> {
+    if (!rzp?.payments) return null;
+    const fetcher = rzp.payments.fetchMultipleRefund || rzp.payments.fetchRefund;
+    if (typeof fetcher !== 'function') return null;
+    const res: any = await this.withGatewayTimeout(fetcher.call(rzp.payments, gatewayPaymentId), 10000);
+    const items: any[] = Array.isArray(res?.items) ? res.items : Array.isArray(res) ? res : [];
+    return items.find((r) => r && r.id && r.status !== 'failed') || items[0] || null;
+  }
+
+  private async recordRefundSuccess(
+    actor: ActorContext,
+    params: {
+      orderId: string;
+      paymentId: string | null;
+      refundRowId: string;
+      rzpRefund: any;
+      refundableAmount: number;
+    },
+  ) {
+    const mappedStatus = this.mapRazorpayRefundStatus(params.rzpRefund?.status);
+    const now = new Date();
+    const refundId = params.rzpRefund?.id || null;
+
+    await this.dbService.withActor(actor, async (tx) => {
+      await tx
+        .update(schema.orderRefunds)
+        .set({
+          gatewayRefundId: refundId,
+          status: mappedStatus,
+          speedProcessed: params.rzpRefund?.speed_processed || params.rzpRefund?.speed_requested || null,
+          gatewayResponse: params.rzpRefund || null,
+          processedAt: mappedStatus === 'PROCESSED' ? now : null,
+          updatedAt: now,
+        })
+        .where(eq(schema.orderRefunds.id, params.refundRowId));
+
+      await tx
         .update(schema.orders)
         .set({
-          orderStatus: 'CANCELLED',
-          updatedAt: new Date(),
+          refundStatus: mappedStatus,
+          refundAmount: params.refundableAmount,
+          razorpayRefundId: refundId,
+          refundProcessedAt: mappedStatus === 'PROCESSED' ? now : null,
+          refundFailureReason: null,
+          paymentStatus: mappedStatus === 'PROCESSED' ? 'REFUNDED' : 'PAID',
+          updatedAt: now,
         })
-        .where(eq(schema.orders.id, orderId))
-        .returning();
+        .where(eq(schema.orders.id, params.orderId));
 
-      // Safely revoke pre-fulfillment purchased cards without deleting historical records
-      await tx
-        .update(schema.purchasedCards)
-        .set({
-          profileId: null,
-          destinationType: null,
-          profileAssignmentStatus: 'REVOKED',
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.purchasedCards.orderId, orderId));
+      if (mappedStatus === 'PROCESSED' && params.paymentId) {
+        await tx
+          .update(schema.payments)
+          .set({ status: 'REFUNDED', updatedAt: now })
+          .where(eq(schema.payments.id, params.paymentId));
+      }
 
       await tx.insert(schema.orderStatusHistory).values({
         id: crypto.randomUUID(),
-        orderId,
+        orderId: params.orderId,
         status: 'CANCELLED',
-        title: 'Order Cancelled',
-        description: reason || 'Order was cancelled by the customer.',
-        updatedBy: actor.userId,
+        title: mappedStatus === 'PROCESSED' ? 'Refund Processed' : 'Refund Initiated',
+        description: `Razorpay refund ${refundId || ''} (${mappedStatus}) for ₹${params.refundableAmount}.`,
+        updatedBy: 'system:razorpay-refund',
       });
+    });
+  }
 
-      return cancelledOrder;
+  private async recordRefundFailure(
+    actor: ActorContext,
+    params: {
+      orderId: string;
+      refundRowId: string;
+      failureReason: string;
+      now?: Date;
+    },
+  ) {
+    const now = params.now || new Date();
+    await this.dbService.withActor(actor, async (tx) => {
+      await tx
+        .update(schema.orderRefunds)
+        .set({
+          status: 'FAILED',
+          failureReason: params.failureReason,
+          updatedAt: now,
+        })
+        .where(eq(schema.orderRefunds.id, params.refundRowId));
+
+      await tx
+        .update(schema.orders)
+        .set({
+          refundStatus: 'FAILED',
+          refundFailureReason: params.failureReason,
+          updatedAt: now,
+        })
+        .where(eq(schema.orders.id, params.orderId));
+
+      await tx.insert(schema.orderStatusHistory).values({
+        id: crypto.randomUUID(),
+        orderId: params.orderId,
+        status: 'CANCELLED',
+        title: 'Refund Failed',
+        description: params.failureReason,
+        updatedBy: 'system:razorpay-refund',
+      });
     });
   }
 
