@@ -11,6 +11,11 @@ const PORTFOLIO_COLORS = ['#B84A32', '#4F5D3B', '#261B16'];
 export const TerracottaCraftTemplate: React.FC<{ profile: ProfileRenderData }> = ({ profile }) => {
   const d = normalizeBusinessProfile(profile);
   const [copiedUpi, setCopiedUpi] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  React.useEffect(() => {
+    setAvatarFailed(false);
+  }, [d.employeePhotoUrl]);
 
   const ownerLine = [d.ownerName, d.designation, d.department].filter(Boolean).join(', ');
   const phoneDisplay = d.phoneExtension ? `${d.phone} ext. ${d.phoneExtension}` : d.phone;
@@ -33,18 +38,23 @@ export const TerracottaCraftTemplate: React.FC<{ profile: ProfileRenderData }> =
       style={{ fontFamily: "'DM Sans', sans-serif" }}
     >
       <main className="w-full max-w-[390px] mx-auto px-5 py-7 space-y-6">
-        {/* Warm Craft Hero Block */}
+        {/* Warm Craft Employee Hero Block */}
         <header className="rounded-3xl bg-[#F2E5D5] p-5 space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <div className="w-14 h-14 rounded-2xl bg-[#FAF3EA] p-2.5 flex items-center justify-center overflow-hidden">
-              {d.logoUrl ? (
-                <img src={d.logoUrl} alt={d.companyName} className="w-full h-full object-cover rounded-xl" />
+            <div className="w-16 h-16 rounded-2xl bg-[#FAF3EA] border border-[#E5D7C5] flex items-center justify-center overflow-hidden">
+              {d.employeePhotoUrl && !avatarFailed ? (
+                <img
+                  src={d.employeePhotoUrl}
+                  alt={d.ownerName || 'Employee'}
+                  className="w-full h-full object-cover"
+                  onError={() => setAvatarFailed(true)}
+                />
               ) : (
                 <span
                   className="text-[20px] font-bold text-[#B84A32]"
                   style={{ fontFamily: "'Fraunces', serif" }}
                 >
-                  {getInitials(d.companyName)}
+                  {getInitials(d.ownerName || d.companyName)}
                 </span>
               )}
             </div>
@@ -55,22 +65,23 @@ export const TerracottaCraftTemplate: React.FC<{ profile: ProfileRenderData }> =
             )}
           </div>
           <div>
-            {d.companyName && (
+            {d.ownerName && (
               <h1
                 className="text-[30px] font-bold text-[#261B16] leading-tight"
                 style={{ fontFamily: "'Fraunces', serif" }}
               >
-                {d.companyName}
+                {d.ownerName}
               </h1>
             )}
-            {d.tagline && (
-              <p className="text-[14px] text-[#6E5649] leading-snug mt-1">{d.tagline}</p>
+            {(d.designation || d.department) && (
+              <p className="text-[14px] text-[#6E5649] leading-snug mt-1">
+                {[d.designation, d.department].filter(Boolean).join(' · ')}
+              </p>
             )}
           </div>
-          {(ownerLine || d.location) && (
+          {d.location && (
             <div className="pt-2 border-t border-[#E5D7C5]">
-              {ownerLine && <p className="text-[15px] font-semibold text-[#261B16]">{ownerLine}</p>}
-              {d.location && <p className="text-[13px] text-[#6E5649]">{d.location}</p>}
+              <p className="text-[13px] text-[#6E5649]">{d.location}</p>
             </div>
           )}
         </header>
@@ -139,6 +150,43 @@ export const TerracottaCraftTemplate: React.FC<{ profile: ProfileRenderData }> =
               About
             </h2>
             <p className="text-[15px] text-[#261B16] leading-relaxed whitespace-pre-line">{d.about}</p>
+          </section>
+        )}
+
+        {/* COMPANY INFORMATION (Secondary) */}
+        {d.companyName && (
+          <section className="rounded-2xl bg-[#F2E5D5] p-4 space-y-2">
+            <h2 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#B84A32]">
+              Company Information
+            </h2>
+            <div className="flex items-center gap-3">
+              <div
+                className="w-10 h-10 rounded-xl bg-[#FAF3EA] border border-[#E5D7C5] flex items-center justify-center overflow-hidden shrink-0 text-[13px] font-bold text-[#B84A32]"
+                style={{ fontFamily: "'Fraunces', serif" }}
+              >
+                {d.logoUrl ? (
+                  <img src={d.logoUrl} alt={d.companyName} className="w-full h-full object-cover" />
+                ) : (
+                  <span>{getInitials(d.companyName)}</span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-semibold text-[#261B16] truncate">{d.companyName}</p>
+                {d.tagline && (
+                  <p className="text-[12px] text-[#6E5649] truncate">{d.tagline}</p>
+                )}
+              </div>
+            </div>
+            {d.website && (
+              <a
+                href={d.website.startsWith('http') ? d.website : `https://${d.website}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block text-[12px] font-semibold text-[#9B3B26] break-all"
+              >
+                {d.website}
+              </a>
+            )}
           </section>
         )}
 

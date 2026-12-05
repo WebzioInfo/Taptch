@@ -144,6 +144,7 @@ export interface ProfileRenderData {
   phoneExtension?: string | null;
   bio?: string | null;
   avatarUrl?: string | null;
+  employeeAvatarUrl?: string | null;
   coverUrl?: string | null;
   profileType?: string | null;
   templateId?: string | null;

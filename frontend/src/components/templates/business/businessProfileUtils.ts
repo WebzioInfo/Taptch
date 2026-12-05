@@ -6,6 +6,7 @@ export interface NormalizedBusinessProfile {
   industry: string;
   foundedYear?: number;
   logoUrl: string;
+  employeePhotoUrl: string;
   coverUrl: string;
   ownerName: string;
   designation: string;
@@ -47,7 +48,14 @@ export function normalizeBusinessProfile(profile: ProfileRenderData): Normalized
   const tagline = String(comp.tagline || p.tagline || '').trim();
   const industry = String(comp.industry || '').trim();
   const foundedYear = typeof comp.foundedYear === 'number' ? comp.foundedYear : undefined;
-  const logoUrl = String(comp.logoUrl || profile.avatarUrl || '').trim();
+  const logoUrl = String(comp.logoUrl || '').trim();
+  const employeePhotoUrl = String(
+    'employeeAvatarUrl' in p
+      ? p.employeeAvatarUrl || ''
+      : profile.avatarUrl && profile.avatarUrl !== comp.logoUrl
+        ? profile.avatarUrl
+        : '',
+  ).trim();
   const coverUrl = String(comp.coverUrl || p.coverUrl || '').trim();
 
   const ownerName = String(profile.displayName || p.fullName || '').trim();
@@ -137,6 +145,7 @@ export function normalizeBusinessProfile(profile: ProfileRenderData): Normalized
     industry,
     foundedYear,
     logoUrl,
+    employeePhotoUrl,
     coverUrl,
     ownerName,
     designation,

@@ -9,6 +9,11 @@ import {
 export const ObsidianSplitTemplate: React.FC<{ profile: ProfileRenderData }> = ({ profile }) => {
   const d = normalizeBusinessProfile(profile);
   const [copiedUpi, setCopiedUpi] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  React.useEffect(() => {
+    setAvatarFailed(false);
+  }, [d.employeePhotoUrl]);
 
   const ownerLine = [d.ownerName, d.designation, d.department].filter(Boolean).join(', ');
   const phoneDisplay = d.phoneExtension ? `${d.phone} ext. ${d.phoneExtension}` : d.phone;
@@ -34,40 +39,46 @@ export const ObsidianSplitTemplate: React.FC<{ profile: ProfileRenderData }> = (
       style={{ fontFamily: "'Work Sans', sans-serif" }}
     >
       <main className="w-full max-w-[390px] mx-auto px-5 py-8 space-y-7">
-        {/* Asymmetric Split Header */}
+        {/* Asymmetric Split Employee Header */}
         <header className="space-y-5">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 flex-1 space-y-2">
               <div className="w-10 h-1 bg-[#A3E635]" />
-              {d.companyName && (
+              {d.ownerName && (
                 <h1
                   className="text-[28px] font-extrabold tracking-tight text-[#FAFAFA] leading-[1.08] break-words"
                   style={{ fontFamily: "'Syne', sans-serif" }}
                 >
-                  {d.companyName}
+                  {d.ownerName}
                 </h1>
               )}
             </div>
-            <div className="w-16 h-16 rounded-xl bg-[#18181B] border border-[#27272A] p-3 flex items-center justify-center shrink-0 overflow-hidden">
-              {d.logoUrl ? (
-                <img src={d.logoUrl} alt={d.companyName} className="w-full h-full object-cover rounded-lg" />
+            <div className="w-16 h-16 rounded-xl bg-[#18181B] border border-[#27272A] flex items-center justify-center shrink-0 overflow-hidden">
+              {d.employeePhotoUrl && !avatarFailed ? (
+                <img
+                  src={d.employeePhotoUrl}
+                  alt={d.ownerName || 'Employee'}
+                  className="w-full h-full object-cover"
+                  onError={() => setAvatarFailed(true)}
+                />
               ) : (
                 <span
-                  className="text-[20px] font-extrabold text-[#FAFAFA]"
+                  className="text-[20px] font-extrabold text-[#A3E635]"
                   style={{ fontFamily: "'Syne', sans-serif" }}
                 >
-                  {getInitials(d.companyName)}
+                  {getInitials(d.ownerName || d.companyName)}
                 </span>
               )}
             </div>
           </div>
-          {d.tagline && (
-            <p className="text-[14px] text-[#A1A1AA] leading-snug">{d.tagline}</p>
+          {(d.designation || d.department) && (
+            <p className="text-[14px] text-[#A1A1AA] leading-snug">
+              {[d.designation, d.department].filter(Boolean).join(' · ')}
+            </p>
           )}
-          {(ownerLine || d.location) && (
-            <div className="pt-3 border-t border-[#27272A] flex items-center justify-between gap-3">
-              {ownerLine && <p className="text-[14px] font-semibold text-[#FAFAFA]">{ownerLine}</p>}
-              {d.location && <p className="text-[12px] text-[#A1A1AA] shrink-0 text-right">{d.location}</p>}
+          {d.location && (
+            <div className="pt-3 border-t border-[#27272A]">
+              <p className="text-[12px] text-[#A1A1AA]">{d.location}</p>
             </div>
           )}
         </header>
@@ -137,6 +148,33 @@ export const ObsidianSplitTemplate: React.FC<{ profile: ProfileRenderData }> = (
               {nextNum()} // About
             </h2>
             <p className="text-[15px] text-[#E4E4E7] leading-relaxed whitespace-pre-line">{d.about}</p>
+          </section>
+        )}
+
+        {/* COMPANY INFORMATION (Secondary) */}
+        {d.companyName && (
+          <section className="pt-5 border-t border-[#27272A] space-y-2.5">
+            <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#A3E635]">
+              {nextNum()} // Company Information
+            </h2>
+            <div className="rounded-xl bg-[#18181B] border border-[#27272A] p-3.5 flex items-center gap-3">
+              <div
+                className="w-10 h-10 rounded-lg bg-[#09090B] border border-[#27272A] flex items-center justify-center overflow-hidden shrink-0 text-[13px] font-extrabold text-[#FAFAFA]"
+                style={{ fontFamily: "'Syne', sans-serif" }}
+              >
+                {d.logoUrl ? (
+                  <img src={d.logoUrl} alt={d.companyName} className="w-full h-full object-cover" />
+                ) : (
+                  <span>{getInitials(d.companyName)}</span>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[14px] font-semibold text-[#FAFAFA] truncate">{d.companyName}</p>
+                {d.tagline && (
+                  <p className="text-[12px] text-[#A1A1AA] truncate">{d.tagline}</p>
+                )}
+              </div>
+            </div>
           </section>
         )}
 

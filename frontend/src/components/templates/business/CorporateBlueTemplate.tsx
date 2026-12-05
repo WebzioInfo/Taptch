@@ -9,6 +9,11 @@ import {
 export const CorporateBlueTemplate: React.FC<{ profile: ProfileRenderData }> = ({ profile }) => {
   const d = normalizeBusinessProfile(profile);
   const [copiedUpi, setCopiedUpi] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  React.useEffect(() => {
+    setAvatarFailed(false);
+  }, [d.employeePhotoUrl]);
 
   const ownerLine = [d.ownerName, d.designation, d.department].filter(Boolean).join(', ');
   const phoneDisplay = d.phoneExtension ? `${d.phone} ext. ${d.phoneExtension}` : d.phone;
@@ -43,40 +48,44 @@ export const CorporateBlueTemplate: React.FC<{ profile: ProfileRenderData }> = (
         </div>
 
         <div className="px-5 space-y-6">
-          {/* Overlapping Logo & Identity */}
+          {/* Overlapping Employee Photo & Identity */}
           <header className="-mt-10 relative z-10 space-y-3">
             <div className="w-20 h-20 rounded-2xl bg-white border-4 border-white shadow-sm flex items-center justify-center">
-              <div className="w-full h-full rounded-xl bg-[#EFF6FF] flex items-center justify-center p-3 overflow-hidden">
-                {d.logoUrl ? (
-                  <img src={d.logoUrl} alt={d.companyName} className="w-full h-full object-cover rounded-lg" />
+              <div className="w-full h-full rounded-xl bg-[#EFF6FF] flex items-center justify-center overflow-hidden">
+                {d.employeePhotoUrl && !avatarFailed ? (
+                  <img
+                    src={d.employeePhotoUrl}
+                    alt={d.ownerName || 'Employee'}
+                    className="w-full h-full object-cover"
+                    onError={() => setAvatarFailed(true)}
+                  />
                 ) : (
                   <span
                     className="text-[22px] font-bold text-[#1D4ED8]"
                     style={{ fontFamily: "'Outfit', sans-serif" }}
                   >
-                    {getInitials(d.companyName)}
+                    {getInitials(d.ownerName || d.companyName)}
                   </span>
                 )}
               </div>
             </div>
             <div>
-              {d.companyName && (
+              {d.ownerName && (
                 <h1
                   className="text-[28px] font-bold tracking-tight text-[#0F172A] leading-tight"
                   style={{ fontFamily: "'Outfit', sans-serif" }}
                 >
-                  {d.companyName}
+                  {d.ownerName}
                 </h1>
               )}
-              {d.tagline && (
-                <p className="text-[15px] text-[#475569] leading-snug mt-1">{d.tagline}</p>
+              {(d.designation || d.department) && (
+                <p className="text-[15px] text-[#475569] leading-snug mt-1">
+                  {[d.designation, d.department].filter(Boolean).join(' · ')}
+                </p>
               )}
             </div>
-            {(ownerLine || d.location) && (
-              <div className="pt-1 flex flex-col gap-0.5">
-                {ownerLine && <p className="text-[15px] font-semibold text-[#0F172A]">{ownerLine}</p>}
-                {d.location && <p className="text-[13px] text-[#475569]">{d.location}</p>}
-              </div>
+            {d.location && (
+              <p className="text-[13px] text-[#475569]">{d.location}</p>
             )}
           </header>
 
@@ -132,6 +141,46 @@ export const CorporateBlueTemplate: React.FC<{ profile: ProfileRenderData }> = (
                 About
               </h2>
               <p className="text-[15px] text-[#0F172A] leading-relaxed whitespace-pre-line">{d.about}</p>
+            </section>
+          )}
+
+          {/* COMPANY INFORMATION (Secondary) */}
+          {d.companyName && (
+            <section className="rounded-2xl border border-[#DCE5F2] p-4 space-y-2.5">
+              <h2
+                className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#1D4ED8]"
+                style={{ fontFamily: "'Outfit', sans-serif" }}
+              >
+                Company Information
+              </h2>
+              <div className="flex items-center gap-3">
+                <div
+                  className="w-10 h-10 rounded-lg bg-[#EFF6FF] border border-[#DCE5F2] flex items-center justify-center overflow-hidden shrink-0 text-[13px] font-bold text-[#1D4ED8]"
+                  style={{ fontFamily: "'Outfit', sans-serif" }}
+                >
+                  {d.logoUrl ? (
+                    <img src={d.logoUrl} alt={d.companyName} className="w-full h-full object-cover" />
+                  ) : (
+                    <span>{getInitials(d.companyName)}</span>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[15px] font-semibold text-[#0F172A] truncate">{d.companyName}</p>
+                  {d.tagline && (
+                    <p className="text-[12px] text-[#475569] truncate">{d.tagline}</p>
+                  )}
+                </div>
+              </div>
+              {d.website && (
+                <a
+                  href={d.website.startsWith('http') ? d.website : `https://${d.website}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block text-[12px] font-semibold text-[#1D4ED8] break-all"
+                >
+                  {d.website}
+                </a>
+              )}
             </section>
           )}
 
