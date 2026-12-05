@@ -31,6 +31,7 @@ import {
   Receipt,
   Search,
   HelpCircle,
+  MoreHorizontal,
 } from 'lucide-react';
 import { PwaInstallPrompt } from '../components/pwa/PwaInstallPrompt';
 
@@ -176,16 +177,22 @@ export function AppLayout() {
     performCompleteLogout(queryClient, navigate, '/');
   };
 
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const isBusinessAccount = session?.user?.accountType?.toLowerCase() === 'business';
+
   const visibleNavItems = isAdminRole
     ? ADMIN_NAV_ITEMS.filter((item) => !item.allowedRoles || item.allowedRoles.includes(userRole))
-    : session?.user?.accountType?.toLowerCase() === 'business'
-      ? [
-        USER_NAV_ITEMS[0],
-        { to: '/dashboard/company', label: 'Company', mobileLabel: 'Company', icon: Building2 },
-        { to: '/dashboard/teams', label: 'Teams', mobileLabel: 'Teams', icon: Users },
-        ...USER_NAV_ITEMS.slice(1),
-      ]
-      : USER_NAV_ITEMS;
+    : isBusinessAccount
+    ? [
+      USER_NAV_ITEMS[0],
+      { to: '/dashboard/company', label: 'Company', mobileLabel: 'Company', icon: Building2 },
+      { to: '/dashboard/teams', label: 'Teams', mobileLabel: 'Teams', icon: Users },
+      ...USER_NAV_ITEMS.slice(1),
+    ]
+    : USER_NAV_ITEMS;
+
+  const primaryMobileNavItems = isBusinessAccount ? visibleNavItems.slice(0, 4) : visibleNavItems;
+  const secondaryMobileNavItems = isBusinessAccount ? visibleNavItems.slice(4) : [];
 
   const isNavItemActive = (to: string) => {
     if (to === '/dashboard') {
@@ -196,6 +203,8 @@ export function AppLayout() {
     }
     return location.pathname === to || location.pathname.startsWith(`${to}/`);
   };
+
+  const isMoreActive = secondaryMobileNavItems.some((item) => isNavItemActive(item.to));
 
   const userInitials = (session?.user?.name || 'U')
     .split(' ')
@@ -444,7 +453,7 @@ export function AppLayout() {
 
             <main
               data-scroll-container="true"
-              className="flex-1 min-w-0 overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-12"
+              className="flex-1 min-w-0 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12"
             >
               {session?.user?.accountType !== 'business' && <PersonalNfcUrlBanner />}
               <Outlet />
@@ -456,32 +465,86 @@ export function AppLayout() {
             aria-label="Mobile bottom navigation"
             className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#181c22] pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.18)]"
           >
-            <div className="grid grid-cols-5 h-16 px-1">
-              {
-                visibleNavItems.map((item) => {
+              <div className="grid grid-cols-5 min-h-[60px] py-1.5 px-1">
+                {
+                    primaryMobileNavItems.map((item) => {
+                      const Icon = item.icon;
+                      const isActive = isNavItemActive(item.to);
+                      return (
+                        <Link
+                          key={item.to}
+                          to={item.to}
+                          onClick={() => setMobileMoreOpen(false)}
+                          aria-current={isActive ? 'page' : undefined}
+                      className={`relative min-w-0 flex flex-col items-center justify-center min-h-[44px] gap-1 transition-colors ${isActive ? 'text-[#f8f9fa] font-medium' : 'text-[#80848b] hover:text-[#f8f9fa]'
+                            }`}
+                        >
+                            <Icon className="w-[18px] h-[18px] sm:w-[20px] sm:h-[20px] shrink-0" />
+                            <span className="font-label-caps text-[10px] leading-none uppercase tracking-wider whitespace-nowrap truncate max-w-full px-0.5">
+                              {item.mobileLabel || item.label}
+                            </span>
+                            {isActive && (
+                        <span className="absolute bottom-0.5 w-1 h-1 rounded-full bg-[#f8f9fa]" />
+                            )}
+                        </Link>
+                      );
+                    })
+                  }
+              { isBusinessAccount && secondaryMobileNavItems.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setMobileMoreOpen((prev) => !prev)}
+                        aria-expanded={mobileMoreOpen}
+                        aria-label="More navigation"
+                        className={`relative min-w-0 flex flex-col items-center justify-center min-h-[44px] gap-1 transition-colors cursor-pointer ${isMoreActive || mobileMoreOpen
+                          ? 'text-[#f8f9fa] font-medium'
+                          : 'text-[#80848b] hover:text-[#f8f9fa]'
+                          }`}
+                      >
+                        <MoreHorizontal className="w-[18px] h-[18px] sm:w-[20px] sm:h-[20px] shrink-0" />
+                        <span className="font-label-caps text-[10px] leading-none uppercase tracking-wider whitespace-nowrap truncate max-w-full px-0.5">
+                          More
+                        </span>
+                        {(isMoreActive || mobileMoreOpen) && (
+                          <span className="absolute bottom-0.5 w-1 h-1 rounded-full bg-[#f8f9fa]" />
+                        )}
+                      </button>
+                    )}
+              </div>
+          </nav>
+
+          {/* Business Mobile Secondary Navigation Sheet */}
+          {isBusinessAccount && secondaryMobileNavItems.length > 0 && (
+            <UserModal
+              open={mobileMoreOpen}
+              onClose={() => setMobileMoreOpen(false)}
+              title="More"
+              subtitle="Additional workspace sections"
+              maxWidthClass="max-w-[420px]"
+            >
+              <div className="flex flex-col gap-1.5">
+                {secondaryMobileNavItems.map((item) => {
                   const Icon = item.icon;
                   const isActive = isNavItemActive(item.to);
                   return (
                     <Link
                       key={item.to}
                       to={item.to}
+                      onClick={() => setMobileMoreOpen(false)}
                       aria-current={isActive ? 'page' : undefined}
-                      className={`relative flex flex-col items-center justify-center min-h-[44px] gap-1 transition-colors ${isActive ? 'text-[#f8f9fa] font-medium' : 'text-[#80848b] hover:text-[#f8f9fa]'
+                      className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition-colors ${isActive
+                        ? 'bg-[#000000] text-[#ffffff] font-medium'
+                        : 'bg-[#f8f9fa] text-[#191c1d] hover:bg-[#e7e8e9] font-medium'
                         }`}
                     >
-                      <Icon className="w-[20px] h-[20px] shrink-0" />
-                      <span className="font-label-caps text-[10px] uppercase tracking-wider truncate max-w-full px-1">
-                        {item.mobileLabel}
-                      </span>
-                      {isActive && (
-                        <span className="absolute bottom-1 w-1 h-1 rounded-full bg-[#f8f9fa]" />
-                      )}
+                      <Icon className="w-[18px] h-[18px] shrink-0" />
+                      <span>{item.label}</span>
                     </Link>
                   );
-                })
-              }
-            </div>
-          </nav>
+                })}
+              </div>
+            </UserModal>
+          )}
 
           {/* Avatar Account Sheet */}
           <UserModal
@@ -775,9 +838,9 @@ export function AppLayout() {
             data-scroll-container="true"
             className="flex-1 min-w-0 overflow-y-auto bg-[var(--bg-page)] text-[var(--ink)]"
           >
-              <div className="admin-page-container">
-                <Outlet />
-              </div>
+            <div className="admin-page-container">
+              <Outlet />
+            </div>
           </main>
         </div>
 
