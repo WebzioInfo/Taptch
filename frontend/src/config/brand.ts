@@ -60,7 +60,7 @@ export const defaultBrandConfig: BrandConfig = {
     logoStackedUrl: '/assets/brand/taptch-logo-black.png',
     symbolUrl: '/branding/logo/taptch-symbol.svg',
     monochromeUrl: '/branding/logo/taptch-symbol.svg',
-    faviconUrl: '/branding/logo/favicon.ico',
+    faviconUrl: '/favicon.ico',
     cardPlaceholderUrl: '/branding/cards/default-card-preview.png',
   },
   theme: {
