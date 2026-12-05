@@ -158,10 +158,6 @@ export function AdminTaxPage() {
             <h1 className="text-2xl font-semibold tracking-tight text-[#111111] sm:text-3xl">
               Tax &amp; GST Settings
             </h1>
-            <p className="mt-1 text-sm text-[#5f5e61]">
-              Configure GST enablement, percentage rate, inclusive/exclusive calculation, and tax
-              labels.
-            </p>
           </div>
 
           {canManage && settingsQuery.data && (

@@ -290,9 +290,6 @@ export function AdminCardsPage() {
             <h1 className="text-2xl font-semibold tracking-tight text-[#111111] sm:text-3xl">
               NFC Cards
             </h1>
-            <p className="mt-1 text-sm text-[#5f5e61]">
-              Issue physical NFC cards, inspect tap activity, and manage profile assignments.
-            </p>
           </div>
 
           <div className="hidden items-center gap-2.5 md:flex">

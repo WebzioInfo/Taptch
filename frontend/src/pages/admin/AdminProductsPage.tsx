@@ -63,8 +63,8 @@ const ProductListItem = memo(function ProductListItem({
             <h3 className="truncate text-sm font-semibold text-[#111111]">{product.name}</h3>
             <span
               className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${product.stockStatus === 'IN_STOCK'
-                  ? 'bg-[#dcfce7] text-[#166534]'
-                  : 'bg-[#fee2e2] text-[#991b1b]'
+                ? 'bg-[#dcfce7] text-[#166534]'
+                : 'bg-[#fee2e2] text-[#991b1b]'
                 }`}
             >
               {product.stockStatus === 'IN_STOCK' ? 'In Stock' : 'Out of Stock'}
@@ -254,306 +254,303 @@ export function AdminProductsPage() {
   }, []);
 
   return (
-        <div className="w-full">
-          <div className="w-full">
-            {/* Editorial Header */}
-            <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <h1 className="text-2xl font-semibold tracking-tight text-[#111111] sm:text-3xl">
-                  Products
-                </h1>
-                <p className="mt-1 text-sm text-[#5f5e61]">
-                  Manage the NFC Card Catalogue, pricing, finishes, stock, and shop visibility
-                </p>
-              </div>
-
-              {canManage && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingProduct(null);
-                    setFormOpen(true);
-                  }}
-                  className="hidden h-10 items-center gap-2 rounded-lg bg-[#111111] px-4 text-xs font-medium text-white transition-colors hover:bg-[#2a2a2d] md:inline-flex"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Add Product
-                </button>
-              )}
-            </header>
-
-            {/* Filter Bar */}
-            <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center">
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#77777b]" />
-                <input
-                  type="text"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Search products by name, colour, or description..."
-                  aria-label="Search products"
-                  className="h-10 w-full rounded-xl bg-white pl-10 pr-3 text-sm text-[#111111] placeholder:text-[#77777b] focus:outline-none focus:ring-1 focus:ring-[#111111]"
-                />
-              </div>
-
-              {/* Mobile Filters Trigger */}
-              <button
-                type="button"
-                onClick={() => setMobileFiltersOpen(true)}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-white px-4 text-xs font-medium text-[#111111] md:hidden"
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                Filters &amp; Sort
-              </button>
-
-              {/* Desktop Type Chips & Sort */}
-              <div className="hidden items-center gap-2.5 md:flex">
-                <div className="inline-flex rounded-xl bg-white p-1">
-                  {(['ALL', 'pvc', 'metal'] as const).map((mat) => (
-                    <button
-                      key={mat}
-                      type="button"
-                      onClick={() => updateFilterParam({ material: mat })}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${materialFilter === mat
-                          ? 'bg-[#111111] text-white'
-                          : 'text-[#5f5e61] hover:text-[#111111]'
-                        }`}
-                    >
-                      {mat === 'ALL' ? 'All' : mat.toUpperCase()}
-                    </button>
-                  ))}
-                </div>
-
-                <select
-                  aria-label="Sort products"
-                  value={sortOption}
-                  onChange={(e) => updateFilterParam({ sort: e.target.value })}
-                  className="h-10 rounded-xl bg-white px-3 text-xs font-medium text-[#111111] focus:outline-none focus:ring-1 focus:ring-[#111111]"
-                >
-                  <option value="featured">Featured</option>
-                  <option value="price_asc">Price: Low to High</option>
-                  <option value="price_desc">Price: High to Low</option>
-                  <option value="name_asc">Name: A to Z</option>
-                  <option value="newest">Newest</option>
-                </select>
-              </div>
-            </div>
-
-            {/* Main Content Surface */}
-            <div className="mt-6 overflow-hidden rounded-2xl bg-white">
-              {productsQuery.isLoading ? (
-                <div aria-live="polite" className="divide-y divide-[#ececef] p-4 sm:p-6">
-                  {Array.from({ length: 5 }).map((_, idx) => (
-                    <div key={idx} className="flex items-center justify-between py-4">
-                      <div className="flex items-center gap-4">
-                        <div className="h-12 w-12 animate-pulse rounded-xl bg-[#ececef]" />
-                        <div className="space-y-2">
-                          <div className="h-3.5 w-40 animate-pulse rounded bg-[#ececef]" />
-                          <div className="h-3 w-64 animate-pulse rounded bg-[#f3f4f5]" />
-                        </div>
-                      </div>
-                      <div className="h-5 w-16 animate-pulse rounded bg-[#f3f4f5]" />
-                    </div>
-                  ))}
-                </div>
-              ) : productsQuery.isError ? (
-                <div
-                  role="alert"
-                  className="flex flex-col items-center justify-center px-6 py-16 text-center"
-                >
-                  <AlertCircle className="h-8 w-8 text-[#991b1b]" />
-                  <h2 className="mt-3 text-base font-semibold text-[#111111]">
-                    Unable to load products
-                  </h2>
-                  <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
-                    {productsQuery.error instanceof Error
-                      ? productsQuery.error.message
-                      : 'An unexpected error occurred while fetching products.'}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => productsQuery.refetch()}
-                    className="mt-5 inline-flex h-10 items-center rounded-lg bg-[#111111] px-5 text-xs font-medium text-white hover:bg-[#2a2a2d]"
-                  >
-                    Try again
-                  </button>
-                </div>
-              ) : filteredItems.length === 0 ? (
-                <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-                  <Package className="h-8 w-8 text-[#77777b]" />
-                  <h2 className="mt-3 text-base font-semibold text-[#111111]">
-                    {hasActiveFilters ? 'No matching products' : 'No products in catalogue'}
-                  </h2>
-                  <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
-                    {hasActiveFilters
-                      ? 'Try adjusting your search or type filter.'
-                      : 'Add your first NFC card product to publish it to the shop.'}
-                  </p>
-                  {hasActiveFilters ? (
-                    <button
-                      type="button"
-                      onClick={handleClearFilters}
-                      className="mt-5 inline-flex h-10 items-center rounded-lg bg-[#111111] px-5 text-xs font-medium text-white hover:bg-[#2a2a2d]"
-                    >
-                      Clear filters
-                    </button>
-                  ) : (
-                    canManage && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingProduct(null);
-                          setFormOpen(true);
-                        }}
-                        className="mt-5 inline-flex h-10 items-center gap-2 rounded-lg bg-[#111111] px-5 text-xs font-medium text-white hover:bg-[#2a2a2d]"
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                        Add Product
-                      </button>
-                    )
-                  )}
-                </div>
-              ) : (
-                <div className="divide-y divide-[#ececef]">
-                  {filteredItems.map((product) => (
-                    <ProductListItem
-                      key={product.id}
-                      product={product}
-                      canManage={canManage}
-                      onView={handleView}
-                      onEdit={handleEdit}
-                      onDelete={handleDelete}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
+    <div className="w-full">
+      <div className="w-full">
+        {/* Editorial Header */}
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-[#111111] sm:text-3xl">
+              Products
+            </h1>
           </div>
 
-          {/* Mobile Sticky Bottom Add Product Button */}
           {canManage && (
-            <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#ececef] bg-white px-4 py-3 md:hidden">
+            <button
+              type="button"
+              onClick={() => {
+                setEditingProduct(null);
+                setFormOpen(true);
+              }}
+              className="hidden h-10 items-center gap-2 rounded-lg bg-[#111111] px-4 text-xs font-medium text-white transition-colors hover:bg-[#2a2a2d] md:inline-flex"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Product
+            </button>
+          )}
+        </header>
+
+        {/* Filter Bar */}
+        <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#77777b]" />
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Search products by name, colour, or description..."
+              aria-label="Search products"
+              className="h-10 w-full rounded-xl bg-white pl-10 pr-3 text-sm text-[#111111] placeholder:text-[#77777b] focus:outline-none focus:ring-1 focus:ring-[#111111]"
+            />
+          </div>
+
+          {/* Mobile Filters Trigger */}
+          <button
+            type="button"
+            onClick={() => setMobileFiltersOpen(true)}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-white px-4 text-xs font-medium text-[#111111] md:hidden"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            Filters &amp; Sort
+          </button>
+
+          {/* Desktop Type Chips & Sort */}
+          <div className="hidden items-center gap-2.5 md:flex">
+            <div className="inline-flex rounded-xl bg-white p-1">
+              {(['ALL', 'pvc', 'metal'] as const).map((mat) => (
+                <button
+                  key={mat}
+                  type="button"
+                  onClick={() => updateFilterParam({ material: mat })}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${materialFilter === mat
+                    ? 'bg-[#111111] text-white'
+                    : 'text-[#5f5e61] hover:text-[#111111]'
+                    }`}
+                >
+                  {mat === 'ALL' ? 'All' : mat.toUpperCase()}
+                </button>
+              ))}
+            </div>
+
+            <select
+              aria-label="Sort products"
+              value={sortOption}
+              onChange={(e) => updateFilterParam({ sort: e.target.value })}
+              className="h-10 rounded-xl bg-white px-3 text-xs font-medium text-[#111111] focus:outline-none focus:ring-1 focus:ring-[#111111]"
+            >
+              <option value="featured">Featured</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="name_asc">Name: A to Z</option>
+              <option value="newest">Newest</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Main Content Surface */}
+        <div className="mt-6 overflow-hidden rounded-2xl bg-white">
+          {productsQuery.isLoading ? (
+            <div aria-live="polite" className="divide-y divide-[#ececef] p-4 sm:p-6">
+              {Array.from({ length: 5 }).map((_, idx) => (
+                <div key={idx} className="flex items-center justify-between py-4">
+                  <div className="flex items-center gap-4">
+                    <div className="h-12 w-12 animate-pulse rounded-xl bg-[#ececef]" />
+                    <div className="space-y-2">
+                      <div className="h-3.5 w-40 animate-pulse rounded bg-[#ececef]" />
+                      <div className="h-3 w-64 animate-pulse rounded bg-[#f3f4f5]" />
+                    </div>
+                  </div>
+                  <div className="h-5 w-16 animate-pulse rounded bg-[#f3f4f5]" />
+                </div>
+              ))}
+            </div>
+          ) : productsQuery.isError ? (
+            <div
+              role="alert"
+              className="flex flex-col items-center justify-center px-6 py-16 text-center"
+            >
+              <AlertCircle className="h-8 w-8 text-[#991b1b]" />
+              <h2 className="mt-3 text-base font-semibold text-[#111111]">
+                Unable to load products
+              </h2>
+              <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
+                {productsQuery.error instanceof Error
+                  ? productsQuery.error.message
+                  : 'An unexpected error occurred while fetching products.'}
+              </p>
               <button
                 type="button"
-                onClick={() => {
-                  setEditingProduct(null);
-                  setFormOpen(true);
-                }}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#111111] text-xs font-medium text-white"
+                onClick={() => productsQuery.refetch()}
+                className="mt-5 inline-flex h-10 items-center rounded-lg bg-[#111111] px-5 text-xs font-medium text-white hover:bg-[#2a2a2d]"
               >
-                <Plus className="h-4 w-4" />
-                Add Product
+                Try again
               </button>
             </div>
-          )}
-
-          {/* Mobile Filters Modal */}
-          <Modal
-            open={mobileFiltersOpen}
-            onClose={() => setMobileFiltersOpen(false)}
-            title="Filter & Sort Products"
-            size="sm"
-          >
-            <div className="space-y-4">
-              <div>
-                <label htmlFor="m-prod-type" className="block text-xs font-medium text-[#111111]">
-                  Type
-                </label>
-                <select
-                  id="m-prod-type"
-                  value={materialFilter}
-                  onChange={(e) => updateFilterParam({ material: e.target.value })}
-                  className="mt-1.5 h-10 w-full rounded-xl bg-[#f7f7f5] px-3 text-sm text-[#111111]"
-                >
-                  <option value="ALL">All Types</option>
-                  <option value="pvc">PVC</option>
-                  <option value="metal">METAL</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="m-prod-sort" className="block text-xs font-medium text-[#111111]">
-                  Sort by
-                </label>
-                <select
-                  id="m-prod-sort"
-                  value={sortOption}
-                  onChange={(e) => updateFilterParam({ sort: e.target.value })}
-                  className="mt-1.5 h-10 w-full rounded-xl bg-[#f7f7f5] px-3 text-sm text-[#111111]"
-                >
-                  <option value="featured">Featured</option>
-                  <option value="price_asc">Price: Low to High</option>
-                  <option value="price_desc">Price: High to Low</option>
-                  <option value="name_asc">Name: A to Z</option>
-                  <option value="newest">Newest</option>
-                </select>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 pt-2">
+          ) : filteredItems.length === 0 ? (
+            <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+              <Package className="h-8 w-8 text-[#77777b]" />
+              <h2 className="mt-3 text-base font-semibold text-[#111111]">
+                {hasActiveFilters ? 'No matching products' : 'No products in catalogue'}
+              </h2>
+              <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
+                {hasActiveFilters
+                  ? 'Try adjusting your search or type filter.'
+                  : 'Add your first NFC card product to publish it to the shop.'}
+              </p>
+              {hasActiveFilters ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    handleClearFilters();
-                    setMobileFiltersOpen(false);
-                  }}
-                  className="inline-flex h-10 items-center rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111]"
+                  onClick={handleClearFilters}
+                  className="mt-5 inline-flex h-10 items-center rounded-lg bg-[#111111] px-5 text-xs font-medium text-white hover:bg-[#2a2a2d]"
                 >
-                  Clear all
+                  Clear filters
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setMobileFiltersOpen(false)}
-                  className="inline-flex h-10 items-center rounded-lg bg-[#111111] px-5 text-xs font-medium text-white"
-                >
-                  Apply
-                </button>
-              </div>
+              ) : (
+                canManage && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingProduct(null);
+                      setFormOpen(true);
+                    }}
+                    className="mt-5 inline-flex h-10 items-center gap-2 rounded-lg bg-[#111111] px-5 text-xs font-medium text-white hover:bg-[#2a2a2d]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Product
+                  </button>
+                )
+              )}
             </div>
-          </Modal>
-
-          {/* Modals */}
-          <ProductFormModal
-            open={formOpen}
-            editingProduct={editingProduct}
-            onClose={() => setFormOpen(false)}
-            onSaved={(msg) => {
-              setFormOpen(false);
-              invalidateAllProductQueries();
-              showToast(msg);
-            }}
-          />
-
-          <ProductDetailsModal
-            productId={detailsProductId}
-            canManage={canManage}
-            onClose={() => setDetailsProductId(null)}
-            onEdit={(prod) => {
-              setDetailsProductId(null);
-              setEditingProduct(prod);
-              setFormOpen(true);
-            }}
-          />
-
-          <DeleteProductModal
-            product={deletingProduct}
-            onClose={() => setDeletingProduct(null)}
-            onDeleted={(msg) => {
-              setDeletingProduct(null);
-              invalidateAllProductQueries();
-              showToast(msg);
-            }}
-          />
-
-          {/* Bottom-center Toast */}
-          {toast && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#111111] px-4 py-2 text-xs font-medium text-white shadow-lg md:bottom-6"
-            >
-              {toast}
+          ) : (
+            <div className="divide-y divide-[#ececef]">
+              {filteredItems.map((product) => (
+                <ProductListItem
+                  key={product.id}
+                  product={product}
+                  canManage={canManage}
+                  onView={handleView}
+                  onEdit={handleEdit}
+                  onDelete={handleDelete}
+                />
+              ))}
             </div>
           )}
         </div>
-        );
+      </div>
+
+      {/* Mobile Sticky Bottom Add Product Button */}
+      {canManage && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#ececef] bg-white px-4 py-3 md:hidden">
+          <button
+            type="button"
+            onClick={() => {
+              setEditingProduct(null);
+              setFormOpen(true);
+            }}
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#111111] text-xs font-medium text-white"
+          >
+            <Plus className="h-4 w-4" />
+            Add Product
+          </button>
+        </div>
+      )}
+
+      {/* Mobile Filters Modal */}
+      <Modal
+        open={mobileFiltersOpen}
+        onClose={() => setMobileFiltersOpen(false)}
+        title="Filter & Sort Products"
+        size="sm"
+      >
+        <div className="space-y-4">
+          <div>
+            <label htmlFor="m-prod-type" className="block text-xs font-medium text-[#111111]">
+              Type
+            </label>
+            <select
+              id="m-prod-type"
+              value={materialFilter}
+              onChange={(e) => updateFilterParam({ material: e.target.value })}
+              className="mt-1.5 h-10 w-full rounded-xl bg-[#f7f7f5] px-3 text-sm text-[#111111]"
+            >
+              <option value="ALL">All Types</option>
+              <option value="pvc">PVC</option>
+              <option value="metal">METAL</option>
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="m-prod-sort" className="block text-xs font-medium text-[#111111]">
+              Sort by
+            </label>
+            <select
+              id="m-prod-sort"
+              value={sortOption}
+              onChange={(e) => updateFilterParam({ sort: e.target.value })}
+              className="mt-1.5 h-10 w-full rounded-xl bg-[#f7f7f5] px-3 text-sm text-[#111111]"
+            >
+              <option value="featured">Featured</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="name_asc">Name: A to Z</option>
+              <option value="newest">Newest</option>
+            </select>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                handleClearFilters();
+                setMobileFiltersOpen(false);
+              }}
+              className="inline-flex h-10 items-center rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111]"
+            >
+              Clear all
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(false)}
+              className="inline-flex h-10 items-center rounded-lg bg-[#111111] px-5 text-xs font-medium text-white"
+            >
+              Apply
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Modals */}
+      <ProductFormModal
+        open={formOpen}
+        editingProduct={editingProduct}
+        onClose={() => setFormOpen(false)}
+        onSaved={(msg) => {
+          setFormOpen(false);
+          invalidateAllProductQueries();
+          showToast(msg);
+        }}
+      />
+
+      <ProductDetailsModal
+        productId={detailsProductId}
+        canManage={canManage}
+        onClose={() => setDetailsProductId(null)}
+        onEdit={(prod) => {
+          setDetailsProductId(null);
+          setEditingProduct(prod);
+          setFormOpen(true);
+        }}
+      />
+
+      <DeleteProductModal
+        product={deletingProduct}
+        onClose={() => setDeletingProduct(null)}
+        onDeleted={(msg) => {
+          setDeletingProduct(null);
+          invalidateAllProductQueries();
+          showToast(msg);
+        }}
+      />
+
+      {/* Bottom-center Toast */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#111111] px-4 py-2 text-xs font-medium text-white shadow-lg md:bottom-6"
+        >
+          {toast}
+        </div>
+      )}
+    </div>
+  );
 }

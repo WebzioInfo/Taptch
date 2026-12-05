@@ -161,9 +161,6 @@ export function AdminShippingPage() {
             <h1 className="text-2xl font-semibold tracking-tight text-[#111111] sm:text-3xl">
               Shipping &amp; Delivery
             </h1>
-            <p className="mt-1 text-sm text-[#5f5e61]">
-              Manage global delivery charges, free shipping thresholds, and order limits.
-            </p>
           </div>
 
           {canManage && settingsQuery.data && (

@@ -199,14 +199,11 @@ export function AdminProfilesPage() {
   return (
     <div className="w-full flex flex-col">
       {/* Editorial Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 py-6 sm:py-8">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 pb-6 sm:pb-1">
         <div className="flex flex-col gap-1.5 min-w-0">
-          <h1 className="text-[32px] leading-[40px] tracking-[-0.02em] font-medium text-[#111111]">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#111111] sm:text-3xl">
             Profiles
           </h1>
-          <p className="text-sm sm:text-base text-[#5f5e61]">
-            Inspect every digital profile, attached NFC cards, linked orders, and moderation status
-          </p>
         </div>
         <button
           type="button"
@@ -220,7 +217,7 @@ export function AdminProfilesPage() {
         </button>
       </div>
 
-      <div className="h-px w-full bg-[#e7e8e9]" />
+      {/* <div className="h-px w-full bg-[#e7e8e9]" /> */}
 
       {/* Single-Row Filter Bar (no box around it) */}
       {isLoading ? (
@@ -495,16 +492,14 @@ export function AdminProfilesPage() {
                                     {c.cardCode || c.id.slice(0, 8)}
                                   </span>
                                   <span
-                                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium ${
-                                      isAssigned
-                                        ? 'bg-[#dcfce7] text-[#166534]'
-                                        : 'bg-[#f3f4f5] text-[#5f5e61]'
-                                    }`}
+                                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium ${isAssigned
+                                      ? 'bg-[#dcfce7] text-[#166534]'
+                                      : 'bg-[#f3f4f5] text-[#5f5e61]'
+                                      }`}
                                   >
                                     <span
-                                      className={`w-1.5 h-1.5 rounded-full ${
-                                        isAssigned ? 'bg-[#166534]' : 'bg-[#77777b]'
-                                      }`}
+                                      className={`w-1.5 h-1.5 rounded-full ${isAssigned ? 'bg-[#166534]' : 'bg-[#77777b]'
+                                        }`}
                                     />
                                     {CARD_STATUS_LABELS[st] || c.status}
                                   </span>
