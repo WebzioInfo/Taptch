@@ -514,71 +514,71 @@ export class AuthService {
       .where(eq(schema.users.email, normalizedEmail))
       .limit(1);
 
-      if (user && user.status !== 'suspended' && user.status !== 'deactivated') {
-        await this.createOtpRecord('reset_otp', normalizedEmail, 15);
-      }
-
-      // Neutral response: never reveal whether the email exists
-      return {
-        ok: true,
-        message: 'If an account exists for that email, you will get a code in a moment.',
-      };
+    if (user && user.status !== 'suspended' && user.status !== 'deactivated') {
+      await this.createOtpRecord('reset_otp', normalizedEmail, 15);
     }
+
+    // Neutral response: never reveal whether the email exists
+    return {
+      ok: true,
+      message: 'If an account exists for that email, you will get a code in a moment.',
+    };
+  }
 
   async resetPasswordWithOtp(email: string, code: string, newPassword: string) {
-      if (!email || !email.includes('@')) {
-        throw new BadRequestException('Enter a valid email address.');
-      }
-      if (!newPassword || newPassword.length < 8) {
-        throw new BadRequestException('Password must be at least 8 characters.');
-      }
-      const normalizedEmail = email.trim().toLowerCase();
-
-      await this.verifyOtpRecord('reset_otp', normalizedEmail, code, true);
-
-      const [user] = await this.dbService.db
-        .select({ id: schema.users.id, status: schema.users.status })
-        .from(schema.users)
-        .where(eq(schema.users.email, normalizedEmail))
-        .limit(1);
-
-      if (!user) {
-        throw new BadRequestException({ message: 'This code has expired. Request a new one.', code: 'EXPIRED' });
-      }
-
-      if (user.status === 'suspended' || user.status === 'deactivated') {
-        throw new UnauthorizedException('Sign-in is temporarily restricted. Please contact support.');
-      }
-
-      const hashedPassword = await bcrypt.hash(newPassword, 10);
-      const [existingCred] = await this.dbService.db
-        .select({ id: schema.accounts.id })
-        .from(schema.accounts)
-        .where(
-          and(
-            eq(schema.accounts.userId, user.id),
-            eq(schema.accounts.providerId, 'credential'),
-          ),
-        )
-        .limit(1);
-
-      if (existingCred) {
-        await this.dbService.db
-          .update(schema.accounts)
-          .set({ password: hashedPassword, updatedAt: new Date() })
-          .where(eq(schema.accounts.id, existingCred.id));
-      } else {
-        await this.dbService.db.insert(schema.accounts).values({
-          id: crypto.randomUUID(),
-          userId: user.id,
-          accountId: normalizedEmail,
-          providerId: 'credential',
-          password: hashedPassword,
-        });
-      }
-
-      return { ok: true };
+    if (!email || !email.includes('@')) {
+      throw new BadRequestException('Enter a valid email address.');
     }
+    if (!newPassword || newPassword.length < 8) {
+      throw new BadRequestException('Password must be at least 8 characters.');
+    }
+    const normalizedEmail = email.trim().toLowerCase();
+
+    await this.verifyOtpRecord('reset_otp', normalizedEmail, code, true);
+
+    const [user] = await this.dbService.db
+      .select({ id: schema.users.id, status: schema.users.status })
+      .from(schema.users)
+      .where(eq(schema.users.email, normalizedEmail))
+      .limit(1);
+
+    if (!user) {
+      throw new BadRequestException({ message: 'This code has expired. Request a new one.', code: 'EXPIRED' });
+    }
+
+    if (user.status === 'suspended' || user.status === 'deactivated') {
+      throw new UnauthorizedException('Sign-in is temporarily restricted. Please contact support.');
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    const [existingCred] = await this.dbService.db
+      .select({ id: schema.accounts.id })
+      .from(schema.accounts)
+      .where(
+        and(
+          eq(schema.accounts.userId, user.id),
+          eq(schema.accounts.providerId, 'credential'),
+        ),
+      )
+      .limit(1);
+
+    if (existingCred) {
+      await this.dbService.db
+        .update(schema.accounts)
+        .set({ password: hashedPassword, updatedAt: new Date() })
+        .where(eq(schema.accounts.id, existingCred.id));
+    } else {
+      await this.dbService.db.insert(schema.accounts).values({
+        id: crypto.randomUUID(),
+        userId: user.id,
+        accountId: normalizedEmail,
+        providerId: 'credential',
+        password: hashedPassword,
+      });
+    }
+
+    return { ok: true };
+  }
 
   private async ensureBusinessOrganization(userId: string, ownerName: string) {
     try {
@@ -726,15 +726,31 @@ export class AuthService {
     };
   }
 
+  private resolveGoogleCallbackUrl(): string {
+    const explicit = process.env.GOOGLE_CALLBACK_URL?.trim();
+    if (explicit) return explicit;
+
+    const backendUrl = process.env.BACKEND_URL?.trim().replace(/\/+$/, '');
+    if (backendUrl) {
+      return `${backendUrl}/api/auth/oauth/google/callback`;
+    }
+
+    if (process.env.NODE_ENV === 'production') {
+      throw new BadRequestException(
+        'Server configuration error: GOOGLE_CALLBACK_URL or BACKEND_URL must be configured in production.',
+      );
+    }
+
+    return 'http://localhost:4000/api/auth/oauth/google/callback';
+  }
+
   getGoogleAuthUrl(state?: string): string {
     const clientId = process.env.GOOGLE_CLIENT_ID;
     if (!clientId || clientId.trim() === '' || clientId === 'dummy-google-client-id') {
       return '';
     }
 
-    const callbackUrl =
-      process.env.GOOGLE_CALLBACK_URL ||
-      `${process.env.BACKEND_URL || 'http://localhost:4000'}/api/auth/oauth/google/callback`;
+    const callbackUrl = this.resolveGoogleCallbackUrl();
 
     const params = new URLSearchParams({
       client_id: clientId,
@@ -752,9 +768,7 @@ export class AuthService {
   async handleGoogleOAuthCallback(code: string) {
     const clientId = process.env.GOOGLE_CLIENT_ID;
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-    const callbackUrl =
-      process.env.GOOGLE_CALLBACK_URL ||
-      `${process.env.BACKEND_URL || 'http://localhost:4000'}/api/auth/oauth/google/callback`;
+    const callbackUrl = this.resolveGoogleCallbackUrl();
 
     if (!clientId || !clientSecret) {
       this.logger.warn('Google OAuth is not configured with client credentials.');

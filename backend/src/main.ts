@@ -14,7 +14,7 @@ import * as path from 'path';
 dotenv.config({ path: path.resolve('.env.local') });
 dotenv.config({ path: path.resolve('.env') });
 
-async function bootstrap() {
+async function createConfiguredApp() {
   const logger = new Logger('TaptchBackendBootstrap');
   const app = await NestFactory.create(AppModule);
 
@@ -117,6 +117,7 @@ async function bootstrap() {
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    optionsSuccessStatus: 204,
     allowedHeaders: [
       'Content-Type',
       'Authorization',
@@ -143,10 +144,37 @@ async function bootstrap() {
   // Graceful shutdown
   app.enableShutdownHooks();
 
+  return { app, logger };
+}
+
+let cachedExpressApp: any = null;
+let initPromise: Promise<any> | null = null;
+
+async function getServerlessExpressApp() {
+  if (cachedExpressApp) return cachedExpressApp;
+  if (!initPromise) {
+    initPromise = createConfiguredApp().then(async ({ app }) => {
+      await app.init();
+      cachedExpressApp = app.getHttpAdapter().getInstance();
+      return cachedExpressApp;
+    });
+  }
+  return initPromise;
+}
+
+export default async function handler(req: any, res: any) {
+  const expressApp = await getServerlessExpressApp();
+  return expressApp(req, res);
+}
+
+async function bootstrap() {
+  const { app, logger } = await createConfiguredApp();
   const port = process.env.PORT || process.env.BACKEND_PORT || 4000;
   await app.listen(port);
   logger.log(`TAPTCH NestJS Backend running on port ${port} (Swagger docs: http://localhost:${port}/api/docs)`);
 }
 
-bootstrap();
+if (!process.env.VERCEL && !process.env.VERCEL_ENV) {
+  bootstrap();
+}
 
