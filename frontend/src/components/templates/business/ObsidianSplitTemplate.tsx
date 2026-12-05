@@ -1,0 +1,408 @@
+import React, { useState } from 'react';
+import type { ProfileRenderData } from '../ProfileRenderer';
+import {
+  normalizeBusinessProfile,
+  getInitials,
+  downloadBusinessVCard,
+} from './businessProfileUtils';
+
+export const ObsidianSplitTemplate: React.FC<{ profile: ProfileRenderData }> = ({ profile }) => {
+  const d = normalizeBusinessProfile(profile);
+  const [copiedUpi, setCopiedUpi] = useState(false);
+
+  const ownerLine = [d.ownerName, d.designation, d.department].filter(Boolean).join(', ');
+  const phoneDisplay = d.phoneExtension ? `${d.phone} ext. ${d.phoneExtension}` : d.phone;
+  const hasCoordinates = Boolean(d.address || d.phone || d.email || d.website);
+
+  let sectionNum = 0;
+  const nextNum = () => String(++sectionNum).padStart(2, '0');
+
+  const handleCopyUpi = async () => {
+    if (!d.upiId) return;
+    try {
+      await navigator.clipboard.writeText(d.upiId);
+      setCopiedUpi(true);
+      setTimeout(() => setCopiedUpi(false), 2000);
+    } catch {
+      // ignore
+    }
+  };
+
+  return (
+    <div
+      className="bg-[#09090B] text-[#FAFAFA] antialiased min-h-screen w-full"
+      style={{ fontFamily: "'Work Sans', sans-serif" }}
+    >
+      <main className="w-full max-w-[390px] mx-auto px-5 py-8 space-y-7">
+        {/* Asymmetric Split Header */}
+        <header className="space-y-5">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="w-10 h-1 bg-[#A3E635]" />
+              {d.companyName && (
+                <h1
+                  className="text-[28px] font-extrabold tracking-tight text-[#FAFAFA] leading-[1.08] break-words"
+                  style={{ fontFamily: "'Syne', sans-serif" }}
+                >
+                  {d.companyName}
+                </h1>
+              )}
+            </div>
+            <div className="w-16 h-16 rounded-xl bg-[#18181B] border border-[#27272A] p-3 flex items-center justify-center shrink-0 overflow-hidden">
+              {d.logoUrl ? (
+                <img src={d.logoUrl} alt={d.companyName} className="w-full h-full object-cover rounded-lg" />
+              ) : (
+                <span
+                  className="text-[20px] font-extrabold text-[#FAFAFA]"
+                  style={{ fontFamily: "'Syne', sans-serif" }}
+                >
+                  {getInitials(d.companyName)}
+                </span>
+              )}
+            </div>
+          </div>
+          {d.tagline && (
+            <p className="text-[14px] text-[#A1A1AA] leading-snug">{d.tagline}</p>
+          )}
+          {(ownerLine || d.location) && (
+            <div className="pt-3 border-t border-[#27272A] flex items-center justify-between gap-3">
+              {ownerLine && <p className="text-[14px] font-semibold text-[#FAFAFA]">{ownerLine}</p>}
+              {d.location && <p className="text-[12px] text-[#A1A1AA] shrink-0 text-right">{d.location}</p>}
+            </div>
+          )}
+        </header>
+
+        {/* High-Contrast Lime Actions */}
+        <section className="space-y-2.5">
+          <button
+            type="button"
+            onClick={() => downloadBusinessVCard(d)}
+            className="w-full h-12 rounded-lg bg-[#A3E635] text-[#09090B] font-extrabold text-[15px] tracking-tight flex items-center justify-center gap-2 cursor-pointer"
+            style={{ fontFamily: "'Syne', sans-serif" }}
+          >
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <line x1="19" y1="8" x2="19" y2="14" />
+              <line x1="22" y1="11" x2="16" y2="11" />
+            </svg>
+            <span>Save Contact</span>
+          </button>
+          {(d.phone || d.whatsapp || d.email) && (
+            <div className="grid grid-cols-3 gap-2">
+              {d.phone && (
+                <a
+                  href={`tel:${d.phone}`}
+                  className="h-11 rounded-lg bg-[#18181B] border border-[#27272A] text-[#FAFAFA] font-medium text-[14px] flex items-center justify-center gap-1.5"
+                >
+                  <svg className="w-4 h-4 text-[#A3E635]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" />
+                  </svg>
+                  <span>Call</span>
+                </a>
+              )}
+              {d.whatsapp && (
+                <a
+                  href={`https://wa.me/${d.whatsapp}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-11 rounded-lg bg-[#18181B] border border-[#27272A] text-[#FAFAFA] font-medium text-[14px] flex items-center justify-center gap-1.5"
+                >
+                  <svg className="w-4 h-4 text-[#A3E635]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                  </svg>
+                  <span>WhatsApp</span>
+                </a>
+              )}
+              {d.email && (
+                <a
+                  href={`mailto:${d.email}`}
+                  className="h-11 rounded-lg bg-[#18181B] border border-[#27272A] text-[#FAFAFA] font-medium text-[14px] flex items-center justify-center gap-1.5"
+                >
+                  <svg className="w-4 h-4 text-[#A3E635]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                  </svg>
+                  <span>Email</span>
+                </a>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* ABOUT */}
+        {d.about && (
+          <section className="pt-5 border-t border-[#27272A] space-y-2">
+            <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#A3E635]">
+              {nextNum()} // About
+            </h2>
+            <p className="text-[15px] text-[#E4E4E7] leading-relaxed whitespace-pre-line">{d.about}</p>
+          </section>
+        )}
+
+        {/* DIRECT COORDINATES */}
+        {hasCoordinates && (
+          <section className="pt-5 border-t border-[#27272A] space-y-2.5">
+            <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#A3E635]">
+              {nextNum()} // Direct Coordinates
+            </h2>
+            <dl className="divide-y divide-[#18181B] text-[14px]">
+              {d.address && (
+                <div className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-[#A1A1AA] shrink-0">Address</dt>
+                  <dd className="text-[#FAFAFA] font-medium text-right">{d.address}</dd>
+                </div>
+              )}
+              {d.phone && (
+                <div className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-[#A1A1AA] shrink-0">Direct Line</dt>
+                  <dd className="text-[#FAFAFA] font-medium text-right">{phoneDisplay}</dd>
+                </div>
+              )}
+              {d.email && (
+                <div className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-[#A1A1AA] shrink-0">Email</dt>
+                  <dd className="text-[#FAFAFA] font-medium text-right break-all">{d.email}</dd>
+                </div>
+              )}
+              {d.website && (
+                <div className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-[#A1A1AA] shrink-0">Website</dt>
+                  <dd className="text-[#A3E635] font-medium text-right break-all">
+                    <a
+                      href={d.website.startsWith('http') ? d.website : `https://${d.website}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {d.website}
+                    </a>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </section>
+        )}
+
+        {/* BRANCHES */}
+        {d.branches.length > 0 && (
+          <section className="pt-5 border-t border-[#27272A] space-y-3">
+            <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#A3E635]">
+              {nextNum()} // Branches
+            </h2>
+            <div className="space-y-2.5">
+              {d.branches.map((b, idx) => (
+                <div key={idx} className="rounded-lg bg-[#18181B] border border-[#27272A] p-3 space-y-0.5">
+                  <p className="text-[14px] font-semibold text-[#FAFAFA]">{b.name}</p>
+                  {(b.address || b.city) && (
+                    <p className="text-[12px] text-[#A1A1AA]">
+                      {[b.address, b.city].filter(Boolean).join(', ')}
+                    </p>
+                  )}
+                  {b.phone && <p className="text-[12px] text-[#A3E635]">{b.phone}</p>}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* VENTURES */}
+        {d.ventures.length > 0 && (
+          <section className="pt-5 border-t border-[#27272A] space-y-3">
+            <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#A3E635]">
+              {nextNum()} // Ventures
+            </h2>
+            <div className="space-y-3">
+              {d.ventures.map((v, idx) => (
+                <div key={v.id || idx} className="flex items-center gap-3.5">
+                  <div
+                    className="w-10 h-10 rounded-lg bg-[#A3E635] text-[#09090B] flex items-center justify-center text-[13px] font-extrabold shrink-0 overflow-hidden"
+                    style={{ fontFamily: "'Syne', sans-serif" }}
+                  >
+                    {v.logoUrl ? (
+                      <img src={v.logoUrl} alt={v.name} className="w-full h-full object-cover" />
+                    ) : (
+                      getInitials(v.name)
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[14px] font-semibold text-[#FAFAFA]">{v.name}</p>
+                    {v.role && <p className="text-[12px] text-[#A1A1AA]">{v.role}</p>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* PRODUCTS & CATALOGUE */}
+        {d.catalogue.length > 0 && (
+          <section className="pt-5 border-t border-[#27272A] space-y-3">
+            <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#A3E635]">
+              {nextNum()} // Products &amp; Catalogue
+            </h2>
+            <div className="space-y-2.5">
+              {d.catalogue.map((item, idx) => (
+                <div key={item.id || idx} className="rounded-lg bg-[#18181B] border border-[#27272A] p-3 flex items-center gap-3">
+                  {item.imageUrl ? (
+                    <img
+                      src={item.imageUrl}
+                      alt={item.title}
+                      className="w-12 h-12 rounded-lg object-cover shrink-0 bg-[#27272A]"
+                    />
+                  ) : (
+                    <div
+                      className="w-12 h-12 rounded-lg bg-[#27272A] text-[#A3E635] flex items-center justify-center text-[14px] font-extrabold shrink-0"
+                      style={{ fontFamily: "'Syne', sans-serif" }}
+                    >
+                      {getInitials(item.title)}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="text-[14px] font-semibold text-[#FAFAFA] truncate">{item.title}</p>
+                      {item.price && (
+                        <span className="text-[13px] font-bold text-[#A3E635] shrink-0">
+                          {item.currency}{item.price}
+                        </span>
+                      )}
+                    </div>
+                    {item.description && (
+                      <p className="text-[12px] text-[#A1A1AA] truncate mt-0.5">{item.description}</p>
+                    )}
+                    {item.actionUrl && (
+                      <a
+                        href={item.actionUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block text-[12px] font-semibold text-[#A3E635] mt-1"
+                      >
+                        {item.actionLabel || 'Enquire'} &rarr;
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* UPI PAYMENT CARD */}
+        {d.upiId && (
+          <section className="pt-5 border-t border-[#27272A]">
+            <div className="bg-[#18181B] border border-[#27272A] rounded-xl p-4 flex items-center gap-4">
+              <div className="w-20 h-20 bg-white rounded-lg p-1.5 shrink-0 flex items-center justify-center">
+                {d.upiQrDataUrl ? (
+                  <img src={d.upiQrDataUrl} alt="UPI QR" className="w-full h-full object-contain" />
+                ) : (
+                  <svg viewBox="0 0 36 36" className="w-full h-full text-[#09090B]" fill="currentColor">
+                    <rect x="2" y="2" width="10" height="10" />
+                    <rect x="4" y="4" width="6" height="6" fill="#fff" />
+                    <rect x="5" y="5" width="4" height="4" />
+                    <rect x="24" y="2" width="10" height="10" />
+                    <rect x="26" y="4" width="6" height="6" fill="#fff" />
+                    <rect x="27" y="5" width="4" height="4" />
+                    <rect x="2" y="24" width="10" height="10" />
+                    <rect x="4" y="26" width="6" height="6" fill="#fff" />
+                    <rect x="5" y="27" width="4" height="4" />
+                    <rect x="15" y="4" width="3" height="3" />
+                    <rect x="15" y="10" width="6" height="3" />
+                    <rect x="14" y="16" width="8" height="4" />
+                    <rect x="25" y="16" width="6" height="3" />
+                    <rect x="16" y="24" width="4" height="6" />
+                    <rect x="24" y="24" width="8" height="8" />
+                  </svg>
+                )}
+              </div>
+              <div className="min-w-0 flex-1 space-y-2">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#A3E635]">
+                    UPI Payment
+                  </p>
+                  <p className="text-[15px] font-semibold text-[#FAFAFA] truncate">{d.upiId}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyUpi}
+                  className="h-11 px-4 rounded-lg bg-[#A3E635] text-[#09090B] text-[13px] font-bold cursor-pointer"
+                >
+                  {copiedUpi ? 'Copied' : 'Copy UPI ID'}
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* BUSINESS HOURS */}
+        {d.businessHours.length > 0 && (
+          <section className="pt-5 border-t border-[#27272A] space-y-2.5">
+            <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#A3E635]">
+              {nextNum()} // Business Hours
+            </h2>
+            <dl className="divide-y divide-[#18181B] text-[13px]">
+              {d.businessHours.map((h, idx) => (
+                <div key={idx} className="py-2 flex justify-between gap-4">
+                  <dt className="text-[#A1A1AA] capitalize">{h.day}</dt>
+                  <dd className="text-[#FAFAFA] font-medium">
+                    {h.closed ? 'Closed' : `${h.open || '09:00'} – ${h.close || '18:00'}`}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
+
+        {/* GST & REGISTRATION */}
+        {(d.gstNumber || d.industry || d.foundedYear) && (
+          <section className="pt-5 border-t border-[#27272A] space-y-2.5">
+            <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#A3E635]">
+              {nextNum()} // Registration
+            </h2>
+            <dl className="divide-y divide-[#18181B] text-[13px]">
+              {d.gstNumber && (
+                <div className="py-2 flex justify-between gap-4">
+                  <dt className="text-[#A1A1AA]">GSTIN</dt>
+                  <dd className="text-[#FAFAFA] font-mono font-medium">{d.gstNumber}</dd>
+                </div>
+              )}
+              {d.industry && (
+                <div className="py-2 flex justify-between gap-4">
+                  <dt className="text-[#A1A1AA]">Industry</dt>
+                  <dd className="text-[#FAFAFA] font-medium">{d.industry}</dd>
+                </div>
+              )}
+              {d.foundedYear && (
+                <div className="py-2 flex justify-between gap-4">
+                  <dt className="text-[#A1A1AA]">Founded</dt>
+                  <dd className="text-[#FAFAFA] font-medium">{d.foundedYear}</dd>
+                </div>
+              )}
+            </dl>
+          </section>
+        )}
+
+        {/* SOCIAL LINKS */}
+        {d.socials.length > 0 && (
+          <section className="pt-5 border-t border-[#27272A] flex flex-wrap items-center justify-center gap-3">
+            {d.socials.map((s, idx) => (
+              <a
+                key={s.id || idx}
+                href={s.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3.5 h-11 rounded-lg bg-[#18181B] border border-[#27272A] flex items-center justify-center text-[#FAFAFA] text-[12px] font-semibold capitalize"
+              >
+                {s.platform || 'Link'}
+              </a>
+            ))}
+          </section>
+        )}
+
+        <footer className="pt-2 text-center">
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-[#A1A1AA]">
+            Powered by TAPTCH
+          </p>
+        </footer>
+      </main>
+    </div>
+  );
+};

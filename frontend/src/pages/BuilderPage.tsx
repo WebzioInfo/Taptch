@@ -372,7 +372,7 @@ export function BuilderPage() {
       const nextType = session.user.accountType === 'business' ? 'business' : 'personal';
       setProfileType(nextType);
       if (nextType === 'business' && templateId === 'cinematic-noir') {
-        const defaultBizTpl = 'dark-premium';
+        const defaultBizTpl = 'corporate-blue';
         setTemplateId(defaultBizTpl);
         setThemeColors(getTemplateDefaultThemeConfig(defaultBizTpl) as any);
       }
@@ -387,32 +387,32 @@ export function BuilderPage() {
 
       if (!cleanName) {
         nextErrors.displayName =
-        profileType === 'business' ? 'Full Name is required.' : 'Display Name is required.';
+          profileType === 'business' ? 'Full Name is required.' : 'Display Name is required.';
       }
-        if (cleanSlug || mode === 'publish') {
-          const usernameError = validateUsernameFormat(cleanSlug);
-          if (usernameError) {
-            nextErrors.slug = usernameError;
-          } else if (
-            mode === 'publish' &&
-            !profile?.usernameLocked &&
-            cleanSlug !== (profile?.slug || '').toLowerCase() &&
-            !isUsernameAvailable
-          ) {
-            nextErrors.slug = 'Please choose an available username before publishing.';
-          }
+      if (cleanSlug || mode === 'publish') {
+        const usernameError = validateUsernameFormat(cleanSlug);
+        if (usernameError) {
+          nextErrors.slug = usernameError;
+        } else if (
+          mode === 'publish' &&
+          !profile?.usernameLocked &&
+          cleanSlug !== (profile?.slug || '').toLowerCase() &&
+          !isUsernameAvailable
+        ) {
+          nextErrors.slug = 'Please choose an available username before publishing.';
         }
+      }
 
-        if (nextErrors.displayName || nextErrors.slug) {
-          setFieldErrors(nextErrors);
-          setActiveTab('identity');
-          throw new Error(nextErrors.displayName || nextErrors.slug);
-        }
+      if (nextErrors.displayName || nextErrors.slug) {
+        setFieldErrors(nextErrors);
+        setActiveTab('identity');
+        throw new Error(nextErrors.displayName || nextErrors.slug);
+      }
 
-        setFieldErrors({});
-        return { cleanName, cleanSlug };
-      },
-      [displayName, slug, profileType, profile?.usernameLocked, profile?.slug, isUsernameAvailable],
+      setFieldErrors({});
+      return { cleanName, cleanSlug };
+    },
+    [displayName, slug, profileType, profile?.usernameLocked, profile?.slug, isUsernameAvailable],
   );
 
   // Save / Publish Mutation
@@ -517,55 +517,55 @@ export function BuilderPage() {
 
       return { profileId, slug: savedProfile?.slug || cleanSlug, savedProfile, mode };
     },
-      onSuccess: async ({ profileId, slug: savedSlug, savedProfile, mode }) => {
-        inFlightRef.current = false;
-        setSavingMode(null);
+    onSuccess: async ({ profileId, slug: savedSlug, savedProfile, mode }) => {
+      inFlightRef.current = false;
+      setSavingMode(null);
 
-        if (savedProfile && profileId) {
-          queryClient.setQueryData(['profile', profileId], savedProfile);
-        }
-        await queryClient.invalidateQueries({ queryKey: ['profiles'] });
-        queryClient.invalidateQueries({ queryKey: ['profile', profileId] });
-        queryClient.invalidateQueries({ queryKey: ['public-profile'] });
+      if (savedProfile && profileId) {
+        queryClient.setQueryData(['profile', profileId], savedProfile);
+      }
+      await queryClient.invalidateQueries({ queryKey: ['profiles'] });
+      queryClient.invalidateQueries({ queryKey: ['profile', profileId] });
+      queryClient.invalidateQueries({ queryKey: ['public-profile'] });
 
-        if (mode === 'publish') {
-          if (autosaveTimerRef.current) {
-            clearTimeout(autosaveTimerRef.current);
-            autosaveTimerRef.current = null;
-          }
-          showNotification({
-            type: 'success',
-            message: `Profile published live at /${savedSlug}!`,
-          });
-          navigate('/dashboard', { replace: true });
-          return;
+      if (mode === 'publish') {
+        if (autosaveTimerRef.current) {
+          clearTimeout(autosaveTimerRef.current);
+          autosaveTimerRef.current = null;
         }
+        showNotification({
+          type: 'success',
+          message: `Profile published live at /${savedSlug}!`,
+        });
+        navigate('/dashboard', { replace: true });
+        return;
+      }
 
-        if (mode === 'draft') {
-          setSaveStatusText('Draft saved');
-          showNotification({
-            type: 'success',
-            message: 'Draft saved',
-          });
-        } else {
-          setSaveStatusText('Saved');
-        }
+      if (mode === 'draft') {
+        setSaveStatusText('Draft saved');
+        showNotification({
+          type: 'success',
+          message: 'Draft saved',
+        });
+      } else {
+        setSaveStatusText('Saved');
+      }
 
-        if (isNew && profileId) {
-          navigate(`/builder/${profileId}`, { replace: true });
-        }
-      },
-        onError: (err: any, mode) => {
-          inFlightRef.current = false;
-          setSavingMode(null);
-          const apiErrs = extractApiFieldErrors(err);
-          if (Object.keys(apiErrs).length > 0) {
-            setFieldErrors((prev) => ({ ...prev, ...apiErrs }));
-          }
-          if (mode !== 'autosave') {
-            showNotification(buildProfileSaveErrorNotification(err, userAccountType, isNew));
-          }
-        },
+      if (isNew && profileId) {
+        navigate(`/builder/${profileId}`, { replace: true });
+      }
+    },
+    onError: (err: any, mode) => {
+      inFlightRef.current = false;
+      setSavingMode(null);
+      const apiErrs = extractApiFieldErrors(err);
+      if (Object.keys(apiErrs).length > 0) {
+        setFieldErrors((prev) => ({ ...prev, ...apiErrs }));
+      }
+      if (mode !== 'autosave') {
+        showNotification(buildProfileSaveErrorNotification(err, userAccountType, isNew));
+      }
+    },
   });
 
   const isBusy = savingMode !== null || saveMutation.isPending;
@@ -709,6 +709,10 @@ export function BuilderPage() {
             phoneExtension,
             locationOverride,
             personalSocials: socialLinks.slice(0, 8),
+            upiId,
+            upiPayeeName,
+            upiQrDataUrl,
+            showUpi,
             templateId,
             themeConfig: themeColors,
             visibility,
@@ -1321,42 +1325,151 @@ export function BuilderPage() {
                             </span>
                           )}
 
-                          {/* 4-Block Real Palette Swatch Strip */}
-                          <div className="w-full h-14 rounded-lg overflow-hidden grid grid-cols-4">
+                          {tpl.id === 'corporate-blue' ? (
                             <div
-                              className="h-full flex items-center justify-center text-xs font-semibold"
-                              style={{ backgroundColor: bgColor, color: textColor }}
+                              className="w-full h-[140px] bg-white rounded-xl border border-[#DCE5F2] p-3.5 flex flex-col justify-between"
+                              style={{ fontFamily: "'Source Sans 3', sans-serif" }}
                             >
-                              Aa
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex items-center gap-1.5">
+                                  <div
+                                    className="w-10 h-10 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center text-[16px] font-bold text-[#0F172A]"
+                                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                                  >
+                                    Aa
+                                  </div>
+                                  <div
+                                    className="w-10 h-10 rounded-lg bg-[#1D4ED8] flex items-center justify-center text-[15px] font-bold text-white"
+                                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                                  >
+                                    Aa
+                                  </div>
+                                </div>
+                                <span className="px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#1D4ED8] text-[10px] font-bold tracking-wider">
+                                  FREE
+                                </span>
+                              </div>
+                              <div>
+                                <p
+                                  className="text-[14px] font-bold text-[#0F172A] leading-tight"
+                                  style={{ fontFamily: "'Outfit', sans-serif" }}
+                                >
+                                  Corporate Blue
+                                </p>
+                                <p className="text-[11px] text-[#475569] mt-0.5 truncate">
+                                  Confident · Cover band &amp; sticky bar
+                                </p>
+                              </div>
                             </div>
-                            <div className="h-full" style={{ backgroundColor: surfaceColor }} />
-                            <div className="h-full" style={{ backgroundColor: accentColor }} />
-                            <div className="h-full" style={{ backgroundColor: textColor }} />
-                          </div>
-                          <TemplatePaletteSwatch
-                            templateId={tpl.id}
-                            slug={tpl.slug}
-                            defaultColors={tpl.defaultColors}
-                            overrideColors={rawCustom}
-                            size="lg"
-                          />
+                          ) : tpl.id === 'terracotta-craft' ? (
+                            <div
+                              className="w-full h-[140px] bg-[#FAF3EA] rounded-xl border border-[#E5D7C5] p-3.5 flex flex-col justify-between"
+                              style={{ fontFamily: "'DM Sans', sans-serif" }}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex items-center gap-1.5">
+                                  <div
+                                    className="w-10 h-10 rounded-xl bg-[#F2E5D5] flex items-center justify-center text-[16px] font-bold text-[#261B16]"
+                                    style={{ fontFamily: "'Fraunces', serif" }}
+                                  >
+                                    Aa
+                                  </div>
+                                  <div className="w-10 h-10 rounded-xl bg-[#B84A32] flex items-center justify-center text-[15px] font-bold text-[#FAF3EA]">
+                                    Aa
+                                  </div>
+                                </div>
+                                <span className="px-2 py-0.5 rounded-full bg-[#4F5D3B] text-[#FAF3EA] text-[10px] font-bold tracking-wider">
+                                  PRO
+                                </span>
+                              </div>
+                              <div>
+                                <p
+                                  className="text-[14px] font-bold text-[#261B16] leading-tight"
+                                  style={{ fontFamily: "'Fraunces', serif" }}
+                                >
+                                  Terracotta Craft
+                                </p>
+                                <p className="text-[11px] text-[#6E5649] mt-0.5 truncate">
+                                  Warm · D2C &amp; local brand
+                                </p>
+                              </div>
+                            </div>
+                          ) : tpl.id === 'obsidian-split' ? (
+                            <div
+                              className="w-full h-[140px] bg-[#09090B] rounded-xl border border-[#27272A] p-3.5 flex flex-col justify-between"
+                              style={{ fontFamily: "'Work Sans', sans-serif" }}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex items-center gap-1.5">
+                                  <div
+                                    className="w-10 h-10 rounded-lg bg-[#18181B] border border-[#27272A] flex items-center justify-center text-[15px] font-extrabold text-[#FAFAFA]"
+                                    style={{ fontFamily: "'Syne', sans-serif" }}
+                                  >
+                                    Aa
+                                  </div>
+                                  <div
+                                    className="w-10 h-10 rounded-lg bg-[#A3E635] flex items-center justify-center text-[15px] font-extrabold text-[#09090B]"
+                                    style={{ fontFamily: "'Syne', sans-serif" }}
+                                  >
+                                    Aa
+                                  </div>
+                                </div>
+                                <span className="px-2 py-0.5 rounded-full bg-[#A3E635] text-[#09090B] text-[10px] font-bold tracking-wider">
+                                  PRO
+                                </span>
+                              </div>
+                              <div>
+                                <p
+                                  className="text-[14px] font-extrabold text-[#FAFAFA] leading-tight"
+                                  style={{ fontFamily: "'Syne', sans-serif" }}
+                                >
+                                  Obsidian Split
+                                </p>
+                                <p className="text-[11px] text-[#A1A1AA] mt-0.5 truncate">
+                                  Bold · Asymmetric &amp; lime accent
+                                </p>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              {/* 4-Block Real Palette Swatch Strip */}
+                              <div className="w-full h-14 rounded-lg overflow-hidden grid grid-cols-4">
+                                <div
+                                  className="h-full flex items-center justify-center text-xs font-semibold"
+                                  style={{ backgroundColor: bgColor, color: textColor }}
+                                >
+                                  Aa
+                                </div>
+                                <div className="h-full" style={{ backgroundColor: surfaceColor }} />
+                                <div className="h-full" style={{ backgroundColor: accentColor }} />
+                                <div className="h-full" style={{ backgroundColor: textColor }} />
+                              </div>
+                              <TemplatePaletteSwatch
+                                templateId={tpl.id}
+                                slug={tpl.slug}
+                                defaultColors={tpl.defaultColors}
+                                overrideColors={rawCustom}
+                                size="lg"
+                              />
 
-                          {/* Compact Template Metadata */}
-                          <div className="mt-2.5 flex flex-col gap-0.5 min-w-0">
-                            <div className="flex items-center justify-between gap-2 min-w-0">
-                              <span className="text-[14px] font-semibold text-[#191c1d] truncate">
-                                {tpl.name}
-                              </span>
-                              <span className="px-2 py-0.5 rounded-full bg-[#e7e8e9] text-[#4B4B4B] text-xs font-medium uppercase tracking-[0.04em] shrink-0">
-                                {(tpl.requiredPlanId || 'Free').toUpperCase()}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-1.5 text-xs text-[#4B4B4B] min-w-0">
-                              <span className="capitalize font-medium shrink-0">{tpl.category}</span>
-                              <span aria-hidden="true">·</span>
-                              <span className="truncate">{tpl.description}</span>
-                            </div>
-                          </div>
+                              {/* Compact Template Metadata */}
+                              <div className="mt-2.5 flex flex-col gap-0.5 min-w-0">
+                                <div className="flex items-center justify-between gap-2 min-w-0">
+                                  <span className="text-[14px] font-semibold text-[#191c1d] truncate">
+                                    {tpl.name}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-full bg-[#e7e8e9] text-[#4B4B4B] text-xs font-medium uppercase tracking-[0.04em] shrink-0">
+                                    {(tpl.requiredPlanId || 'Free').toUpperCase()}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-1.5 text-xs text-[#4B4B4B] min-w-0">
+                                  <span className="capitalize font-medium shrink-0">{tpl.category}</span>
+                                  <span aria-hidden="true">·</span>
+                                  <span className="truncate">{tpl.description}</span>
+                                </div>
+                              </div>
+                            </>
+                          )}
                         </button>
                       );
                     })}

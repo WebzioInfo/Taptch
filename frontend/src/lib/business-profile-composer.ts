@@ -88,6 +88,10 @@ export interface EmployeePreviewInput {
   phoneExtension?: string;
   locationOverride?: string;
   personalSocials?: Array<{ platform: string; url: string }>;
+  upiId?: string;
+  upiPayeeName?: string;
+  upiQrDataUrl?: string | null;
+  showUpi?: boolean;
   templateId?: string;
   themeConfig?: Record<string, unknown> | null;
   visibility?: Partial<BusinessVisibilityFlags> | null;
@@ -186,9 +190,13 @@ export function composeBusinessProfileRenderData(
     address: companyAddress || undefined,
     location: effectiveLocation,
     profileType: 'business',
-    templateId: employee.templateId || 'dark-premium',
+    templateId: employee.templateId || 'corporate-blue',
     themeConfig: employee.themeConfig || undefined,
     socialLinks: (employee.personalSocials || []).filter((s) => s && s.url?.trim()),
+    upiId: employee.showUpi !== false ? employee.upiId?.trim() || undefined : undefined,
+    upiPayeeName: employee.showUpi !== false ? employee.upiPayeeName?.trim() || undefined : undefined,
+    upiQrDataUrl: employee.showUpi !== false ? employee.upiQrDataUrl || undefined : undefined,
+    showUpi: employee.showUpi !== false,
     businesses: vis.showVentures
       ? ventures.map((v, idx) => ({
           id: v.id || `venture-${idx}`,

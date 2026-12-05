@@ -16,6 +16,9 @@ import {
   X,
 } from 'lucide-react';
 import { IndustrialTemplate } from './layouts/IndustrialTemplate';
+import { CorporateBlueTemplate } from './business/CorporateBlueTemplate';
+import { TerracottaCraftTemplate } from './business/TerracottaCraftTemplate';
+import { ObsidianSplitTemplate } from './business/ObsidianSplitTemplate';
 import { RetailTemplate } from './layouts/RetailTemplate';
 import { FoodRestaurantTemplate } from './layouts/FoodRestaurantTemplate';
 import { CorporateBusinessTemplate } from './layouts/CorporateBusinessTemplate';
@@ -57,6 +60,9 @@ const KNOWN_BUSINESS_TEMPLATE_IDS = new Set([
   'modern-business',
   'professional-services',
   'creative-agency',
+  'corporate-blue',
+  'terracotta-craft',
+  'obsidian-split',
 ]);
 
 export function canonicalTemplateId(rawId?: string | null, profileType?: string | null): string {
@@ -146,6 +152,10 @@ export interface ProfileRenderData {
   catalogue?: CatalogueItem[];
   company?: PublicCompanyData | null;
   visibility?: Record<string, boolean> | null;
+  upiId?: string;
+  upiPayeeName?: string;
+  upiQrDataUrl?: string;
+  showUpi?: boolean;
   // Extended fields for marketing & previews
   category?: string;
   categoryLabel?: string;
@@ -379,6 +389,12 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
         return <CreativeAgencyTemplate key="creative-agency" {...layoutProps} />;
       case 'dark-premium':
         return <DarkPremiumTemplate key="dark-premium" {...layoutProps} />;
+      case 'corporate-blue':
+        return <CorporateBlueTemplate key="corporate-blue" profile={profile} />;
+      case 'terracotta-craft':
+        return <TerracottaCraftTemplate key="terracotta-craft" profile={profile} />;
+      case 'obsidian-split':
+        return <ObsidianSplitTemplate key="obsidian-split" profile={profile} />;
       case 'indigo-banner':
         return <IndigoBannerTemplate key="indigo-banner" {...layoutProps} />;
       case 'terracotta-hero':

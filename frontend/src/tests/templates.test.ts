@@ -8,12 +8,15 @@ import {
 import { brandConfig, defaultBrandConfig } from '../config/brand';
 
 describe('TAPTCH Templates & Design System', () => {
-    it('should register active templates including Cinematic Digital Profile, shared Dark Premium, and TA/TB/TC personal templates', () => {
-      expect(STANDARD_TEMPLATES.length).toBe(5);
+    it('should register active templates including 5 personal templates and 3 business-only templates', () => {
+      expect(STANDARD_TEMPLATES.length).toBe(8);
       const templateIds = STANDARD_TEMPLATES.map((t) => t.id);
       expect(templateIds).toEqual([
         'cinematic-noir',
         'dark-premium',
+        'corporate-blue',
+        'terracotta-craft',
+        'obsidian-split',
         'indigo-banner',
         'terracotta-hero',
         'teal-bento',
@@ -21,13 +24,13 @@ describe('TAPTCH Templates & Design System', () => {
       expect(STANDARD_TEMPLATES[0].name).toBe('Cinematic Digital Profile');
       expect(STANDARD_TEMPLATES[0].supportedProfileTypes).toEqual(['personal']);
       expect(STANDARD_TEMPLATES[1].name).toBe('Dark Premium');
-      expect(STANDARD_TEMPLATES[1].supportedProfileTypes).toEqual(['personal', 'business']);
-      expect(STANDARD_TEMPLATES[2].name).toBe('Indigo Banner');
-      expect(STANDARD_TEMPLATES[2].supportedProfileTypes).toEqual(['personal']);
-      expect(STANDARD_TEMPLATES[3].name).toBe('Terracotta Hero');
-      expect(STANDARD_TEMPLATES[3].supportedProfileTypes).toEqual(['personal']);
-      expect(STANDARD_TEMPLATES[4].name).toBe('Teal Bento');
-      expect(STANDARD_TEMPLATES[4].supportedProfileTypes).toEqual(['personal']);
+      expect(STANDARD_TEMPLATES[1].supportedProfileTypes).toEqual(['personal']);
+      expect(STANDARD_TEMPLATES[2].name).toBe('Corporate Blue');
+      expect(STANDARD_TEMPLATES[2].supportedProfileTypes).toEqual(['business']);
+      expect(STANDARD_TEMPLATES[3].name).toBe('Terracotta Craft');
+      expect(STANDARD_TEMPLATES[3].supportedProfileTypes).toEqual(['business']);
+      expect(STANDARD_TEMPLATES[4].name).toBe('Obsidian Split');
+      expect(STANDARD_TEMPLATES[4].supportedProfileTypes).toEqual(['business']);
     });
 
     it('filters templates strictly by accountType (personal vs business)', () => {
@@ -45,7 +48,11 @@ describe('TAPTCH Templates & Design System', () => {
       const businessTemplates = STANDARD_TEMPLATES.filter(
         (t) => t.templateType === 'BUSINESS' || t.supportedProfileTypes.includes('business')
       );
-      expect(businessTemplates.map((t) => t.id)).toEqual(['dark-premium']);
+      expect(businessTemplates.map((t) => t.id)).toEqual([
+        'corporate-blue',
+        'terracotta-craft',
+        'obsidian-split',
+      ]);
     });
 
     it('should provide neutral dummy preview data without any real personal details', () => {

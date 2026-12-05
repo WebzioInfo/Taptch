@@ -2,25 +2,28 @@ import { describe, it, expect } from 'vitest';
 import { SEEDED_TEMPLATES, TemplatesService } from '../modules/templates/templates.service';
 
 describe('Backend Templates Service', () => {
-    it('should expose active templates including Cinematic Digital Profile, shared Dark Premium, and TA/TB/TC personal templates', () => {
-      expect(SEEDED_TEMPLATES.length).toBe(5);
+    it('should expose active templates including 5 personal templates and 3 business-only templates', () => {
+      expect(SEEDED_TEMPLATES.length).toBe(8);
       const ids = SEEDED_TEMPLATES.map((t) => t.id);
       expect(ids).toEqual([
         'cinematic-noir',
         'dark-premium',
+        'corporate-blue',
+        'terracotta-craft',
+        'obsidian-split',
         'indigo-banner',
         'terracotta-hero',
         'teal-bento',
       ]);
       expect(SEEDED_TEMPLATES[0].templateType).toBe('PERSONAL');
       expect(SEEDED_TEMPLATES[0].supportedProfileTypes).toEqual(['personal']);
-      expect(SEEDED_TEMPLATES[1].supportedProfileTypes).toEqual(['personal', 'business']);
-      expect(SEEDED_TEMPLATES[2].templateType).toBe('PERSONAL');
-      expect(SEEDED_TEMPLATES[2].supportedProfileTypes).toEqual(['personal']);
-      expect(SEEDED_TEMPLATES[3].templateType).toBe('PERSONAL');
-      expect(SEEDED_TEMPLATES[3].supportedProfileTypes).toEqual(['personal']);
-      expect(SEEDED_TEMPLATES[4].templateType).toBe('PERSONAL');
-      expect(SEEDED_TEMPLATES[4].supportedProfileTypes).toEqual(['personal']);
+      expect(SEEDED_TEMPLATES[1].supportedProfileTypes).toEqual(['personal']);
+      expect(SEEDED_TEMPLATES[2].templateType).toBe('BUSINESS');
+      expect(SEEDED_TEMPLATES[2].supportedProfileTypes).toEqual(['business']);
+      expect(SEEDED_TEMPLATES[3].templateType).toBe('BUSINESS');
+      expect(SEEDED_TEMPLATES[3].supportedProfileTypes).toEqual(['business']);
+      expect(SEEDED_TEMPLATES[4].templateType).toBe('BUSINESS');
+      expect(SEEDED_TEMPLATES[4].supportedProfileTypes).toEqual(['business']);
     });
 
     it('filters templates by accountType and templateType', async () => {
@@ -37,7 +40,11 @@ describe('Backend Templates Service', () => {
       ]);
 
       const businessTemplates = await service.findAll({ accountType: 'business' });
-      expect(businessTemplates.map((t) => t.id)).toEqual(['dark-premium']);
+      expect(businessTemplates.map((t) => t.id)).toEqual([
+        'corporate-blue',
+        'terracotta-craft',
+        'obsidian-split',
+      ]);
 
       const explicitPersonal = await service.findAll({ templateType: 'PERSONAL' });
       expect(explicitPersonal.map((t) => t.id)).toEqual([
@@ -49,7 +56,11 @@ describe('Backend Templates Service', () => {
       ]);
 
       const explicitBusiness = await service.findAll({ templateType: 'BUSINESS' });
-      expect(explicitBusiness.length).toBe(0);
+      expect(explicitBusiness.map((t) => t.id)).toEqual([
+        'corporate-blue',
+        'terracotta-craft',
+        'obsidian-split',
+      ]);
     });
 
     it('should find template by id or slug correctly', async () => {
