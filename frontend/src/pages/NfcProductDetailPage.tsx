@@ -110,12 +110,12 @@ const HOW_IT_WORKS_STEPS = [
 
 function ProductDetailLoadingSkeleton() {
   return (
-    <div className="bg-[#f3f4f5] text-[#191c1d] min-h-dvh">
+    <div className="bg-[#F3F4F6] text-[#202C3F] min-h-dvh">
       <div className="max-w-[1440px] mx-auto px-[clamp(16px,4vw,32px)] lg:px-20 pt-8 pb-24">
         <div className="flex items-center gap-2 mb-10">
           <div className="w-24 h-3.5 bg-[#e7e8e9] rounded-full animate-pulse" />
-          <div className="w-2 h-2 rounded-full bg-[#e1e3e4]" />
-          <div className="w-40 h-3.5 bg-[#edeeef] rounded-full animate-pulse" />
+          <div className="w-2 h-2 rounded-full bg-[#DCE2EA]" />
+          <div className="w-40 h-3.5 bg-[#E5E7EB] rounded-full animate-pulse" />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
@@ -123,30 +123,30 @@ function ProductDetailLoadingSkeleton() {
             <div className="w-full max-w-[540px] aspect-[1.586/1] rounded-[14px] bg-[#e7e8e9] animate-pulse shadow-[0_24px_48px_-12px_rgba(12,12,13,0.08)]" />
             <div className="flex items-center gap-4 mt-6">
               <div className="w-20 h-10 rounded-full bg-[#e7e8e9] animate-pulse" />
-              <div className="w-20 h-10 rounded-full bg-[#edeeef] animate-pulse" />
-              <div className="w-24 h-10 rounded-full bg-[#edeeef] animate-pulse" />
+              <div className="w-20 h-10 rounded-full bg-[#E5E7EB] animate-pulse" />
+              <div className="w-24 h-10 rounded-full bg-[#E5E7EB] animate-pulse" />
             </div>
           </div>
 
           <div className="lg:col-span-5 min-w-0 space-y-5">
             <div className="flex items-center justify-between">
-              <div className="w-28 h-3 bg-[#e1e3e4] rounded-full animate-pulse" />
+              <div className="w-28 h-3 bg-[#DCE2EA] rounded-full animate-pulse" />
               <div className="w-16 h-3 bg-[#e7e8e9] rounded-full animate-pulse" />
             </div>
             <div className="w-4/5 h-10 bg-[#e7e8e9] rounded-xl animate-pulse" />
             <div className="space-y-2">
-              <div className="w-full h-4 bg-[#edeeef] rounded-full animate-pulse" />
-              <div className="w-4/5 h-4 bg-[#edeeef] rounded-full animate-pulse" />
+              <div className="w-full h-4 bg-[#E5E7EB] rounded-full animate-pulse" />
+              <div className="w-4/5 h-4 bg-[#E5E7EB] rounded-full animate-pulse" />
             </div>
             <div className="w-32 h-9 bg-[#e7e8e9] rounded-xl animate-pulse" />
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
-              <div className="w-full sm:w-32 h-12 rounded-full bg-[#edeeef] animate-pulse" />
+              <div className="w-full sm:w-32 h-12 rounded-full bg-[#E5E7EB] animate-pulse" />
               <div className="w-full sm:flex-1 h-12 rounded-full bg-[#e7e8e9] animate-pulse" />
             </div>
-            <div className="space-y-4 pt-6 border-t border-[#e1e3e4]">
+            <div className="space-y-4 pt-6 border-t border-[#DCE2EA]">
               {[1, 2, 3, 4].map((row) => (
                 <div key={row} className="flex items-center justify-between py-1">
-                  <div className="w-44 h-3.5 bg-[#edeeef] rounded-full animate-pulse" />
+                  <div className="w-44 h-3.5 bg-[#E5E7EB] rounded-full animate-pulse" />
                   <div className="w-16 h-3.5 bg-[#e7e8e9] rounded-full animate-pulse" />
                 </div>
               ))}
@@ -272,21 +272,21 @@ export function NfcProductDetailPage() {
 
   if (isError || !product) {
     return (
-      <div className="min-h-[70dvh] flex items-center justify-center bg-[#f3f4f5] px-[clamp(16px,4vw,32px)] py-20">
+      <div className="min-h-[70dvh] flex items-center justify-center bg-[#F3F4F6] px-[clamp(16px,4vw,32px)] py-20">
         <div className="max-w-md w-full text-center space-y-4">
-          <div className="w-12 h-12 rounded-full bg-[#e7e8e9] text-[#000000] flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-full bg-[#e7e8e9] text-[#202C3F] flex items-center justify-center mx-auto">
             <CreditCard className="w-5 h-5" />
           </div>
-          <h1 className="text-2xl font-medium tracking-[-0.02em] text-[#000000]">
+          <h1 className="text-2xl font-medium tracking-[-0.02em] text-[#202C3F]">
             NFC product not found
           </h1>
-          <p className="text-sm text-[#5f5e61] leading-relaxed">
+          <p className="text-sm text-[#3B475B] leading-relaxed">
             The NFC card you are looking for does not exist or is no longer available in our catalog.
           </p>
           <div className="pt-2">
             <Link
               to="/nfc-cards"
-              className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] transition-colors"
+              className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium hover:bg-[#151E2C] transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Browse all NFC cards</span>
@@ -425,20 +425,20 @@ export function NfcProductDetailPage() {
   };
 
   return (
-    <div className="bg-[#f3f4f5] text-[#191c1d]">
+    <div className="bg-[#F3F4F6] text-[#202C3F]">
       <div className="max-w-[1440px] mx-auto px-[clamp(16px,4vw,32px)] lg:px-20 pb-24">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="py-6 sm:py-8">
-          <ol className="flex flex-wrap items-center gap-2 text-sm text-[#5f5e61]">
+          <ol className="flex flex-wrap items-center gap-2 text-sm text-[#3B475B]">
             <li>
-              <Link to="/nfc-cards" className="hover:text-[#000000] transition-colors">
+              <Link to="/nfc-cards" className="hover:text-[#202C3F] transition-colors">
                 NFC Cards
               </Link>
             </li>
-            <li aria-hidden="true" className="text-[#c7c6ca] select-none">
+            <li aria-hidden="true" className="text-[#CBD5E1] select-none">
               /
             </li>
-            <li aria-current="page" className="text-[#191c1d] font-medium wrap-anywhere">
+            <li aria-current="page" className="text-[#202C3F] font-medium wrap-anywhere">
               {product.name}
             </li>
           </ol>
@@ -453,7 +453,7 @@ export function NfcProductDetailPage() {
                 type="button"
                 onClick={handlePrevSlide}
                 aria-label="Previous card view"
-                className="absolute left-2 sm:left-3 z-20 w-10 h-10 rounded-full bg-[#edeeef]/90 hover:bg-[#e1e3e4] flex items-center justify-center text-[#191c1d] transition-transform active:scale-95 shadow-sm cursor-pointer"
+                className="absolute left-2 sm:left-3 z-20 w-10 h-10 rounded-full bg-[#E5E7EB]/90 hover:bg-[#DCE2EA] flex items-center justify-center text-[#202C3F] transition-transform active:scale-95 shadow-sm cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -464,7 +464,7 @@ export function NfcProductDetailPage() {
                 type="button"
                 onClick={handleNextSlide}
                 aria-label="Next card view"
-                className="absolute right-2 sm:right-3 z-20 w-10 h-10 rounded-full bg-[#edeeef]/90 hover:bg-[#e1e3e4] flex items-center justify-center text-[#191c1d] transition-transform active:scale-95 shadow-sm cursor-pointer"
+                className="absolute right-2 sm:right-3 z-20 w-10 h-10 rounded-full bg-[#E5E7EB]/90 hover:bg-[#DCE2EA] flex items-center justify-center text-[#202C3F] transition-transform active:scale-95 shadow-sm cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -473,7 +473,7 @@ export function NfcProductDetailPage() {
                 type="button"
                 onClick={() => setIsZoomOpen(true)}
                 aria-label="Zoom card preview"
-                className="absolute bottom-3 right-3 z-20 w-10 h-10 rounded-full bg-[#ffffff]/90 hover:bg-[#ffffff] flex items-center justify-center text-[#000000] shadow-sm transition-colors cursor-pointer"
+                className="absolute bottom-3 right-3 z-20 w-10 h-10 rounded-full bg-[#ffffff]/90 hover:bg-[#ffffff] flex items-center justify-center text-[#202C3F] shadow-sm transition-colors cursor-pointer"
               >
                 <Maximize2 className="w-4 h-4" />
               </button>
@@ -489,8 +489,8 @@ export function NfcProductDetailPage() {
                     type="button"
                     onClick={() => setActiveSlideIndex(idx)}
                     className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${isActive
-                      ? 'bg-[#000000] text-[#ffffff]'
-                      : 'bg-[#e7e8e9] text-[#5f5e61] hover:text-[#000000]'
+                      ? 'bg-[#202C3F] text-[#ffffff]'
+                      : 'bg-[#e7e8e9] text-[#3B475B] hover:text-[#202C3F]'
                       }`}
                   >
                     {slide.label}
@@ -503,7 +503,7 @@ export function NfcProductDetailPage() {
           {/* Right Column: Typographic & Order Assembly */}
           <div className="lg:col-span-5 min-w-0 flex flex-col">
             <div className="flex items-center justify-between gap-3 mb-3">
-              <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#5f5e61] font-medium">
+              <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#3B475B] font-medium">
                 {product.category || `${materialLabel} NFC Cards`}
               </span>
               <StatusDot
@@ -512,18 +512,18 @@ export function NfcProductDetailPage() {
               />
             </div>
 
-            <h1 className="text-[32px] sm:text-[42px] font-medium tracking-[-0.025em] leading-[1.12] text-[#000000] mb-4 wrap-anywhere">
+            <h1 className="text-[32px] sm:text-[42px] font-medium tracking-[-0.025em] leading-[1.12] text-[#202C3F] mb-4 wrap-anywhere">
               {product.name}
             </h1>
 
-            <p className="text-base text-[#5f5e61] leading-relaxed mb-6 wrap-anywhere">
+            <p className="text-base text-[#3B475B] leading-relaxed mb-6 wrap-anywhere">
               {product.description}
             </p>
 
             {/* Price Cluster */}
             <div className="mb-6">
               <div className="flex flex-wrap items-baseline gap-3">
-                <span className="text-[32px] font-medium tracking-[-0.02em] text-[#000000] tabular-nums">
+                <span className="text-[32px] font-medium tracking-[-0.02em] text-[#202C3F] tabular-nums">
                   {formatInr(currentPrice)}
                 </span>
                 {originalPrice && (
@@ -537,17 +537,17 @@ export function NfcProductDetailPage() {
                   </span>
                 )}
               </div>
-              <p className="text-xs text-[#5f5e61] mt-1">
+              <p className="text-xs text-[#3B475B] mt-1">
                 18% GST at checkout &middot; Free delivery
               </p>
             </div>
 
             {/* Material & Variant Selection */}
             <div className="mb-6 space-y-3">
-              <p className="text-xs text-[#5f5e61]">
-                Material: <span className="text-[#000000] font-medium">{materialLabel}</span>
-                <span className="mx-2 text-[#c7c6ca]">&middot;</span>
-                Color: <span className="text-[#000000] font-medium">{colorLabel}</span>
+              <p className="text-xs text-[#3B475B]">
+                Material: <span className="text-[#202C3F] font-medium">{materialLabel}</span>
+                <span className="mx-2 text-[#CBD5E1]">&middot;</span>
+                Color: <span className="text-[#202C3F] font-medium">{colorLabel}</span>
               </p>
 
               {variants.length > 0 && (
@@ -560,8 +560,8 @@ export function NfcProductDetailPage() {
                         type="button"
                         onClick={() => setSelectedVariantId(variant.id)}
                         className={`min-h-[44px] inline-flex items-center gap-2.5 px-4 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${selected
-                          ? 'bg-[#000000] text-[#ffffff]'
-                          : 'bg-[#e7e8e9] text-[#191c1d] hover:bg-[#e1e3e4]'
+                          ? 'bg-[#202C3F] text-[#ffffff]'
+                          : 'bg-[#e7e8e9] text-[#202C3F] hover:bg-[#DCE2EA]'
                           }`}
                       >
                         <span
@@ -590,19 +590,19 @@ export function NfcProductDetailPage() {
                   <button
                     type="button"
                     onClick={handleDesignYourCard}
-                    className="min-h-[48px] flex-1 inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] active:scale-[0.99] transition-all cursor-pointer"
+                    className="min-h-[48px] flex-1 inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium hover:bg-[#151E2C] active:scale-[0.99] transition-all cursor-pointer"
                   >
                     <span>Design this card</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
-                <p className="text-xs text-[#5f5e61]">
+                <p className="text-xs text-[#3B475B]">
                   No account needed to design. Sign in only when you&apos;re ready to order.
                 </p>
               </div>
             ) : (
               <div className="mb-8 space-y-3 pt-2">
-                <p className="text-sm text-[#5f5e61]">
+                <p className="text-sm text-[#3B475B]">
                   Currently out of stock. Join the restock alert list or choose an in-stock card below.
                 </p>
                 {notifyConfirmed ? (
@@ -615,14 +615,14 @@ export function NfcProductDetailPage() {
                     <button
                       type="button"
                       disabled
-                      className="min-h-[44px] px-6 py-2.5 rounded-full bg-[#e1e3e4] text-[#5f5e61] text-sm font-medium cursor-not-allowed"
+                      className="min-h-[44px] px-6 py-2.5 rounded-full bg-[#DCE2EA] text-[#3B475B] text-sm font-medium cursor-not-allowed"
                     >
                       Out of stock
                     </button>
                     <button
                       type="button"
                       onClick={() => setNotifyConfirmed(true)}
-                      className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] transition-colors cursor-pointer"
+                      className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium hover:bg-[#151E2C] transition-colors cursor-pointer"
                     >
                       <span>Notify me</span>
                       <ArrowRight className="w-4 h-4" />
@@ -633,14 +633,14 @@ export function NfcProductDetailPage() {
             )}
 
             {/* Key Features (Hairline, Borderless) */}
-            <div className="pt-6 border-t border-[#e1e3e4]">
-              <h2 className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#5f5e61] font-medium mb-4">
+            <div className="pt-6 border-t border-[#DCE2EA]">
+              <h2 className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#3B475B] font-medium mb-4">
                 Key features
               </h2>
               <ul className="space-y-3">
                 {featuresList.map((feat, idx) => (
-                  <li key={idx} className="flex items-start gap-3 text-sm text-[#191c1d]">
-                    <Check className="w-4 h-4 text-[#000000] shrink-0 mt-0.5" strokeWidth={2} />
+                  <li key={idx} className="flex items-start gap-3 text-sm text-[#202C3F]">
+                    <Check className="w-4 h-4 text-[#202C3F] shrink-0 mt-0.5" strokeWidth={2} />
                     <span className="wrap-anywhere">{feat}</span>
                   </li>
                 ))}
@@ -648,44 +648,44 @@ export function NfcProductDetailPage() {
             </div>
 
             {/* Tactile Fact Triplets */}
-            <div className="grid grid-cols-3 gap-4 mt-8 pt-6 border-t border-[#e1e3e4]">
+            <div className="grid grid-cols-3 gap-4 mt-8 pt-6 border-t border-[#DCE2EA]">
               <div className="min-w-0">
-                <Smartphone className="w-5 h-5 text-[#000000] mb-2" strokeWidth={1.6} />
-                <p className="text-xs font-medium text-[#000000]">No app needed</p>
-                <p className="text-[11px] text-[#5f5e61] mt-0.5">iOS &amp; Android</p>
+                <Smartphone className="w-5 h-5 text-[#202C3F] mb-2" strokeWidth={1.6} />
+                <p className="text-xs font-medium text-[#202C3F]">No app needed</p>
+                <p className="text-[11px] text-[#3B475B] mt-0.5">iOS &amp; Android</p>
               </div>
               <div className="min-w-0">
-                <Truck className="w-5 h-5 text-[#000000] mb-2" strokeWidth={1.6} />
-                <p className="text-xs font-medium text-[#000000]">Pan-India delivery</p>
-                <p className="text-[11px] text-[#5f5e61] mt-0.5">2–4 business days</p>
+                <Truck className="w-5 h-5 text-[#202C3F] mb-2" strokeWidth={1.6} />
+                <p className="text-xs font-medium text-[#202C3F]">Pan-India delivery</p>
+                <p className="text-[11px] text-[#3B475B] mt-0.5">2–4 business days</p>
               </div>
               <div className="min-w-0">
-                <QrCode className="w-5 h-5 text-[#000000] mb-2" strokeWidth={1.6} />
-                <p className="text-xs font-medium text-[#000000]">QR backup</p>
-                <p className="text-[11px] text-[#5f5e61] mt-0.5">Always readable</p>
+                <QrCode className="w-5 h-5 text-[#202C3F] mb-2" strokeWidth={1.6} />
+                <p className="text-xs font-medium text-[#202C3F]">QR backup</p>
+                <p className="text-[11px] text-[#3B475B] mt-0.5">Always readable</p>
               </div>
             </div>
           </div>
         </section>
 
         {/* Technical Specifications Matrix (Borderless Hairline Rows) */}
-        <section className="py-16 border-t border-[#e1e3e4] grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <section className="py-16 border-t border-[#DCE2EA] grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-4 min-w-0">
-            <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#5f5e61] font-medium block mb-2">
+            <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#3B475B] font-medium block mb-2">
               Specifications
             </span>
-            <h2 className="text-2xl sm:text-[32px] font-medium tracking-[-0.02em] text-[#000000] leading-tight">
+            <h2 className="text-2xl sm:text-[32px] font-medium tracking-[-0.02em] text-[#202C3F] leading-tight">
               Product specifications
             </h2>
           </div>
-          <div className="lg:col-span-8 min-w-0 divide-y divide-[#e1e3e4]">
+          <div className="lg:col-span-8 min-w-0 divide-y divide-[#DCE2EA]">
             {specRows.map((row) => (
               <div
                 key={row.label}
                 className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-6"
               >
-                <span className="text-sm text-[#5f5e61] shrink-0">{row.label}</span>
-                <span className="text-sm font-medium text-[#000000] sm:text-right wrap-anywhere">
+                <span className="text-sm text-[#3B475B] shrink-0">{row.label}</span>
+                <span className="text-sm font-medium text-[#202C3F] sm:text-right wrap-anywhere">
                   {row.value}
                 </span>
               </div>
@@ -694,29 +694,29 @@ export function NfcProductDetailPage() {
         </section>
 
         {/* Why Choose This Card */}
-        <section className="py-16 border-t border-[#e1e3e4] grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <section className="py-16 border-t border-[#DCE2EA] grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-4 min-w-0">
-            <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#5f5e61] font-medium block mb-2">
+            <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#3B475B] font-medium block mb-2">
               Architecture
             </span>
-            <h2 className="text-2xl sm:text-[32px] font-medium tracking-[-0.02em] text-[#000000] leading-tight">
+            <h2 className="text-2xl sm:text-[32px] font-medium tracking-[-0.02em] text-[#202C3F] leading-tight">
               Why choose this card
             </h2>
           </div>
           <div className="lg:col-span-8 min-w-0 space-y-6">
-            <p className="text-base text-[#191c1d] leading-relaxed">
+            <p className="text-base text-[#202C3F] leading-relaxed">
               Designed for instantaneous professional introductions with zero friction. Each card holds an enterprise-grade contactless transmitter calibrated for fast tap recognition on modern smartphones.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-[#000000] mb-1">Editable anytime</p>
-                <p className="text-sm text-[#5f5e61] leading-relaxed">
+                <p className="text-sm font-medium text-[#202C3F] mb-1">Editable anytime</p>
+                <p className="text-sm text-[#3B475B] leading-relaxed">
                   Update your digital profile details, links, and contact info without ever reprinting your physical card.
                 </p>
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-medium text-[#000000] mb-1">Post-purchase setup</p>
-                <p className="text-sm text-[#5f5e61] leading-relaxed">
+                <p className="text-sm font-medium text-[#202C3F] mb-1">Post-purchase setup</p>
+                <p className="text-sm text-[#3B475B] leading-relaxed">
                   Design and order your card first, then link your digital profile once your order is confirmed.
                 </p>
               </div>
@@ -725,21 +725,21 @@ export function NfcProductDetailPage() {
         </section>
 
         {/* How It Works (5-Step Horizontal Progression) */}
-        <section className="py-16 border-t border-[#e1e3e4]">
+        <section className="py-16 border-t border-[#DCE2EA]">
           <div className="mb-10">
-            <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#5f5e61] font-medium block mb-2">
+            <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#3B475B] font-medium block mb-2">
               Workflow
             </span>
-            <h2 className="text-2xl sm:text-[32px] font-medium tracking-[-0.02em] text-[#000000]">
+            <h2 className="text-2xl sm:text-[32px] font-medium tracking-[-0.02em] text-[#202C3F]">
               How it works
             </h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8">
             {HOW_IT_WORKS_STEPS.map((item) => (
               <div key={item.step} className="min-w-0">
-                <span className="font-mono text-xs text-[#5f5e61] block mb-3">{item.step}</span>
-                <h3 className="text-base font-medium text-[#000000] mb-2">{item.title}</h3>
-                <p className="text-sm text-[#5f5e61] leading-relaxed">{item.description}</p>
+                <span className="font-mono text-xs text-[#3B475B] block mb-3">{item.step}</span>
+                <h3 className="text-base font-medium text-[#202C3F] mb-2">{item.title}</h3>
+                <p className="text-sm text-[#3B475B] leading-relaxed">{item.description}</p>
               </div>
             ))}
           </div>
@@ -747,19 +747,19 @@ export function NfcProductDetailPage() {
 
         {/* Related Cards */}
         {relatedProducts.length > 0 && (
-          <section className="py-16 border-t border-[#e1e3e4]">
+          <section className="py-16 border-t border-[#DCE2EA]">
             <div className="flex items-end justify-between gap-4 mb-10">
               <div className="min-w-0">
-                <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#5f5e61] font-medium block mb-2">
+                <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#3B475B] font-medium block mb-2">
                   Hardware alternatives
                 </span>
-                <h2 className="text-2xl sm:text-[32px] font-medium tracking-[-0.02em] text-[#000000]">
+                <h2 className="text-2xl sm:text-[32px] font-medium tracking-[-0.02em] text-[#202C3F]">
                   Related cards
                 </h2>
               </div>
               <Link
                 to="/nfc-cards"
-                className="text-sm font-medium text-[#000000] hover:opacity-70 transition-opacity shrink-0 inline-flex items-center gap-1"
+                className="text-sm font-medium text-[#202C3F] hover:opacity-70 transition-opacity shrink-0 inline-flex items-center gap-1"
               >
                 <span>View all</span>
                 <ArrowRight className="w-4 h-4" />
@@ -804,14 +804,14 @@ export function NfcProductDetailPage() {
                     </div>
 
                     <div className="flex items-baseline justify-between gap-3">
-                      <h3 className="text-base font-medium text-[#000000] group-hover:underline underline-offset-4 wrap-anywhere">
+                      <h3 className="text-base font-medium text-[#202C3F] group-hover:underline underline-offset-4 wrap-anywhere">
                         {rel.name}
                       </h3>
-                      <span className="text-sm font-medium text-[#000000] shrink-0 tabular-nums">
+                      <span className="text-sm font-medium text-[#202C3F] shrink-0 tabular-nums">
                         {formatInr(relPrice)}
                       </span>
                     </div>
-                    <p className="text-xs text-[#5f5e61] mt-1 inline-flex items-center gap-1">
+                    <p className="text-xs text-[#3B475B] mt-1 inline-flex items-center gap-1">
                       <span>Details</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </p>
@@ -823,9 +823,9 @@ export function NfcProductDetailPage() {
         )}
 
         {/* Trust Footer Strip */}
-        <section className="pt-8 border-t border-[#e1e3e4] flex flex-wrap items-center justify-between gap-4 text-xs text-[#5f5e61]">
+        <section className="pt-8 border-t border-[#DCE2EA] flex flex-wrap items-center justify-between gap-4 text-xs text-[#3B475B]">
           <span className="inline-flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#000000]" />
+            <ShieldCheck className="w-4 h-4 text-[#202C3F]" />
             <span>Lifetime NFC chip warranty</span>
           </span>
           <span>Zero recurring subscription required for basic tap sharing</span>

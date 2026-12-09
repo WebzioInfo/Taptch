@@ -823,21 +823,21 @@ export function BuilderPage() {
       <div
         data-theme="light"
         data-studio="true"
-        className="min-h-screen bg-[#f8f9fa] text-[#191c1d] font-['Geist',sans-serif] flex flex-col"
+        className="min-h-screen bg-[#F3F4F6] text-[#202C3F] font-['Geist',sans-serif] flex flex-col"
       >
-        <header className="sticky top-0 z-40 h-14 lg:h-16 bg-[#f8f9fa]/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+        <header className="sticky top-0 z-40 h-14 lg:h-16 bg-[#F3F4F6]/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
           <div className="h-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-full bg-[#e7e8e9] animate-pulse" />
               <div className="space-y-1.5">
                 <div className="h-4 w-32 rounded-full bg-[#e7e8e9] animate-pulse" />
-                <div className="h-3 w-24 rounded-full bg-[#edeeef] animate-pulse hidden sm:block" />
+                <div className="h-3 w-24 rounded-full bg-[#E5E7EB] animate-pulse hidden sm:block" />
               </div>
             </div>
             <div className="flex items-center gap-2.5">
-              <div className="h-4 w-12 rounded-full bg-[#edeeef] animate-pulse" />
+              <div className="h-4 w-12 rounded-full bg-[#E5E7EB] animate-pulse" />
               <div className="hidden lg:block h-9 w-24 rounded-full bg-[#e7e8e9] animate-pulse" />
-              <div className="hidden lg:block h-9 w-24 rounded-full bg-[#e1e3e4] animate-pulse" />
+              <div className="hidden lg:block h-9 w-24 rounded-full bg-[#DCE2EA] animate-pulse" />
             </div>
           </div>
         </header>
@@ -847,14 +847,14 @@ export function BuilderPage() {
             <div className="grid grid-cols-4 gap-3">
               <div className="h-1.5 rounded-full bg-[#d9dadb] animate-pulse" />
               <div className="h-1.5 rounded-full bg-[#e7e8e9] animate-pulse" />
-              <div className="h-1.5 rounded-full bg-[#edeeef] animate-pulse" />
-              <div className="h-1.5 rounded-full bg-[#edeeef] animate-pulse" />
+              <div className="h-1.5 rounded-full bg-[#E5E7EB] animate-pulse" />
+              <div className="h-1.5 rounded-full bg-[#E5E7EB] animate-pulse" />
             </div>
             <div className="hidden lg:grid grid-cols-4 gap-3">
-              <div className="h-9 rounded-full bg-[#e1e3e4] animate-pulse" />
+              <div className="h-9 rounded-full bg-[#DCE2EA] animate-pulse" />
               <div className="h-9 rounded-full bg-[#e7e8e9] animate-pulse" />
-              <div className="h-9 rounded-full bg-[#edeeef] animate-pulse" />
-              <div className="h-9 rounded-full bg-[#edeeef] animate-pulse" />
+              <div className="h-9 rounded-full bg-[#E5E7EB] animate-pulse" />
+              <div className="h-9 rounded-full bg-[#E5E7EB] animate-pulse" />
             </div>
           </div>
 
@@ -862,14 +862,14 @@ export function BuilderPage() {
             <div className="lg:col-span-7 max-w-[680px] w-full flex flex-col gap-6">
               <div className="space-y-2.5">
                 <div className="h-8 w-72 max-w-full rounded-full bg-[#e7e8e9] animate-pulse" />
-                <div className="h-4 w-96 max-w-full rounded-full bg-[#edeeef] animate-pulse" />
+                <div className="h-4 w-96 max-w-full rounded-full bg-[#E5E7EB] animate-pulse" />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="h-28 rounded-xl bg-[#f3f4f5] animate-pulse" />
-                <div className="h-28 rounded-xl bg-[#f3f4f5] animate-pulse" />
-                <div className="h-28 rounded-xl bg-[#f3f4f5] animate-pulse" />
+                <div className="h-28 rounded-xl bg-[#F3F4F6] animate-pulse" />
+                <div className="h-28 rounded-xl bg-[#F3F4F6] animate-pulse" />
+                <div className="h-28 rounded-xl bg-[#F3F4F6] animate-pulse" />
               </div>
-              <div className="h-48 rounded-2xl bg-[#f3f4f5] animate-pulse" />
+              <div className="h-48 rounded-2xl bg-[#F3F4F6] animate-pulse" />
             </div>
             <div className="hidden lg:flex lg:col-span-5 flex-col items-center">
               <div className="h-3 w-36 rounded-full bg-[#e7e8e9] animate-pulse mb-4" />
@@ -883,11 +883,11 @@ export function BuilderPage() {
 
   if (!isNew && isProfileError) {
     return (
-      <div data-theme="light" data-studio="true" className="min-h-screen flex items-center justify-center bg-[#f8f9fa] p-6 font-['Geist',sans-serif]">
+      <div data-theme="light" data-studio="true" className="min-h-screen flex items-center justify-center bg-[#F3F4F6] p-6 font-['Geist',sans-serif]">
         <div className="max-w-md w-full p-8 rounded-2xl bg-[#ffffff] shadow-sm text-center space-y-5">
           <AlertCircle className="w-8 h-8 text-[#ba1a1a] mx-auto" />
           <div className="space-y-1.5">
-            <h2 className="text-[18px] font-semibold text-[#191c1d]">Unable to Load Profile</h2>
+            <h2 className="text-[18px] font-semibold text-[#202C3F]">Unable to Load Profile</h2>
             <p className="text-[14px] text-[#4B4B4B]">
               {(profileError as Error)?.message || 'The requested profile could not be retrieved.'}
             </p>
@@ -896,13 +896,13 @@ export function BuilderPage() {
             <button
               type="button"
               onClick={() => refetchProfile()}
-              className="px-5 py-2.5 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-xs font-medium text-[#191c1d] transition-colors cursor-pointer"
+              className="px-5 py-2.5 rounded-full bg-[#e7e8e9] hover:bg-[#DCE2EA] text-xs font-medium text-[#202C3F] transition-colors cursor-pointer"
             >
               Retry
             </button>
             <Link
               to="/dashboard"
-              className="px-5 py-2.5 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs font-medium text-[#ffffff] transition-colors"
+              className="px-5 py-2.5 rounded-full bg-[#202C3F] hover:bg-[#151E2C] text-xs font-medium text-[#ffffff] transition-colors"
             >
               Back to Profiles
             </Link>
@@ -953,10 +953,10 @@ export function BuilderPage() {
     <div
       data-theme="light"
       data-studio="true"
-      className="min-h-screen bg-[#f8f9fa] text-[#191c1d] font-['Geist',sans-serif] flex flex-col selection:bg-[#000000] selection:text-[#ffffff]"
+      className="min-h-screen bg-[#F3F4F6] text-[#202C3F] font-['Geist',sans-serif] flex flex-col selection:bg-[#202C3F] selection:text-[#ffffff]"
     >
       {/* Top Studio Header Bar */}
-      <header className="sticky top-0 w-full z-40 bg-[#f8f9fa]/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe">
+      <header className="sticky top-0 w-full z-40 bg-[#F3F4F6]/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe">
         <div className="h-14 lg:h-16 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
             <Link
@@ -965,7 +965,7 @@ export function BuilderPage() {
                 if (isBusy) e.preventDefault();
               }}
               aria-disabled={isBusy}
-              className={`w-10 h-10 -ml-1.5 sm:ml-0 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#191c1d] transition-colors shrink-0 ${isBusy ? 'opacity-50 pointer-events-none' : ''
+              className={`w-10 h-10 -ml-1.5 sm:ml-0 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#202C3F] transition-colors shrink-0 ${isBusy ? 'opacity-50 pointer-events-none' : ''
                 }`}
               title="Back to Profiles"
               aria-label="Back to Profiles"
@@ -974,7 +974,7 @@ export function BuilderPage() {
             </Link>
             <div className="min-w-0">
               <div className="flex items-baseline gap-2 min-w-0">
-                <h1 className="text-[15px] sm:text-base font-semibold tracking-[-0.01em] text-[#191c1d] truncate">
+                <h1 className="text-[15px] sm:text-base font-semibold tracking-[-0.01em] text-[#202C3F] truncate">
                   {displayName || 'New Profile Studio'}
                 </h1>
                 {slug && (
@@ -982,7 +982,7 @@ export function BuilderPage() {
                     href={`/${slug}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-0.5 text-xs text-[#4B4B4B] hover:text-[#191c1d] font-mono shrink-0 transition-colors"
+                    className="inline-flex items-center gap-0.5 text-xs text-[#4B4B4B] hover:text-[#202C3F] font-mono shrink-0 transition-colors"
                   >
                     <span>/{slug}</span>
                     <ExternalLink className="w-3 h-3 hidden sm:inline" />
@@ -999,8 +999,8 @@ export function BuilderPage() {
           <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
             <div className="flex items-center">
               {isAutosaving ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f3f4f5] text-xs font-medium text-[#4B4B4B]">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#000000]" />
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F3F4F6] text-xs font-medium text-[#4B4B4B]">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#202C3F]" />
                   <span>Autosaving...</span>
                 </span>
               ) : isSavingDraft ? (
@@ -1025,7 +1025,7 @@ export function BuilderPage() {
                 type="button"
                 onClick={() => handleSaveAction('draft')}
                 disabled={isBusy}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-xs font-medium text-[#191c1d] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[38px]"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-[#e7e8e9] hover:bg-[#DCE2EA] text-xs font-medium text-[#202C3F] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[38px]"
               >
                 {isSavingDraft ? (
                   <>
@@ -1042,7 +1042,7 @@ export function BuilderPage() {
                 onClick={() => handleSaveAction('publish')}
                 disabled={isBusy || missingCompanyName}
                 title={missingCompanyName ? 'Complete your company profile first' : undefined}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs font-medium text-[#ffffff] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[38px]"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#202C3F] hover:bg-[#151E2C] text-xs font-medium text-[#ffffff] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer min-h-[38px]"
               >
                 {isPublishing ? (
                   <>
@@ -1063,11 +1063,11 @@ export function BuilderPage() {
         <div
           role="alert"
           className={`fixed top-16 sm:top-20 right-4 left-4 sm:left-auto sm:max-w-md z-50 px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-medium ${notification.type === 'success'
-            ? 'bg-[#000000] text-[#ffffff]'
+            ? 'bg-[#202C3F] text-[#ffffff]'
             : notification.type === 'limit_reached'
-              ? 'bg-[#ffffff] text-[#191c1d] ring-1 ring-[#000000]'
+              ? 'bg-[#ffffff] text-[#202C3F] ring-1 ring-[#202C3F]'
               : notification.type === 'info'
-                ? 'bg-[#ffffff] text-[#191c1d] shadow-lg'
+                ? 'bg-[#ffffff] text-[#202C3F] shadow-lg'
                 : 'bg-[#ffdad6] text-[#93000a]'
             }`}
         >
@@ -1094,7 +1094,7 @@ export function BuilderPage() {
           {/* Context Line */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 lg:pb-5">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="text-[14px] font-medium text-[#191c1d]">
+              <span className="text-[14px] font-medium text-[#202C3F]">
                 {profileType === 'business' ? 'Business Profile Studio' : 'Personal Visiting Card Studio'}
               </span>
               <span className="px-3 py-1 rounded-full bg-[#e7e8e9] text-[#4B4B4B] text-xs font-medium uppercase tracking-[0.04em]">
@@ -1112,7 +1112,7 @@ export function BuilderPage() {
             {isNew && userAccountType === 'personal' && userProfiles.length > 0 ? (
               <Link
                 to={`/builder/${userProfiles[0].id}`}
-                className="text-xs sm:text-sm font-medium text-[#4B4B4B] hover:text-[#191c1d] transition-colors inline-flex items-center gap-1"
+                className="text-xs sm:text-sm font-medium text-[#4B4B4B] hover:text-[#202C3F] transition-colors inline-flex items-center gap-1"
               >
                 <span>Edit Existing Profile →</span>
               </Link>
@@ -1151,7 +1151,7 @@ export function BuilderPage() {
                 disabled={isBusy}
                 onClick={() => setIsMobileStepSwitcherOpen((prev) => !prev)}
                 aria-expanded={isMobileStepSwitcherOpen}
-                className="inline-flex items-center gap-2 min-h-[44px] pr-2 text-left text-xs font-medium uppercase tracking-[0.04em] text-[#191c1d] disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-2 min-h-[44px] pr-2 text-left text-xs font-medium uppercase tracking-[0.04em] text-[#202C3F] disabled:opacity-50 cursor-pointer"
               >
                 <span>
                   Step {currentStepIndex + 1} of {tabList.length} · {activeTabShort}
@@ -1184,7 +1184,7 @@ export function BuilderPage() {
                     className="py-2 flex items-center focus:outline-none cursor-pointer disabled:opacity-50"
                   >
                     <span
-                      className={`w-full h-1.5 rounded-full transition-colors ${isFilled ? 'bg-[#000000]' : 'bg-[#e1e3e4]'
+                      className={`w-full h-1.5 rounded-full transition-colors ${isFilled ? 'bg-[#202C3F]' : 'bg-[#DCE2EA]'
                         }`}
                     />
                   </button>
@@ -1208,8 +1208,8 @@ export function BuilderPage() {
                         setIsMobileStepSwitcherOpen(false);
                       }}
                       className={`w-full min-h-[44px] px-4 py-2.5 rounded-xl flex items-center justify-between text-left text-[15px] transition-colors cursor-pointer ${isCurrent
-                        ? 'bg-[#000000] text-[#ffffff] font-medium'
-                        : 'text-[#191c1d] hover:bg-[#f3f4f5]'
+                        ? 'bg-[#202C3F] text-[#ffffff] font-medium'
+                        : 'text-[#202C3F] hover:bg-[#F3F4F6]'
                         }`}
                     >
                       <span>{tab.label}</span>
@@ -1240,19 +1240,19 @@ export function BuilderPage() {
                   >
                     <div
                       className={`h-1 w-full rounded-full transition-colors duration-200 ${isCurrent || isCompleted
-                        ? 'bg-[#000000]'
-                        : 'bg-[#e1e3e4] group-hover:bg-[#c7c6ca]'
+                        ? 'bg-[#202C3F]'
+                        : 'bg-[#DCE2EA] group-hover:bg-[#CBD5E1]'
                         }`}
                     />
                     <span
                       className={`text-xs sm:text-sm font-medium tracking-[0.01em] transition-colors flex items-center gap-1.5 ${isCurrent
-                        ? 'text-[#191c1d] font-semibold'
+                        ? 'text-[#202C3F] font-semibold'
                         : isCompleted
                           ? 'text-[#4B4B4B]'
-                          : 'text-[#4B4B4B] opacity-75 group-hover:opacity-100 group-hover:text-[#191c1d]'
+                          : 'text-[#4B4B4B] opacity-75 group-hover:opacity-100 group-hover:text-[#202C3F]'
                         }`}
                     >
-                      {isCompleted && <Check className="w-3.5 h-3.5 text-[#191c1d] shrink-0" />}
+                      {isCompleted && <Check className="w-3.5 h-3.5 text-[#202C3F] shrink-0" />}
                       <span>{tab.label}</span>
                     </span>
                   </button>
@@ -1282,7 +1282,7 @@ export function BuilderPage() {
               {activeTab === 'theme' && (
                 <div className="flex flex-col gap-6">
                   <div className="flex flex-col gap-1.5">
-                    <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
+                    <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#202C3F]">
                       Step 1 — Select Visual Identity Template
                     </h2>
                     <p className="text-[14px] sm:text-[15px] text-[#4B4B4B] leading-relaxed">
@@ -1315,12 +1315,12 @@ export function BuilderPage() {
                           type="button"
                           onClick={() => handleSelectTheme(tpl.id)}
                           className={`relative group text-left flex flex-col p-2.5 rounded-xl w-[240px] shrink-0 sm:w-auto sm:shrink snap-start transition-all duration-150 focus:outline-none cursor-pointer ${isSelected
-                            ? 'ring-2 ring-[#000000] bg-[#ffffff]'
-                            : 'bg-[#f3f4f5] hover:ring-1 hover:ring-[#77777b]'
+                            ? 'ring-2 ring-[#202C3F] bg-[#ffffff]'
+                            : 'bg-[#F3F4F6] hover:ring-1 hover:ring-[#64748B]'
                             }`}
                         >
                           {isSelected && (
-                            <span className="absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-[#000000] text-[#ffffff] flex items-center justify-center">
+                            <span className="absolute top-1.5 right-1.5 z-10 w-5 h-5 rounded-full bg-[#202C3F] text-[#ffffff] flex items-center justify-center">
                               <Check className="w-3 h-3 stroke-[2.5]" />
                             </span>
                           )}
@@ -1455,7 +1455,7 @@ export function BuilderPage() {
                               {/* Compact Template Metadata */}
                               <div className="mt-2.5 flex flex-col gap-0.5 min-w-0">
                                 <div className="flex items-center justify-between gap-2 min-w-0">
-                                  <span className="text-[14px] font-semibold text-[#191c1d] truncate">
+                                  <span className="text-[14px] font-semibold text-[#202C3F] truncate">
                                     {tpl.name}
                                   </span>
                                   <span className="px-2 py-0.5 rounded-full bg-[#e7e8e9] text-[#4B4B4B] text-xs font-medium uppercase tracking-[0.04em] shrink-0">
@@ -1478,7 +1478,7 @@ export function BuilderPage() {
                   {/* Profile Display Settings (Compact 5 Toggle Rows with thin dividers) */}
                   <div className="flex flex-col gap-3">
                     <div>
-                      <h3 className="text-[18px] leading-snug font-semibold tracking-[-0.01em] text-[#191c1d]">
+                      <h3 className="text-[18px] leading-snug font-semibold tracking-[-0.01em] text-[#202C3F]">
                         Profile Display Settings
                       </h3>
                       <p className="text-[14px] text-[#4B4B4B] mt-0.5">
@@ -1486,7 +1486,7 @@ export function BuilderPage() {
                       </p>
                     </div>
 
-                    <div className="flex flex-col divide-y divide-[#e1e3e4]">
+                    <div className="flex flex-col divide-y divide-[#DCE2EA]">
                       {[
                         ...(profileType === 'personal'
                           ? [
@@ -1536,7 +1536,7 @@ export function BuilderPage() {
                           className="flex items-center justify-between gap-4 py-2.5 min-h-[56px]"
                         >
                           <div className="flex flex-col min-w-0">
-                            <span className="text-[15px] font-medium text-[#191c1d]">
+                            <span className="text-[15px] font-medium text-[#202C3F]">
                               {toggle.label}
                             </span>
                             <span className="text-xs sm:text-[13px] text-[#4B4B4B] truncate">
@@ -1549,7 +1549,7 @@ export function BuilderPage() {
                             aria-checked={toggle.checked}
                             aria-label={toggle.label}
                             onClick={() => toggle.setter(!toggle.checked)}
-                            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full p-1 transition-colors duration-200 ${toggle.checked ? 'bg-[#000000]' : 'bg-[#e1e3e4]'
+                            className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full p-1 transition-colors duration-200 ${toggle.checked ? 'bg-[#202C3F]' : 'bg-[#DCE2EA]'
                               }`}
                           >
                             <span
@@ -1573,7 +1573,7 @@ export function BuilderPage() {
                     <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
                       02 / Employee Identity
                     </span>
-                    <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
+                    <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#202C3F]">
                       Assign team member &amp; identity
                     </h2>
                     <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
@@ -1603,7 +1603,7 @@ export function BuilderPage() {
                             setFieldErrors((prev) => ({ ...prev, assignedTeamMemberId: undefined }));
                           }
                         }}
-                        className="min-h-[44px] rounded-xl bg-[#ffffff] border border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d]"
+                        className="min-h-[44px] rounded-xl bg-[#ffffff] border border-[#CBD5E1] px-3.5 text-[15px] text-[#202C3F]"
                       >
                         <option value="">Select a team member...</option>
                         {(teamMembersData?.items || [])
@@ -1633,7 +1633,7 @@ export function BuilderPage() {
                             }
                           }}
                           placeholder="e.g. Priya Nair"
-                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-4 text-[15px] text-[#202C3F]"
                         />
                         {fieldErrors.displayName && (
                           <p className="text-xs text-[#ba1a1a]">{fieldErrors.displayName}</p>
@@ -1654,7 +1654,7 @@ export function BuilderPage() {
                           }}
                           placeholder="e.g. Senior Solutions Architect"
                           maxLength={80}
-                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-4 text-[15px] text-[#202C3F]"
                         />
                         {fieldErrors.designation && (
                           <p className="text-xs text-[#ba1a1a]">{fieldErrors.designation}</p>
@@ -1670,7 +1670,7 @@ export function BuilderPage() {
                           onChange={(e) => setDepartment(e.target.value)}
                           placeholder="e.g. Enterprise Sales"
                           maxLength={60}
-                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-4 text-[15px] text-[#202C3F]"
                         />
                         {fieldErrors.department && (
                           <p className="text-xs text-[#ba1a1a]">{fieldErrors.department}</p>
@@ -1686,7 +1686,7 @@ export function BuilderPage() {
                           onChange={(e) => setEmployeeCode(e.target.value)}
                           placeholder="e.g. EMP-042"
                           maxLength={64}
-                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-4 text-[15px] text-[#202C3F]"
                         />
                         <p className="text-[11px] text-[#4B4B4B]">Never shown on the public profile.</p>
                       </div>
@@ -1726,7 +1726,7 @@ export function BuilderPage() {
                     <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
                       03 / Direct Contact
                     </span>
-                    <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
+                    <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#202C3F]">
                       Employee contact channels
                     </h2>
                     <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
@@ -1746,7 +1746,7 @@ export function BuilderPage() {
                           if (fieldErrors.directPhone) setFieldErrors((prev) => ({ ...prev, directPhone: undefined }));
                         }}
                         placeholder="+91 98765 43210"
-                        className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                        className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-4 text-[15px] text-[#202C3F]"
                       />
                       {fieldErrors.directPhone && (
                         <p className="text-xs text-[#ba1a1a]">{fieldErrors.directPhone}</p>
@@ -1764,7 +1764,7 @@ export function BuilderPage() {
                           if (fieldErrors.whatsapp) setFieldErrors((prev) => ({ ...prev, whatsapp: undefined }));
                         }}
                         placeholder="+91 98765 43210"
-                        className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                        className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-4 text-[15px] text-[#202C3F]"
                       />
                       {fieldErrors.whatsapp && (
                         <p className="text-xs text-[#ba1a1a]">{fieldErrors.whatsapp}</p>
@@ -1783,7 +1783,7 @@ export function BuilderPage() {
                           if (fieldErrors.workEmail) setFieldErrors((prev) => ({ ...prev, workEmail: undefined }));
                         }}
                         placeholder="priya@company.com"
-                        className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                        className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-4 text-[15px] text-[#202C3F]"
                       />
                       {fieldErrors.workEmail && (
                         <p className="text-xs text-[#ba1a1a]">{fieldErrors.workEmail}</p>
@@ -1802,7 +1802,7 @@ export function BuilderPage() {
                         }}
                         maxLength={6}
                         placeholder="e.g. 204"
-                        className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                        className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-4 text-[15px] text-[#202C3F]"
                       />
                       {fieldErrors.phoneExtension && (
                         <p className="text-xs text-[#ba1a1a]">{fieldErrors.phoneExtension}</p>
@@ -1819,7 +1819,7 @@ export function BuilderPage() {
                     <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
                       05 / Company Section Visibility
                     </span>
-                    <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
+                    <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#202C3F]">
                       Choose what appears on this card
                     </h2>
                     <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
@@ -1830,11 +1830,11 @@ export function BuilderPage() {
                   {companyLoading ? (
                     <div className="space-y-3" data-testid="visibility-loading-skeleton">
                       {Array.from({ length: 7 }).map((_, i) => (
-                        <div key={i} className="h-14 rounded-xl bg-[#f3f4f5] animate-pulse" />
+                        <div key={i} className="h-14 rounded-xl bg-[#F3F4F6] animate-pulse" />
                       ))}
                     </div>
                   ) : (
-                    <div className="divide-y divide-[#e1e3e4]">
+                    <div className="divide-y divide-[#DCE2EA]">
                       {
                         (() => {
                           const branchesCount = companyData?.branches?.length || 0;
@@ -1896,7 +1896,7 @@ export function BuilderPage() {
                           return (
                             <div key={item.key} className="flex items-center justify-between gap-4 py-3">
                               <div className="min-w-0">
-                                <p className="text-[15px] font-medium text-[#191c1d]">{item.label}</p>
+                                <p className="text-[15px] font-medium text-[#202C3F]">{item.label}</p>
                                 <p className="text-xs text-[#4B4B4B]">
                                   {item.desc}
                                 </p>
@@ -1910,10 +1910,10 @@ export function BuilderPage() {
                                   setVisibility((prev) => ({ ...prev, [item.key]: !prev[item.key] }))
                                 }
                                 className={`relative inline-flex h-7 w-12 shrink-0 rounded-full p-1 transition-colors duration-200 ${disabled
-                                  ? 'bg-[#e1e3e4] opacity-50 cursor-not-allowed'
+                                  ? 'bg-[#DCE2EA] opacity-50 cursor-not-allowed'
                                   : checked
-                                    ? 'bg-[#000000] cursor-pointer'
-                                    : 'bg-[#e1e3e4] cursor-pointer'
+                                    ? 'bg-[#202C3F] cursor-pointer'
+                                    : 'bg-[#DCE2EA] cursor-pointer'
                                   }`}
                               >
                                 <span
@@ -1939,7 +1939,7 @@ export function BuilderPage() {
                     <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
                       02 / Physical &amp; Digital Persona
                     </span>
-                    <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
+                    <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#202C3F]">
                       Define your signature presence.
                     </h2>
                     <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
@@ -1963,9 +1963,9 @@ export function BuilderPage() {
                           }}
                           aria-invalid={Boolean(fieldErrors.displayName)}
                           placeholder="e.g. Alex Morgan"
-                          className={`min-h-[44px] rounded-xl px-4 text-[15px] text-[#191c1d] ${fieldErrors.displayName
+                          className={`min-h-[44px] rounded-xl px-4 text-[15px] text-[#202C3F] ${fieldErrors.displayName
                             ? 'bg-[#ffdad6]/25 border-[#ba1a1a]'
-                            : 'bg-[#ffffff] border-[#c7c6ca]'
+                            : 'bg-[#ffffff] border-[#CBD5E1]'
                             }`}
                         />
                         {fieldErrors.displayName && (
@@ -2010,7 +2010,7 @@ export function BuilderPage() {
                           value={headline}
                           onChange={(e) => setHeadline(e.target.value)}
                           placeholder="Managing Director • Nova Technologies"
-                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-4 text-[15px] text-[#202C3F]"
                         />
                       </div>
                       <div className="flex flex-col gap-1.5">
@@ -2021,7 +2021,7 @@ export function BuilderPage() {
                           value={address}
                           onChange={(e) => setAddress(e.target.value)}
                           placeholder="London, UK or Bengaluru, India"
-                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-4 text-[15px] text-[#202C3F]"
                         />
                       </div>
                     </div>
@@ -2043,17 +2043,17 @@ export function BuilderPage() {
                         onChange={(e) => setBio(e.target.value)}
                         rows={3}
                         placeholder="Short intro about your work, expertise, or brand..."
-                        className="rounded-xl bg-[#ffffff] border-[#c7c6ca] p-4 text-[15px] text-[#191c1d] resize-none"
+                        className="rounded-xl bg-[#ffffff] border-[#CBD5E1] p-4 text-[15px] text-[#202C3F] resize-none"
                       />
                     </div>
                   </div>
 
                   {/* Hairline Divider */}
-                  <div className="h-[1px] w-full bg-[#e1e3e4]" />
+                  <div className="h-[1px] w-full bg-[#DCE2EA]" />
 
                   {/* Direct Contact & Payment */}
                   <div className="flex flex-col gap-4">
-                    <h3 className="text-[18px] leading-snug font-semibold tracking-[-0.01em] text-[#191c1d]">
+                    <h3 className="text-[18px] leading-snug font-semibold tracking-[-0.01em] text-[#202C3F]">
                       Direct Contact &amp; Payment
                     </h3>
 
@@ -2067,7 +2067,7 @@ export function BuilderPage() {
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="+91 98200 12345"
-                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-4 text-[15px] text-[#202C3F]"
                         />
                       </div>
                       <div className="flex flex-col gap-1.5">
@@ -2079,7 +2079,7 @@ export function BuilderPage() {
                           value={whatsapp}
                           onChange={(e) => setWhatsapp(e.target.value)}
                           placeholder="+91 98200 12345"
-                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-4 text-[15px] text-[#202C3F]"
                         />
                       </div>
                       <div className="flex flex-col gap-1.5">
@@ -2091,7 +2091,7 @@ export function BuilderPage() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="alex@example.com"
-                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-4 text-[15px] text-[#202C3F]"
                         />
                       </div>
                       {templateId !== 'cinematic-noir' && (
@@ -2104,7 +2104,7 @@ export function BuilderPage() {
                             value={website}
                             onChange={(e) => setWebsite(e.target.value)}
                             placeholder="https://example.com"
-                            className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                            className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-4 text-[15px] text-[#202C3F]"
                           />
                         </div>
                       )}
@@ -2119,21 +2119,21 @@ export function BuilderPage() {
                           value={education}
                           onChange={(e) => setEducation(e.target.value)}
                           placeholder="e.g. Business Administration"
-                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-4 text-[15px] text-[#202C3F]"
                         />
                       </div>
                     )}
 
                     {/* UPI Payment & QR Section */}
-                    <div className="rounded-2xl bg-[#f3f4f5] p-5 flex flex-col gap-4">
+                    <div className="rounded-2xl bg-[#F3F4F6] p-5 flex flex-col gap-4">
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#191c1d]">
+                        <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#202C3F]">
                           UPI Payment &amp; QR
                         </span>
                         <button
                           type="button"
                           onClick={() => handleGenerateUpiQr()}
-                          className="inline-flex items-center gap-2 px-4 min-h-[38px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs font-medium text-[#ffffff] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-2 px-4 min-h-[38px] rounded-full bg-[#202C3F] hover:bg-[#151E2C] text-xs font-medium text-[#ffffff] transition-colors cursor-pointer"
                         >
                           <QrCode className="w-3.5 h-3.5" />
                           <span>Generate QR</span>
@@ -2153,7 +2153,7 @@ export function BuilderPage() {
                               setUpiQrError(null);
                             }}
                             placeholder="name@upi"
-                            className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 font-mono text-[14px] text-[#191c1d]"
+                            className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-3.5 font-mono text-[14px] text-[#202C3F]"
                           />
                         </div>
                         <div className="flex flex-col gap-1.5">
@@ -2168,7 +2168,7 @@ export function BuilderPage() {
                               setUpiQrError(null);
                             }}
                             placeholder="Payee display name"
-                            className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d]"
+                            className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-3.5 text-[15px] text-[#202C3F]"
                           />
                         </div>
                       </div>
@@ -2186,7 +2186,7 @@ export function BuilderPage() {
                             <img src={upiQrDataUrl} alt="Generated UPI QR" className="w-full h-full object-contain" />
                           </div>
                           <div className="min-w-0 space-y-1">
-                            <p className="text-[14px] font-semibold text-[#191c1d]">UPI QR Ready</p>
+                            <p className="text-[14px] font-semibold text-[#202C3F]">UPI QR Ready</p>
                             <p className="text-xs font-mono text-[#4B4B4B] truncate">{upiId.trim()}</p>
                             <p className="text-xs text-[#4B4B4B]">
                               Synced to live preview &amp; saved with profile.
@@ -2207,7 +2207,7 @@ export function BuilderPage() {
                       <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
                         {profileType === 'business' ? '04 — Personal Links & Bio' : '03 — Network Presence'}
                       </span>
-                      <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
+                      <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#202C3F]">
                         {profileType === 'business' ? 'Personal Links & Bio' : 'Social & Channel Links'}
                       </h2>
                       <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
@@ -2220,7 +2220,7 @@ export function BuilderPage() {
                       type="button"
                       disabled={profileType === 'business' && socialLinks.length >= 8}
                       onClick={handleAddSocial}
-                      className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs sm:text-sm font-medium text-[#ffffff] transition-colors shrink-0 self-start sm:self-auto cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] rounded-full bg-[#202C3F] hover:bg-[#151E2C] text-xs sm:text-sm font-medium text-[#ffffff] transition-colors shrink-0 self-start sm:self-auto cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Add Channel</span>
@@ -2239,7 +2239,7 @@ export function BuilderPage() {
                           value={bio}
                           onChange={(e) => setBio(e.target.value)}
                           placeholder="Short personal bio..."
-                          className="rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 py-3 text-[15px] text-[#191c1d]"
+                          className="rounded-xl bg-[#ffffff] border-[#CBD5E1] px-4 py-3 text-[15px] text-[#202C3F]"
                         />
                         {fieldErrors.bio && <p className="text-xs text-[#ba1a1a]">{fieldErrors.bio}</p>}
                       </div>
@@ -2251,7 +2251,7 @@ export function BuilderPage() {
                           value={locationOverride}
                           onChange={(e) => setLocationOverride(e.target.value)}
                           placeholder="Overrides company city/address on this employee card"
-                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                          className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-4 text-[15px] text-[#202C3F]"
                         />
                       </div>
                     </div>
@@ -2271,13 +2271,13 @@ export function BuilderPage() {
                       return (
                         <div
                           key={idx}
-                          className="p-3.5 sm:p-4 rounded-2xl bg-[#f3f4f5] flex flex-col gap-2"
+                          className="p-3.5 sm:p-4 rounded-2xl bg-[#F3F4F6] flex flex-col gap-2"
                         >
                           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                             <select
                               value={item.platform}
                               onChange={(e) => handleUpdateSocial(idx, 'platform', e.target.value)}
-                              className="min-h-[44px] sm:w-48 rounded-full bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] font-medium text-[#191c1d] shrink-0"
+                              className="min-h-[44px] sm:w-48 rounded-full bg-[#ffffff] border-[#CBD5E1] px-4 text-[15px] font-medium text-[#202C3F] shrink-0"
                             >
                               {SOCIAL_PLATFORMS.map((p) => {
                                 const isUsedElsewhere = socialLinks.some(
@@ -2296,7 +2296,7 @@ export function BuilderPage() {
                               value={rawUsername}
                               onChange={(e) => handleUpdateSocial(idx, 'username', e.target.value)}
                               placeholder={`Enter ${platformCfg.name} username`}
-                              className="flex-1 min-h-[44px] rounded-full bg-[#ffffff] border-[#c7c6ca] px-4 text-[15px] text-[#191c1d]"
+                              className="flex-1 min-h-[44px] rounded-full bg-[#ffffff] border-[#CBD5E1] px-4 text-[15px] text-[#202C3F]"
                             />
 
                             <div className="flex items-center justify-end gap-1 shrink-0">
@@ -2304,7 +2304,7 @@ export function BuilderPage() {
                                 type="button"
                                 onClick={() => handleMoveItem(socialLinks, setSocialLinks, idx, -1)}
                                 disabled={idx === 0}
-                                className="w-10 h-10 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#191c1d] disabled:opacity-30 transition-colors cursor-pointer"
+                                className="w-10 h-10 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#202C3F] disabled:opacity-30 transition-colors cursor-pointer"
                                 title="Move Up"
                                 aria-label="Move channel up"
                               >
@@ -2314,7 +2314,7 @@ export function BuilderPage() {
                                 type="button"
                                 onClick={() => handleMoveItem(socialLinks, setSocialLinks, idx, 1)}
                                 disabled={idx === socialLinks.length - 1}
-                                className="w-10 h-10 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#191c1d] disabled:opacity-30 transition-colors cursor-pointer"
+                                className="w-10 h-10 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#202C3F] disabled:opacity-30 transition-colors cursor-pointer"
                                 title="Move Down"
                                 aria-label="Move channel down"
                               >
@@ -2334,7 +2334,7 @@ export function BuilderPage() {
 
                           {generated ? (
                             <p className="text-xs font-mono text-[#4B4B4B] truncate px-2">
-                              Link: <span className="text-[#191c1d]">{generated.url}</span>
+                              Link: <span className="text-[#202C3F]">{generated.url}</span>
                             </p>
                           ) : validation.error ? (
                             <p className="text-xs text-[#ba1a1a] px-2">{validation.error}</p>
@@ -2362,7 +2362,7 @@ export function BuilderPage() {
                       <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
                         04 / Portfolio
                       </span>
-                      <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
+                      <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#202C3F]">
                         Ventures &amp; Companies
                       </h2>
                       <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
@@ -2372,16 +2372,16 @@ export function BuilderPage() {
                     <button
                       type="button"
                       onClick={handleAddBusiness}
-                      className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs sm:text-sm font-medium text-[#ffffff] transition-colors shrink-0 self-start sm:self-auto cursor-pointer"
+                      className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] rounded-full bg-[#202C3F] hover:bg-[#151E2C] text-xs sm:text-sm font-medium text-[#ffffff] transition-colors shrink-0 self-start sm:self-auto cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Add Venture</span>
                     </button>
                   </div>
 
-                  <div className="h-[1px] w-full bg-[#e1e3e4]" />
+                  <div className="h-[1px] w-full bg-[#DCE2EA]" />
 
-                  <div className="flex flex-col divide-y divide-[#e1e3e4]">
+                  <div className="flex flex-col divide-y divide-[#DCE2EA]">
                     {businesses.map((biz, idx) => (
                       <div key={biz.id || idx} className="py-5 first:pt-0 flex flex-col gap-4">
                         {/* Venture Header Row */}
@@ -2394,7 +2394,7 @@ export function BuilderPage() {
                               type="button"
                               onClick={() => handleMoveItem(businesses, setBusinesses, idx, -1)}
                               disabled={idx === 0}
-                              className="w-9 h-9 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#191c1d] disabled:opacity-30 transition-colors cursor-pointer"
+                              className="w-9 h-9 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#202C3F] disabled:opacity-30 transition-colors cursor-pointer"
                               title="Move Up"
                               aria-label="Move venture up"
                             >
@@ -2404,7 +2404,7 @@ export function BuilderPage() {
                               type="button"
                               onClick={() => handleMoveItem(businesses, setBusinesses, idx, 1)}
                               disabled={idx === businesses.length - 1}
-                              className="w-9 h-9 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#191c1d] disabled:opacity-30 transition-colors cursor-pointer"
+                              className="w-9 h-9 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#202C3F] disabled:opacity-30 transition-colors cursor-pointer"
                               title="Move Down"
                               aria-label="Move venture down"
                             >
@@ -2441,7 +2441,7 @@ export function BuilderPage() {
                                 );
                               }}
                               placeholder="e.g. Nova Technologies"
-                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d] w-full"
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-3.5 text-[15px] text-[#202C3F] w-full"
                             />
                           </div>
 
@@ -2462,7 +2462,7 @@ export function BuilderPage() {
                                 );
                               }}
                               placeholder="e.g. Founder & CEO"
-                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d] w-full"
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-3.5 text-[15px] text-[#202C3F] w-full"
                             />
                           </div>
                         </div>
@@ -2500,7 +2500,7 @@ export function BuilderPage() {
                                 );
                               }}
                               placeholder="Brief summary of venture"
-                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d] w-full"
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-3.5 text-[15px] text-[#202C3F] w-full"
                             />
                           </div>
 
@@ -2527,7 +2527,7 @@ export function BuilderPage() {
                                 );
                               }}
                               placeholder="https://example.com"
-                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 font-mono text-[13px] text-[#191c1d] w-full"
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-3.5 font-mono text-[13px] text-[#202C3F] w-full"
                             />
                           </div>
 
@@ -2552,7 +2552,7 @@ export function BuilderPage() {
                                 );
                               }}
                               placeholder="e.g. Kozhikode, Kerala"
-                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d] w-full"
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-3.5 text-[15px] text-[#202C3F] w-full"
                             />
                           </div>
                         </div>
@@ -2567,7 +2567,7 @@ export function BuilderPage() {
                         <button
                           type="button"
                           onClick={handleAddBusiness}
-                          className="inline-flex items-center gap-2.5 px-6 min-h-[44px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs sm:text-sm font-medium text-[#ffffff] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-2.5 px-6 min-h-[44px] rounded-full bg-[#202C3F] hover:bg-[#151E2C] text-xs sm:text-sm font-medium text-[#ffffff] transition-colors cursor-pointer"
                         >
                           <Plus className="w-4 h-4" />
                           <span>Add First Venture</span>
@@ -2586,7 +2586,7 @@ export function BuilderPage() {
                       <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
                         05 / Catalogue
                       </span>
-                      <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#191c1d]">
+                      <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#202C3F]">
                         Products &amp; Service Catalogue
                       </h2>
                       <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
@@ -2596,14 +2596,14 @@ export function BuilderPage() {
                     <button
                       type="button"
                       onClick={handleAddCatalogue}
-                      className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-xs sm:text-sm font-medium text-[#ffffff] transition-colors shrink-0 self-start sm:self-auto cursor-pointer"
+                      className="inline-flex items-center justify-center gap-2 px-5 min-h-[44px] rounded-full bg-[#202C3F] hover:bg-[#151E2C] text-xs sm:text-sm font-medium text-[#ffffff] transition-colors shrink-0 self-start sm:self-auto cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Add Item</span>
                     </button>
                   </div>
 
-                  <div className="flex flex-col divide-y divide-[#e1e3e4]">
+                  <div className="flex flex-col divide-y divide-[#DCE2EA]">
                     {catalogue.map((item, idx) => (
                       <div key={item.id || idx} className="py-5 first:pt-0 flex flex-col gap-4">
                         <div className="flex items-center justify-between">
@@ -2634,7 +2634,7 @@ export function BuilderPage() {
                                 setCatalogue(updated);
                               }}
                               placeholder="e.g. Executive NFC Card"
-                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px]"
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-3.5 text-[15px]"
                             />
                           </div>
                           <div className="flex flex-col gap-1.5">
@@ -2649,7 +2649,7 @@ export function BuilderPage() {
                                 updated[idx].itemType = e.target.value;
                                 setCatalogue(updated);
                               }}
-                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px] text-[#191c1d]"
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-3.5 text-[15px] text-[#202C3F]"
                             >
                               <option value="product">Product</option>
                               <option value="service">Service</option>
@@ -2667,7 +2667,7 @@ export function BuilderPage() {
                                 setCatalogue(updated);
                               }}
                               placeholder="₹2,499"
-                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px]"
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-3.5 text-[15px]"
                             />
                           </div>
                         </div>
@@ -2684,7 +2684,7 @@ export function BuilderPage() {
                               setCatalogue(updated);
                             }}
                             placeholder="Short product or service summary"
-                            className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 text-[15px]"
+                            className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-3.5 text-[15px]"
                           />
                         </div>
 
@@ -2701,7 +2701,7 @@ export function BuilderPage() {
                                 setCatalogue(updated);
                               }}
                               placeholder="https://..."
-                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 font-mono text-[13px]"
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-3.5 font-mono text-[13px]"
                             />
                           </div>
                           <div className="flex flex-col gap-1.5">
@@ -2716,7 +2716,7 @@ export function BuilderPage() {
                                 setCatalogue(updated);
                               }}
                               placeholder="https://wa.me/..."
-                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#c7c6ca] px-3.5 font-mono text-[13px]"
+                              className="min-h-[44px] rounded-xl bg-[#ffffff] border-[#CBD5E1] px-3.5 font-mono text-[13px]"
                             />
                           </div>
                         </div>
@@ -2735,13 +2735,13 @@ export function BuilderPage() {
               )}
 
               {/* Step Footer Navigation (Back / Next) */}
-              <div className="flex items-center justify-between pt-4 border-t border-[#e1e3e4]">
+              <div className="flex items-center justify-between pt-4 border-t border-[#DCE2EA]">
                 {prevTab ? (
                   <button
                     type="button"
                     disabled={isBusy}
                     onClick={() => setActiveTab(prevTab.id as any)}
-                    className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full text-sm font-medium text-[#4B4B4B] hover:text-[#191c1d] hover:bg-[#e7e8e9] transition-colors disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full text-sm font-medium text-[#4B4B4B] hover:text-[#202C3F] hover:bg-[#e7e8e9] transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     <ArrowLeft className="w-4 h-4" />
                     <span>Back</span>
@@ -2755,7 +2755,7 @@ export function BuilderPage() {
                     type="button"
                     disabled={isBusy}
                     onClick={() => setActiveTab(nextTab.id as any)}
-                    className="inline-flex items-center gap-2 min-h-[44px] px-6 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-sm font-medium text-[#191c1d] transition-colors disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-2 min-h-[44px] px-6 rounded-full bg-[#e7e8e9] hover:bg-[#DCE2EA] text-sm font-medium text-[#202C3F] transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     <span>Next</span>
                   </button>
@@ -2775,12 +2775,12 @@ export function BuilderPage() {
       </main>
 
       {/* Mobile Fixed Bottom Action Bar (< lg) */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#f8f9fa]/90 backdrop-blur-xl px-4 py-3 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#F3F4F6]/90 backdrop-blur-xl px-4 py-3 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
         <div className="flex items-center gap-2 max-w-lg mx-auto">
           <button
             type="button"
             onClick={() => setIsLookModalOpen(true)}
-            className="min-h-[44px] px-3.5 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] text-[#191c1d] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+            className="min-h-[44px] px-3.5 rounded-full bg-[#E5E7EB] hover:bg-[#DCE2EA] text-[#202C3F] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors shrink-0 cursor-pointer"
           >
             <Eye className="w-4 h-4" />
             <span>Preview</span>
@@ -2790,7 +2790,7 @@ export function BuilderPage() {
             type="button"
             onClick={() => handleSaveAction('draft')}
             disabled={isBusy}
-            className="flex-1 min-h-[44px] px-3.5 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-[#191c1d] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="flex-1 min-h-[44px] px-3.5 rounded-full bg-[#e7e8e9] hover:bg-[#DCE2EA] text-[#202C3F] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {isSavingDraft ? (
               <>
@@ -2807,7 +2807,7 @@ export function BuilderPage() {
             onClick={() => handleSaveAction('publish')}
             disabled={isBusy || missingCompanyName}
             title={missingCompanyName ? 'Complete your company profile first' : undefined}
-            className="flex-1 min-h-[44px] px-4 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="flex-1 min-h-[44px] px-4 rounded-full bg-[#202C3F] hover:bg-[#151E2C] text-[#ffffff] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {isPublishing ? (
               <>
@@ -2829,15 +2829,15 @@ export function BuilderPage() {
             onClick={() => setIsLookModalOpen(false)}
           />
 
-          <div className="relative z-10 w-full sm:max-w-md h-[94dvh] sm:h-[85vh] bg-[#ffffff] text-[#191c1d] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
-            <div className="w-full flex justify-center pt-3 pb-1 shrink-0 bg-[#f8f9fa]">
-              <div className="w-10 h-1 rounded-full bg-[#c7c6ca]" />
+          <div className="relative z-10 w-full sm:max-w-md h-[94dvh] sm:h-[85vh] bg-[#ffffff] text-[#202C3F] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+            <div className="w-full flex justify-center pt-3 pb-1 shrink-0 bg-[#F3F4F6]">
+              <div className="w-10 h-1 rounded-full bg-[#CBD5E1]" />
             </div>
 
-            <div className="px-5 py-3 bg-[#f8f9fa] border-b border-[#e1e3e4] flex items-center justify-between shrink-0">
+            <div className="px-5 py-3 bg-[#F3F4F6] border-b border-[#DCE2EA] flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="w-2 h-2 rounded-full bg-[#000000] shrink-0" />
-                <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#191c1d]">
+                <span className="w-2 h-2 rounded-full bg-[#202C3F] shrink-0" />
+                <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#202C3F]">
                   Live Smartphone Preview
                 </span>
                 <span className="text-xs text-[#4B4B4B] font-mono truncate">
@@ -2848,7 +2848,7 @@ export function BuilderPage() {
               <button
                 type="button"
                 onClick={() => setIsLookModalOpen(false)}
-                className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#191c1d] transition-colors cursor-pointer"
+                className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#202C3F] transition-colors cursor-pointer"
                 title="Close Preview"
                 aria-label="Close Preview"
               >
@@ -2860,11 +2860,11 @@ export function BuilderPage() {
               <ProfileRenderer key={templateId} profile={livePreviewData} />
             </div>
 
-            <div className="p-3.5 bg-[#f8f9fa] border-t border-[#e1e3e4] flex items-center justify-between gap-2.5 shrink-0 pb-safe">
+            <div className="p-3.5 bg-[#F3F4F6] border-t border-[#DCE2EA] flex items-center justify-between gap-2.5 shrink-0 pb-safe">
               <button
                 type="button"
                 onClick={() => setIsLookModalOpen(false)}
-                className="flex-1 min-h-[44px] px-4 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-[#191c1d] text-xs font-medium transition-colors text-center cursor-pointer"
+                className="flex-1 min-h-[44px] px-4 rounded-full bg-[#e7e8e9] hover:bg-[#DCE2EA] text-[#202C3F] text-xs font-medium transition-colors text-center cursor-pointer"
               >
                 Back to Editing
               </button>
@@ -2876,7 +2876,7 @@ export function BuilderPage() {
                   handleSaveAction('publish');
                 }}
                 disabled={isBusy}
-                className="flex-1 min-h-[44px] px-5 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+                className="flex-1 min-h-[44px] px-5 rounded-full bg-[#202C3F] hover:bg-[#151E2C] text-[#ffffff] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {isPublishing ? (
                   <>

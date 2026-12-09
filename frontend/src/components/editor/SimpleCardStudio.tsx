@@ -341,8 +341,8 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
               type="button"
               onClick={() => setActiveSide('front')}
               className={`min-h-[36px] px-5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${activeSide === 'front'
-                  ? 'bg-[#000000] text-[#ffffff]'
-                  : 'text-[#5f5e61] hover:text-[#000000]'
+                ? 'bg-[#000000] text-[#ffffff]'
+                : 'text-[#5f5e61] hover:text-[#000000]'
                 }`}
             >
               Front
@@ -351,8 +351,8 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
               type="button"
               onClick={() => setActiveSide('back')}
               className={`min-h-[36px] px-5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${activeSide === 'back'
-                  ? 'bg-[#000000] text-[#ffffff]'
-                  : 'text-[#5f5e61] hover:text-[#000000]'
+                ? 'bg-[#000000] text-[#ffffff]'
+                : 'text-[#5f5e61] hover:text-[#000000]'
                 }`}
             >
               Back
@@ -440,8 +440,8 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                 type="button"
                 onClick={() => setTemplateStyle('executive-minimal')}
                 className={`p-3.5 rounded-xl text-left transition-colors cursor-pointer ${templateStyle === 'executive-minimal'
-                    ? 'bg-[#ffffff] ring-1 ring-[#000000]'
-                    : 'bg-[#e7e8e9]/70 hover:bg-[#e7e8e9]'
+                  ? 'bg-[#ffffff] ring-1 ring-[#000000]'
+                  : 'bg-[#e7e8e9]/70 hover:bg-[#e7e8e9]'
                   }`}
               >
                 <div className="flex items-center justify-between mb-1">
@@ -455,8 +455,8 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                 type="button"
                 onClick={() => setTemplateStyle('signature-identity')}
                 className={`p-3.5 rounded-xl text-left transition-colors cursor-pointer ${templateStyle === 'signature-identity'
-                    ? 'bg-[#ffffff] ring-1 ring-[#000000]'
-                    : 'bg-[#e7e8e9]/70 hover:bg-[#e7e8e9]'
+                  ? 'bg-[#ffffff] ring-1 ring-[#000000]'
+                  : 'bg-[#e7e8e9]/70 hover:bg-[#e7e8e9]'
                   }`}
               >
                 <div className="flex items-center justify-between mb-1">
@@ -479,8 +479,8 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                       type="button"
                       onClick={() => setFontFilter(tab)}
                       className={`px-2.5 py-1 rounded-full text-[11px] font-medium capitalize transition-colors cursor-pointer ${fontFilter === tab
-                          ? 'bg-[#000000] text-[#ffffff]'
-                          : 'text-[#5f5e61] hover:text-[#000000]'
+                        ? 'bg-[#000000] text-[#ffffff]'
+                        : 'text-[#5f5e61] hover:text-[#000000]'
                         }`}
                     >
                       {tab}
@@ -500,8 +500,8 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                       type="button"
                       onClick={() => setSelectedFont(font.family)}
                       className={`px-3 py-2.5 rounded-xl text-left transition-colors cursor-pointer min-w-0 ${isSelected
-                          ? 'bg-[#ffffff] ring-1 ring-[#000000]'
-                          : 'bg-[#e7e8e9]/70 hover:bg-[#e7e8e9]'
+                        ? 'bg-[#ffffff] ring-1 ring-[#000000]'
+                        : 'bg-[#e7e8e9]/70 hover:bg-[#e7e8e9]'
                         }`}
                     >
                       <div className="flex items-center justify-between gap-1">
@@ -528,8 +528,8 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                       type="button"
                       onClick={() => setIsUpperCase(true)}
                       className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${isUpperCase
-                          ? 'bg-[#000000] text-[#ffffff]'
-                          : 'text-[#5f5e61] hover:text-[#000000]'
+                        ? 'bg-[#000000] text-[#ffffff]'
+                        : 'text-[#5f5e61] hover:text-[#000000]'
                         }`}
                     >
                       ALL CAPS
@@ -538,8 +538,8 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                       type="button"
                       onClick={() => setIsUpperCase(false)}
                       className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${!isUpperCase
-                          ? 'bg-[#000000] text-[#ffffff]'
-                          : 'text-[#5f5e61] hover:text-[#000000]'
+                        ? 'bg-[#000000] text-[#ffffff]'
+                        : 'text-[#5f5e61] hover:text-[#000000]'
                         }`}
                     >
                       Title case
@@ -554,8 +554,8 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                       type="button"
                       onClick={() => setTrackingMode('normal')}
                       className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${trackingMode === 'normal'
-                          ? 'bg-[#000000] text-[#ffffff]'
-                          : 'text-[#5f5e61] hover:text-[#000000]'
+                        ? 'bg-[#000000] text-[#ffffff]'
+                        : 'text-[#5f5e61] hover:text-[#000000]'
                         }`}
                     >
                       Tight
@@ -564,8 +564,8 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                       type="button"
                       onClick={() => setTrackingMode('wide')}
                       className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${trackingMode === 'wide'
-                          ? 'bg-[#000000] text-[#ffffff]'
-                          : 'text-[#5f5e61] hover:text-[#000000]'
+                        ? 'bg-[#000000] text-[#ffffff]'
+                        : 'text-[#5f5e61] hover:text-[#000000]'
                         }`}
                     >
                       Minimal wide
@@ -574,8 +574,8 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                       type="button"
                       onClick={() => setTrackingMode('ultra')}
                       className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${trackingMode === 'ultra'
-                          ? 'bg-[#000000] text-[#ffffff]'
-                          : 'text-[#5f5e61] hover:text-[#000000]'
+                        ? 'bg-[#000000] text-[#ffffff]'
+                        : 'text-[#5f5e61] hover:text-[#000000]'
                         }`}
                     >
                       Ultra
@@ -594,8 +594,8 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                       type="button"
                       onClick={() => setFoilFinish(opt.id)}
                       className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${active
-                          ? 'bg-[#000000] text-[#ffffff]'
-                          : 'bg-[#e7e8e9]/70 text-[#5f5e61] hover:text-[#000000]'
+                        ? 'bg-[#000000] text-[#ffffff]'
+                        : 'bg-[#e7e8e9]/70 text-[#5f5e61] hover:text-[#000000]'
                         }`}
                     >
                       <span
@@ -712,7 +712,7 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
 
             <div className="flex items-center justify-center gap-1.5 text-xs text-[#5f5e61] text-center pt-1">
               <ShieldCheck className="w-4 h-4 text-[#000000] shrink-0" />
-              <span>NTAG chip &middot; Direct checkout</span>
+
             </div>
           </div>
         </section>

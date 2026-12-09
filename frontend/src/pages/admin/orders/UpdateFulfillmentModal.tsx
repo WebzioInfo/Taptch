@@ -103,7 +103,7 @@ export function UpdateFulfillmentModal({
               <div className="text-sm font-semibold text-[#111111]">
                 Fulfillment Updated
               </div>
-              <p className="mt-1 text-xs text-[#5f5e61]">
+              <p className="mt-1 text-xs text-[#3B475B]">
                 Order #{order.orderNumber} is now{' '}
                 <span className="font-medium text-[#111111]">
                   {formatOrderStatusLabel(successStage)}
@@ -138,7 +138,7 @@ export function UpdateFulfillmentModal({
                       ? 'bg-[#111111] text-white'
                       : isCompleted
                         ? 'bg-[#f7f7f5] text-[#111111]'
-                        : 'bg-[#f7f7f5] text-[#77777b] opacity-70'
+                        : 'bg-[#f7f7f5] text-[#64748B] opacity-70'
                   }`}
                 >
                   <div className="flex items-center gap-2.5">
@@ -185,7 +185,7 @@ export function UpdateFulfillmentModal({
                   value={courierName}
                   onChange={(e) => setCourierName(e.target.value)}
                   placeholder="e.g. BlueDart, Delhivery"
-                  className="mt-1.5 h-10 w-full rounded-lg bg-white px-3 text-xs text-[#111111] placeholder:text-[#77777b] focus:outline-none focus:ring-1 focus:ring-[#111111]"
+                  className="mt-1.5 h-10 w-full rounded-lg bg-white px-3 text-xs text-[#111111] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#111111]"
                 />
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -202,7 +202,7 @@ export function UpdateFulfillmentModal({
                     value={trackingNumber}
                     onChange={(e) => setTrackingNumber(e.target.value)}
                     placeholder="AWB / Tracking ID"
-                    className="mt-1.5 h-10 w-full rounded-lg bg-white px-3 font-mono text-xs text-[#111111] placeholder:text-[#77777b] focus:outline-none focus:ring-1 focus:ring-[#111111]"
+                    className="mt-1.5 h-10 w-full rounded-lg bg-white px-3 font-mono text-xs text-[#111111] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#111111]"
                   />
                 </div>
                 <div>
@@ -218,7 +218,7 @@ export function UpdateFulfillmentModal({
                     value={trackingUrl}
                     onChange={(e) => setTrackingUrl(e.target.value)}
                     placeholder="https://..."
-                    className="mt-1.5 h-10 w-full rounded-lg bg-white px-3 font-mono text-xs text-[#111111] placeholder:text-[#77777b] focus:outline-none focus:ring-1 focus:ring-[#111111]"
+                    className="mt-1.5 h-10 w-full rounded-lg bg-white px-3 font-mono text-xs text-[#111111] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#111111]"
                   />
                 </div>
               </div>
@@ -245,7 +245,7 @@ export function UpdateFulfillmentModal({
               type="button"
               onClick={onClose}
               disabled={mutation.isPending}
-              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea] disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea] disabled:opacity-50"
             >
               Close
             </button>

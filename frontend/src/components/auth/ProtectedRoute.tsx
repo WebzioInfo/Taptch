@@ -21,7 +21,7 @@ export function ProtectedRoute({ children, allowedRoles, redirectTo = '/' }: Pro
   if (authState === 'INITIALIZING') {
     return (
       <div className="min-h-screen bg-[#F8F9FB] flex flex-col items-center justify-center p-4">
-        <Loader2 className="w-7 h-7 text-[#000000] animate-spin mb-2" />
+        <Loader2 className="w-7 h-7 text-[#202C3F] animate-spin mb-2" />
         <p className="text-xs font-medium text-[#666666]">Verifying session...</p>
       </div>
     );

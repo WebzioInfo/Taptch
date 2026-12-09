@@ -181,7 +181,7 @@ export function BulkIssueModal({ open, onClose, onIssued }: BulkIssueModalProps)
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-xl bg-[#f7f7f5] p-4">
-              <div className="text-[11px] font-medium uppercase tracking-wider text-[#77777b]">
+              <div className="text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
                 Issued
               </div>
               <div className="mt-1 flex items-center gap-2 font-mono text-2xl font-semibold text-[#111111]">
@@ -190,12 +190,12 @@ export function BulkIssueModal({ open, onClose, onIssued }: BulkIssueModalProps)
               </div>
             </div>
             <div className="rounded-xl bg-[#f7f7f5] p-4">
-              <div className="text-[11px] font-medium uppercase tracking-wider text-[#77777b]">
+              <div className="text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
                 Failed
               </div>
               <div className="mt-1 flex items-center gap-2 font-mono text-2xl font-semibold text-[#111111]">
                 <AlertCircle
-                  className={`h-5 w-5 ${result.failedCount > 0 ? 'text-[#991b1b]' : 'text-[#77777b]'}`}
+                  className={`h-5 w-5 ${result.failedCount > 0 ? 'text-[#991b1b]' : 'text-[#64748B]'}`}
                 />
                 {result.failedCount}
               </div>
@@ -209,7 +209,7 @@ export function BulkIssueModal({ open, onClose, onIssued }: BulkIssueModalProps)
                 <button
                   type="button"
                   onClick={handleDownloadFailedCsv}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#f3f4f5] px-3 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea]"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#F3F4F6] px-3 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea]"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Download failed CSV
@@ -239,14 +239,14 @@ export function BulkIssueModal({ open, onClose, onIssued }: BulkIssueModalProps)
       ) : (
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Mode Switcher */}
-          <div className="inline-flex rounded-xl bg-[#f3f4f5] p-1">
+          <div className="inline-flex rounded-xl bg-[#F3F4F6] p-1">
             <button
               type="button"
               onClick={() => setMode('quantity')}
               className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
                 mode === 'quantity'
                   ? 'bg-white text-[#111111] shadow-sm'
-                  : 'text-[#5f5e61] hover:text-[#111111]'
+                  : 'text-[#3B475B] hover:text-[#111111]'
               }`}
             >
               By quantity
@@ -257,7 +257,7 @@ export function BulkIssueModal({ open, onClose, onIssued }: BulkIssueModalProps)
               className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
                 mode === 'csv'
                   ? 'bg-white text-[#111111] shadow-sm'
-                  : 'text-[#5f5e61] hover:text-[#111111]'
+                  : 'text-[#3B475B] hover:text-[#111111]'
               }`}
             >
               Chip UIDs / CSV
@@ -277,7 +277,7 @@ export function BulkIssueModal({ open, onClose, onIssued }: BulkIssueModalProps)
 
           {bulkMutation.isPending && (
             <div aria-live="polite" className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs text-[#5f5e61]">
+              <div className="flex items-center justify-between text-xs text-[#3B475B]">
                 <span>Provisioning NFC cards...</span>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               </div>
@@ -301,7 +301,7 @@ export function BulkIssueModal({ open, onClose, onIssued }: BulkIssueModalProps)
                   <div className="truncate text-sm font-medium text-[#111111]">
                     {selectedCustomer.name || 'Unnamed customer'}
                   </div>
-                  <div className="truncate font-mono text-xs text-[#5f5e61]">
+                  <div className="truncate font-mono text-xs text-[#3B475B]">
                     {selectedCustomer.email}
                   </div>
                 </div>
@@ -317,24 +317,24 @@ export function BulkIssueModal({ open, onClose, onIssued }: BulkIssueModalProps)
             ) : (
               <div className="mt-1.5 space-y-2">
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#77777b]" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
                   <input
                     id="bulk-customer-search"
                     type="text"
                     value={customerSearch}
                     onChange={(e) => setCustomerSearch(e.target.value)}
                     placeholder="Search active customer by name or email..."
-                    className="h-10 w-full rounded-xl bg-[#f7f7f5] pl-9 pr-3 text-sm text-[#111111] placeholder:text-[#77777b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111]"
+                    className="h-10 w-full rounded-xl bg-[#f7f7f5] pl-9 pr-3 text-sm text-[#111111] placeholder:text-[#64748B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111]"
                   />
                 </div>
                 <div className="max-h-36 overflow-y-auto rounded-xl bg-[#f7f7f5] divide-y divide-[#ececef]">
                   {customersQuery.isLoading ? (
-                    <div className="flex items-center gap-2 px-3.5 py-3 text-xs text-[#5f5e61]">
+                    <div className="flex items-center gap-2 px-3.5 py-3 text-xs text-[#3B475B]">
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       Loading customers...
                     </div>
                   ) : customers.length === 0 ? (
-                    <div className="px-3.5 py-3 text-xs text-[#77777b]">
+                    <div className="px-3.5 py-3 text-xs text-[#64748B]">
                       No active customers found.
                     </div>
                   ) : (
@@ -349,7 +349,7 @@ export function BulkIssueModal({ open, onClose, onIssued }: BulkIssueModalProps)
                           <div className="truncate text-xs font-medium text-[#111111]">
                             {u.name || 'Unnamed customer'}
                           </div>
-                          <div className="truncate font-mono text-[11px] text-[#5f5e61]">
+                          <div className="truncate font-mono text-[11px] text-[#3B475B]">
                             {u.email}
                           </div>
                         </div>
@@ -393,7 +393,7 @@ export function BulkIssueModal({ open, onClose, onIssued }: BulkIssueModalProps)
                 value={orderId}
                 onChange={(e) => setOrderId(e.target.value)}
                 placeholder="Link to an existing order ID"
-                className="mt-1.5 h-10 w-full rounded-xl bg-[#f7f7f5] px-3 font-mono text-xs text-[#111111] placeholder:text-[#77777b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111]"
+                className="mt-1.5 h-10 w-full rounded-xl bg-[#f7f7f5] px-3 font-mono text-xs text-[#111111] placeholder:text-[#64748B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111]"
               />
             </div>
           </div>
@@ -423,7 +423,7 @@ export function BulkIssueModal({ open, onClose, onIssued }: BulkIssueModalProps)
                 <label htmlFor="bulk-uids" className="block text-xs font-medium text-[#111111]">
                   Chip UIDs (one per line, or upload CSV)
                 </label>
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#f3f4f5] px-3 py-1.5 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea]">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#F3F4F6] px-3 py-1.5 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea]">
                   <Upload className="h-3.5 w-3.5" />
                   Upload CSV
                   <input
@@ -440,7 +440,7 @@ export function BulkIssueModal({ open, onClose, onIssued }: BulkIssueModalProps)
                 value={rawUids}
                 onChange={(e) => setRawUids(e.target.value)}
                 placeholder={'04:A3:22:1B:8C:4F:80\n04:B1:19:3C:7A:2D:11'}
-                className="w-full rounded-xl bg-[#f7f7f5] p-3 font-mono text-xs text-[#111111] placeholder:text-[#77777b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111]"
+                className="w-full rounded-xl bg-[#f7f7f5] p-3 font-mono text-xs text-[#111111] placeholder:text-[#64748B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111]"
               />
               <div className="flex flex-wrap items-center gap-3 text-xs">
                 <span className="font-mono text-[#166534]">
@@ -460,7 +460,7 @@ export function BulkIssueModal({ open, onClose, onIssued }: BulkIssueModalProps)
               type="button"
               onClick={onClose}
               disabled={bulkMutation.isPending}
-              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111] transition-colors hover:bg-[#e8e8ea] disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111] transition-colors hover:bg-[#e8e8ea] disabled:opacity-50"
             >
               Cancel
             </button>

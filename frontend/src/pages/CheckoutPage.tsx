@@ -11,8 +11,8 @@
  *   Desktop: Stepper progress indicator, sticky order summary card, and inline navigation CTAs
  *   Mobile: Compact horizontal stepper, mobile-first single column, expandable summary drawer, sticky bottom action bar
  * - Light + Orange Design System:
- *   Background #F8F9FA, pure white surface cards, TAPTCH safety orange (#000000) primary accents & buttons with white text,
- *   subtle light grey borders (#E5E7EB), soft orange selected states (#FFF8F3 / border #000000), minimal natural shadows.
+ *   Background #F3F4F6, pure white surface cards, TAPTCH safety orange (#202C3F) primary accents & buttons with white text,
+ *   subtle light grey borders (#E5E7EB), soft orange selected states (#FFF8F3 / border #202C3F), minimal natural shadows.
  */
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
@@ -1298,15 +1298,15 @@ export function CheckoutPage() {
   };
 
   return (
-    <div data-theme="light" className="min-h-dvh bg-[#f3f4f5] text-[#191c1d] flex flex-col">
+    <div data-theme="light" className="min-h-dvh bg-[#F3F4F6] text-[#202C3F] flex flex-col">
       {/* Monochrome Checkout Header */}
-      <header className="sticky top-0 z-30 bg-[#f8f9fa]/90 backdrop-blur-xl border-b border-[#e1e3e4]">
+      <header className="sticky top-0 z-30 bg-[#F3F4F6]/90 backdrop-blur-xl border-b border-[#DCE2EA]">
         <div className="max-w-[1280px] mx-auto px-[clamp(16px,4vw,32px)] h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => navigate(-1)}
-              className="w-10 h-10 -ml-2 rounded-full text-[#191c1d] hover:bg-[#edeeef] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              className="w-10 h-10 -ml-2 rounded-full text-[#202C3F] hover:bg-[#E5E7EB] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
               title="Go Back"
               aria-label="Go back"
             >
@@ -1320,14 +1320,14 @@ export function CheckoutPage() {
               aria-label="Taptch Home"
             >
               <BrandLogo variant="symbol" className="w-6 h-6 shrink-0" />
-              <span className="font-medium tracking-[-0.03em] text-lg text-[#000000] lowercase truncate">
+              <span className="font-medium tracking-[-0.03em] text-lg text-[#202C3F] lowercase truncate">
                 {defaultBrandConfig.name.toLowerCase()}.
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs text-[#5f5e61] font-medium shrink-0">
-            <Lock className="w-3.5 h-3.5 text-[#000000]" />
+          <div className="flex items-center gap-1.5 text-xs text-[#3B475B] font-medium shrink-0">
+            <Lock className="w-3.5 h-3.5 text-[#202C3F]" />
             <span className="hidden sm:inline">256-Bit Encrypted Checkout</span>
             <span className="sm:hidden">Secure</span>
           </div>
@@ -1336,9 +1336,9 @@ export function CheckoutPage() {
         {/* 3-Step Monochrome Progress Indicator */}
         <div className="max-w-xl mx-auto px-[clamp(16px,4vw,32px)] pb-3">
           <div className="flex items-center justify-between relative">
-            <div className="absolute left-5 right-5 top-3.5 -translate-y-1/2 h-[1px] bg-[#c7c6ca] z-0" />
+            <div className="absolute left-5 right-5 top-3.5 -translate-y-1/2 h-[1px] bg-[#CBD5E1] z-0" />
             <div
-              className="absolute left-5 top-3.5 -translate-y-1/2 h-[1.5px] bg-[#000000] transition-all duration-300 z-0"
+              className="absolute left-5 top-3.5 -translate-y-1/2 h-[1.5px] bg-[#202C3F] transition-all duration-300 z-0"
               style={{ width: `${((currentStep - 1) / (STEPS.length - 1)) * (100 - (100 / STEPS.length))}%` }}
             />
             {STEPS.map((step) => {
@@ -1362,18 +1362,18 @@ export function CheckoutPage() {
                 >
                   <div
                     className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-medium transition-colors ${isPassed || isCurrent
-                      ? 'bg-[#000000] text-[#ffffff]'
-                      : 'bg-[#f3f4f5] text-[#5f5e61] border border-[#c7c6ca]'
+                      ? 'bg-[#202C3F] text-[#ffffff]'
+                      : 'bg-[#F3F4F6] text-[#3B475B] border border-[#CBD5E1]'
                       }`}
                   >
                     {isPassed ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : step.id}
                   </div>
                   <span
                     className={`text-xs mt-1 transition-colors ${isCurrent
-                      ? 'text-[#000000] font-medium'
+                      ? 'text-[#202C3F] font-medium'
                       : isPassed
-                        ? 'text-[#191c1d]'
-                        : 'text-[#5f5e61]'
+                        ? 'text-[#202C3F]'
+                        : 'text-[#3B475B]'
                       }`}
                   >
                     {step.label}
@@ -1385,7 +1385,7 @@ export function CheckoutPage() {
         </div>
       </header>
 
-      {/* Main Content Area (Flat, Grounded Directly on #f3f4f5) */}
+      {/* Main Content Area (Flat, Grounded Directly on #F3F4F6) */}
       <main className="flex-1 max-w-[1280px] w-full mx-auto px-[clamp(16px,4vw,32px)] py-6 sm:py-10 pb-32 lg:pb-16">
         {formBannerError && (
           <div className="mb-8 py-4 border-y border-[#ba1a1a]/30 text-[#93000a] flex items-start gap-3 text-xs sm:text-sm">
@@ -1409,7 +1409,7 @@ export function CheckoutPage() {
                       const redirect = encodeURIComponent(window.location.pathname + window.location.search);
                       navigate(`/login?redirect=${redirect}`);
                     }}
-                    className="min-h-[40px] px-5 py-2 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] font-medium text-xs transition-colors cursor-pointer"
+                    className="min-h-[40px] px-5 py-2 rounded-full bg-[#202C3F] hover:bg-[#151E2C] text-[#ffffff] font-medium text-xs transition-colors cursor-pointer"
                   >
                     Sign In to Account
                   </button>
@@ -1419,7 +1419,7 @@ export function CheckoutPage() {
                       const redirect = encodeURIComponent(window.location.pathname + window.location.search);
                       navigate(`/register?redirect=${redirect}`);
                     }}
-                    className="min-h-[40px] px-5 py-2 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-[#000000] font-medium text-xs transition-colors cursor-pointer"
+                    className="min-h-[40px] px-5 py-2 rounded-full bg-[#e7e8e9] hover:bg-[#DCE2EA] text-[#202C3F] font-medium text-xs transition-colors cursor-pointer"
                   >
                     Create Free Account
                   </button>
@@ -1452,24 +1452,24 @@ export function CheckoutPage() {
             {currentStep === 1 && (
               <div className="space-y-8">
                 <div className="min-w-0">
-                  <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#5f5e61] block mb-1">
+                  <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#3B475B] block mb-1">
                     Step 01 · Verification
                   </span>
-                  <h2 className="text-2xl sm:text-[28px] font-medium tracking-[-0.02em] text-[#000000]">
+                  <h2 className="text-2xl sm:text-[28px] font-medium tracking-[-0.02em] text-[#202C3F]">
                     Selected NFC Smart Card
                   </h2>
-                  <p className="text-sm text-[#5f5e61] mt-1">
+                  <p className="text-sm text-[#3B475B] mt-1">
                     Review your selected card, preview artwork, and choose quantity.
                   </p>
                 </div>
 
                 {isProductLoading ? (
-                  <div className="py-5 border-y border-[#e1e3e4] flex items-center justify-between gap-3 animate-pulse">
+                  <div className="py-5 border-y border-[#DCE2EA] flex items-center justify-between gap-3 animate-pulse">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-16 h-10 rounded-lg bg-[#e7e8e9] shrink-0" />
                       <div className="space-y-2">
                         <div className="h-4 w-40 rounded-full bg-[#e7e8e9]" />
-                        <div className="h-3 w-24 rounded-full bg-[#edeeef]" />
+                        <div className="h-3 w-24 rounded-full bg-[#E5E7EB]" />
                       </div>
                     </div>
                     <div className="h-5 w-16 rounded-full bg-[#e7e8e9]" />
@@ -1480,13 +1480,13 @@ export function CheckoutPage() {
                     <button
                       type="button"
                       onClick={() => refetchProduct()}
-                      className="min-h-[36px] px-4 py-1.5 rounded-full bg-[#e7e8e9] text-[#000000] font-medium shrink-0 cursor-pointer"
+                      className="min-h-[36px] px-4 py-1.5 rounded-full bg-[#e7e8e9] text-[#202C3F] font-medium shrink-0 cursor-pointer"
                     >
                       Retry
                     </button>
                   </div>
                 ) : (
-                  <div className="py-3.5 border-y border-[#e1e3e4] flex items-center justify-between gap-4">
+                  <div className="py-3.5 border-y border-[#DCE2EA] flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3.5 min-w-0">
                       {cardDesign && resolvedDesignTheme && (
                         <NfcCardArtwork
@@ -1498,10 +1498,10 @@ export function CheckoutPage() {
                         />
                       )}
                       <div className="min-w-0">
-                        <p className="text-base font-medium text-[#000000] wrap-anywhere">
+                        <p className="text-base font-medium text-[#202C3F] wrap-anywhere">
                           {selectedCatalogProduct?.name || getProductName(cardMaterial)}
                         </p>
-                        <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-[#5f5e61]">
+                        <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-[#3B475B]">
                           <span className="uppercase">{cardMaterial}</span>
                           <span>&middot;</span>
                           <span className="inline-flex items-center gap-1.5">
@@ -1509,7 +1509,7 @@ export function CheckoutPage() {
                               className="w-2.5 h-2.5 rounded-full ring-1 ring-black/15 shrink-0"
                               style={{
                                 backgroundColor:
-                                  selectedCatalogProduct?.color || matchedCatalogVariant?.color || '#000000',
+                                  selectedCatalogProduct?.color || matchedCatalogVariant?.color || '#202C3F',
                               }}
                             />
                             <span className="wrap-anywhere">
@@ -1525,26 +1525,26 @@ export function CheckoutPage() {
                       ) : isPricingError || unitPrice === null ? (
                         <span className="text-xs font-medium text-[#ba1a1a]">Unavailable</span>
                       ) : (
-                        <span className="text-base font-medium text-[#000000] tabular-nums">
+                        <span className="text-base font-medium text-[#202C3F] tabular-nums">
                           ₹{unitPrice.toLocaleString('en-IN')}
                         </span>
                       )}
-                      <span className="block text-[11px] text-[#5f5e61]">per card</span>
+                      <span className="block text-[11px] text-[#3B475B]">per card</span>
                     </div>
                   </div>
                 )}
 
                 {/* Mobile Inline Coupon Code Section (immediately under card details on <1024px) */}
-                <div className="lg:hidden bg-[#ffffff] rounded-[20px] p-4 border border-[#e1e3e4] space-y-2.5">
+                <div className="lg:hidden bg-[#ffffff] rounded-[20px] p-4 border border-[#DCE2EA] space-y-2.5">
                   <label
                     htmlFor="mobile-inline-coupon-input"
-                    className="text-xs font-medium text-[#000000] flex items-center gap-1.5"
+                    className="text-xs font-medium text-[#202C3F] flex items-center gap-1.5"
                   >
-                    <Ticket className="w-3.5 h-3.5 text-[#5f5e61]" />
+                    <Ticket className="w-3.5 h-3.5 text-[#3B475B]" />
                     <span>Promo / Coupon Code</span>
                   </label>
                   {appliedCoupon ? (
-                    <div className="flex items-center justify-between gap-2 rounded-lg bg-[#f3f4f5] px-3 py-2 text-xs">
+                    <div className="flex items-center justify-between gap-2 rounded-lg bg-[#F3F4F6] px-3 py-2 text-xs">
                       <div className="min-w-0">
                         <span className="font-mono font-semibold text-[#1F7A4D]">
                           {appliedCoupon.code}
@@ -1556,7 +1556,7 @@ export function CheckoutPage() {
                       <button
                         type="button"
                         onClick={handleRemoveCoupon}
-                        className="text-xs font-medium text-[#5f5e61] hover:text-[#000000] px-2 py-1 rounded shrink-0"
+                        className="text-xs font-medium text-[#3B475B] hover:text-[#202C3F] px-2 py-1 rounded shrink-0"
                       >
                         Remove
                       </button>
@@ -1578,13 +1578,13 @@ export function CheckoutPage() {
                           }
                         }}
                         placeholder="Enter coupon code"
-                        className="flex-1 min-w-0 px-3 py-2.5 text-xs font-mono uppercase bg-[#ffffff] border border-[#e1e3e4] rounded-lg focus:outline-none focus:border-[#000000]"
+                        className="flex-1 min-w-0 px-3 py-2.5 text-xs font-mono uppercase bg-[#ffffff] border border-[#DCE2EA] rounded-lg focus:outline-none focus:border-[#202C3F]"
                       />
                       <button
                         type="button"
                         onClick={() => handleApplyCoupon()}
                         disabled={isValidatingCoupon || !couponInput.trim()}
-                        className="px-4 py-2.5 rounded-lg text-xs font-medium bg-[#000000] text-[#ffffff] hover:bg-[#1c1b1c] disabled:opacity-40 shrink-0 min-h-[40px]"
+                        className="px-4 py-2.5 rounded-lg text-xs font-medium bg-[#202C3F] text-[#ffffff] hover:bg-[#151E2C] disabled:opacity-40 shrink-0 min-h-[40px]"
                       >
                         {isValidatingCoupon ? 'Applying...' : 'Apply'}
                       </button>
@@ -1600,14 +1600,14 @@ export function CheckoutPage() {
                 {/* Live Card Artwork Preview (Flat, No Border Box) */}
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <span className="text-sm font-medium text-[#000000]">Live Card Artwork Preview</span>
+                    <span className="text-sm font-medium text-[#202C3F]">Live Card Artwork Preview</span>
                     <div className="inline-flex items-center p-1 rounded-full bg-[#e7e8e9]">
                       <button
                         type="button"
                         onClick={() => setPreviewSide('front')}
                         className={`min-h-[34px] text-xs px-4 py-1 rounded-full font-medium transition-colors cursor-pointer ${previewSide === 'front'
-                          ? 'bg-[#000000] text-[#ffffff]'
-                          : 'text-[#5f5e61] hover:text-[#000000]'
+                          ? 'bg-[#202C3F] text-[#ffffff]'
+                          : 'text-[#3B475B] hover:text-[#202C3F]'
                           }`}
                       >
                         Front Side
@@ -1616,8 +1616,8 @@ export function CheckoutPage() {
                         type="button"
                         onClick={() => setPreviewSide('back')}
                         className={`min-h-[34px] text-xs px-4 py-1 rounded-full font-medium transition-colors cursor-pointer ${previewSide === 'back'
-                          ? 'bg-[#000000] text-[#ffffff]'
-                          : 'text-[#5f5e61] hover:text-[#000000]'
+                          ? 'bg-[#202C3F] text-[#ffffff]'
+                          : 'text-[#3B475B] hover:text-[#202C3F]'
                           }`}
                       >
                         Back Side
@@ -1628,8 +1628,8 @@ export function CheckoutPage() {
                   <div className="w-full max-w-[360px] mx-auto flex flex-col items-center">
                     {isCardDesignLoading || isDesignLoading || isRenderingArtwork ? (
                       <div className="w-full aspect-[1.586/1] rounded-[14px] bg-[#e7e8e9] flex flex-col items-center justify-center p-4 space-y-2 animate-pulse">
-                        <Loader2 className="w-6 h-6 animate-spin text-[#000000]" />
-                        <span className="text-xs text-[#5f5e61]">Loading custom artwork...</span>
+                        <Loader2 className="w-6 h-6 animate-spin text-[#202C3F]" />
+                        <span className="text-xs text-[#3B475B]">Loading custom artwork...</span>
                       </div>
                     ) : cardDesign && resolvedDesignTheme ? (
                       <>
@@ -1645,7 +1645,7 @@ export function CheckoutPage() {
                         <button
                           type="button"
                           onClick={() => setPreviewSide(previewSide === 'front' ? 'back' : 'front')}
-                          className="mt-4 min-h-[38px] px-4 py-1.5 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-[#000000] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                          className="mt-4 min-h-[38px] px-4 py-1.5 rounded-full bg-[#e7e8e9] hover:bg-[#DCE2EA] text-[#202C3F] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                         >
                           <span>{previewSide === 'front' ? 'Flip to back' : 'Flip to front'}</span>
                         </button>
@@ -1659,20 +1659,20 @@ export function CheckoutPage() {
                             const qs = params.toString();
                             navigate(`/studio/${encodeURIComponent(cardDesign.productId)}${qs ? `?${qs}` : ''}`);
                           }}
-                          className="mt-3 text-xs font-medium text-[#000000] hover:underline underline-offset-4 text-center cursor-pointer"
+                          className="mt-3 text-xs font-medium text-[#202C3F] hover:underline underline-offset-4 text-center cursor-pointer"
                         >
                           Customize in Design Studio
                         </button>
                       </>
                     ) : (
                       <div className="py-6 text-center space-y-3">
-                        <p className="text-sm font-medium text-[#000000]">
+                        <p className="text-sm font-medium text-[#202C3F]">
                           {cardDesignError || 'Design not found. Back to Studio'}
                         </p>
                         <button
                           type="button"
                           onClick={() => navigate(canonicalProductId ? `/studio/${encodeURIComponent(canonicalProductId)}` : '/nfc-cards')}
-                          className="min-h-[40px] px-5 py-2 rounded-full bg-[#000000] text-[#ffffff] text-xs font-medium cursor-pointer"
+                          className="min-h-[40px] px-5 py-2 rounded-full bg-[#202C3F] text-[#ffffff] text-xs font-medium cursor-pointer"
                         >
                           {canonicalProductId ? 'Back to Studio' : 'Browse NFC Cards'}
                         </button>
@@ -1681,37 +1681,37 @@ export function CheckoutPage() {
                   </div>
 
                   {/* Technical Specifications Accordion (Borderless Hairline) */}
-                  <div className="border-t border-[#e1e3e4] pt-2">
+                  <div className="border-t border-[#DCE2EA] pt-2">
                     <button
                       type="button"
                       onClick={() => setShowTechSpecs(!showTechSpecs)}
                       className="w-full py-3.5 flex items-center justify-between text-left hover:opacity-75 transition-opacity cursor-pointer"
                     >
-                      <span className="text-sm font-medium text-[#000000] flex items-center gap-2">
-                        <Layers className="w-4 h-4 text-[#5f5e61]" />
+                      <span className="text-sm font-medium text-[#202C3F] flex items-center gap-2">
+                        <Layers className="w-4 h-4 text-[#3B475B]" />
                         Technical Specifications
                       </span>
                       <ChevronDown
-                        className={`w-4 h-4 text-[#5f5e61] transition-transform ${showTechSpecs ? 'rotate-180' : ''}`}
+                        className={`w-4 h-4 text-[#3B475B] transition-transform ${showTechSpecs ? 'rotate-180' : ''}`}
                       />
                     </button>
                     {showTechSpecs && (
-                      <div className="pb-4 text-xs text-[#5f5e61] divide-y divide-[#e1e3e4]">
+                      <div className="pb-4 text-xs text-[#3B475B] divide-y divide-[#DCE2EA]">
                         <div className="flex justify-between gap-4 py-2.5">
                           <span>Chip Type</span>
-                          <span className="text-[#000000] font-medium font-mono text-right">NXP NTAG213 / NTAG216</span>
+                          <span className="text-[#202C3F] font-medium font-mono text-right">NXP NTAG213 / NTAG216</span>
                         </div>
                         <div className="flex justify-between gap-4 py-2.5">
                           <span>Operating Frequency</span>
-                          <span className="text-[#000000] font-medium font-mono text-right">13.56 MHz (ISO 14443A)</span>
+                          <span className="text-[#202C3F] font-medium font-mono text-right">13.56 MHz (ISO 14443A)</span>
                         </div>
                         <div className="flex justify-between gap-4 py-2.5">
                           <span>Compatibility</span>
-                          <span className="text-[#000000] font-medium text-right">iPhone (iOS 13+) &amp; NFC Android</span>
+                          <span className="text-[#202C3F] font-medium text-right">iPhone (iOS 13+) &amp; NFC Android</span>
                         </div>
                         <div className="flex justify-between gap-4 py-2.5">
                           <span>Durability</span>
-                          <span className="text-[#000000] font-medium text-right">IP68 Water-resistant</span>
+                          <span className="text-[#202C3F] font-medium text-right">IP68 Water-resistant</span>
                         </div>
                       </div>
                     )}
@@ -1725,13 +1725,13 @@ export function CheckoutPage() {
               <div className="space-y-6">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#5f5e61] block mb-1">
+                    <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#3B475B] block mb-1">
                       Step 02 · Logistics
                     </span>
-                    <h2 className="text-2xl sm:text-[28px] font-medium tracking-[-0.02em] text-[#000000]">
+                    <h2 className="text-2xl sm:text-[28px] font-medium tracking-[-0.02em] text-[#202C3F]">
                       Delivery Address
                     </h2>
-                    <p className="text-sm text-[#5f5e61] mt-1">
+                    <p className="text-sm text-[#3B475B] mt-1">
                       Choose where you want your physical NFC smart card delivered.
                     </p>
                   </div>
@@ -1740,7 +1740,7 @@ export function CheckoutPage() {
                     <button
                       type="button"
                       onClick={() => setShowAddressPicker(true)}
-                      className="min-h-[44px] text-xs font-medium text-[#000000] hover:underline underline-offset-4 shrink-0 cursor-pointer"
+                      className="min-h-[44px] text-xs font-medium text-[#202C3F] hover:underline underline-offset-4 shrink-0 cursor-pointer"
                     >
                       Change
                     </button>
@@ -1749,18 +1749,18 @@ export function CheckoutPage() {
 
                 {savedAddresses.length > 0 && !isAddingNewAddress && selectedSavedAddress ? (
                   <div className="space-y-6">
-                    <div className="py-5 border-y border-[#e1e3e4] space-y-3">
+                    <div className="py-5 border-y border-[#DCE2EA] space-y-3">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-base font-medium text-[#000000] wrap-anywhere">
+                          <p className="text-base font-medium text-[#202C3F] wrap-anywhere">
                             {selectedSavedAddress.recipientName}
                           </p>
-                          <p className="text-xs text-[#5f5e61] mt-0.5 flex flex-wrap items-center gap-1.5">
+                          <p className="text-xs text-[#3B475B] mt-0.5 flex flex-wrap items-center gap-1.5">
                             <span>{selectedSavedAddress.customLabel || selectedSavedAddress.label}</span>
                             {selectedSavedAddress.isDefault && (
                               <>
                                 <span>&middot;</span>
-                                <span className="text-[#000000] font-medium">Default</span>
+                                <span className="text-[#202C3F] font-medium">Default</span>
                               </>
                             )}
                           </p>
@@ -1768,22 +1768,22 @@ export function CheckoutPage() {
                         <button
                           type="button"
                           onClick={() => handleStartEditAddress(selectedSavedAddress)}
-                          className="min-h-[44px] inline-flex items-center gap-1.5 text-xs font-medium text-[#000000] hover:underline underline-offset-4 shrink-0 cursor-pointer"
+                          className="min-h-[44px] inline-flex items-center gap-1.5 text-xs font-medium text-[#202C3F] hover:underline underline-offset-4 shrink-0 cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                           <span>Edit</span>
                         </button>
                       </div>
 
-                      <div className="text-sm text-[#191c1d] space-y-1 leading-relaxed wrap-anywhere">
+                      <div className="text-sm text-[#202C3F] space-y-1 leading-relaxed wrap-anywhere">
                         <p>{selectedSavedAddress.addressLine1}</p>
                         {selectedSavedAddress.addressLine2 && <p>{selectedSavedAddress.addressLine2}</p>}
                         <p>
                           {selectedSavedAddress.city}, {selectedSavedAddress.state} –{' '}
-                          <span className="font-medium text-[#000000]">{selectedSavedAddress.postalCode}</span>
+                          <span className="font-medium text-[#202C3F]">{selectedSavedAddress.postalCode}</span>
                         </p>
-                        <p className="text-xs text-[#5f5e61] pt-1 font-mono wrap-anywhere">
-                          Phone: <span className="text-[#000000]">{selectedSavedAddress.phone}</span>
+                        <p className="text-xs text-[#3B475B] pt-1 font-mono wrap-anywhere">
+                          Phone: <span className="text-[#202C3F]">{selectedSavedAddress.phone}</span>
                         </p>
                       </div>
 
@@ -1791,7 +1791,7 @@ export function CheckoutPage() {
                         <button
                           type="button"
                           onClick={() => setShowAddressPicker(true)}
-                          className="min-h-[44px] text-left text-xs font-medium text-[#000000] hover:underline underline-offset-4 cursor-pointer"
+                          className="min-h-[44px] text-left text-xs font-medium text-[#202C3F] hover:underline underline-offset-4 cursor-pointer"
                         >
                           Select a different address
                         </button>
@@ -1818,16 +1818,16 @@ export function CheckoutPage() {
                             setEditingAddress(null);
                             setIsAddingNewAddress(true);
                           }}
-                          className="min-h-[44px] text-left text-xs font-medium text-[#5f5e61] hover:text-[#000000] inline-flex items-center gap-1.5 cursor-pointer"
+                          className="min-h-[44px] text-left text-xs font-medium text-[#3B475B] hover:text-[#202C3F] inline-flex items-center gap-1.5 cursor-pointer"
                         >
-                          <Plus className="w-3.5 h-3.5 text-[#000000]" />
+                          <Plus className="w-3.5 h-3.5 text-[#202C3F]" />
                           <span>Add new address</span>
                         </button>
                       </div>
                     </div>
 
                     <div>
-                      <label className="text-xs font-medium text-[#191c1d] block mb-2">
+                      <label className="text-xs font-medium text-[#202C3F] block mb-2">
                         Courier instructions (optional)
                       </label>
                       <input
@@ -1835,15 +1835,15 @@ export function CheckoutPage() {
                         value={orderDeliveryInstructions}
                         onChange={(e) => setOrderDeliveryInstructions(e.target.value)}
                         placeholder="e.g. Leave package with society guard, call before delivery..."
-                        className="w-full px-4 py-3 text-base sm:text-sm bg-[#ffffff] border border-[#c7c6ca] rounded-xl text-[#000000] placeholder:text-[#858384] focus:outline-none focus:border-[#000000]"
+                        className="w-full px-4 py-3 text-base sm:text-sm bg-[#ffffff] border border-[#CBD5E1] rounded-xl text-[#202C3F] placeholder:text-[#858384] focus:outline-none focus:border-[#202C3F]"
                       />
                     </div>
                   </div>
                 ) : (
                   <div className="space-y-4">
                     {savedAddresses.length > 0 && (
-                      <div className="flex justify-between items-center pb-3 border-b border-[#e1e3e4]">
-                        <span className="text-sm font-medium text-[#000000]">
+                      <div className="flex justify-between items-center pb-3 border-b border-[#DCE2EA]">
+                        <span className="text-sm font-medium text-[#202C3F]">
                           {editingAddress ? 'Edit Address' : 'Enter New Delivery Address'}
                         </span>
                         <button
@@ -1852,7 +1852,7 @@ export function CheckoutPage() {
                             setIsAddingNewAddress(false);
                             setEditingAddress(null);
                           }}
-                          className="min-h-[40px] text-xs font-medium text-[#5f5e61] hover:text-[#000000] cursor-pointer"
+                          className="min-h-[40px] text-xs font-medium text-[#3B475B] hover:text-[#202C3F] cursor-pointer"
                         >
                           Cancel &amp; Use Saved
                         </button>
@@ -1883,7 +1883,7 @@ export function CheckoutPage() {
                               setIsAddingNewAddress(false);
                               setEditingAddress(null);
                             }}
-                            className="min-h-[44px] px-5 py-2 rounded-full text-xs font-medium text-[#000000] bg-[#e7e8e9] hover:bg-[#e1e3e4] transition-colors cursor-pointer"
+                            className="min-h-[44px] px-5 py-2 rounded-full text-xs font-medium text-[#202C3F] bg-[#e7e8e9] hover:bg-[#DCE2EA] transition-colors cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -1892,7 +1892,7 @@ export function CheckoutPage() {
                           type="button"
                           onClick={handleSaveNewAddress}
                           disabled={isSavingAddress}
-                          className="min-h-[44px] px-6 py-2.5 rounded-full text-xs font-medium text-[#ffffff] bg-[#000000] hover:bg-[#1c1b1c] transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                          className="min-h-[44px] px-6 py-2.5 rounded-full text-xs font-medium text-[#ffffff] bg-[#202C3F] hover:bg-[#151E2C] transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
                         >
                           {isSavingAddress ? (
                             <>
@@ -1917,56 +1917,56 @@ export function CheckoutPage() {
             {currentStep === 3 && (
               <div className="space-y-8">
                 <div className="min-w-0">
-                  <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#5f5e61] block mb-1">
+                  <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#3B475B] block mb-1">
                     Step 03 · Payment
                   </span>
-                  <h2 className="text-2xl sm:text-[28px] font-medium tracking-[-0.02em] text-[#000000]">
+                  <h2 className="text-2xl sm:text-[28px] font-medium tracking-[-0.02em] text-[#202C3F]">
                     Payment method
                   </h2>
-                  <p className="text-sm text-[#5f5e61] mt-1">
+                  <p className="text-sm text-[#3B475B] mt-1">
                     Review your shipping destination and choose your preferred payment method.
                   </p>
                 </div>
 
-                <div className="py-5 border-y border-[#e1e3e4] space-y-2">
+                <div className="py-5 border-y border-[#DCE2EA] space-y-2">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs font-medium uppercase tracking-[0.12em] text-[#5f5e61] flex items-center gap-1.5">
-                      <Truck className="w-3.5 h-3.5 text-[#000000]" />
+                    <span className="text-xs font-medium uppercase tracking-[0.12em] text-[#3B475B] flex items-center gap-1.5">
+                      <Truck className="w-3.5 h-3.5 text-[#202C3F]" />
                       Shipping Destination
                     </span>
                     <button
                       type="button"
                       onClick={() => setCurrentStep(2)}
-                      className="min-h-[40px] text-xs font-medium text-[#000000] hover:underline underline-offset-4 cursor-pointer"
+                      className="min-h-[40px] text-xs font-medium text-[#202C3F] hover:underline underline-offset-4 cursor-pointer"
                     >
                       Change
                     </button>
                   </div>
-                  <div className="text-sm text-[#191c1d] leading-relaxed wrap-anywhere">
+                  <div className="text-sm text-[#202C3F] leading-relaxed wrap-anywhere">
                     {savedAddresses.length > 0 && !isAddingNewAddress && selectedSavedAddress ? (
                       <>
-                        <p className="font-medium text-[#000000]">{selectedSavedAddress.recipientName}</p>
+                        <p className="font-medium text-[#202C3F]">{selectedSavedAddress.recipientName}</p>
                         <p>
                           {selectedSavedAddress.addressLine1}, {selectedSavedAddress.city},{' '}
                           {selectedSavedAddress.state} – {selectedSavedAddress.postalCode}
                         </p>
-                        <p className="text-xs text-[#5f5e61] mt-1 font-mono">{selectedSavedAddress.phone}</p>
+                        <p className="text-xs text-[#3B475B] mt-1 font-mono">{selectedSavedAddress.phone}</p>
                       </>
                     ) : (
                       <>
-                        <p className="font-medium text-[#000000]">{addressForm.fullName}</p>
+                        <p className="font-medium text-[#202C3F]">{addressForm.fullName}</p>
                         <p>
                           {addressForm.addressLine1}, {addressForm.city}, {addressForm.stateName} –{' '}
                           {addressForm.postalCode}
                         </p>
-                        <p className="text-xs text-[#5f5e61] mt-1 font-mono">{addressForm.phone}</p>
+                        <p className="text-xs text-[#3B475B] mt-1 font-mono">{addressForm.phone}</p>
                       </>
                     )}
                   </div>
                 </div>
 
                 <div className="space-y-3">
-                  <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#5f5e61] block">
+                  <label className="text-xs font-medium uppercase tracking-[0.12em] text-[#3B475B] block">
                     Select transaction mode
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1992,26 +1992,26 @@ export function CheckoutPage() {
                           type="button"
                           onClick={() => setPaymentMethod(pm.id as any)}
                           className={`p-5 rounded-2xl text-left transition-colors relative flex flex-col justify-between cursor-pointer ${isSel
-                            ? 'bg-[#ffffff] ring-1 ring-[#000000]'
+                            ? 'bg-[#ffffff] ring-1 ring-[#202C3F]'
                             : 'bg-[#e7e8e9]/70 hover:bg-[#e7e8e9]'
                             }`}
                         >
                           <div>
                             <div className="flex items-center justify-between mb-2">
                               <div className="flex items-center gap-2">
-                                <Icon className="w-4 h-4 text-[#000000]" />
-                                <h3 className="text-sm font-medium text-[#000000]">{pm.name}</h3>
+                                <Icon className="w-4 h-4 text-[#202C3F]" />
+                                <h3 className="text-sm font-medium text-[#202C3F]">{pm.name}</h3>
                               </div>
                               <div
                                 className={`w-4 h-4 rounded-full flex items-center justify-center transition-colors shrink-0 ${isSel
-                                  ? 'bg-[#000000] text-[#ffffff]'
-                                  : 'border border-[#77777b] bg-transparent'
+                                  ? 'bg-[#202C3F] text-[#ffffff]'
+                                  : 'border border-[#64748B] bg-transparent'
                                   }`}
                               >
                                 {isSel && <Check className="w-2.5 h-2.5 stroke-[3] text-[#ffffff]" />}
                               </div>
                             </div>
-                            <p className="text-xs text-[#5f5e61] leading-relaxed">{pm.desc}</p>
+                            <p className="text-xs text-[#3B475B] leading-relaxed">{pm.desc}</p>
                           </div>
                         </button>
                       );
@@ -2019,7 +2019,7 @@ export function CheckoutPage() {
                   </div>
                 </div>
 
-                <div className="pt-2 text-xs text-[#5f5e61] flex items-center gap-2">
+                <div className="pt-2 text-xs text-[#3B475B] flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-[#1F7A4D] shrink-0" />
                   <span>100% Satisfaction Guarantee. Free replacement if card hardware is defective.</span>
                 </div>
@@ -2030,12 +2030,12 @@ export function CheckoutPage() {
           {/* Right Column: Order Summary (Desktop ONLY — hidden on mobile <1024px) */}
           <div className="hidden lg:block lg:col-span-5 xl:col-span-4 min-w-0">
             <div className="bg-[#ffffff] rounded-[24px] p-5 space-y-4 sticky top-24">
-              <h3 className="text-sm font-medium text-[#000000] flex items-center gap-2 pb-3 border-b border-[#e1e3e4]">
-                <ShoppingBag className="w-4 h-4 text-[#000000]" />
+              <h3 className="text-sm font-medium text-[#202C3F] flex items-center gap-2 pb-3 border-b border-[#DCE2EA]">
+                <ShoppingBag className="w-4 h-4 text-[#202C3F]" />
                 Order Summary
               </h3>
 
-              <div className="space-y-3 pb-4 border-b border-[#e1e3e4]">
+              <div className="space-y-3 pb-4 border-b border-[#DCE2EA]">
                 <div className="flex justify-between items-start gap-3 text-xs">
                   <div className="flex items-start gap-3 min-w-0">
                     {cardDesign && resolvedDesignTheme && (
@@ -2048,10 +2048,10 @@ export function CheckoutPage() {
                       />
                     )}
                     <div className="min-w-0">
-                      <p className="font-medium text-[#000000] wrap-anywhere">
+                      <p className="font-medium text-[#202C3F] wrap-anywhere">
                         {getProductName(cardMaterial)}
                       </p>
-                      <p className="text-[11px] text-[#5f5e61] mt-0.5">
+                      <p className="text-[11px] text-[#3B475B] mt-0.5">
                         {isPricingLoading ? (
                           <span className="inline-block h-3 w-14 rounded bg-[#e7e8e9] animate-pulse align-middle" />
                         ) : isPricingError || unitPrice === null ? (
@@ -2062,7 +2062,7 @@ export function CheckoutPage() {
                       </p>
                     </div>
                   </div>
-                  <span className="font-medium text-[#000000] tabular-nums shrink-0">
+                  <span className="font-medium text-[#202C3F] tabular-nums shrink-0">
                     {isPricingLoading ? (
                       <span className="inline-block h-4 w-14 rounded bg-[#e7e8e9] animate-pulse align-middle" />
                     ) : isPricingError ? (
@@ -2074,25 +2074,25 @@ export function CheckoutPage() {
                 </div>
 
                 <div className="flex items-center justify-between text-xs pt-1">
-                  <span className="text-[#5f5e61]">Quantity:</span>
-                  <div className="inline-flex items-center gap-2 bg-[#f3f4f5] rounded-full p-1">
+                  <span className="text-[#3B475B]">Quantity:</span>
+                  <div className="inline-flex items-center gap-2 bg-[#F3F4F6] rounded-full p-1">
                     <button
                       type="button"
                       onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                       disabled={quantity <= 1}
                       aria-label="Decrease quantity"
-                      className="w-7 h-7 rounded-full hover:bg-[#ffffff] text-[#000000] flex items-center justify-center font-medium text-xs transition-colors disabled:opacity-40 cursor-pointer"
+                      className="w-7 h-7 rounded-full hover:bg-[#ffffff] text-[#202C3F] flex items-center justify-center font-medium text-xs transition-colors disabled:opacity-40 cursor-pointer"
                     >
                       −
                     </button>
-                    <span className="w-5 text-center font-medium text-xs text-[#000000] tabular-nums">
+                    <span className="w-5 text-center font-medium text-xs text-[#202C3F] tabular-nums">
                       {quantity}
                     </span>
                     <button
                       type="button"
                       onClick={() => setQuantity((q) => Math.min(100, q + 1))}
                       aria-label="Increase quantity"
-                      className="w-7 h-7 rounded-full hover:bg-[#ffffff] text-[#000000] flex items-center justify-center font-medium text-xs transition-colors cursor-pointer"
+                      className="w-7 h-7 rounded-full hover:bg-[#ffffff] text-[#202C3F] flex items-center justify-center font-medium text-xs transition-colors cursor-pointer"
                     >
                       +
                     </button>
@@ -2101,13 +2101,13 @@ export function CheckoutPage() {
               </div>
 
               {/* Coupon Code Input */}
-              <div className="py-3 border-b border-[#e1e3e4] space-y-2">
-                <label htmlFor="checkout-coupon-input" className="text-xs font-medium text-[#000000] flex items-center gap-1.5">
-                  <Ticket className="w-3.5 h-3.5 text-[#5f5e61]" />
+              <div className="py-3 border-b border-[#DCE2EA] space-y-2">
+                <label htmlFor="checkout-coupon-input" className="text-xs font-medium text-[#202C3F] flex items-center gap-1.5">
+                  <Ticket className="w-3.5 h-3.5 text-[#3B475B]" />
                   <span>Promo / Coupon Code</span>
                 </label>
                 {appliedCoupon ? (
-                  <div className="flex items-center justify-between gap-2 rounded-lg bg-[#f3f4f5] px-3 py-2 text-xs">
+                  <div className="flex items-center justify-between gap-2 rounded-lg bg-[#F3F4F6] px-3 py-2 text-xs">
                     <div className="min-w-0">
                       <span className="font-mono font-semibold text-[#1F7A4D]">
                         {appliedCoupon.code}
@@ -2120,7 +2120,7 @@ export function CheckoutPage() {
                       type="button"
                       onClick={handleRemoveCoupon}
                       aria-label="Remove coupon"
-                      className="text-xs font-medium text-[#5f5e61] hover:text-[#000000] px-2 py-1 rounded cursor-pointer shrink-0"
+                      className="text-xs font-medium text-[#3B475B] hover:text-[#202C3F] px-2 py-1 rounded cursor-pointer shrink-0"
                     >
                       Remove
                     </button>
@@ -2142,13 +2142,13 @@ export function CheckoutPage() {
                         }
                       }}
                       placeholder="Enter coupon code"
-                      className="flex-1 min-w-0 px-3 py-2 text-xs font-mono uppercase bg-[#ffffff] border border-[#e1e3e4] rounded-lg focus:outline-none focus:border-[#000000]"
+                      className="flex-1 min-w-0 px-3 py-2 text-xs font-mono uppercase bg-[#ffffff] border border-[#DCE2EA] rounded-lg focus:outline-none focus:border-[#202C3F]"
                     />
                     <button
                       type="button"
                       onClick={() => handleApplyCoupon()}
                       disabled={isValidatingCoupon || !couponInput.trim()}
-                      className="px-3.5 py-2 rounded-lg text-xs font-medium bg-[#000000] text-[#ffffff] hover:bg-[#1c1b1c] disabled:opacity-40 cursor-pointer shrink-0"
+                      className="px-3.5 py-2 rounded-lg text-xs font-medium bg-[#202C3F] text-[#ffffff] hover:bg-[#151E2C] disabled:opacity-40 cursor-pointer shrink-0"
                     >
                       {isValidatingCoupon ? 'Applying...' : 'Apply'}
                     </button>
@@ -2194,10 +2194,10 @@ export function CheckoutPage() {
                 </div>
               )}
 
-              <div className="space-y-2.5 text-xs text-[#5f5e61]">
+              <div className="space-y-2.5 text-xs text-[#3B475B]">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span className="text-[#000000] font-medium tabular-nums">
+                  <span className="text-[#202C3F] font-medium tabular-nums">
                     {isPricingLoading ? (
                       <span className="inline-block h-4 w-14 rounded bg-[#e7e8e9] animate-pulse align-middle" />
                     ) : isPricingError ? (
@@ -2228,7 +2228,7 @@ export function CheckoutPage() {
                       <span className="text-[10px] font-medium text-[#1F7A4D]">FREE DELIVERY</span>
                     )}
                   </span>
-                  <span className={isPricingReady && shippingCost === 0 ? 'text-[#1F7A4D] font-medium tabular-nums' : 'text-[#000000] font-medium tabular-nums'}>
+                  <span className={isPricingReady && shippingCost === 0 ? 'text-[#1F7A4D] font-medium tabular-nums' : 'text-[#202C3F] font-medium tabular-nums'}>
                     {isPricingLoading ? (
                       <span className="inline-block h-4 w-14 rounded bg-[#e7e8e9] animate-pulse align-middle" />
                     ) : isPricingError ? (
@@ -2245,7 +2245,7 @@ export function CheckoutPage() {
                     <span>
                       {taxLabel} ({gstRate}%{taxMethod === 'inclusive' ? ' incl.' : ''})
                     </span>
-                    <span className="text-[#000000] font-medium tabular-nums">
+                    <span className="text-[#202C3F] font-medium tabular-nums">
                       {isPricingLoading ? (
                         <span className="inline-block h-4 w-12 rounded bg-[#e7e8e9] animate-pulse align-middle" />
                       ) : isPricingError ? (
@@ -2256,9 +2256,9 @@ export function CheckoutPage() {
                     </span>
                   </div>
                 )}
-                <div className="pt-3 border-t border-[#e1e3e4] flex justify-between items-baseline text-sm font-medium text-[#000000]">
+                <div className="pt-3 border-t border-[#DCE2EA] flex justify-between items-baseline text-sm font-medium text-[#202C3F]">
                   <span>Total Payable</span>
-                  <span className="text-xl font-medium text-[#000000] tabular-nums">
+                  <span className="text-xl font-medium text-[#202C3F] tabular-nums">
                     {isPricingLoading ? (
                       <span className="inline-block h-6 w-20 rounded bg-[#e7e8e9] animate-pulse align-middle" aria-label="Loading total" />
                     ) : isPricingError ? (
@@ -2276,7 +2276,7 @@ export function CheckoutPage() {
                     type="button"
                     onClick={handleNextStep}
                     disabled={isPricingLoading || isPricingError || !isPricingReady}
-                    className="w-full min-h-[48px] py-3 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="w-full min-h-[48px] py-3 px-6 rounded-full font-medium text-sm bg-[#202C3F] hover:bg-[#151E2C] text-[#ffffff] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {isPricingLoading ? (
                       <>
@@ -2295,7 +2295,7 @@ export function CheckoutPage() {
                     type="button"
                     onClick={handlePlaceOrder}
                     disabled={isSubmittingOrder}
-                    className="w-full min-h-[48px] py-3 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                    className="w-full min-h-[48px] py-3 px-6 rounded-full font-medium text-sm bg-[#202C3F] hover:bg-[#151E2C] text-[#ffffff] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                   >
                     {isSubmittingOrder ? (
                       <>
@@ -2319,7 +2319,7 @@ export function CheckoutPage() {
                   <button
                     type="button"
                     onClick={handlePrevStep}
-                    className="w-full min-h-[44px] py-2.5 px-4 rounded-full font-medium text-xs text-[#000000] bg-[#e7e8e9] hover:bg-[#e1e3e4] transition-colors cursor-pointer"
+                    className="w-full min-h-[44px] py-2.5 px-4 rounded-full font-medium text-xs text-[#202C3F] bg-[#e7e8e9] hover:bg-[#DCE2EA] transition-colors cursor-pointer"
                   >
                     Back to {STEPS[currentStep - 2].label}
                   </button>
@@ -2331,10 +2331,10 @@ export function CheckoutPage() {
       </main>
 
       {/* Mobile Sticky Bottom Total Bar + Expandable Sheet */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#f8f9fa]/95 backdrop-blur-md border-t border-[#e1e3e4] pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#F3F4F6]/95 backdrop-blur-md border-t border-[#DCE2EA] pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         {isMobileSummaryOpen && (
-          <div className="px-[clamp(16px,4vw,32px)] py-4 border-b border-[#e1e3e4] bg-[#f3f4f5] space-y-2.5 text-xs text-[#5f5e61]">
-            <div className="flex justify-between items-center font-medium text-[#000000] pb-2 border-b border-[#e1e3e4] gap-3">
+          <div className="px-[clamp(16px,4vw,32px)] py-4 border-b border-[#DCE2EA] bg-[#F3F4F6] space-y-2.5 text-xs text-[#3B475B]">
+            <div className="flex justify-between items-center font-medium text-[#202C3F] pb-2 border-b border-[#DCE2EA] gap-3">
               <span className="wrap-anywhere">{getProductName(cardMaterial)}</span>
               <span className="tabular-nums shrink-0">₹{subtotal.toLocaleString('en-IN')}</span>
             </div>
@@ -2346,18 +2346,18 @@ export function CheckoutPage() {
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   disabled={quantity <= 1}
                   aria-label="Decrease quantity"
-                  className="w-7 h-7 rounded-full bg-[#ffffff] text-[#000000] flex items-center justify-center font-medium text-xs disabled:opacity-40 cursor-pointer"
+                  className="w-7 h-7 rounded-full bg-[#ffffff] text-[#202C3F] flex items-center justify-center font-medium text-xs disabled:opacity-40 cursor-pointer"
                 >
                   −
                 </button>
-                <span className="w-5 text-center font-medium text-xs text-[#000000] tabular-nums">
+                <span className="w-5 text-center font-medium text-xs text-[#202C3F] tabular-nums">
                   {quantity}
                 </span>
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.min(100, q + 1))}
                   aria-label="Increase quantity"
-                  className="w-7 h-7 rounded-full bg-[#ffffff] text-[#000000] flex items-center justify-center font-medium text-xs cursor-pointer"
+                  className="w-7 h-7 rounded-full bg-[#ffffff] text-[#202C3F] flex items-center justify-center font-medium text-xs cursor-pointer"
                 >
                   +
                 </button>
@@ -2365,14 +2365,14 @@ export function CheckoutPage() {
             </div>
             <div className="flex gap-2 pb-1">
               {appliedCoupon ? (
-                <div className="flex-1 flex items-center justify-between gap-2 rounded-lg bg-[#ffffff] px-2.5 py-1.5 text-xs border border-[#e1e3e4]">
+                <div className="flex-1 flex items-center justify-between gap-2 rounded-lg bg-[#ffffff] px-2.5 py-1.5 text-xs border border-[#DCE2EA]">
                   <span className="font-mono font-semibold text-[#1F7A4D]">
                     {appliedCoupon.code} (-₹{discountAmount.toLocaleString('en-IN')})
                   </span>
                   <button
                     type="button"
                     onClick={handleRemoveCoupon}
-                    className="text-[11px] font-medium text-[#5f5e61] hover:text-[#000000]"
+                    className="text-[11px] font-medium text-[#3B475B] hover:text-[#202C3F]"
                   >
                     Remove
                   </button>
@@ -2387,13 +2387,13 @@ export function CheckoutPage() {
                       if (couponError) setCouponError(null);
                     }}
                     placeholder="Coupon code"
-                    className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono uppercase bg-[#ffffff] border border-[#e1e3e4] rounded-lg"
+                    className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono uppercase bg-[#ffffff] border border-[#DCE2EA] rounded-lg"
                   />
                   <button
                     type="button"
                     onClick={() => handleApplyCoupon()}
                     disabled={isValidatingCoupon || !couponInput.trim()}
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#000000] text-[#ffffff] disabled:opacity-40"
+                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#202C3F] text-[#ffffff] disabled:opacity-40"
                   >
                     {isValidatingCoupon ? '...' : 'Apply'}
                   </button>
@@ -2414,7 +2414,7 @@ export function CheckoutPage() {
                   <span className="text-[10px] font-medium text-[#1F7A4D]">FREE DELIVERY</span>
                 )}
               </span>
-              <span className={isPricingReady && shippingCost === 0 ? 'text-[#1F7A4D] font-medium tabular-nums' : 'text-[#000000] tabular-nums'}>
+              <span className={isPricingReady && shippingCost === 0 ? 'text-[#1F7A4D] font-medium tabular-nums' : 'text-[#202C3F] tabular-nums'}>
                 {isPricingLoading ? (
                   <span className="inline-block h-4 w-14 rounded bg-[#e7e8e9] animate-pulse align-middle" />
                 ) : isPricingError ? (
@@ -2429,7 +2429,7 @@ export function CheckoutPage() {
             {gstEnabled && (
               <div className="flex justify-between">
                 <span>{taxLabel} ({gstRate}%)</span>
-                <span className="text-[#000000] tabular-nums">
+                <span className="text-[#202C3F] tabular-nums">
                   {isPricingLoading ? '...' : isPricingError ? '—' : `₹${taxAmount.toLocaleString('en-IN')}`}
                 </span>
               </div>
@@ -2442,7 +2442,7 @@ export function CheckoutPage() {
             <button
               type="button"
               onClick={() => setIsMobileSummaryOpen(!isMobileSummaryOpen)}
-              className="flex items-center gap-1 text-[11px] text-[#5f5e61] font-medium hover:text-[#000000] cursor-pointer"
+              className="flex items-center gap-1 text-[11px] text-[#3B475B] font-medium hover:text-[#202C3F] cursor-pointer"
             >
               <span>Total Payable</span>
               {isMobileSummaryOpen ? (
@@ -2452,7 +2452,7 @@ export function CheckoutPage() {
               )}
             </button>
             <div className="flex items-baseline gap-1.5 flex-wrap">
-              <span className="text-lg font-medium text-[#000000] tabular-nums">
+              <span className="text-lg font-medium text-[#202C3F] tabular-nums">
                 {isPricingLoading ? (
                   <span className="inline-block h-5 w-16 rounded bg-[#e7e8e9] animate-pulse align-middle" />
                 ) : isPricingError ? (
@@ -2461,7 +2461,7 @@ export function CheckoutPage() {
                   `₹${totalAmount.toLocaleString('en-IN')}`
                 )}
               </span>
-              <span className="text-[10px] text-[#5f5e61]">
+              <span className="text-[10px] text-[#3B475B]">
                 {shippingCost === 0 ? '(Free ship + GST)' : '(Incl. ship + GST)'}
               </span>
             </div>
@@ -2472,7 +2472,7 @@ export function CheckoutPage() {
               <button
                 type="button"
                 onClick={handlePrevStep}
-                className="w-11 h-11 rounded-full bg-[#e7e8e9] text-[#000000] hover:bg-[#e1e3e4] flex items-center justify-center transition-colors cursor-pointer"
+                className="w-11 h-11 rounded-full bg-[#e7e8e9] text-[#202C3F] hover:bg-[#DCE2EA] flex items-center justify-center transition-colors cursor-pointer"
                 aria-label="Previous step"
               >
                 <ChevronLeft className="w-5 h-5" />
@@ -2484,7 +2484,7 @@ export function CheckoutPage() {
                 type="button"
                 onClick={handleNextStep}
                 disabled={isPricingLoading || isPricingError || !isPricingReady}
-                className="min-h-[44px] py-2.5 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="min-h-[44px] py-2.5 px-6 rounded-full font-medium text-sm bg-[#202C3F] hover:bg-[#151E2C] text-[#ffffff] transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 {isPricingLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -2500,7 +2500,7 @@ export function CheckoutPage() {
                 type="button"
                 onClick={handlePlaceOrder}
                 disabled={isSubmittingOrder}
-                className="min-h-[44px] py-2.5 px-6 rounded-full font-medium text-sm bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                className="min-h-[44px] py-2.5 px-6 rounded-full font-medium text-sm bg-[#202C3F] hover:bg-[#151E2C] text-[#ffffff] transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
               >
                 {isSubmittingOrder ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -2573,7 +2573,7 @@ export function CheckoutPage() {
               const redirect = encodeURIComponent(window.location.pathname + window.location.search);
               navigate(`/login?redirect=${redirect}`);
             }}
-            className="w-full min-h-[48px] py-3 px-6 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] font-medium text-sm transition-colors cursor-pointer"
+            className="w-full min-h-[48px] py-3 px-6 rounded-full bg-[#202C3F] hover:bg-[#151E2C] text-[#ffffff] font-medium text-sm transition-colors cursor-pointer"
           >
             Sign in to my account
           </button>
@@ -2583,7 +2583,7 @@ export function CheckoutPage() {
               const redirect = encodeURIComponent(window.location.pathname + window.location.search);
               navigate(`/register?redirect=${redirect}`);
             }}
-            className="w-full min-h-[44px] py-2.5 px-6 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-[#000000] font-medium text-sm transition-colors cursor-pointer"
+            className="w-full min-h-[44px] py-2.5 px-6 rounded-full bg-[#e7e8e9] hover:bg-[#DCE2EA] text-[#202C3F] font-medium text-sm transition-colors cursor-pointer"
           >
             Create a new account
           </button>

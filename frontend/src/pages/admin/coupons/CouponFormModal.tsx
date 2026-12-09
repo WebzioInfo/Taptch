@@ -265,7 +265,7 @@ export function CouponFormModal({
                     onClick={() =>
                       setValues((v) => ({ ...v, code: generateRandomCouponCode() }))
                     }
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#f3f4f5] px-3.5 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea]"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#F3F4F6] px-3.5 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea]"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                     Generate
@@ -479,7 +479,7 @@ export function CouponFormModal({
               type="button"
               onClick={handleRequestClose}
               disabled={saveMutation.isPending}
-              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea] disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea] disabled:opacity-50"
             >
               Cancel
             </button>

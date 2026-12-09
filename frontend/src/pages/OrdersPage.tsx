@@ -80,12 +80,12 @@ export function OrdersPage() {
   return (
     <div className="w-full max-w-[1160px] mx-auto px-5 sm:px-8 lg:px-12 py-6 sm:py-10">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-8 border-b border-[#e1e3e4]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-8 border-b border-[#DCE2EA]">
         <div>
-          <h1 className="text-[28px] sm:text-[32px] font-medium tracking-[-0.02em] text-[#000000]">
+          <h1 className="text-[28px] sm:text-[32px] font-medium tracking-[-0.02em] text-[#202C3F]">
             My Orders
           </h1>
-          <p className="text-sm text-[#5f5e61] mt-1">
+          <p className="text-sm text-[#3B475B] mt-1">
             Hardware orders and direct fulfillment activity
           </p>
         </div>
@@ -96,13 +96,13 @@ export function OrdersPage() {
             onClick={handleRefresh}
             disabled={isRefreshing}
             aria-label="Refresh orders"
-            className="w-11 h-11 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] disabled:opacity-60 flex items-center justify-center text-[#000000] transition-colors cursor-pointer"
+            className="w-11 h-11 rounded-full bg-[#E5E7EB] hover:bg-[#DCE2EA] disabled:opacity-60 flex items-center justify-center text-[#202C3F] transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
           </button>
           <Link
             to="/studio"
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium hover:bg-[#151E2C] transition-colors shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>Design new card</span>
@@ -113,11 +113,10 @@ export function OrdersPage() {
       {refreshToast && (
         <div
           role="status"
-          className={`mt-4 rounded-xl border px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2 ${
-            refreshToast.kind === 'error'
-              ? 'bg-[#ffdad6] border-[#fecaca] text-[#93000a]'
-              : 'bg-[#dcfce7] border-[#bbf7d0] text-[#166534]'
-          }`}
+          className={`mt-4 rounded-xl border px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2 ${refreshToast.kind === 'error'
+            ? 'bg-[#ffdad6] border-[#fecaca] text-[#93000a]'
+            : 'bg-[#dcfce7] border-[#bbf7d0] text-[#166534]'
+            }`}
         >
           <span>{refreshToast.text}</span>
           <button
@@ -137,16 +136,16 @@ export function OrdersPage() {
           <SkeletonLines rows={4} />
         ) : error ? (
           <div aria-live="polite" className="py-16 text-center">
-            <p className="text-base font-medium text-[#000000] mb-1">
+            <p className="text-base font-medium text-[#202C3F] mb-1">
               Unable to load your orders
             </p>
-            <p className="text-sm text-[#5f5e61] mb-5">
+            <p className="text-sm text-[#3B475B] mb-5">
               {error instanceof Error ? error.message : 'Please try again.'}
             </p>
             <button
               type="button"
               onClick={() => refetch()}
-              className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-[#e7e8e9] text-[#000000] text-sm font-medium cursor-pointer"
+              className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-[#e7e8e9] text-[#202C3F] text-sm font-medium cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" />
               <span>Try again</span>
@@ -154,16 +153,16 @@ export function OrdersPage() {
           </div>
         ) : orders.length === 0 ? (
           <div className="py-20 text-center max-w-md mx-auto">
-            <div className="w-12 h-12 rounded-full bg-[#edeeef] flex items-center justify-center text-[#000000] mx-auto mb-4">
+            <div className="w-12 h-12 rounded-full bg-[#E5E7EB] flex items-center justify-center text-[#202C3F] mx-auto mb-4">
               <CreditCard className="w-5 h-5" strokeWidth={1.5} />
             </div>
-            <h2 className="text-xl font-medium text-[#000000] mb-1.5">No orders yet</h2>
-            <p className="text-sm text-[#5f5e61] mb-7">
+            <h2 className="text-xl font-medium text-[#202C3F] mb-1.5">No orders yet</h2>
+            <p className="text-sm text-[#3B475B] mb-7">
               Design your custom NFC card in the studio and place your first order.
             </p>
             <Link
               to="/studio"
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-7 py-3 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-7 py-3 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium"
             >
               <Plus className="w-4 h-4" />
               <span>Design new card</span>
@@ -172,7 +171,7 @@ export function OrdersPage() {
         ) : (
           <>
             {/* Desktop Table Header */}
-            <div className="hidden md:grid grid-cols-12 gap-4 py-4 font-label-caps text-[11px] uppercase tracking-[0.12em] text-[#5f5e61] border-b border-[#e1e3e4]">
+            <div className="hidden md:grid grid-cols-12 gap-4 py-4 font-label-caps text-[11px] uppercase tracking-[0.12em] text-[#3B475B] border-b border-[#DCE2EA]">
               <div className="col-span-5">Hardware item &amp; reference</div>
               <div className="col-span-2">Quantity &amp; value</div>
               <div className="col-span-2">Payment</div>
@@ -180,7 +179,7 @@ export function OrdersPage() {
               <div className="col-span-1 text-right">Action</div>
             </div>
 
-            <div className="divide-y divide-[#e1e3e4]">
+            <div className="divide-y divide-[#DCE2EA]">
               {orders.map((ord) => {
                 const productName = getProductName(ord);
                 const orderNum =
@@ -205,7 +204,7 @@ export function OrdersPage() {
                   <div
                     key={ord.id}
                     onClick={() => navigate(`/orders/${ord.id}/track`)}
-                    className="py-5 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-start md:items-center cursor-pointer hover:bg-[#f3f4f5]/60 transition-colors"
+                    className="py-5 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-start md:items-center cursor-pointer hover:bg-[#F3F4F6]/60 transition-colors"
                   >
                     {/* Item & Reference */}
                     <div className="md:col-span-5 flex items-center gap-4 min-w-0">
@@ -213,11 +212,10 @@ export function OrdersPage() {
                         <NfcCardArtwork side="front" design={ordDesign} size="xs" className="shrink-0" />
                       ) : (
                         <div
-                          className={`w-[68px] aspect-[1.586/1] rounded-[8px] p-2 flex flex-col justify-between shrink-0 select-none ${
-                            isDarkThumb
-                              ? 'bg-[#121214] text-[#ffffff]'
-                              : 'bg-[#ffffff] text-[#000000] border border-[#e1e3e4]'
-                          }`}
+                          className={`w-[68px] aspect-[1.586/1] rounded-[8px] p-2 flex flex-col justify-between shrink-0 select-none ${isDarkThumb
+                            ? 'bg-[#121214] text-[#ffffff]'
+                            : 'bg-[#ffffff] text-[#202C3F] border border-[#DCE2EA]'
+                            }`}
                         >
                           <span className="text-[7px] font-medium tracking-tight lowercase self-end">
                             {brandWord}
@@ -225,10 +223,10 @@ export function OrdersPage() {
                         </div>
                       )}
                       <div className="min-w-0">
-                        <p className="text-sm sm:text-base font-medium text-[#000000] truncate">
+                        <p className="text-sm sm:text-base font-medium text-[#202C3F] truncate">
                           {productName}
                         </p>
-                        <p className="text-xs text-[#5f5e61] mt-0.5 tabular-nums">
+                        <p className="text-xs text-[#3B475B] mt-0.5 tabular-nums">
                           #{orderNum}
                           {ord.createdAt ? ` · ${formatDate(ord.createdAt)}` : ''}
                         </p>
@@ -236,7 +234,7 @@ export function OrdersPage() {
                     </div>
 
                     {/* Quantity & Value */}
-                    <div className="md:col-span-2 text-xs sm:text-sm text-[#191c1d] tabular-nums">
+                    <div className="md:col-span-2 text-xs sm:text-sm text-[#202C3F] tabular-nums">
                       Qty {qty} &middot; {formatInr(total)}
                     </div>
 
@@ -248,9 +246,8 @@ export function OrdersPage() {
                         </span>
                       ) : (
                         <span
-                          className={`text-xs font-medium ${
-                            payment.tone === 'amber' ? 'text-[#B45309]' : 'text-[#5f5e61]'
-                          }`}
+                          className={`text-xs font-medium ${payment.tone === 'amber' ? 'text-[#B45309]' : 'text-[#3B475B]'
+                            }`}
                         >
                           {payment.label}
                         </span>
@@ -259,7 +256,7 @@ export function OrdersPage() {
                         <Link
                           to={`/orders/${ord.id}/track`}
                           onClick={(e) => e.stopPropagation()}
-                          className="text-xs font-semibold text-[#000000] underline underline-offset-4"
+                          className="text-xs font-semibold text-[#202C3F] underline underline-offset-4"
                         >
                           Pay now
                         </Link>
@@ -283,7 +280,7 @@ export function OrdersPage() {
                       <Link
                         to={`/orders/${ord.id}/track`}
                         onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-[#000000] hover:opacity-70"
+                        className="inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-[#202C3F] hover:opacity-70"
                       >
                         <span>{isShipped ? 'Track' : 'Details'}</span>
                         <ChevronRight className="w-3.5 h-3.5" />
@@ -294,10 +291,10 @@ export function OrdersPage() {
               })}
             </div>
 
-            <div className="pt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#5f5e61]">
+            <div className="pt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#3B475B]">
               <span className="inline-flex items-center gap-1.5">
                 <Truck className="w-3.5 h-3.5" />
-                <span>Physical units are encoded with NTAG chips before dispatch.</span>
+                <span>Physical units are encoded with chips before dispatch.</span>
               </span>
               <span className="tabular-nums">
                 Showing {orders.length} of {orders.length} orders

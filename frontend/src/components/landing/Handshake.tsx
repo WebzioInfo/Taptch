@@ -117,7 +117,7 @@ function HandshakePhoneScreen({
 
       {/* Screen 3: Added to Contacts (Full-Height Layout) */}
       <div
-        className={`absolute inset-0 bg-[#F8F9FA] text-[#0C0C0D] p-5 flex flex-col justify-between transition-all duration-[350ms] ease-out ${step === 3 ? 'opacity-100 translate-y-0 z-10' : 'opacity-0 translate-y-2 pointer-events-none z-0'
+        className={`absolute inset-0 bg-[#F3F4F6] text-[#0C0C0D] p-5 flex flex-col justify-between transition-all duration-[350ms] ease-out ${step === 3 ? 'opacity-100 translate-y-0 z-10' : 'opacity-0 translate-y-2 pointer-events-none z-0'
           }`}
       >
         <div className="bg-emerald-50 border border-emerald-200/70 px-3 py-2 rounded-full flex items-center justify-center gap-1.5 text-xs font-medium text-emerald-700">
@@ -262,10 +262,10 @@ export function Handshake() {
                   >
                     {item.num}
                   </span>
-                  <h3 className="text-[1.5rem] leading-tight font-semibold mb-2.5 text-[#F3F4F5]">
+                  <h3 className="text-[1.5rem] leading-tight font-semibold mb-2.5 text-[#F3F4F6]">
                     {item.title}
                   </h3>
-                  <p className="text-[1.05rem] text-[#F3F4F5]/85 max-w-[420px] leading-relaxed">
+                  <p className="text-[1.05rem] text-[#F3F4F6]/85 max-w-[420px] leading-relaxed">
                     {item.desc}
                   </p>
                 </button>
@@ -274,7 +274,7 @@ export function Handshake() {
                   <div className="mt-6">
                     <Link
                       to="/register"
-                      className="inline-flex items-center justify-center bg-[#f3f4f5] text-[#000000] text-base font-medium rounded-full px-8 py-3.5 transition-transform duration-200 hover:scale-[0.98]"
+                      className="inline-flex items-center justify-center bg-[#F3F4F6] text-[#202C3F] text-base font-medium rounded-full px-8 py-3.5 transition-transform duration-200 hover:scale-[0.98]"
                     >
                       Try it free
                     </Link>

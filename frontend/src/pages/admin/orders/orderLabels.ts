@@ -67,7 +67,7 @@ export function getStatusPillClass(raw?: string | null): string {
   if (key === 'PAYMENT_PENDING' || key === 'PENDING' || key === 'COD_PENDING') {
     return 'bg-[#fef3c7] text-[#92400e]';
   }
-  return 'bg-[#f3f4f5] text-[#5f5e61]';
+  return 'bg-[#F3F4F6] text-[#3B475B]';
 }
 
 export function formatCurrencyInr(amount?: number | string | null): string {

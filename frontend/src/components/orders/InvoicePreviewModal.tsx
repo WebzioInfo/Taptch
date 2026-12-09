@@ -98,15 +98,15 @@ export function InvoicePreviewModal({
       aria-modal="true"
       aria-label="Tax Invoice Preview"
     >
-      <div className="w-full max-w-4xl h-[92vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-[#e1e3e4]">
+      <div className="w-full max-w-4xl h-[92vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-[#DCE2EA]">
         {/* Toolbar */}
-        <div className="px-4 sm:px-6 py-3.5 border-b border-[#e1e3e4] bg-[#f8f9fa] flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 border-b border-[#DCE2EA] bg-[#F3F4F6] flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-[#191c1d] truncate">
+            <h2 className="text-sm font-semibold text-[#202C3F] truncate">
               Tax Invoice &middot; #{orderNumber}
             </h2>
             {data?.invoice?.invoiceNumber && (
-              <p className="text-[11px] text-[#5f5e61] font-mono">
+              <p className="text-[11px] text-[#3B475B] font-mono">
                 {data.invoice.invoiceNumber}
               </p>
             )}
@@ -117,7 +117,7 @@ export function InvoicePreviewModal({
               type="button"
               onClick={handlePrint}
               disabled={isLoading || isError || !data?.html}
-              className="h-9 px-4 rounded-full border border-[#c7c6ca] bg-white hover:bg-[#f3f4f5] disabled:opacity-50 text-xs font-medium text-[#191c1d] inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-9 px-4 rounded-full border border-[#CBD5E1] bg-white hover:bg-[#F3F4F6] disabled:opacity-50 text-xs font-medium text-[#202C3F] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print</span>
@@ -126,7 +126,7 @@ export function InvoicePreviewModal({
               type="button"
               onClick={handleDownloadPdf}
               disabled={isLoading || isError || isDownloading}
-              className="h-9 px-4 rounded-full bg-[#000000] hover:bg-[#1c1b1c] disabled:opacity-50 text-xs font-medium text-white inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-9 px-4 rounded-full bg-[#202C3F] hover:bg-[#151E2C] disabled:opacity-50 text-xs font-medium text-white inline-flex items-center gap-1.5 cursor-pointer"
             >
               {isDownloading ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -139,7 +139,7 @@ export function InvoicePreviewModal({
               type="button"
               onClick={onClose}
               aria-label="Close invoice preview"
-              className="w-9 h-9 rounded-full hover:bg-[#e1e3e4] flex items-center justify-center text-[#5f5e61] cursor-pointer"
+              className="w-9 h-9 rounded-full hover:bg-[#DCE2EA] flex items-center justify-center text-[#3B475B] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -160,25 +160,25 @@ export function InvoicePreviewModal({
         )}
 
         {/* Modal Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto bg-[#edeeef] p-4 sm:p-6 flex justify-center">
+        <div className="flex-1 min-h-0 overflow-y-auto bg-[#E5E7EB] p-4 sm:p-6 flex justify-center">
           {isLoading ? (
             <div className="w-full max-w-[210mm] bg-white rounded-lg p-8 space-y-4 animate-pulse shadow-sm">
-              <div className="h-7 w-40 bg-[#edeeef] rounded" />
-              <div className="h-24 w-full bg-[#f3f4f5] rounded" />
-              <div className="h-40 w-full bg-[#f3f4f5] rounded" />
-              <div className="h-24 w-64 ml-auto bg-[#edeeef] rounded" />
+              <div className="h-7 w-40 bg-[#E5E7EB] rounded" />
+              <div className="h-24 w-full bg-[#F3F4F6] rounded" />
+              <div className="h-40 w-full bg-[#F3F4F6] rounded" />
+              <div className="h-24 w-64 ml-auto bg-[#E5E7EB] rounded" />
             </div>
           ) : isError ? (
             <div className="m-auto max-w-sm bg-white rounded-2xl border border-[#fecaca] p-6 text-center space-y-3">
               <AlertCircle className="w-7 h-7 text-[#ba1a1a] mx-auto" />
-              <p className="text-sm font-semibold text-[#191c1d]">Unable to load tax invoice</p>
-              <p className="text-xs text-[#5f5e61]">
+              <p className="text-sm font-semibold text-[#202C3F]">Unable to load tax invoice</p>
+              <p className="text-xs text-[#3B475B]">
                 {error instanceof Error ? error.message : 'Please try again.'}
               </p>
               <button
                 type="button"
                 onClick={() => refetch()}
-                className="h-9 px-5 rounded-full bg-[#000000] text-white text-xs font-medium cursor-pointer"
+                className="h-9 px-5 rounded-full bg-[#202C3F] text-white text-xs font-medium cursor-pointer"
               >
                 Retry
               </button>

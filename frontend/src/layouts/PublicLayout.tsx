@@ -6,7 +6,7 @@ import { SiteFooter } from '../components/landing/SiteFooter';
 
 export function PublicLayout() {
   return (
-    <div className="taptch-landing min-h-screen flex flex-col bg-[#f3f4f5] text-[#191c1d]">
+    <div className="taptch-landing min-h-screen flex flex-col bg-[#F3F4F6] text-[#202C3F]">
       <SiteNavbar />
       <main className="flex-1 pt-[72px]">
         <Outlet />

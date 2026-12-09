@@ -87,7 +87,7 @@ export function CancelOrderModal({ order, onClose, onCancelled }: CancelOrderMod
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Provide a reason for cancelling this order..."
-            className="mt-1.5 w-full rounded-xl bg-[#f7f7f5] p-3 text-xs text-[#111111] placeholder:text-[#77777b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111]"
+            className="mt-1.5 w-full rounded-xl bg-[#f7f7f5] p-3 text-xs text-[#111111] placeholder:text-[#64748B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111]"
           />
         </div>
 
@@ -108,7 +108,7 @@ export function CancelOrderModal({ order, onClose, onCancelled }: CancelOrderMod
             type="button"
             onClick={onClose}
             disabled={mutation.isPending}
-            className="inline-flex h-10 items-center justify-center rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea] disabled:opacity-50"
+            className="inline-flex h-10 items-center justify-center rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea] disabled:opacity-50"
           >
             Keep Order
           </button>

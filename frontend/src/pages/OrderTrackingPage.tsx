@@ -129,21 +129,21 @@ export function OrderTrackingPage() {
   if (error || !order) {
     return (
       <div className="w-full max-w-[1160px] mx-auto px-5 sm:px-8 lg:px-12 py-20 text-center">
-        <h1 className="text-xl font-medium text-[#000000] mb-1">Order not found</h1>
-        <p className="text-sm text-[#5f5e61] mb-6">
+        <h1 className="text-xl font-medium text-[#202C3F] mb-1">Order not found</h1>
+        <p className="text-sm text-[#3B475B] mb-6">
           The requested order could not be located. Please check your order history.
         </p>
         <div className="flex items-center justify-center gap-3">
           <Link
             to="/orders"
-            className="min-h-[44px] inline-flex items-center px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium"
+            className="min-h-[44px] inline-flex items-center px-6 py-2.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium"
           >
             Back to orders
           </Link>
           <button
             type="button"
             onClick={() => refetch()}
-            className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#e7e8e9] text-[#000000] text-sm font-medium cursor-pointer"
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#e7e8e9] text-[#202C3F] text-sm font-medium cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
             <span>Retry</span>
@@ -335,7 +335,7 @@ export function OrderTrackingPage() {
       <div className="mb-8">
         <Link
           to="/orders"
-          className="inline-flex items-center gap-2 text-sm text-[#5f5e61] hover:text-[#000000] transition-colors mb-4"
+          className="inline-flex items-center gap-2 text-sm text-[#3B475B] hover:text-[#202C3F] transition-colors mb-4"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to orders</span>
@@ -343,7 +343,7 @@ export function OrderTrackingPage() {
 
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-4">
-            <h1 className="text-[28px] sm:text-[34px] font-medium tracking-[-0.02em] text-[#000000] tabular-nums wrap-anywhere">
+            <h1 className="text-[28px] sm:text-[34px] font-medium tracking-[-0.02em] text-[#202C3F] tabular-nums wrap-anywhere">
               Order #{orderNum}
             </h1>
             <StatusDot tone={fulfillment.tone} label={fulfillment.label} />
@@ -355,7 +355,7 @@ export function OrderTrackingPage() {
               onClick={handleRefresh}
               disabled={isRefreshing}
               aria-label="Refresh order"
-              className="w-11 h-11 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] disabled:opacity-60 flex items-center justify-center text-[#000000] transition-colors cursor-pointer"
+              className="w-11 h-11 rounded-full bg-[#E5E7EB] hover:bg-[#DCE2EA] disabled:opacity-60 flex items-center justify-center text-[#202C3F] transition-colors cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
             </button>
@@ -397,7 +397,7 @@ export function OrderTrackingPage() {
         )}
 
         {isShippedOrDelivered && (
-          <p className="mt-3 text-xs text-[#5f5e61]">
+          <p className="mt-3 text-xs text-[#3B475B]">
             Your order has already been shipped and can no longer be cancelled.
           </p>
         )}
@@ -406,33 +406,33 @@ export function OrderTrackingPage() {
       {/* Cancellation Confirmation & Refund Status (shown when order is cancelled) */}
       {isCancelled && (
         <div className="mb-10 space-y-4">
-          <div className="rounded-2xl border border-[#e1e3e4] bg-[#ffffff] p-5 sm:p-6">
+          <div className="rounded-2xl border border-[#DCE2EA] bg-[#ffffff] p-5 sm:p-6">
             <div className="flex items-start gap-3">
-              <CheckCircle2 className="w-5 h-5 text-[#000000] shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-5 h-5 text-[#202C3F] shrink-0 mt-0.5" />
               <div className="flex-1 min-w-0">
-                <h2 className="text-base font-medium text-[#000000]">
+                <h2 className="text-base font-medium text-[#202C3F]">
                   Order Cancelled Successfully
                 </h2>
                 <dl className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
                   <div>
-                    <dt className="text-[#5f5e61]">Order number</dt>
-                    <dd className="text-[#000000] font-medium mt-0.5">#{orderNum}</dd>
+                    <dt className="text-[#3B475B]">Order number</dt>
+                    <dd className="text-[#202C3F] font-medium mt-0.5">#{orderNum}</dd>
                   </div>
                   <div>
-                    <dt className="text-[#5f5e61]">Cancellation date</dt>
-                    <dd className="text-[#000000] font-medium mt-0.5">
+                    <dt className="text-[#3B475B]">Cancellation date</dt>
+                    <dd className="text-[#202C3F] font-medium mt-0.5">
                       {formatFullDateTime(order.cancelledAt || order.updatedAt)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[#5f5e61]">Cancellation reason</dt>
-                    <dd className="text-[#000000] font-medium mt-0.5 break-words">
+                    <dt className="text-[#3B475B]">Cancellation reason</dt>
+                    <dd className="text-[#202C3F] font-medium mt-0.5 break-words">
                       {order.cancellationReason || 'Cancelled by customer'}
                       {order.cancellationNote ? ` — ${order.cancellationNote}` : ''}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[#5f5e61]">Status</dt>
+                    <dt className="text-[#3B475B]">Status</dt>
                     <dd className="text-[#ba1a1a] font-medium mt-0.5">Cancelled</dd>
                   </div>
                 </dl>
@@ -441,9 +441,9 @@ export function OrderTrackingPage() {
           </div>
 
           {isPaidOrder ? (
-            <div className="rounded-2xl border border-[#e1e3e4] bg-[#ffffff] p-5 sm:p-6">
+            <div className="rounded-2xl border border-[#DCE2EA] bg-[#ffffff] p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                <h2 className="text-base font-medium text-[#000000]">Refund Information</h2>
+                <h2 className="text-base font-medium text-[#202C3F]">Refund Information</h2>
                 <StatusDot
                   tone={
                     refundStatusUpper === 'PROCESSED'
@@ -470,34 +470,34 @@ export function OrderTrackingPage() {
                     : 'Your refund has been initiated successfully. Credit timing depends on your bank or payment provider and typically takes 5–7 business days.'}
               </p>
 
-              <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs pt-3 border-t border-[#e1e3e4]">
+              <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs pt-3 border-t border-[#DCE2EA]">
                 <div>
-                  <dt className="text-[#5f5e61]">Original payment amount</dt>
-                  <dd className="text-[#000000] font-medium mt-0.5 tabular-nums">
+                  <dt className="text-[#3B475B]">Original payment amount</dt>
+                  <dd className="text-[#202C3F] font-medium mt-0.5 tabular-nums">
                     {formatInr(totalAmount)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[#5f5e61]">Refund amount</dt>
-                  <dd className="text-[#000000] font-medium mt-0.5 tabular-nums">
+                  <dt className="text-[#3B475B]">Refund amount</dt>
+                  <dd className="text-[#202C3F] font-medium mt-0.5 tabular-nums">
                     {formatInr(order.refundAmount ?? totalAmount)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[#5f5e61]">Refund method</dt>
-                  <dd className="text-[#000000] font-medium mt-0.5">
+                  <dt className="text-[#3B475B]">Refund method</dt>
+                  <dd className="text-[#202C3F] font-medium mt-0.5">
                     {order.refundMethod || 'Original payment method'}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[#5f5e61]">Razorpay refund reference</dt>
-                  <dd className="text-[#000000] font-mono font-medium mt-0.5 break-all">
+                  <dt className="text-[#3B475B]">Razorpay refund reference</dt>
+                  <dd className="text-[#202C3F] font-mono font-medium mt-0.5 break-all">
                     {refundRefId || 'Pending assignment'}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[#5f5e61]">Refund status</dt>
-                  <dd className="text-[#000000] font-medium mt-0.5">
+                  <dt className="text-[#3B475B]">Refund status</dt>
+                  <dd className="text-[#202C3F] font-medium mt-0.5">
                     {refundStatusUpper === 'PROCESSED'
                       ? 'Completed'
                       : refundStatusUpper === 'FAILED'
@@ -506,14 +506,14 @@ export function OrderTrackingPage() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[#5f5e61]">Refund initiation date</dt>
-                  <dd className="text-[#000000] font-medium mt-0.5">
+                  <dt className="text-[#3B475B]">Refund initiation date</dt>
+                  <dd className="text-[#202C3F] font-medium mt-0.5">
                     {formatFullDateTime(refundInitiatedDate)}
                   </dd>
                 </div>
                 <div className="sm:col-span-2 lg:col-span-3">
-                  <dt className="text-[#5f5e61]">Expected credit timeframe</dt>
-                  <dd className="text-[#000000] font-medium mt-0.5">
+                  <dt className="text-[#3B475B]">Expected credit timeframe</dt>
+                  <dd className="text-[#202C3F] font-medium mt-0.5">
                     {refundStatusUpper === 'PROCESSED'
                       ? 'Processed by Razorpay (bank posting times may vary)'
                       : refundStatusUpper === 'FAILED'
@@ -524,7 +524,7 @@ export function OrderTrackingPage() {
               </dl>
             </div>
           ) : (
-            <div className="rounded-2xl border border-[#e1e3e4] bg-[#ffffff] px-5 py-4 text-xs text-[#46464a]">
+            <div className="rounded-2xl border border-[#DCE2EA] bg-[#ffffff] px-5 py-4 text-xs text-[#46464a]">
               {isCodOrder
                 ? 'Your order has been cancelled. No payment refund is required.'
                 : 'Your order has been cancelled. No payment was captured, so no refund is required.'}
@@ -546,12 +546,12 @@ export function OrderTrackingPage() {
                     key={side}
                     type="button"
                     onClick={() => setCardSide(side)}
-                    className={`relative pb-1.5 text-sm font-medium capitalize cursor-pointer ${cardSide === side ? 'text-[#000000]' : 'text-[#5f5e61]'
+                    className={`relative pb-1.5 text-sm font-medium capitalize cursor-pointer ${cardSide === side ? 'text-[#202C3F]' : 'text-[#3B475B]'
                       }`}
                   >
                     {side}
                     {cardSide === side && (
-                      <span className="absolute left-0 right-0 bottom-0 h-[2px] bg-[#000000]" />
+                      <span className="absolute left-0 right-0 bottom-0 h-[2px] bg-[#202C3F]" />
                     )}
                   </button>
                 ))}
@@ -560,7 +560,7 @@ export function OrderTrackingPage() {
               <button
                 type="button"
                 onClick={() => setCardSide((s) => (s === 'front' ? 'back' : 'front'))}
-                className="inline-flex items-center gap-1.5 text-xs text-[#5f5e61] hover:text-[#000000] cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs text-[#3B475B] hover:text-[#202C3F] cursor-pointer"
               >
                 <RotateCw className="w-3.5 h-3.5" />
                 <span>Flip to {cardSide === 'front' ? 'back' : 'front'}</span>
@@ -591,7 +591,7 @@ export function OrderTrackingPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 mt-4 text-xs text-[#5f5e61]">
+            <div className="flex flex-wrap items-center justify-between gap-3 mt-4 text-xs text-[#3B475B]">
               <span className="wrap-anywhere min-w-0">
                 {productName} &middot; {variantLabel}
               </span>
@@ -608,8 +608,8 @@ export function OrderTrackingPage() {
           {/* Order Status Timeline */}
           <div>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-lg font-medium text-[#000000]">Order status</h2>
-              <span className="text-xs text-[#5f5e61] tabular-nums">
+              <h2 className="text-lg font-medium text-[#202C3F]">Order status</h2>
+              <span className="text-xs text-[#3B475B] tabular-nums">
                 Step {Math.min(4, currentTimelineIndex + 1)} of 4
               </span>
             </div>
@@ -622,12 +622,12 @@ export function OrderTrackingPage() {
                   <div key={step.key} className="flex items-start gap-4">
                     <div className="flex flex-col items-center pt-1">
                       <span
-                        className={`w-3 h-3 rounded-full shrink-0 ${isDone ? 'bg-[#000000]' : 'bg-[#d9dadb]'
+                        className={`w-3 h-3 rounded-full shrink-0 ${isDone ? 'bg-[#202C3F]' : 'bg-[#d9dadb]'
                           }`}
                       />
                       {idx < TIMELINE_STEPS.length - 1 && (
                         <span
-                          className={`w-[1.5px] h-10 mt-1.5 ${idx < currentTimelineIndex ? 'bg-[#000000]' : 'bg-[#e1e3e4]'
+                          className={`w-[1.5px] h-10 mt-1.5 ${idx < currentTimelineIndex ? 'bg-[#202C3F]' : 'bg-[#DCE2EA]'
                             }`}
                         />
                       )}
@@ -635,18 +635,18 @@ export function OrderTrackingPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
                         <p
-                          className={`text-sm font-medium ${isDone ? 'text-[#000000]' : 'text-[#5f5e61]'
+                          className={`text-sm font-medium ${isDone ? 'text-[#202C3F]' : 'text-[#3B475B]'
                             }`}
                         >
                           {step.label}
                         </p>
                         {stepDate && (
-                          <span className="text-xs text-[#5f5e61] tabular-nums">
+                          <span className="text-xs text-[#3B475B] tabular-nums">
                             {formatStepDate(stepDate)}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-[#5f5e61] mt-0.5">{step.desc}</p>
+                      <p className="text-xs text-[#3B475B] mt-0.5">{step.desc}</p>
                     </div>
                   </div>
                 );
@@ -655,12 +655,12 @@ export function OrderTrackingPage() {
 
             {/* Courier Waybill if shipped */}
             {order.trackingNumber && (
-              <div className="mt-8 pt-6 border-t border-[#e1e3e4] flex flex-wrap items-center justify-between gap-4">
+              <div className="mt-8 pt-6 border-t border-[#DCE2EA] flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <p className="font-label-caps text-[10px] uppercase tracking-[0.12em] text-[#5f5e61]">
+                  <p className="font-label-caps text-[10px] uppercase tracking-[0.12em] text-[#3B475B]">
                     Tracking number
                   </p>
-                  <p className="text-sm font-mono text-[#000000] mt-0.5">
+                  <p className="text-sm font-mono text-[#202C3F] mt-0.5">
                     {order.trackingNumber}
                     {order.courierName ? ` · ${order.courierName}` : ''}
                   </p>
@@ -669,7 +669,7 @@ export function OrderTrackingPage() {
                   <button
                     type="button"
                     onClick={handleCopyWaybill}
-                    className="min-h-[40px] px-4 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] text-xs font-medium text-[#000000] inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[40px] px-4 rounded-full bg-[#E5E7EB] hover:bg-[#DCE2EA] text-xs font-medium text-[#202C3F] inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Copy className="w-3.5 h-3.5" />
                     <span>Copy</span>
@@ -679,7 +679,7 @@ export function OrderTrackingPage() {
                       href={order.trackingUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="min-h-[40px] px-4 rounded-full bg-[#000000] text-[#ffffff] text-xs font-medium inline-flex items-center gap-1.5"
+                      className="min-h-[40px] px-4 rounded-full bg-[#202C3F] text-[#ffffff] text-xs font-medium inline-flex items-center gap-1.5"
                     >
                       <span>Track courier</span>
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -695,50 +695,50 @@ export function OrderTrackingPage() {
         <div className="lg:col-span-5 space-y-10">
           {/* Price & Payment */}
           <div>
-            <h2 className="text-base font-medium text-[#000000] mb-4">Price &amp; payment</h2>
+            <h2 className="text-base font-medium text-[#202C3F] mb-4">Price &amp; payment</h2>
             <dl className="space-y-3 text-sm">
               <div className="flex justify-between gap-4">
-                <dt className="text-[#5f5e61]">Product</dt>
-                <dd className="text-[#000000] font-medium text-right">{productName}</dd>
+                <dt className="text-[#3B475B]">Product</dt>
+                <dd className="text-[#202C3F] font-medium text-right">{productName}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-[#5f5e61]">Finish</dt>
-                <dd className="text-[#000000] text-right">{variantLabel}</dd>
+                <dt className="text-[#3B475B]">Finish</dt>
+                <dd className="text-[#202C3F] text-right">{variantLabel}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-[#5f5e61]">Quantity</dt>
-                <dd className="text-[#000000] tabular-nums">{quantity}</dd>
+                <dt className="text-[#3B475B]">Quantity</dt>
+                <dd className="text-[#202C3F] tabular-nums">{quantity}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-[#5f5e61]">Unit price</dt>
-                <dd className="text-[#000000] tabular-nums">{formatInr(unitPrice)}</dd>
+                <dt className="text-[#3B475B]">Unit price</dt>
+                <dd className="text-[#202C3F] tabular-nums">{formatInr(unitPrice)}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-[#5f5e61]">Shipping</dt>
-                <dd className="text-[#000000] tabular-nums">
+                <dt className="text-[#3B475B]">Shipping</dt>
+                <dd className="text-[#202C3F] tabular-nums">
                   {shippingCost === 0 ? 'Free' : formatInr(shippingCost)}
                 </dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-[#5f5e61]">GST (18%)</dt>
-                <dd className="text-[#000000] tabular-nums">{formatInr(taxAmount)}</dd>
+                <dt className="text-[#3B475B]">GST (18%)</dt>
+                <dd className="text-[#202C3F] tabular-nums">{formatInr(taxAmount)}</dd>
               </div>
 
-              <div className="pt-3 border-t border-[#e1e3e4] flex justify-between items-baseline gap-4">
-                <dt className="text-base font-medium text-[#000000]">Total</dt>
-                <dd className="text-xl font-semibold text-[#000000] tabular-nums">
+              <div className="pt-3 border-t border-[#DCE2EA] flex justify-between items-baseline gap-4">
+                <dt className="text-base font-medium text-[#202C3F]">Total</dt>
+                <dd className="text-xl font-semibold text-[#202C3F] tabular-nums">
                   {formatInr(totalAmount)}
                 </dd>
               </div>
 
               <div className="flex justify-between gap-4 pt-2">
-                <dt className="text-[#5f5e61]">Payment mode</dt>
-                <dd className="text-[#000000] uppercase text-xs font-medium">
+                <dt className="text-[#3B475B]">Payment mode</dt>
+                <dd className="text-[#202C3F] uppercase text-xs font-medium">
                   {order.paymentMethod || 'Online'}
                 </dd>
               </div>
               <div className="flex justify-between gap-4 items-center">
-                <dt className="text-[#5f5e61]">Payment status</dt>
+                <dt className="text-[#3B475B]">Payment status</dt>
                 <dd>
                   <StatusDot tone={payment.tone} label={payment.label} />
                 </dd>
@@ -750,7 +750,7 @@ export function OrderTrackingPage() {
                 <button
                   type="button"
                   onClick={() => navigate(`/checkout?orderId=${encodeURIComponent(order.id)}`)}
-                  className="w-full min-h-[44px] py-3 px-6 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full min-h-[44px] py-3 px-6 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <CreditCard className="w-4 h-4" />
                   <span>Pay now &middot; {formatInr(totalAmount)}</span>
@@ -760,10 +760,10 @@ export function OrderTrackingPage() {
           </div>
 
           {/* Delivery Address */}
-          <div className="pt-6 border-t border-[#e1e3e4]">
-            <h2 className="text-base font-medium text-[#000000] mb-3">Delivery address</h2>
+          <div className="pt-6 border-t border-[#DCE2EA]">
+            <h2 className="text-base font-medium text-[#202C3F] mb-3">Delivery address</h2>
             <div className="text-sm text-[#46464a] space-y-1">
-              <p className="font-medium text-[#000000]">{shipping.fullName || 'Customer'}</p>
+              <p className="font-medium text-[#202C3F]">{shipping.fullName || 'Customer'}</p>
               {shipping.phone && <p>{shipping.phone}</p>}
               <p>
                 {[shipping.addressLine1, shipping.addressLine2].filter(Boolean).join(', ')}
@@ -775,10 +775,10 @@ export function OrderTrackingPage() {
           </div>
 
           {/* Digital Profile */}
-          <div className="pt-6 border-t border-[#e1e3e4] flex items-center justify-between gap-4">
+          <div className="pt-6 border-t border-[#DCE2EA] flex items-center justify-between gap-4">
             <div>
-              <h2 className="text-base font-medium text-[#000000]">Digital profile</h2>
-              <p className="text-xs text-[#5f5e61] mt-0.5">
+              <h2 className="text-base font-medium text-[#202C3F]">Digital profile</h2>
+              <p className="text-xs text-[#3B475B] mt-0.5">
                 {order.profile?.displayName
                   ? `${order.profile.displayName} (/${order.profile.slug})`
                   : 'No profile attached yet.'}
@@ -786,7 +786,7 @@ export function OrderTrackingPage() {
             </div>
             <Link
               to="/dashboard/my-nfc-cards"
-              className="min-h-[40px] px-5 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] text-xs font-medium text-[#000000] inline-flex items-center"
+              className="min-h-[40px] px-5 rounded-full bg-[#E5E7EB] hover:bg-[#DCE2EA] text-xs font-medium text-[#202C3F] inline-flex items-center"
             >
               {order.profile ? 'Manage card' : 'Attach profile'}
             </Link>
@@ -803,13 +803,13 @@ export function OrderTrackingPage() {
                   : 'View tax invoice'
               }
               onClick={() => setInvoiceModalOpen(true)}
-              className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] disabled:opacity-50 disabled:cursor-not-allowed text-xs font-medium text-[#000000] inline-flex items-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#E5E7EB] hover:bg-[#DCE2EA] disabled:opacity-50 disabled:cursor-not-allowed text-xs font-medium text-[#202C3F] inline-flex items-center gap-2 cursor-pointer"
             >
               <Receipt className="w-4 h-4" />
               <span>View tax invoice</span>
             </button>
             {isCancelled && !order.invoiceNumber && (
-              <p className="mt-1.5 text-[11px] text-[#5f5e61]">
+              <p className="mt-1.5 text-[11px] text-[#3B475B]">
                 Invoice not available for cancelled orders
               </p>
             )}
@@ -826,11 +826,11 @@ export function OrderTrackingPage() {
 
       {/* Mobile Sticky Bottom Action Bar */}
       {payment.isPendingOnline && (
-        <div className="md:hidden fixed bottom-16 left-0 right-0 z-40 bg-[#f8f9fa]/95 backdrop-blur-md border-t border-[#e1e3e4] px-5 py-3">
+        <div className="md:hidden fixed bottom-16 left-0 right-0 z-40 bg-[#F3F4F6]/95 backdrop-blur-md border-t border-[#DCE2EA] px-5 py-3">
           <button
             type="button"
             onClick={() => navigate(`/checkout?orderId=${encodeURIComponent(order.id)}`)}
-            className="w-full min-h-[44px] rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium"
+            className="w-full min-h-[44px] rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium"
           >
             Pay now &middot; {formatInr(totalAmount)}
           </button>
@@ -847,15 +847,15 @@ export function OrderTrackingPage() {
           aria-modal="true"
           aria-labelledby="cancel-order-modal-title"
         >
-          <div className="w-full max-w-md rounded-2xl bg-[#ffffff] border border-[#e1e3e4] shadow-2xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#e1e3e4] flex items-center justify-between">
-              <h2 id="cancel-order-modal-title" className="text-base font-medium text-[#000000]">
+          <div className="w-full max-w-md rounded-2xl bg-[#ffffff] border border-[#DCE2EA] shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#DCE2EA] flex items-center justify-between">
+              <h2 id="cancel-order-modal-title" className="text-base font-medium text-[#202C3F]">
                 Why do you want to cancel this order?
               </h2>
               <button
                 type="button"
                 onClick={() => !cancelMutation.isPending && setCancelModalOpen(false)}
-                className="p-1.5 rounded-full text-[#5f5e61] hover:text-[#000000] hover:bg-[#edeeef] cursor-pointer"
+                className="p-1.5 rounded-full text-[#3B475B] hover:text-[#202C3F] hover:bg-[#E5E7EB] cursor-pointer"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
@@ -864,22 +864,22 @@ export function OrderTrackingPage() {
 
             <form onSubmit={handleConfirmCancel} className="p-6 space-y-5">
               {/* Order Summary */}
-              <div className="rounded-xl bg-[#f8f9fa] border border-[#e1e3e4] p-3.5 text-xs space-y-1.5">
+              <div className="rounded-xl bg-[#F3F4F6] border border-[#DCE2EA] p-3.5 text-xs space-y-1.5">
                 <div className="flex justify-between gap-2">
-                  <span className="text-[#5f5e61]">Order number</span>
-                  <span className="font-medium text-[#000000]">#{orderNum}</span>
+                  <span className="text-[#3B475B]">Order number</span>
+                  <span className="font-medium text-[#202C3F]">#{orderNum}</span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-[#5f5e61]">Product</span>
-                  <span className="font-medium text-[#000000] text-right">{productName}</span>
+                  <span className="text-[#3B475B]">Product</span>
+                  <span className="font-medium text-[#202C3F] text-right">{productName}</span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-[#5f5e61]">Quantity</span>
-                  <span className="font-medium text-[#000000] tabular-nums">{quantity}</span>
+                  <span className="text-[#3B475B]">Quantity</span>
+                  <span className="font-medium text-[#202C3F] tabular-nums">{quantity}</span>
                 </div>
-                <div className="flex justify-between gap-2 pt-1.5 border-t border-[#e1e3e4]">
-                  <span className="text-[#5f5e61]">Total amount</span>
-                  <span className="font-semibold text-[#000000] tabular-nums">
+                <div className="flex justify-between gap-2 pt-1.5 border-t border-[#DCE2EA]">
+                  <span className="text-[#3B475B]">Total amount</span>
+                  <span className="font-semibold text-[#202C3F] tabular-nums">
                     {formatInr(totalAmount)}
                   </span>
                 </div>
@@ -891,8 +891,8 @@ export function OrderTrackingPage() {
                   <label
                     key={option}
                     className={`flex items-center gap-3 p-2.5 rounded-xl border text-xs cursor-pointer transition-colors ${cancelReason === option
-                      ? 'border-[#000000] bg-[#f8f9fa] text-[#000000] font-medium'
-                      : 'border-[#e1e3e4] text-[#46464a] hover:bg-[#f8f9fa]'
+                      ? 'border-[#202C3F] bg-[#F3F4F6] text-[#202C3F] font-medium'
+                      : 'border-[#DCE2EA] text-[#46464a] hover:bg-[#F3F4F6]'
                       }`}
                   >
                     <input
@@ -904,7 +904,7 @@ export function OrderTrackingPage() {
                         setCancelReason(option);
                         setCancelError(null);
                       }}
-                      className="accent-[#000000]"
+                      className="accent-[#202C3F]"
                     />
                     <span>{option}</span>
                   </label>
@@ -913,7 +913,7 @@ export function OrderTrackingPage() {
 
               {cancelReason === 'Other.' && (
                 <div>
-                  <label className="block text-xs font-medium text-[#000000] mb-1.5">
+                  <label className="block text-xs font-medium text-[#202C3F] mb-1.5">
                     Please explain <span className="text-[#ba1a1a]">*</span>
                   </label>
                   <textarea
@@ -924,7 +924,7 @@ export function OrderTrackingPage() {
                       setCancelError(null);
                     }}
                     placeholder="Tell us why you are cancelling..."
-                    className="w-full rounded-xl border border-[#d9dadb] px-3 py-2 text-xs text-[#000000] focus:outline-none focus:border-[#000000]"
+                    className="w-full rounded-xl border border-[#d9dadb] px-3 py-2 text-xs text-[#202C3F] focus:outline-none focus:border-[#202C3F]"
                     required
                   />
                 </div>
@@ -942,7 +942,7 @@ export function OrderTrackingPage() {
                   type="button"
                   disabled={cancelMutation.isPending}
                   onClick={() => setCancelModalOpen(false)}
-                  className="min-h-[42px] px-5 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] text-xs font-medium text-[#000000] cursor-pointer disabled:opacity-50"
+                  className="min-h-[42px] px-5 rounded-full bg-[#E5E7EB] hover:bg-[#DCE2EA] text-xs font-medium text-[#202C3F] cursor-pointer disabled:opacity-50"
                 >
                   Keep My Order
                 </button>

@@ -242,7 +242,7 @@ export function ImageUploadField({
   const activeError = urlError || loadError || copyError;
 
   return (
-    <div className={`min-w-0 ${compact ? 'space-y-2.5' : 'rounded-2xl bg-[#f3f4f5] p-5 sm:p-6 space-y-4'}`}>
+    <div className={`min-w-0 ${compact ? 'space-y-2.5' : 'rounded-2xl bg-[#F3F4F6] p-5 sm:p-6 space-y-4'}`}>
       <div className="flex items-center justify-between gap-2">
           <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
             {label}
@@ -267,7 +267,7 @@ export function ImageUploadField({
               : category === 'avatar'
                 ? 'w-20 h-20 rounded-full shadow-[0_12px_28px_-8px_rgba(12,12,13,0.18)]'
                 : 'w-16 h-16 rounded-2xl'
-            } shrink-0 bg-[#e1e3e4] overflow-hidden flex items-center justify-center relative`}
+            } shrink-0 bg-[#DCE2EA] overflow-hidden flex items-center justify-center relative`}
         >
           {previewSrc && !loadError ? (
             <img
@@ -282,7 +282,7 @@ export function ImageUploadField({
               onLoad={() => setLoadError(null)}
             />
           ) : (
-            <ImageIcon className={`${compact ? 'w-4 h-4' : 'w-6 h-6'} text-[#77777b]`} />
+            <ImageIcon className={`${compact ? 'w-4 h-4' : 'w-6 h-6'} text-[#64748B]`} />
           )}
 
           {isUploading && (
@@ -306,7 +306,7 @@ export function ImageUploadField({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={isUploading}
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] px-4 min-h-[36px] text-xs font-medium transition-colors shrink-0 disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#202C3F] hover:bg-[#151E2C] text-[#ffffff] px-4 min-h-[36px] text-xs font-medium transition-colors shrink-0 disabled:opacity-60 cursor-pointer"
               title={value ? 'Replace Image' : 'Upload Image'}
             >
               {isUploading ? (
@@ -329,9 +329,9 @@ export function ImageUploadField({
               </div>
 
             {isUploading && (
-              <div className="w-full h-1.5 rounded-full bg-[#e1e3e4] overflow-hidden">
+              <div className="w-full h-1.5 rounded-full bg-[#DCE2EA] overflow-hidden">
                 <div
-                  className="h-full bg-[#000000] rounded-full transition-all duration-150"
+                  className="h-full bg-[#202C3F] rounded-full transition-all duration-150"
                   style={{ width: `${Math.max(8, uploadProgress)}%` }}
                 />
               </div>
@@ -339,14 +339,14 @@ export function ImageUploadField({
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-0">
               <div className="relative flex-1 min-w-0">
-                <LinkIcon className="w-3.5 h-3.5 text-[#77777b] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
+                <LinkIcon className="w-3.5 h-3.5 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
                 <Input
                   type="url"
                   value={value}
                   onChange={(e) => handleUrlInputChange(e.target.value)}
                   placeholder={placeholder}
                   aria-label={`${label} URL`}
-                  className="pl-9 h-10 rounded-full bg-[#ffffff] border-[#c7c6ca] font-mono text-xs text-[#191c1d] w-full min-w-0"
+                  className="pl-9 h-10 rounded-full bg-[#ffffff] border-[#CBD5E1] font-mono text-xs text-[#202C3F] w-full min-w-0"
                 />
               </div>
 
@@ -355,7 +355,7 @@ export function ImageUploadField({
                 onClick={handleCopyUrl}
                 disabled={!value.trim() || isUploading}
                 aria-label={`Copy ${label} URL`}
-                className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-full bg-[#ffffff] border border-[#c7c6ca] hover:bg-[#e7e8e9] text-xs font-medium text-[#191c1d] transition-colors shrink-0 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-full bg-[#ffffff] border border-[#CBD5E1] hover:bg-[#e7e8e9] text-xs font-medium text-[#202C3F] transition-colors shrink-0 disabled:opacity-50 cursor-pointer"
               >
                 {copied ? (
                   <>
@@ -364,7 +364,7 @@ export function ImageUploadField({
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5 text-[#5f5e61] shrink-0" />
+                    <Copy className="w-3.5 h-3.5 text-[#3B475B] shrink-0" />
                     <span>Copy Link</span>
                   </>
                 )}

@@ -15,6 +15,7 @@ const ProtectedRoute = lazy(() =>
   import('../components/auth/ProtectedRoute').then((m) => ({ default: m.ProtectedRoute })),
 );
 const HomePage = lazy(() => import('../pages/HomePage').then((m) => ({ default: m.HomePage })));
+const FeaturesPage = lazy(() => import('../pages/FeaturesPage').then((m) => ({ default: m.FeaturesPage })));
 const LoginPage = lazy(() => import('../pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import('../pages/RegisterPage').then((m) => ({ default: m.RegisterPage })));
 const VerifyOtpPage = lazy(() =>
@@ -183,6 +184,7 @@ export const router = createBrowserRouter([
         element: <PublicLayout />,
         children: [
           { path: '/', element: <HomePage /> },
+          { path: '/features', element: <FeaturesPage /> },
           { path: '/nfc-cards', element: <NfcCardsPage /> },
           { path: '/nfc-cards/:slug', element: <NfcProductDetailPage /> },
           { path: '/templates', element: <TemplatesPage /> },

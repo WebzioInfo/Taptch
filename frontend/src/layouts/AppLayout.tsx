@@ -224,9 +224,9 @@ export function AppLayout() {
         aria-current={isActive ? 'page' : undefined}
         className={`relative flex items-center gap-3 px-3.5 min-h-[42px] py-2 rounded-full text-sm transition-all duration-150 ${isActive
           ? isAdminRole
-            ? 'bg-[#000000] text-[#ffffff] font-medium'
+            ? 'bg-[#202C3F] text-[#ffffff] font-medium'
             : 'bg-[var(--accent-tint)] text-[var(--accent-text)] font-semibold'
-          : 'text-[#5f5e61] font-medium hover:text-[#191c1d] hover:bg-[#f3f4f5]'
+          : 'text-[#3B475B] font-medium hover:text-[#202C3F] hover:bg-[#F3F4F6]'
           }`}
       >
         <Icon className="w-4 h-4 shrink-0" />
@@ -241,9 +241,9 @@ export function AppLayout() {
   if (!isAdminRole) {
     return (
       <ProtectedRoute>
-        <div className="taptch-landing min-h-screen flex flex-col md:flex-row bg-[#f8f9fa] text-[#191c1d] overflow-x-clip">
+        <div className="taptch-landing min-h-screen flex flex-col md:flex-row bg-[#F3F4F6] text-[#202C3F] overflow-x-clip">
           {/* Desktop 232px Solid Black Sidebar (>= 768px) */}
-          <aside className="hidden md:flex w-[232px] bg-[#000000] text-[#ffffff] flex-col justify-between p-4 shrink-0 sticky top-0 h-screen">
+          <aside className="hidden md:flex w-[232px] bg-[#202C3F] text-[#ffffff] flex-col justify-between p-4 shrink-0 sticky top-0 h-screen">
             <div className="overflow-y-auto">
               <div className="px-3 pt-4 pb-8">
                 <Link
@@ -287,7 +287,7 @@ export function AppLayout() {
             <div className="pt-4 mt-4 border-t border-white/10 shrink-0">
               <div className="flex items-center justify-between gap-2 px-1">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-full bg-[#181c22] text-[#f3f4f5] flex items-center justify-center text-xs font-medium shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-[#181c22] text-[#F3F4F6] flex items-center justify-center text-xs font-medium shrink-0">
                     {userInitials}
                   </div>
                   <div className="min-w-0">
@@ -315,10 +315,10 @@ export function AppLayout() {
           {/* Main Column */}
           <div className="flex-1 min-w-0 flex flex-col">
             {/* Mobile Top Bar (< 768px) */}
-            <header className="md:hidden sticky top-0 z-40 h-16 px-5 bg-[#f8f9fa]/90 backdrop-blur-md flex items-center justify-between">
+            <header className="md:hidden sticky top-0 z-40 h-16 px-5 bg-[#F3F4F6]/90 backdrop-blur-md flex items-center justify-between">
               <Link
                 to="/dashboard"
-                className="text-[24px] font-medium tracking-[-0.03em] lowercase text-[#000000]"
+                className="text-[24px] font-medium tracking-[-0.03em] lowercase text-[#202C3F]"
               >
                 {brandWord}
               </Link>
@@ -329,17 +329,17 @@ export function AppLayout() {
                     type="button"
                     onClick={() => setNotifOpen((v) => !v)}
                     aria-label="Notifications"
-                    className="relative w-11 h-11 rounded-full hover:bg-[#edeeef] flex items-center justify-center text-[#191c1d] transition-colors cursor-pointer"
+                    className="relative w-11 h-11 rounded-full hover:bg-[#E5E7EB] flex items-center justify-center text-[#202C3F] transition-colors cursor-pointer"
                   >
                     <Bell className="w-4 h-4" />
                     {unreadCount > 0 && (
-                      <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#000000]" />
+                      <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#202C3F]" />
                     )}
                   </button>
                   {notifOpen && (
-                    <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-2xl bg-[#ffffff] border border-[#e1e3e4] shadow-xl z-50 p-4 space-y-2">
-                      <div className="flex items-center justify-between pb-2 border-b border-[#e1e3e4]">
-                        <span className="text-xs font-semibold text-[#000000]">Notifications</span>
+                    <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-2xl bg-[#ffffff] border border-[#DCE2EA] shadow-xl z-50 p-4 space-y-2">
+                      <div className="flex items-center justify-between pb-2 border-b border-[#DCE2EA]">
+                        <span className="text-xs font-semibold text-[#202C3F]">Notifications</span>
                         {unreadCount > 0 && (
                           <button
                             type="button"
@@ -347,27 +347,27 @@ export function AppLayout() {
                               await ApiClient.patch('/api/v1/notifications/read-all', {});
                               refetchNotifications();
                             }}
-                            className="text-[11px] font-medium text-[#000000] underline underline-offset-2"
+                            className="text-[11px] font-medium text-[#202C3F] underline underline-offset-2"
                           >
                             Mark all read
                           </button>
                         )}
                       </div>
                       {notifications.length === 0 ? (
-                        <p className="text-xs text-[#5f5e61] py-3 text-center">
+                        <p className="text-xs text-[#3B475B] py-3 text-center">
                           No notifications yet.
                         </p>
                       ) : (
-                        <div className="max-h-64 overflow-y-auto divide-y divide-[#e1e3e4]">
+                        <div className="max-h-64 overflow-y-auto divide-y divide-[#DCE2EA]">
                           {notifications.map((n) => (
                             <button
                               key={n.id}
                               type="button"
                               onClick={() => markNotificationRead(n.id)}
-                              className={`w-full text-left py-2.5 px-1.5 rounded hover:bg-[#f3f4f5] ${n.isRead ? 'opacity-65' : ''}`}
+                              className={`w-full text-left py-2.5 px-1.5 rounded hover:bg-[#F3F4F6] ${n.isRead ? 'opacity-65' : ''}`}
                             >
-                              <div className="text-xs font-semibold text-[#000000]">{n.title}</div>
-                              <div className="text-[11px] text-[#5f5e61] mt-0.5">{n.message}</div>
+                              <div className="text-xs font-semibold text-[#202C3F]">{n.title}</div>
+                              <div className="text-[11px] text-[#3B475B] mt-0.5">{n.message}</div>
                             </button>
                           ))}
                         </div>
@@ -380,7 +380,7 @@ export function AppLayout() {
                   type="button"
                   onClick={() => setAvatarSheetOpen(true)}
                   aria-label="Open account menu"
-                  className="w-11 h-11 rounded-full bg-[#000000] text-[#ffffff] flex items-center justify-center text-xs font-medium cursor-pointer"
+                  className="w-11 h-11 rounded-full bg-[#202C3F] text-[#ffffff] flex items-center justify-center text-xs font-medium cursor-pointer"
                 >
                   {userInitials}
                 </button>
@@ -394,17 +394,17 @@ export function AppLayout() {
                   type="button"
                   onClick={() => setNotifOpen((v) => !v)}
                   aria-label="Notifications"
-                  className="relative w-10 h-10 rounded-full hover:bg-[#edeeef] flex items-center justify-center text-[#191c1d] transition-colors cursor-pointer"
+                  className="relative w-10 h-10 rounded-full hover:bg-[#E5E7EB] flex items-center justify-center text-[#202C3F] transition-colors cursor-pointer"
                 >
                   <Bell className="w-4 h-4" />
                   {unreadCount > 0 && (
-                    <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#000000]" />
+                    <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#202C3F]" />
                   )}
                 </button>
                 {notifOpen && (
-                  <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-[#ffffff] border border-[#e1e3e4] shadow-xl z-50 p-4 space-y-2">
-                    <div className="flex items-center justify-between pb-2 border-b border-[#e1e3e4]">
-                      <span className="text-xs font-semibold text-[#000000]">Notifications</span>
+                  <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-[#ffffff] border border-[#DCE2EA] shadow-xl z-50 p-4 space-y-2">
+                    <div className="flex items-center justify-between pb-2 border-b border-[#DCE2EA]">
+                      <span className="text-xs font-semibold text-[#202C3F]">Notifications</span>
                       {unreadCount > 0 && (
                         <button
                           type="button"
@@ -412,27 +412,27 @@ export function AppLayout() {
                             await ApiClient.patch('/api/v1/notifications/read-all', {});
                             refetchNotifications();
                           }}
-                          className="text-[11px] font-medium text-[#000000] underline underline-offset-2"
+                          className="text-[11px] font-medium text-[#202C3F] underline underline-offset-2"
                         >
                           Mark all read
                         </button>
                       )}
                     </div>
                     {notifications.length === 0 ? (
-                      <p className="text-xs text-[#5f5e61] py-3 text-center">
+                      <p className="text-xs text-[#3B475B] py-3 text-center">
                         No notifications yet.
                       </p>
                     ) : (
-                      <div className="max-h-64 overflow-y-auto divide-y divide-[#e1e3e4]">
+                      <div className="max-h-64 overflow-y-auto divide-y divide-[#DCE2EA]">
                         {notifications.map((n) => (
                           <button
                             key={n.id}
                             type="button"
                             onClick={() => markNotificationRead(n.id)}
-                            className={`w-full text-left py-2.5 px-1.5 rounded hover:bg-[#f3f4f5] ${n.isRead ? 'opacity-65' : ''}`}
+                            className={`w-full text-left py-2.5 px-1.5 rounded hover:bg-[#F3F4F6] ${n.isRead ? 'opacity-65' : ''}`}
                           >
-                            <div className="text-xs font-semibold text-[#000000]">{n.title}</div>
-                            <div className="text-[11px] text-[#5f5e61] mt-0.5">{n.message}</div>
+                            <div className="text-xs font-semibold text-[#202C3F]">{n.title}</div>
+                            <div className="text-[11px] text-[#3B475B] mt-0.5">{n.message}</div>
                           </button>
                         ))}
                       </div>
@@ -445,7 +445,7 @@ export function AppLayout() {
                 type="button"
                 onClick={() => setAvatarSheetOpen(true)}
                 aria-label="Account details"
-                className="w-9 h-9 rounded-full bg-[#000000] text-[#ffffff] flex items-center justify-center text-xs font-medium cursor-pointer"
+                className="w-9 h-9 rounded-full bg-[#202C3F] text-[#ffffff] flex items-center justify-center text-xs font-medium cursor-pointer"
               >
                 {userInitials}
               </button>
@@ -476,7 +476,7 @@ export function AppLayout() {
                           to={item.to}
                           onClick={() => setMobileMoreOpen(false)}
                           aria-current={isActive ? 'page' : undefined}
-                      className={`relative min-w-0 flex flex-col items-center justify-center min-h-[44px] gap-1 transition-colors ${isActive ? 'text-[#f8f9fa] font-medium' : 'text-[#80848b] hover:text-[#f8f9fa]'
+                      className={`relative min-w-0 flex flex-col items-center justify-center min-h-[44px] gap-1 transition-colors ${isActive ? 'text-[#F3F4F6] font-medium' : 'text-[#80848b] hover:text-[#F3F4F6]'
                             }`}
                         >
                             <Icon className="w-[18px] h-[18px] sm:w-[20px] sm:h-[20px] shrink-0" />
@@ -484,7 +484,7 @@ export function AppLayout() {
                               {item.mobileLabel || item.label}
                             </span>
                             {isActive && (
-                        <span className="absolute bottom-0.5 w-1 h-1 rounded-full bg-[#f8f9fa]" />
+                        <span className="absolute bottom-0.5 w-1 h-1 rounded-full bg-[#F3F4F6]" />
                             )}
                         </Link>
                       );
@@ -497,8 +497,8 @@ export function AppLayout() {
                         aria-expanded={mobileMoreOpen}
                         aria-label="More navigation"
                         className={`relative min-w-0 flex flex-col items-center justify-center min-h-[44px] gap-1 transition-colors cursor-pointer ${isMoreActive || mobileMoreOpen
-                          ? 'text-[#f8f9fa] font-medium'
-                          : 'text-[#80848b] hover:text-[#f8f9fa]'
+                          ? 'text-[#F3F4F6] font-medium'
+                          : 'text-[#80848b] hover:text-[#F3F4F6]'
                           }`}
                       >
                         <MoreHorizontal className="w-[18px] h-[18px] sm:w-[20px] sm:h-[20px] shrink-0" />
@@ -506,7 +506,7 @@ export function AppLayout() {
                           More
                         </span>
                         {(isMoreActive || mobileMoreOpen) && (
-                          <span className="absolute bottom-0.5 w-1 h-1 rounded-full bg-[#f8f9fa]" />
+                          <span className="absolute bottom-0.5 w-1 h-1 rounded-full bg-[#F3F4F6]" />
                         )}
                       </button>
                     )}
@@ -533,8 +533,8 @@ export function AppLayout() {
                       onClick={() => setMobileMoreOpen(false)}
                       aria-current={isActive ? 'page' : undefined}
                       className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition-colors ${isActive
-                        ? 'bg-[#000000] text-[#ffffff] font-medium'
-                        : 'bg-[#f8f9fa] text-[#191c1d] hover:bg-[#e7e8e9] font-medium'
+                        ? 'bg-[#202C3F] text-[#ffffff] font-medium'
+                        : 'bg-[#F3F4F6] text-[#202C3F] hover:bg-[#e7e8e9] font-medium'
                         }`}
                     >
                       <Icon className="w-[18px] h-[18px] shrink-0" />
@@ -555,16 +555,16 @@ export function AppLayout() {
             maxWidthClass="max-w-[420px]"
           >
             <div className="space-y-5">
-              <div className="flex items-center justify-between py-3 border-y border-[#e1e3e4] text-sm">
-                <span className="text-[#5f5e61]">Account type</span>
-                <span className="font-medium text-[#000000] capitalize">
+              <div className="flex items-center justify-between py-3 border-y border-[#DCE2EA] text-sm">
+                <span className="text-[#3B475B]">Account type</span>
+                <span className="font-medium text-[#202C3F] capitalize">
                   {session?.user?.accountType || 'Personal'}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="w-full py-3.5 px-6 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium flex items-center justify-center gap-2 hover:bg-[#1c1b1c] transition-colors cursor-pointer"
+                className="w-full py-3.5 px-6 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium flex items-center justify-center gap-2 hover:bg-[#151E2C] transition-colors cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
                 <span>Sign out</span>
@@ -580,7 +580,7 @@ export function AppLayout() {
     <ProtectedRoute>
       <div
         data-theme="light"
-        className="min-h-screen flex flex-col lg:flex-row bg-[#f8f9fa] text-[#191c1d] font-body selection:bg-[#000000] selection:text-white overflow-x-clip"
+        className="min-h-screen flex flex-col lg:flex-row bg-[#F3F4F6] text-[#202C3F] font-body selection:bg-[#202C3F] selection:text-white overflow-x-clip"
       >
         {/* Mobile/Tablet Top Header (< lg) */}
         <header className="lg:hidden flex items-center justify-between px-4 h-14 bg-white border-b border-[#ececef] sticky top-0 z-40 shrink-0">
@@ -731,20 +731,20 @@ export function AppLayout() {
         )}
 
         {/* Desktop Sidebar (>= lg) */}
-        <aside className="hidden lg:flex w-64 border-r border-[#e1e3e4]/80 bg-white flex-col justify-between p-4 flex-shrink-0 sticky top-0 h-screen">
+        <aside className="hidden lg:flex w-64 border-r border-[#DCE2EA]/80 bg-white flex-col justify-between p-4 flex-shrink-0 sticky top-0 h-screen">
           <div className="flex flex-col gap-5 overflow-hidden">
             <Link
               to={homeHref}
               className="flex items-center gap-3 px-2.5 pt-1 pb-1 hover:opacity-85 transition-opacity"
             >
-              <div className="w-8 h-8 rounded-full bg-[#000000] text-[#ffffff] flex items-center justify-center font-bold text-sm tracking-tight shrink-0">
+              <div className="w-8 h-8 rounded-full bg-[#202C3F] text-[#ffffff] flex items-center justify-center font-bold text-sm tracking-tight shrink-0">
                 {brandConfig.name.charAt(0).toUpperCase()}
               </div>
               <div className="flex flex-col min-w-0">
-                <span className="text-base font-bold tracking-tight text-[#191c1d] leading-tight truncate">
+                <span className="text-base font-bold tracking-tight text-[#202C3F] leading-tight truncate">
                   {brandConfig.name}
                 </span>
-                <span className="text-[11px] text-[#5f5e61] tracking-wide">
+                <span className="text-[11px] text-[#3B475B] tracking-wide">
                   Admin Console
                 </span>
               </div>
@@ -756,17 +756,17 @@ export function AppLayout() {
           </div>
 
           {/* Desktop User Footer */}
-          <div className="border-t border-[#e1e3e4]/70 pt-4 mt-4 shrink-0">
+          <div className="border-t border-[#DCE2EA]/70 pt-4 mt-4 shrink-0">
             <div className="flex items-center justify-between px-1.5">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-full bg-[#000000] text-[#ffffff] flex items-center justify-center font-semibold text-xs shrink-0">
+                <div className="w-8 h-8 rounded-full bg-[#202C3F] text-[#ffffff] flex items-center justify-center font-semibold text-xs shrink-0">
                   {userInitials}
                 </div>
                 <div className="truncate">
-                  <p className="text-xs font-semibold text-[#191c1d] truncate">
+                  <p className="text-xs font-semibold text-[#202C3F] truncate">
                     {session?.user?.name || 'Admin'}
                   </p>
-                  <p className="text-[11px] text-[#5f5e61] truncate">
+                  <p className="text-[11px] text-[#3B475B] truncate">
                     {session?.user?.email}
                   </p>
                 </div>
@@ -774,7 +774,7 @@ export function AppLayout() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="min-w-[36px] min-h-[36px] flex items-center justify-center text-[#5f5e61] hover:text-[#ba1a1a] hover:bg-[#ffdad6]/50 transition-colors rounded-full"
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center text-[#3B475B] hover:text-[#ba1a1a] hover:bg-[#ffdad6]/50 transition-colors rounded-full"
                 title="Sign Out"
                 aria-label="Sign Out"
               >
@@ -785,10 +785,10 @@ export function AppLayout() {
         </aside>
 
         {/* Main Content Area — Stitch Top Bar + Padded Container */}
-        <div className="flex-1 min-w-0 flex flex-col bg-[#f8f9fa]">
-          <header className="hidden lg:flex h-16 px-8 items-center justify-between gap-4 bg-[#f8f9fa]/95 backdrop-blur-md border-b border-[#e1e3e4]/60 sticky top-0 z-30 shrink-0">
+        <div className="flex-1 min-w-0 flex flex-col bg-[#F3F4F6]">
+          <header className="hidden lg:flex h-16 px-8 items-center justify-between gap-4 bg-[#F3F4F6]/95 backdrop-blur-md border-b border-[#DCE2EA]/60 sticky top-0 z-30 shrink-0">
             <div className="flex items-center gap-4 min-w-0">
-              <span className="text-sm font-semibold text-[#191c1d] whitespace-nowrap">
+              <span className="text-sm font-semibold text-[#202C3F] whitespace-nowrap">
                 {brandConfig.name} Admin
               </span>
               <form
@@ -800,14 +800,14 @@ export function AppLayout() {
                 }}
                 className="relative w-72"
               >
-                <Search className="w-3.5 h-3.5 text-[#77777b] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={adminQuickSearch}
                   onChange={(e) => setAdminQuickSearch(e.target.value)}
                   placeholder="Jump to template, order, or user..."
                   aria-label="Admin quick search"
-                  className="w-full h-9 pl-9 pr-4 rounded-full bg-[#edeeef] border-transparent text-xs text-[#191c1d] placeholder:text-[#77777b] focus:bg-white focus:border-[#c7c6ca]"
+                  className="w-full h-9 pl-9 pr-4 rounded-full bg-[#E5E7EB] border-transparent text-xs text-[#202C3F] placeholder:text-[#64748B] focus:bg-white focus:border-[#CBD5E1]"
                 />
               </form>
             </div>
@@ -816,7 +816,7 @@ export function AppLayout() {
                 type="button"
                 onClick={() => navigate('/admin/tickets')}
                 aria-label="Support & Alerts"
-                className="w-9 h-9 rounded-full flex items-center justify-center text-[#5f5e61] hover:bg-[#edeeef] hover:text-[#191c1d] transition-colors"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-[#3B475B] hover:bg-[#E5E7EB] hover:text-[#202C3F] transition-colors"
               >
                 <Bell className="w-4 h-4" />
               </button>
@@ -824,11 +824,11 @@ export function AppLayout() {
                 type="button"
                 onClick={() => navigate('/admin/roles')}
                 aria-label="Admin Help & Permissions"
-                className="w-9 h-9 rounded-full flex items-center justify-center text-[#5f5e61] hover:bg-[#edeeef] hover:text-[#191c1d] transition-colors"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-[#3B475B] hover:bg-[#E5E7EB] hover:text-[#202C3F] transition-colors"
               >
                 <HelpCircle className="w-4 h-4" />
               </button>
-              <div className="w-8 h-8 rounded-full bg-[#edeeef] text-[#191c1d] flex items-center justify-center text-xs font-semibold ml-1">
+              <div className="w-8 h-8 rounded-full bg-[#E5E7EB] text-[#202C3F] flex items-center justify-center text-xs font-semibold ml-1">
                 {userInitials}
               </div>
             </div>

@@ -172,7 +172,7 @@ export function ProductFormModal({
                 <div className="truncate text-sm font-semibold text-[#111111]">
                   {values.name.trim() || 'Product Name'}
                 </div>
-                <div className="truncate text-[11px] text-[#5f5e61]">
+                <div className="truncate text-[11px] text-[#3B475B]">
                   {values.material.toUpperCase()}
                   {values.finish.trim() ? ` · ${values.finish.trim()}` : ''}
                   {values.colorName.trim() ? ` · ${values.colorName.trim()}` : ''}
@@ -193,7 +193,7 @@ export function ProductFormModal({
                 >
                   {values.stockStatus === 'IN_STOCK' ? 'In Stock' : 'Out of Stock'}
                 </span>
-                <span className="rounded-full bg-[#ececef] px-2 py-0.5 text-[10px] font-medium text-[#5f5e61]">
+                <span className="rounded-full bg-[#ececef] px-2 py-0.5 text-[10px] font-medium text-[#3B475B]">
                   {values.isActive ? 'Visible' : 'Hidden'}
                 </span>
               </div>
@@ -444,7 +444,7 @@ export function ProductFormModal({
               type="button"
               onClick={handleRequestClose}
               disabled={saveMutation.isPending}
-              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea] disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea] disabled:opacity-50"
             >
               Cancel
             </button>

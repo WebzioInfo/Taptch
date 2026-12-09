@@ -35,7 +35,7 @@ type ConfirmAction =
 const STATUS_PILL_STYLES: Record<string, string> = {
   ACTIVE: 'bg-[#dcfce7] text-[#166534]',
   ASSIGNED: 'bg-[#dcfce7] text-[#166534]',
-  UNASSIGNED: 'bg-[#f3f4f5] text-[#5f5e61]',
+  UNASSIGNED: 'bg-[#F3F4F6] text-[#3B475B]',
   SUSPENDED: 'bg-[#fee2e2] text-[#991b1b]',
   LOST: 'bg-[#fef3c7] text-[#92400e]',
 };
@@ -144,12 +144,12 @@ export function CardDetailModal({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span
             className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${
-              STATUS_PILL_STYLES[normalizedStatus] || 'bg-[#f3f4f5] text-[#5f5e61]'
+              STATUS_PILL_STYLES[normalizedStatus] || 'bg-[#F3F4F6] text-[#3B475B]'
             }`}
           >
             {CARD_STATUS_LABELS[normalizedStatus] || normalizedStatus}
           </span>
-          <span className="font-mono text-xs text-[#77777b]">
+          <span className="font-mono text-xs text-[#64748B]">
             Issued {formatDate(activeCard.issuedAt || activeCard.createdAt)}
           </span>
         </div>
@@ -169,7 +169,7 @@ export function CardDetailModal({
         {confirmAction && (
           <div className="rounded-xl bg-[#f7f7f5] p-4 space-y-3">
             <div className="text-sm font-semibold text-[#111111]">{confirmAction.title}</div>
-            <p className="text-xs text-[#5f5e61]">{confirmAction.body}</p>
+            <p className="text-xs text-[#3B475B]">{confirmAction.body}</p>
             <div className="flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
@@ -206,29 +206,29 @@ export function CardDetailModal({
               <button
                 type="button"
                 onClick={() => setPickerOpen(false)}
-                className="text-xs font-medium text-[#5f5e61] hover:text-[#111111]"
+                className="text-xs font-medium text-[#3B475B] hover:text-[#111111]"
               >
                 Back to card
               </button>
             </div>
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#77777b]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
               <input
                 type="text"
                 value={profileSearch}
                 onChange={(e) => setProfileSearch(e.target.value)}
                 placeholder="Search profile name or slug..."
-                className="h-9 w-full rounded-lg bg-white pl-9 pr-3 text-xs text-[#111111] placeholder:text-[#77777b] focus:outline-none focus:ring-1 focus:ring-[#111111]"
+                className="h-9 w-full rounded-lg bg-white pl-9 pr-3 text-xs text-[#111111] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#111111]"
               />
             </div>
             <div className="max-h-52 overflow-y-auto rounded-lg bg-white divide-y divide-[#ececef]">
               {assignableQuery.isLoading ? (
-                <div className="flex items-center gap-2 px-3.5 py-3 text-xs text-[#5f5e61]">
+                <div className="flex items-center gap-2 px-3.5 py-3 text-xs text-[#3B475B]">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   Loading profiles...
                 </div>
               ) : (assignableQuery.data?.items || []).length === 0 ? (
-                <div className="px-3.5 py-3 text-xs text-[#77777b]">
+                <div className="px-3.5 py-3 text-xs text-[#64748B]">
                   No assignable profiles found.
                 </div>
               ) : (
@@ -241,7 +241,7 @@ export function CardDetailModal({
                       <div className="truncate text-xs font-medium text-[#111111]">
                         {prof.displayName}
                       </div>
-                      <div className="truncate font-mono text-[11px] text-[#5f5e61]">
+                      <div className="truncate font-mono text-[11px] text-[#3B475B]">
                         /{prof.slug} · {prof.type}
                       </div>
                     </div>
@@ -266,25 +266,25 @@ export function CardDetailModal({
             {/* Tap Stats Only */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-xl bg-[#f7f7f5] p-3.5">
-                <div className="text-[11px] text-[#77777b]">Total Taps</div>
+                <div className="text-[11px] text-[#64748B]">Total Taps</div>
                 <div className="mt-1 font-mono text-lg font-semibold text-[#111111]">
                   {tapStats?.totalTaps ?? activeCard.tapCount ?? 0}
                 </div>
               </div>
               <div className="rounded-xl bg-[#f7f7f5] p-3.5">
-                <div className="text-[11px] text-[#77777b]">Last 7 Days</div>
+                <div className="text-[11px] text-[#64748B]">Last 7 Days</div>
                 <div className="mt-1 font-mono text-lg font-semibold text-[#111111]">
                   {tapStats?.taps7d ?? 0}
                 </div>
               </div>
               <div className="rounded-xl bg-[#f7f7f5] p-3.5">
-                <div className="text-[11px] text-[#77777b]">Last 30 Days</div>
+                <div className="text-[11px] text-[#64748B]">Last 30 Days</div>
                 <div className="mt-1 font-mono text-lg font-semibold text-[#111111]">
                   {tapStats?.taps30d ?? 0}
                 </div>
               </div>
               <div className="rounded-xl bg-[#f7f7f5] p-3.5">
-                <div className="text-[11px] text-[#77777b]">Last Tap</div>
+                <div className="text-[11px] text-[#64748B]">Last Tap</div>
                 <div className="mt-1 font-mono text-xs font-medium text-[#111111]">
                   {formatDate(tapStats?.lastTapAt || activeCard.lastTappedAt)}
                 </div>
@@ -294,16 +294,16 @@ export function CardDetailModal({
             {/* Metadata Grid */}
             <div className="grid grid-cols-1 gap-4 border-t border-[#ececef] pt-4 sm:grid-cols-2">
               <div>
-                <div className="text-[11px] uppercase tracking-wider text-[#77777b]">Owner</div>
+                <div className="text-[11px] uppercase tracking-wider text-[#64748B]">Owner</div>
                 <div className="mt-1 text-sm font-medium text-[#111111]">
                   {activeCard.ownerName || '—'}
                 </div>
-                <div className="font-mono text-xs text-[#5f5e61]">
+                <div className="font-mono text-xs text-[#3B475B]">
                   {activeCard.ownerEmail || '—'}
                 </div>
               </div>
               <div>
-                <div className="text-[11px] uppercase tracking-wider text-[#77777b]">Order</div>
+                <div className="text-[11px] uppercase tracking-wider text-[#64748B]">Order</div>
                 <div className="mt-1 font-mono text-sm text-[#111111]">
                   {activeCard.orderNumber || activeCard.orderId || '—'}
                 </div>
@@ -312,12 +312,12 @@ export function CardDetailModal({
 
             {/* Owner's Taptch URL / NFC Redirect URL */}
             <div className="rounded-xl bg-[#f7f7f5] p-4 space-y-2.5">
-              <div className="text-[11px] font-medium uppercase tracking-wider text-[#77777b]">
+              <div className="text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
                 {isPersonalAccount ? "Owner's Taptch URL" : 'NFC Redirect URL'}
               </div>
               <div className="break-all font-mono text-xs text-[#111111]">{publicUrl}</div>
               {isPersonalAccount && (
-                <p className="text-[11px] text-[#5f5e61]">
+                <p className="text-[11px] text-[#3B475B]">
                   Shared by all of this owner&apos;s cards.
                 </p>
               )}
@@ -353,7 +353,7 @@ export function CardDetailModal({
             {/* Active Profile (Personal: read-only; Business: Assign / Detach) */}
             {isPersonalAccount ? (
               <div className="border-t border-[#ececef] pt-4">
-                <div className="text-[11px] uppercase tracking-wider text-[#77777b]">
+                <div className="text-[11px] uppercase tracking-wider text-[#64748B]">
                   Active Profile
                 </div>
                 {activeProfile ? (
@@ -366,7 +366,7 @@ export function CardDetailModal({
                         href={activeProfileHref}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-mono text-xs text-[#5f5e61] hover:text-[#111111] hover:underline"
+                        className="inline-flex items-center gap-1 font-mono text-xs text-[#3B475B] hover:text-[#111111] hover:underline"
                       >
                         <span>/{activeProfile.slug}</span>
                         <ExternalLink className="h-3 w-3" />
@@ -374,7 +374,7 @@ export function CardDetailModal({
                     )}
                   </div>
                 ) : (
-                  <div className="mt-1 text-xs text-[#77777b]">
+                  <div className="mt-1 text-xs text-[#64748B]">
                     No active profile set by the owner
                   </div>
                 )}
@@ -382,7 +382,7 @@ export function CardDetailModal({
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ececef] pt-4">
                 <div>
-                  <div className="text-[11px] uppercase tracking-wider text-[#77777b]">
+                  <div className="text-[11px] uppercase tracking-wider text-[#64748B]">
                     Assigned Profile
                   </div>
                   {activeCard.profileId ? (
@@ -390,12 +390,12 @@ export function CardDetailModal({
                       <span className="text-sm font-medium text-[#111111]">
                         {activeCard.profileName || 'Unnamed profile'}
                       </span>
-                      <span className="ml-2 font-mono text-xs text-[#5f5e61]">
+                      <span className="ml-2 font-mono text-xs text-[#3B475B]">
                         /{activeCard.profileSlug}
                       </span>
                     </div>
                   ) : (
-                    <div className="mt-1 text-xs text-[#77777b]">Not assigned to any profile</div>
+                    <div className="mt-1 text-xs text-[#64748B]">Not assigned to any profile</div>
                   )}
                 </div>
 
@@ -412,7 +412,7 @@ export function CardDetailModal({
                             confirmLabel: 'Unassign Profile',
                           })
                         }
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#f3f4f5] px-3 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea]"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#F3F4F6] px-3 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea]"
                       >
                         <Unlink className="h-3.5 w-3.5" />
                         Unassign
@@ -465,7 +465,7 @@ export function CardDetailModal({
                         confirmLabel: 'Suspend Card',
                       })
                     }
-                    className="inline-flex h-10 items-center rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#991b1b] hover:bg-[#fee2e2]"
+                    className="inline-flex h-10 items-center rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#991b1b] hover:bg-[#fee2e2]"
                   >
                     Suspend
                   </button>
@@ -479,7 +479,7 @@ export function CardDetailModal({
                         confirmLabel: 'Mark as Lost',
                       })
                     }
-                    className="inline-flex h-10 items-center rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#92400e] hover:bg-[#fef3c7]"
+                    className="inline-flex h-10 items-center rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#92400e] hover:bg-[#fef3c7]"
                   >
                     Mark as Lost
                   </button>
@@ -490,7 +490,7 @@ export function CardDetailModal({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex h-10 items-center rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea]"
+              className="inline-flex h-10 items-center rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea]"
             >
               Close
             </button>

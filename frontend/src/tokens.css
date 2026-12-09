@@ -7,30 +7,30 @@
 [data-theme="light"],
 [data-theme="dark"] {
   /* Primary Surface & Page Palette */
-  --bg-page: #f8f9fa;
+  --bg-page: #f3f4f6;
   --bg-surface: #ffffff;
-  --bg-raised: #f3f4f5;
-  --bg-muted: #edeeef;
-  --bg-accent-light: #f3f4f5;
+  --bg-raised: #f8fafc;
+  --bg-muted: #e5e7eb;
+  --bg-accent-light: #ebf1ff;
 
   /* Typography Colors */
-  --ink: #191c1d;
-  --ink-muted: #5f5e61;
-  --ink-subtle: #77777b;
-  --ink-nav: #5f5e61;
+  --ink: #202c3f;
+  --ink-muted: #3b475b;
+  --ink-subtle: #64748b;
+  --ink-nav: #3b475b;
 
   /* Border Colors */
-  --border: #e1e3e4;
-  --border-strong: #c7c6ca;
+  --border: #dce2ea;
+  --border-strong: #cbd5e1;
 
-  /* Primary / Accent Colors (Monochrome Black) */
-  --accent: #000000;
-  --accent-hover: #1c1b1c;
-  --accent-pressed: #2e3132;
+  /* Primary / Accent Colors (Deep Slate Navy) */
+  --accent: #202c3f;
+  --accent-hover: #151e2c;
+  --accent-pressed: #0f172a;
   --accent-ink: #ffffff;
-  --accent-text: #000000;
-  --accent-tint: #f3f4f5;
-  --accent-border: rgba(0, 0, 0, 0.18);
+  --accent-text: #202c3f;
+  --accent-tint: #ebf1ff;
+  --accent-border: rgba(32, 44, 63, 0.2);
 
   /* Semantic Feedback Colors */
   --success: #166534;

@@ -47,7 +47,7 @@ export function DisableTemplateModal({
     >
       <div className="space-y-4">
         <div className="flex items-start gap-3.5">
-          <div className="w-10 h-10 rounded-full bg-[#f3f4f5] flex items-center justify-center shrink-0 text-[#191c1d]">
+          <div className="w-10 h-10 rounded-full bg-[#F3F4F6] flex items-center justify-center shrink-0 text-[#202C3F]">
             <EyeOff className="w-4 h-4" />
           </div>
           <p className="text-sm text-zinc-600 leading-relaxed">

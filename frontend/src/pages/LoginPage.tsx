@@ -154,17 +154,17 @@ export function LoginPage() {
         }
         topLink={{ label: 'Create account →', to: `/register${location.search}` }}
       >
-        <div className="flex flex-col w-full text-[#191c1d]">
-          <p className="font-label-caps text-xs uppercase tracking-[0.12em] text-[#5f5e61] mb-2">
+        <div className="flex flex-col w-full text-[#202C3F]">
+          <p className="font-label-caps text-xs uppercase tracking-[0.12em] text-[#3B475B] mb-2">
             (Sign in)
           </p>
 
-          <h1 className="font-display-hero text-[40px] sm:text-[52px] leading-[1.05] tracking-[-0.03em] font-normal text-[#000000]">
+          <h1 className="font-display-hero text-[40px] sm:text-[52px] leading-[1.05] tracking-[-0.03em] font-normal text-[#202C3F]">
             Welcome{' '}
             <em className="font-editorial-inline italic font-normal">back.</em>
           </h1>
 
-          <p className="text-base text-[#5f5e61] mt-2 mb-10">
+          <p className="text-base text-[#3B475B] mt-2 mb-10">
             Pick up where you left off: your cards, leads and studio.
           </p>
 
@@ -173,7 +173,7 @@ export function LoginPage() {
             <div className="flex flex-col w-full mb-7 group">
               <label
                 htmlFor="login-email"
-                className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#5f5e61] mb-1 transition-colors group-focus-within:text-[#000000]"
+                className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#3B475B] mb-1 transition-colors group-focus-within:text-[#202C3F]"
               >
                 Email address
               </label>
@@ -189,13 +189,13 @@ export function LoginPage() {
                 }}
                 placeholder="name@work.com"
                 aria-invalid={hasCredError || undefined}
-                className="w-full bg-transparent border-0 py-2.5 px-0 text-base text-[#191c1d] placeholder:text-[#c7c6ca] focus:outline-none"
+                className="w-full bg-transparent border-0 py-2.5 px-0 text-base text-[#202C3F] placeholder:text-[#CBD5E1] focus:outline-none"
                 required
               />
               <div
                 className={`w-full h-[1px] transition-colors ${hasCredError
                   ? 'bg-[#ba1a1a] h-[1.5px]'
-                  : 'bg-[#c7c6ca] group-focus-within:bg-[#000000] group-focus-within:h-[1.5px]'
+                  : 'bg-[#CBD5E1] group-focus-within:bg-[#202C3F] group-focus-within:h-[1.5px]'
                   }`}
               />
             </div>
@@ -205,13 +205,13 @@ export function LoginPage() {
               <div className="flex items-center justify-between mb-1">
                 <label
                   htmlFor="login-password"
-                  className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#5f5e61] transition-colors group-focus-within:text-[#000000]"
+                  className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#3B475B] transition-colors group-focus-within:text-[#202C3F]"
                 >
                   Password
                 </label>
                 <Link
                   to="/forgot-password"
-                  className="text-xs text-[#191c1d] hover:text-[#5f5e61] underline-offset-4 hover:underline transition-colors"
+                  className="text-xs text-[#202C3F] hover:text-[#3B475B] underline-offset-4 hover:underline transition-colors"
                 >
                   Forgot password?
                 </Link>
@@ -229,19 +229,19 @@ export function LoginPage() {
               <div
                 className={`w-full h-[1px] transition-colors ${hasCredError
                   ? 'bg-[#ba1a1a] h-[1.5px]'
-                  : 'bg-[#c7c6ca] group-focus-within:bg-[#000000] group-focus-within:h-[1.5px]'
+                  : 'bg-[#CBD5E1] group-focus-within:bg-[#202C3F] group-focus-within:h-[1.5px]'
                   }`}
               />
 
               {/* Inline Status Feedback */}
               <div aria-live="polite" className="min-h-[20px]">
                 {status === 'emailUnverified' && (
-                  <p className="mt-2.5 text-[13px] text-[#5f5e61] leading-relaxed">
+                  <p className="mt-2.5 text-[13px] text-[#3B475B] leading-relaxed">
                     Your email isn&apos;t verified yet.{' '}
                     <button
                       type="button"
                       onClick={handleGoToVerify}
-                      className="text-[#000000] font-medium underline underline-offset-4 hover:opacity-75 transition-opacity ml-1 cursor-pointer"
+                      className="text-[#202C3F] font-medium underline underline-offset-4 hover:opacity-75 transition-opacity ml-1 cursor-pointer"
                     >
                       Verify now &rarr;
                     </button>
@@ -263,7 +263,7 @@ export function LoginPage() {
             </AuthSubmitButton>
 
             <div className="w-full flex items-center justify-center my-6 select-none">
-              <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#77777b]">
+              <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#64748B]">
                 or
               </span>
             </div>
@@ -271,7 +271,7 @@ export function LoginPage() {
             <button
               type="button"
               onClick={handleGoogleSignIn}
-              className="w-full bg-[#e7e8e9] text-[#191c1d] rounded-full py-4 px-8 text-base font-medium tracking-tight flex items-center justify-center gap-3 hover:bg-[#e1e3e4] active:scale-[0.99] transition-all duration-150 cursor-pointer"
+              className="w-full bg-[#e7e8e9] text-[#202C3F] rounded-full py-4 px-8 text-base font-medium tracking-tight flex items-center justify-center gap-3 hover:bg-[#DCE2EA] active:scale-[0.99] transition-all duration-150 cursor-pointer"
             >
               <GoogleMark />
               <span>Continue with Google</span>

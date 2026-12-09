@@ -73,38 +73,38 @@ export function ResetPasswordPage() {
       topLink={{ label: '← Sign in', to: '/login' }}
     >
       {status === 'success' ? (
-        <div className="flex flex-col w-full text-[#191c1d]">
+        <div className="flex flex-col w-full text-[#202C3F]">
           <div className="w-11 h-11 rounded-full bg-[#1F7A4D] text-[#ffffff] flex items-center justify-center mb-6">
             <Check className="w-5 h-5" strokeWidth={2} />
           </div>
-          <h1 className="font-display-hero text-[36px] sm:text-[48px] leading-[1.05] tracking-[-0.03em] font-normal text-[#000000]">
+          <h1 className="font-display-hero text-[36px] sm:text-[48px] leading-[1.05] tracking-[-0.03em] font-normal text-[#202C3F]">
             Password{' '}
             <em className="font-editorial-inline italic font-normal">updated.</em>
           </h1>
-          <p className="text-base text-[#5f5e61] mt-3 mb-9">
+          <p className="text-base text-[#3B475B] mt-3 mb-9">
             Your new password is ready. Sign in to access your dashboard.
           </p>
           <Link
             to="/login"
-            className="w-full inline-flex items-center justify-center gap-2 bg-[#000000] text-[#ffffff] rounded-full py-4 px-8 text-base font-medium hover:bg-[#1c1b1c] active:scale-[0.99] transition-all"
+            className="w-full inline-flex items-center justify-center gap-2 bg-[#202C3F] text-[#ffffff] rounded-full py-4 px-8 text-base font-medium hover:bg-[#151E2C] active:scale-[0.99] transition-all"
           >
             <span>Sign in</span>
             <span className="font-editorial-inline text-lg italic font-normal">&rarr;</span>
           </Link>
         </div>
       ) : (
-        <div className="flex flex-col w-full text-[#191c1d]">
-          <p className="font-label-caps text-xs uppercase tracking-[0.12em] text-[#5f5e61] mb-2">
+        <div className="flex flex-col w-full text-[#202C3F]">
+          <p className="font-label-caps text-xs uppercase tracking-[0.12em] text-[#3B475B] mb-2">
             (New password)
           </p>
-          <h1 className="font-display-hero text-[36px] sm:text-[48px] leading-[1.05] tracking-[-0.03em] font-normal text-[#000000]">
+          <h1 className="font-display-hero text-[36px] sm:text-[48px] leading-[1.05] tracking-[-0.03em] font-normal text-[#202C3F]">
             Set a{' '}
             <em className="font-editorial-inline italic font-normal">new</em> password.
           </h1>
-          <p className="text-base text-[#5f5e61] mt-3 mb-9">
+          <p className="text-base text-[#3B475B] mt-3 mb-9">
             Choose a strong password for{' '}
             {email ? (
-              <span className="text-[#000000] font-medium">{email}</span>
+              <span className="text-[#202C3F] font-medium">{email}</span>
             ) : (
               'your account'
             )}
@@ -115,7 +115,7 @@ export function ResetPasswordPage() {
             <div className="flex flex-col group">
               <label
                 htmlFor="reset-new-password"
-                className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#5f5e61] mb-1"
+                className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#3B475B] mb-1"
               >
                 New password
               </label>
@@ -129,14 +129,14 @@ export function ResetPasswordPage() {
                 autoComplete="new-password"
                 minLength={8}
               />
-              <div className="w-full h-px bg-[#c7c6ca] group-focus-within:h-[1.5px] group-focus-within:bg-[#000000] transition-all" />
+              <div className="w-full h-px bg-[#CBD5E1] group-focus-within:h-[1.5px] group-focus-within:bg-[#202C3F] transition-all" />
               <PasswordStrengthBar password={newPassword} />
             </div>
 
             <div className="flex flex-col group">
               <label
                 htmlFor="reset-confirm-password"
-                className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#5f5e61] mb-1"
+                className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#3B475B] mb-1"
               >
                 Confirm password
               </label>
@@ -157,7 +157,7 @@ export function ResetPasswordPage() {
                     ? 'h-[1.5px] bg-[#ba1a1a]'
                     : passwordsMatch
                       ? 'h-[1.5px] bg-[#1F7A4D]'
-                      : 'h-px bg-[#c7c6ca] group-focus-within:h-[1.5px] group-focus-within:bg-[#000000]'
+                      : 'h-px bg-[#CBD5E1] group-focus-within:h-[1.5px] group-focus-within:bg-[#202C3F]'
                 }`}
               />
               <div aria-live="polite" className="min-h-[20px]">
@@ -181,7 +181,7 @@ export function ResetPasswordPage() {
                   {status === 'expired' && (
                     <Link
                       to="/forgot-password"
-                      className="text-[#000000] underline underline-offset-4 font-medium ml-1"
+                      className="text-[#202C3F] underline underline-offset-4 font-medium ml-1"
                     >
                       Request a new code &rarr;
                     </Link>

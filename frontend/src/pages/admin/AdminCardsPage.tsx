@@ -30,8 +30,8 @@ import { useAdminProducts, useDebouncedValue } from './cards/useAdminCardLookups
 const STATUS_PILL_STYLES: Record<string, string> = {
   ACTIVE: 'bg-[#dcfce7] text-[#166534]',
   ASSIGNED: 'bg-[#dcfce7] text-[#166534]',
-  UNASSIGNED: 'bg-[#f3f4f5] text-[#5f5e61]',
-  NO_ACTIVE_PROFILE: 'bg-[#f3f4f5] text-[#5f5e61]',
+  UNASSIGNED: 'bg-[#F3F4F6] text-[#3B475B]',
+  NO_ACTIVE_PROFILE: 'bg-[#F3F4F6] text-[#3B475B]',
   SUSPENDED: 'bg-[#fee2e2] text-[#991b1b]',
   LOST: 'bg-[#fef3c7] text-[#92400e]',
 };
@@ -74,12 +74,12 @@ const CardTableRow = memo(function CardTableRow({
         <div className="font-mono text-xs font-medium text-[#111111]">
           {card.cardCode || card.id.slice(0, 12)}
         </div>
-        <div className="mt-0.5 font-mono text-[11px] text-[#77777b]">{card.material}</div>
+        <div className="mt-0.5 font-mono text-[11px] text-[#64748B]">{card.material}</div>
       </td>
       <td className="py-4 px-4">
         <div className="text-xs font-medium text-[#111111]">{card.productName || '—'}</div>
         {card.variantName && (
-          <div className="mt-0.5 text-[11px] text-[#77777b]">{card.variantName}</div>
+          <div className="mt-0.5 text-[11px] text-[#64748B]">{card.variantName}</div>
         )}
       </td>
       <td className="py-4 px-4">
@@ -89,27 +89,27 @@ const CardTableRow = memo(function CardTableRow({
               <div className="text-xs font-medium text-[#111111]">
                 {activeProfile.name || 'Unnamed profile'}
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-[#5f5e61]">
+              <div className="mt-0.5 font-mono text-[11px] text-[#3B475B]">
                 /{activeProfile.slug}
               </div>
             </div>
           ) : (
-            <span className="text-xs text-[#77777b]">None</span>
+            <span className="text-xs text-[#64748B]">None</span>
           )
         ) : card.profileId ? (
           <div>
             <div className="text-xs font-medium text-[#111111]">
               {card.profileName || 'Unnamed profile'}
             </div>
-            <div className="mt-0.5 font-mono text-[11px] text-[#5f5e61]">/{card.profileSlug}</div>
+            <div className="mt-0.5 font-mono text-[11px] text-[#3B475B]">/{card.profileSlug}</div>
           </div>
         ) : (
-          <span className="text-xs text-[#77777b]">Unassigned</span>
+          <span className="text-xs text-[#64748B]">Unassigned</span>
         )}
       </td>
       <td className="py-4 px-4">
         <div className="text-xs font-medium text-[#111111]">{card.ownerName || '—'}</div>
-        <div className="mt-0.5 max-w-[180px] truncate font-mono text-[11px] text-[#5f5e61]">
+        <div className="mt-0.5 max-w-[180px] truncate font-mono text-[11px] text-[#3B475B]">
           {card.ownerEmail || '—'}
         </div>
         {isPersonalAccount && ownerUrlCode && (
@@ -118,20 +118,20 @@ const CardTableRow = memo(function CardTableRow({
           </div>
         )}
       </td>
-      <td className="py-4 px-4 font-mono text-xs text-[#5f5e61]">
+      <td className="py-4 px-4 font-mono text-xs text-[#3B475B]">
         {card.orderNumber || card.orderId || '—'}
       </td>
       <td className="py-4 px-4">
         <span
           className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-            STATUS_PILL_STYLES[status] || 'bg-[#f3f4f5] text-[#5f5e61]'
+            STATUS_PILL_STYLES[status] || 'bg-[#F3F4F6] text-[#3B475B]'
           }`}
         >
           {CARD_STATUS_LABELS[status] || status}
         </span>
       </td>
       <td className="py-4 px-4 font-mono text-xs text-[#111111]">{card.tapCount ?? 0}</td>
-      <td className="py-4 px-4 font-mono text-xs text-[#5f5e61]">
+      <td className="py-4 px-4 font-mono text-xs text-[#3B475B]">
         {formatShortDate(card.lastTappedAt)}
       </td>
       <td className="py-4 px-4 text-right">
@@ -141,7 +141,7 @@ const CardTableRow = memo(function CardTableRow({
             onClick={(e) => onCopyUrl(e, card)}
             title="Copy NFC URL"
             aria-label={`Copy URL for ${card.cardCode || card.id}`}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3f4f5] text-[#111111] transition-colors hover:bg-[#e8e8ea]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#111111] transition-colors hover:bg-[#e8e8ea]"
           >
             {isCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           </button>
@@ -150,7 +150,7 @@ const CardTableRow = memo(function CardTableRow({
             onClick={(e) => onOpenQr(e, card)}
             title="Show QR Code"
             aria-label={`Show QR code for ${card.cardCode || card.id}`}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3f4f5] text-[#111111] transition-colors hover:bg-[#e8e8ea]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#111111] transition-colors hover:bg-[#e8e8ea]"
           >
             <QrCode className="h-3.5 w-3.5" />
           </button>
@@ -330,14 +330,14 @@ export function AdminCardsPage() {
         {/* Filter Bar */}
         <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#77777b]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search card code, owner, email, or URL code..."
               aria-label="Search NFC cards"
-              className="h-10 w-full rounded-xl bg-white pl-10 pr-3 text-sm text-[#111111] placeholder:text-[#77777b] focus:outline-none focus:ring-1 focus:ring-[#111111]"
+              className="h-10 w-full rounded-xl bg-white pl-10 pr-3 text-sm text-[#111111] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#111111]"
             />
           </div>
 
@@ -415,7 +415,7 @@ export function AdminCardsPage() {
               value={orderIdFilter}
               onChange={(e) => updateFilterParam({ orderId: e.target.value || null, page: null })}
               placeholder="Order ID..."
-              className="h-10 w-36 rounded-xl bg-white px-3 font-mono text-xs text-[#111111] placeholder:text-[#77777b] focus:outline-none focus:ring-1 focus:ring-[#111111]"
+              className="h-10 w-36 rounded-xl bg-white px-3 font-mono text-xs text-[#111111] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#111111]"
             />
           </div>
         </div>
@@ -428,9 +428,9 @@ export function AdminCardsPage() {
                 <div key={idx} className="flex items-center justify-between py-4">
                   <div className="space-y-2">
                     <div className="h-3.5 w-32 animate-pulse rounded bg-[#ececef]" />
-                    <div className="h-3 w-48 animate-pulse rounded bg-[#f3f4f5]" />
+                    <div className="h-3 w-48 animate-pulse rounded bg-[#F3F4F6]" />
                   </div>
-                  <div className="h-6 w-20 animate-pulse rounded-full bg-[#f3f4f5]" />
+                  <div className="h-6 w-20 animate-pulse rounded-full bg-[#F3F4F6]" />
                 </div>
               ))}
             </div>
@@ -443,7 +443,7 @@ export function AdminCardsPage() {
               <h2 className="mt-3 text-base font-semibold text-[#111111]">
                 Unable to load NFC cards
               </h2>
-              <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
+              <p className="mt-1 max-w-sm text-xs text-[#3B475B]">
                 {cardsQuery.error instanceof Error
                   ? cardsQuery.error.message
                   : 'An unexpected error occurred while fetching cards.'}
@@ -458,11 +458,11 @@ export function AdminCardsPage() {
             </div>
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-              <CreditCard className="h-8 w-8 text-[#77777b]" />
+              <CreditCard className="h-8 w-8 text-[#64748B]" />
               <h2 className="mt-3 text-base font-semibold text-[#111111]">
                 {hasActiveFilters ? 'No matching NFC cards' : 'No NFC cards issued yet'}
               </h2>
-              <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
+              <p className="mt-1 max-w-sm text-xs text-[#3B475B]">
                 {hasActiveFilters
                   ? 'Try adjusting your search or filter criteria.'
                   : 'Issue your first NFC card to link it to a customer and digital profile.'}
@@ -494,7 +494,7 @@ export function AdminCardsPage() {
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-[#ececef] text-[11px] font-medium uppercase tracking-wider text-[#77777b]">
+                    <tr className="border-b border-[#ececef] text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
                       <th className="py-3.5 px-4">Card / Code</th>
                       <th className="py-3.5 px-4">Product</th>
                       <th className="py-3.5 px-4">Active Profile</th>
@@ -549,13 +549,13 @@ export function AdminCardsPage() {
                           <div className="font-mono text-xs font-semibold text-[#111111]">
                             {card.cardCode || card.id.slice(0, 12)}
                           </div>
-                          <div className="mt-0.5 text-xs text-[#5f5e61]">
+                          <div className="mt-0.5 text-xs text-[#3B475B]">
                             {card.productName || 'NFC Card'} · {card.material}
                           </div>
                         </div>
                         <span
                           className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
-                            STATUS_PILL_STYLES[status] || 'bg-[#f3f4f5] text-[#5f5e61]'
+                            STATUS_PILL_STYLES[status] || 'bg-[#F3F4F6] text-[#3B475B]'
                           }`}
                         >
                           {CARD_STATUS_LABELS[status] || status}
@@ -563,7 +563,7 @@ export function AdminCardsPage() {
                       </div>
 
                       <div className="mt-3 flex items-center justify-between text-xs">
-                        <div className="min-w-0 truncate text-[#5f5e61]">
+                        <div className="min-w-0 truncate text-[#3B475B]">
                           {card.ownerName || card.ownerEmail || 'No owner'}
                         </div>
                         <div className="shrink-0 font-mono text-[#111111]">
@@ -571,8 +571,8 @@ export function AdminCardsPage() {
                         </div>
                       </div>
 
-                      <div className="mt-3 flex items-center justify-between border-t border-[#f3f4f5] pt-2.5">
-                        <span className="truncate font-mono text-[11px] text-[#77777b]">
+                      <div className="mt-3 flex items-center justify-between border-t border-[#F3F4F6] pt-2.5">
+                        <span className="truncate font-mono text-[11px] text-[#64748B]">
                           {isPersonalAccount && ownerUrlCode ? `/${ownerUrlCode} · ` : ''}
                           {profileLabel}
                         </span>
@@ -581,7 +581,7 @@ export function AdminCardsPage() {
                             type="button"
                             onClick={(e) => handleCopyUrl(e, card)}
                             aria-label={`Copy URL for ${card.cardCode || card.id}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3f4f5] text-[#111111]"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#111111]"
                           >
                             {copiedId === card.id ? (
                               <Check className="h-3.5 w-3.5" />
@@ -593,7 +593,7 @@ export function AdminCardsPage() {
                             type="button"
                             onClick={(e) => handleOpenQr(e, card)}
                             aria-label={`Show QR code for ${card.cardCode || card.id}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3f4f5] text-[#111111]"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#111111]"
                           >
                             <QrCode className="h-3.5 w-3.5" />
                           </button>
@@ -605,7 +605,7 @@ export function AdminCardsPage() {
               </div>
 
               {/* Pagination */}
-              <div className="flex items-center justify-between border-t border-[#ececef] px-4 py-3.5 text-xs text-[#5f5e61]">
+              <div className="flex items-center justify-between border-t border-[#ececef] px-4 py-3.5 text-xs text-[#3B475B]">
                 <span>
                   Page <span className="font-mono font-medium text-[#111111]">{page}</span> of{' '}
                   <span className="font-mono font-medium text-[#111111]">{totalPages}</span> (
@@ -616,7 +616,7 @@ export function AdminCardsPage() {
                     type="button"
                     disabled={page <= 1}
                     onClick={() => updateFilterParam({ page: String(page - 1) })}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#f3f4f5] px-3 font-medium text-[#111111] disabled:opacity-40"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F3F4F6] px-3 font-medium text-[#111111] disabled:opacity-40"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                     Prev
@@ -625,7 +625,7 @@ export function AdminCardsPage() {
                     type="button"
                     disabled={page >= totalPages}
                     onClick={() => updateFilterParam({ page: String(page + 1) })}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#f3f4f5] px-3 font-medium text-[#111111] disabled:opacity-40"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F3F4F6] px-3 font-medium text-[#111111] disabled:opacity-40"
                   >
                     Next
                     <ChevronRight className="h-3.5 w-3.5" />
@@ -643,7 +643,7 @@ export function AdminCardsPage() {
           <button
             type="button"
             onClick={() => setBulkOpen(true)}
-            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#f3f4f5] text-xs font-medium text-[#111111]"
+            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#F3F4F6] text-xs font-medium text-[#111111]"
           >
             <Upload className="h-4 w-4" />
             Bulk Issue
@@ -741,7 +741,7 @@ export function AdminCardsPage() {
                 handleClearFilters();
                 setMobileFiltersOpen(false);
               }}
-              className="inline-flex h-10 items-center rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111]"
+              className="inline-flex h-10 items-center rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111]"
             >
               Clear all
             </button>

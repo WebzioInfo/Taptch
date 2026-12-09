@@ -429,7 +429,7 @@ export function CompanyPage() {
       {/* Header matching Stitch S1 + DashboardPage */}
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-[28px] sm:text-[32px] font-medium tracking-[-0.02em] text-[#000000] leading-tight">
+          <h1 className="text-[28px] sm:text-[32px] font-medium tracking-[-0.02em] text-[#202C3F] leading-tight">
             Company Profile
           </h1>
           <p className="text-sm text-[#5A5D65] mt-1">
@@ -443,7 +443,7 @@ export function CompanyPage() {
             type="button"
             onClick={() => saveCompanyMutation.mutate()}
             disabled={saveCompanyMutation.isPending}
-            className="min-h-[44px] px-5 rounded-lg bg-[#0B0B0C] text-white text-[14px] font-semibold hover:bg-[#1c1b1c] gap-2 cursor-pointer"
+            className="min-h-[44px] px-5 rounded-lg bg-[#0B0B0C] text-white text-[14px] font-semibold hover:bg-[#151E2C] gap-2 cursor-pointer"
           >
             {saveCompanyMutation.isPending ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -470,7 +470,10 @@ export function CompanyPage() {
       )}
 
       {/* 6 Scrollable Tabs */}
-      <nav className="mt-7 flex items-center gap-1 overflow-x-auto border-b border-[#e4e4e7]">
+      <nav
+        aria-label="Company profile sections"
+        className="mt-7 flex items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-[#DCE2EA] [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+      >
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
@@ -478,10 +481,10 @@ export function CompanyPage() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`min-h-[44px] px-4 flex items-center gap-2 text-[14px] shrink-0 border-b-2 -mb-px transition-colors cursor-pointer ${
+              className={`min-h-[44px] px-3 lg:px-3.5 flex items-center gap-1.5 text-[13px] whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
                 isActive
-                  ? 'font-semibold text-[#0B0B0C] border-[#0B0B0C]'
-                  : 'font-medium text-[#5A5D65] border-transparent hover:text-[#0B0B0C]'
+                  ? 'font-semibold text-[#202C3F] border-[#202C3F]'
+                  : 'font-medium text-[#5A5D65] border-transparent hover:text-[#202C3F]'
               }`}
             >
               <span>{tab.label}</span>
@@ -999,7 +1002,7 @@ export function CompanyPage() {
               type="button"
               disabled={branches.length >= 20}
               onClick={handleAddBranchLocal}
-              className="sm:col-span-2 min-h-[44px] rounded-lg bg-[#0B0B0C] text-white hover:bg-[#1c1b1c] cursor-pointer"
+              className="sm:col-span-2 min-h-[44px] rounded-lg bg-[#0B0B0C] text-white hover:bg-[#151E2C] cursor-pointer"
             >
               <Plus className="w-4 h-4 mr-1.5" /> Add Branch
             </Button>
@@ -1111,7 +1114,7 @@ export function CompanyPage() {
               type="button"
               disabled={ventures.length >= 20}
               onClick={handleAddVentureLocal}
-              className="sm:col-span-2 min-h-[44px] rounded-lg bg-[#0B0B0C] text-white hover:bg-[#1c1b1c] cursor-pointer"
+              className="sm:col-span-2 min-h-[44px] rounded-lg bg-[#0B0B0C] text-white hover:bg-[#151E2C] cursor-pointer"
             >
               <Plus className="w-4 h-4 mr-1.5" /> Add Venture
             </Button>
@@ -1240,7 +1243,7 @@ export function CompanyPage() {
               type="button"
               disabled={catalogueItems.length >= 100}
               onClick={handleAddCatalogueLocal}
-              className="sm:col-span-2 min-h-[44px] rounded-lg bg-[#0B0B0C] text-white hover:bg-[#1c1b1c] cursor-pointer"
+              className="sm:col-span-2 min-h-[44px] rounded-lg bg-[#0B0B0C] text-white hover:bg-[#151E2C] cursor-pointer"
             >
               <Plus className="w-4 h-4 mr-1.5" /> Add Catalogue Item
             </Button>

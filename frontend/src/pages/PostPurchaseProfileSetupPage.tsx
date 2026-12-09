@@ -322,7 +322,7 @@ export function PostPurchaseProfileSetupPage() {
 
   if (isSessionPending || isCardsLoading || isProfilesLoading) {
     return (
-      <div className="min-h-screen bg-[#F8F9FA] flex flex-col items-center justify-center p-4">
+      <div className="min-h-screen bg-[#F3F4F6] flex flex-col items-center justify-center p-4">
         <Loader2 className="w-8 h-8 text-[#FF6A00] animate-spin mb-3" />
         <p className="text-xs font-medium text-zinc-600">Loading your purchased NFC cards...</p>
       </div>
@@ -337,7 +337,7 @@ export function PostPurchaseProfileSetupPage() {
     step === 'select-card' ? 1 : step === 'select-template' ? 2 : step === 'configure-profile' ? 3 : 4;
 
   return (
-    <div data-theme="light" className="min-h-screen bg-[#F8F9FA] text-[#171717] flex flex-col font-sans">
+    <div data-theme="light" className="min-h-screen bg-[#F3F4F6] text-[#171717] flex flex-col font-sans">
       {/* Header */}
       <header className="sticky top-0 z-30 bg-white border-b border-[#E8E8E8]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
@@ -404,7 +404,7 @@ export function PostPurchaseProfileSetupPage() {
                         key={card.id}
                         className={`p-4 sm:p-5 rounded-xl border transition-all grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 items-center ${selectedCardId === card.id
                             ? 'border-[#FF6A00] bg-[#FFF3E9]/40'
-                            : 'border-[#E8E8E8] bg-[#F8F9FA]'
+                            : 'border-[#E8E8E8] bg-[#F3F4F6]'
                           }`}
                       >
                         {/* LEFT 50%: Step/Icon, Title, Description, Status */}

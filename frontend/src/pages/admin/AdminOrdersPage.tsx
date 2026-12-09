@@ -53,7 +53,7 @@ const OrderTableRow = memo(function OrderTableRow({
         <div className="font-mono text-xs font-semibold text-[#111111]">
           #{order.orderNumber}
         </div>
-        <div className="mt-0.5 font-mono text-[11px] text-[#77777b]">
+        <div className="mt-0.5 font-mono text-[11px] text-[#64748B]">
           {formatOrderDate(order.createdAt)}
         </div>
       </td>
@@ -61,7 +61,7 @@ const OrderTableRow = memo(function OrderTableRow({
         <div className="text-xs font-medium text-[#111111]">
           {order.customerName || order.user?.name || '—'}
         </div>
-        <div className="mt-0.5 max-w-[190px] truncate font-mono text-[11px] text-[#5f5e61]">
+        <div className="mt-0.5 max-w-[190px] truncate font-mono text-[11px] text-[#3B475B]">
           {order.customerEmail || order.user?.email || '—'}
         </div>
       </td>
@@ -75,7 +75,7 @@ const OrderTableRow = memo(function OrderTableRow({
               <span
                 key={c.id}
                 onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center rounded-md bg-[#f3f4f5] px-2 py-0.5 font-mono text-[10px] text-[#111111]"
+                className="inline-flex items-center rounded-md bg-[#F3F4F6] px-2 py-0.5 font-mono text-[10px] text-[#111111]"
               >
                 {c.cardCode || c.id.slice(0, 8)}
               </span>
@@ -83,7 +83,7 @@ const OrderTableRow = memo(function OrderTableRow({
             {extraCards > 0 && (
               <span
                 onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center rounded-md bg-[#ececef] px-2 py-0.5 font-mono text-[10px] text-[#5f5e61]"
+                className="inline-flex items-center rounded-md bg-[#ececef] px-2 py-0.5 font-mono text-[10px] text-[#3B475B]"
               >
                 +{extraCards} more
               </span>
@@ -126,7 +126,7 @@ const OrderTableRow = memo(function OrderTableRow({
               <button
                 type="button"
                 onClick={(e) => onCancel(e, order)}
-                className="inline-flex h-8 items-center rounded-lg bg-[#f3f4f5] px-3 text-[11px] font-medium text-[#991b1b] transition-colors hover:bg-[#fee2e2]"
+                className="inline-flex h-8 items-center rounded-lg bg-[#F3F4F6] px-3 text-[11px] font-medium text-[#991b1b] transition-colors hover:bg-[#fee2e2]"
               >
                 Cancel
               </button>
@@ -257,14 +257,14 @@ export function AdminOrdersPage() {
         {/* Filter Bar */}
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#77777b]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search order #, customer name, email, or card code..."
               aria-label="Search orders"
-              className="h-10 w-full rounded-xl bg-white pl-10 pr-3 text-sm text-[#111111] placeholder:text-[#77777b] focus:outline-none focus:ring-1 focus:ring-[#111111]"
+              className="h-10 w-full rounded-xl bg-white pl-10 pr-3 text-sm text-[#111111] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#111111]"
             />
           </div>
 
@@ -292,9 +292,9 @@ export function AdminOrdersPage() {
                 <div key={idx} className="flex items-center justify-between py-4">
                   <div className="space-y-2">
                     <div className="h-3.5 w-28 animate-pulse rounded bg-[#ececef]" />
-                    <div className="h-3 w-48 animate-pulse rounded bg-[#f3f4f5]" />
+                    <div className="h-3 w-48 animate-pulse rounded bg-[#F3F4F6]" />
                   </div>
-                  <div className="h-6 w-24 animate-pulse rounded-full bg-[#f3f4f5]" />
+                  <div className="h-6 w-24 animate-pulse rounded-full bg-[#F3F4F6]" />
                 </div>
               ))}
             </div>
@@ -307,7 +307,7 @@ export function AdminOrdersPage() {
               <h2 className="mt-3 text-base font-semibold text-[#111111]">
                 Unable to load orders
               </h2>
-              <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
+              <p className="mt-1 max-w-sm text-xs text-[#3B475B]">
                 {error instanceof Error
                   ? error.message
                   : 'An unexpected error occurred while fetching orders.'}
@@ -322,11 +322,11 @@ export function AdminOrdersPage() {
             </div>
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-              <Package className="h-8 w-8 text-[#77777b]" />
+              <Package className="h-8 w-8 text-[#64748B]" />
               <h2 className="mt-3 text-base font-semibold text-[#111111]">
                 {hasActiveFilters ? 'No matching orders' : 'No orders yet'}
               </h2>
-              <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
+              <p className="mt-1 max-w-sm text-xs text-[#3B475B]">
                 {hasActiveFilters
                   ? 'Try adjusting your search or status filter.'
                   : 'Customer and admin-issued orders will appear here.'}
@@ -347,7 +347,7 @@ export function AdminOrdersPage() {
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-[#ececef] text-[11px] font-medium uppercase tracking-wider text-[#77777b]">
+                    <tr className="border-b border-[#ececef] text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
                       <th className="py-3.5 px-4">Order #</th>
                       <th className="py-3.5 px-4">Customer</th>
                       <th className="py-3.5 px-4">Items &amp; Cards</th>
@@ -389,7 +389,7 @@ export function AdminOrdersPage() {
                           <div className="font-mono text-xs font-semibold text-[#111111]">
                             #{order.orderNumber}
                           </div>
-                          <div className="mt-0.5 text-xs text-[#5f5e61]">
+                          <div className="mt-0.5 text-xs text-[#3B475B]">
                             {order.customerName ||
                               order.user?.name ||
                               order.customerEmail ||
@@ -420,11 +420,11 @@ export function AdminOrdersPage() {
                       </div>
 
                       {canManage && !isTerminal && (
-                        <div className="mt-3 flex items-center justify-end gap-2 border-t border-[#f3f4f5] pt-2.5">
+                        <div className="mt-3 flex items-center justify-end gap-2 border-t border-[#F3F4F6] pt-2.5">
                           <button
                             type="button"
                             onClick={(e) => handleOpenCancel(e, order)}
-                            className="inline-flex h-8 items-center rounded-lg bg-[#f3f4f5] px-3 text-[11px] font-medium text-[#991b1b]"
+                            className="inline-flex h-8 items-center rounded-lg bg-[#F3F4F6] px-3 text-[11px] font-medium text-[#991b1b]"
                           >
                             Cancel
                           </button>
@@ -443,7 +443,7 @@ export function AdminOrdersPage() {
               </div>
 
               {/* Pagination */}
-              <div className="flex items-center justify-between border-t border-[#ececef] px-4 py-3.5 text-xs text-[#5f5e61]">
+              <div className="flex items-center justify-between border-t border-[#ececef] px-4 py-3.5 text-xs text-[#3B475B]">
                 <span>
                   Page <span className="font-mono font-medium text-[#111111]">{page}</span> of{' '}
                   <span className="font-mono font-medium text-[#111111]">{totalPages}</span> (
@@ -454,7 +454,7 @@ export function AdminOrdersPage() {
                     type="button"
                     disabled={page <= 1}
                     onClick={() => updateFilterParam({ page: String(page - 1) })}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#f3f4f5] px-3 font-medium text-[#111111] disabled:opacity-40"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F3F4F6] px-3 font-medium text-[#111111] disabled:opacity-40"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                     Prev
@@ -463,7 +463,7 @@ export function AdminOrdersPage() {
                     type="button"
                     disabled={page >= totalPages}
                     onClick={() => updateFilterParam({ page: String(page + 1) })}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#f3f4f5] px-3 font-medium text-[#111111] disabled:opacity-40"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F3F4F6] px-3 font-medium text-[#111111] disabled:opacity-40"
                   >
                     Next
                     <ChevronRight className="h-3.5 w-3.5" />

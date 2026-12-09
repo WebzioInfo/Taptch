@@ -95,7 +95,7 @@ const UserTableRow = React.memo(function UserTableRow({
     <tr className="border-b border-[#ececef] last:border-b-0 transition-colors hover:bg-[#fafafa]">
       <td className="py-3.5 pr-4">
         <div className="font-medium text-sm text-[#111111]">{user.name}</div>
-        <div className="mt-0.5 font-mono text-xs text-[#5f5e61]">{user.email}</div>
+        <div className="mt-0.5 font-mono text-xs text-[#3B475B]">{user.email}</div>
       </td>
       <td className="py-3.5 pr-4 whitespace-nowrap">
         <AccountTypePill accountType={user.accountType} />
@@ -108,7 +108,7 @@ const UserTableRow = React.memo(function UserTableRow({
       <td className="py-3.5 pr-4 whitespace-nowrap">
         <StatusPill status={user.status} />
       </td>
-      <td className="py-3.5 pr-4 whitespace-nowrap text-xs text-[#5f5e61]">
+      <td className="py-3.5 pr-4 whitespace-nowrap text-xs text-[#3B475B]">
         {formatJoinedIst(user.createdAt)}
       </td>
       <td className="py-3.5 text-right whitespace-nowrap">
@@ -163,7 +163,7 @@ const UserMobileCard = React.memo(function UserMobileCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="truncate text-sm font-medium text-[#111111]">{user.name}</div>
-          <div className="mt-0.5 truncate font-mono text-xs text-[#5f5e61]">{user.email}</div>
+          <div className="mt-0.5 truncate font-mono text-xs text-[#3B475B]">{user.email}</div>
         </div>
         <StatusPill status={user.status} />
       </div>
@@ -173,7 +173,7 @@ const UserMobileCard = React.memo(function UserMobileCard({
         <span className="inline-flex items-center rounded-md bg-[#f3f4f6] px-2 py-0.5 text-[11px] font-medium text-[#374151]">
           {formatRoleLabel(user.systemRole)}
         </span>
-        <span className="text-[#5f5e61]">Joined {formatJoinedIst(user.createdAt)}</span>
+        <span className="text-[#3B475B]">Joined {formatJoinedIst(user.createdAt)}</span>
       </div>
 
       <div className="mt-3 flex items-center gap-2">
@@ -498,7 +498,7 @@ export function AdminUsersPage() {
               <h2 className="mt-3 text-base font-semibold text-[#111111]">
                 Unable to load users
               </h2>
-              <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
+              <p className="mt-1 max-w-sm text-xs text-[#3B475B]">
                 {error instanceof Error ? error.message : 'An unexpected error occurred.'}
               </p>
               <button
@@ -511,13 +511,13 @@ export function AdminUsersPage() {
             </div>
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#f3f4f6] text-[#5f5e61]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#f3f4f6] text-[#3B475B]">
                 <Users className="h-5 w-5" />
               </div>
               <h2 className="mt-3 text-base font-semibold text-[#111111]">
                 {hasActiveFilters ? 'No matching users' : 'No users found'}
               </h2>
-              <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
+              <p className="mt-1 max-w-sm text-xs text-[#3B475B]">
                 {hasActiveFilters
                   ? 'No accounts match your current search or filter criteria.'
                   : 'Registered accounts will appear here once created.'}
@@ -583,7 +583,7 @@ export function AdminUsersPage() {
               </div>
 
               {/* Pagination Footer */}
-              <div className="mt-4 flex flex-col gap-3 border-t border-[#ececef] pt-4 text-xs text-[#5f5e61] sm:flex-row sm:items-center sm:justify-between">
+              <div className="mt-4 flex flex-col gap-3 border-t border-[#ececef] pt-4 text-xs text-[#3B475B] sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   Showing <span className="font-medium text-[#111111]">{rangeStart}–{rangeEnd}</span>{' '}
                   of <span className="font-medium text-[#111111]">{total}</span>
@@ -690,7 +690,7 @@ export function AdminUsersPage() {
         ) : detailError ? (
           <div role="alert" className="py-6 text-center">
             <AlertCircle className="mx-auto h-7 w-7 text-[#991b1b]" />
-            <p className="mt-2 text-xs text-[#5f5e61]">
+            <p className="mt-2 text-xs text-[#3B475B]">
               {detailErrorObj instanceof Error
                 ? detailErrorObj.message
                 : 'Unable to load account details.'}
@@ -757,7 +757,7 @@ export function AdminUsersPage() {
                 Profiles ({detailData.profiles.length})
               </h3>
               {detailData.profiles.length === 0 ? (
-                <p className="mt-3 text-sm text-[#5f5e61]">No digital profiles created.</p>
+                <p className="mt-3 text-sm text-[#3B475B]">No digital profiles created.</p>
               ) : (
                 <ul className="mt-2 divide-y divide-[#ececef] border-t border-b border-[#ececef]">
                   {detailData.profiles.map((profile) => {
@@ -771,7 +771,7 @@ export function AdminUsersPage() {
                           <div className="truncate text-sm font-medium text-[#111111]">
                             {profile.displayName || 'Untitled Profile'}
                           </div>
-                          <div className="mt-0.5 truncate font-mono text-xs text-[#5f5e61]">
+                          <div className="mt-0.5 truncate font-mono text-xs text-[#3B475B]">
                             /{profile.slug}
                           </div>
                         </div>
@@ -847,7 +847,7 @@ export function AdminUsersPage() {
                 {confirmTarget.user.email}
               </span>
             </p>
-            <p className="text-xs leading-relaxed text-[#5f5e61]">
+            <p className="text-xs leading-relaxed text-[#3B475B]">
               {confirmTarget.nextStatus === 'suspended'
                 ? 'This user will be signed out immediately and cannot log in until unblocked.'
                 : 'This user will be able to log in again. Previously invalidated sessions remain signed out.'}

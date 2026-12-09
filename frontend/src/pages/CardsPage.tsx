@@ -240,10 +240,10 @@ export function CardsPage() {
         {/* 1. Header */}
         < div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-8" >
           <div>
-            <h1 className="text-[28px] sm:text-[32px] font-medium tracking-[-0.02em] text-[#000000]">
+            <h1 className="text-[28px] sm:text-[32px] font-medium tracking-[-0.02em] text-[#202C3F]">
               My NFC Cards
             </h1>
-            <p className="text-sm text-[#5f5e61] mt-1">
+            <p className="text-sm text-[#3B475B] mt-1">
               {isBusinessAccount
                 ? 'Attach each physical card to one of your profiles and manage its live tap link.'
                 : activePersonalProfile
@@ -258,13 +258,13 @@ export function CardsPage() {
               onClick={handleRefresh}
               disabled={isRefreshing}
               aria-label="Refresh cards"
-              className="w-11 h-11 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] disabled:opacity-60 flex items-center justify-center text-[#000000] transition-colors cursor-pointer"
+              className="w-11 h-11 rounded-full bg-[#E5E7EB] hover:bg-[#DCE2EA] disabled:opacity-60 flex items-center justify-center text-[#202C3F] transition-colors cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
             </button>
             <Link
               to="/dashboard/nfc-shop"
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] transition-colors"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium hover:bg-[#151E2C] transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>Order new card</span>
@@ -292,7 +292,7 @@ export function CardsPage() {
             </button>
           </div>
         )}
-        < div className={`grid gap-6 pb-8 border-b border-[#e1e3e4] ${isBusinessAccount ? 'grid-cols-2 sm:grid-cols-5' : 'grid-cols-2'}`
+        < div className={`grid gap-6 pb-8 border-b border-[#DCE2EA] ${isBusinessAccount ? 'grid-cols-2 sm:grid-cols-5' : 'grid-cols-2'}`
         }>
           {(isBusinessAccount
             ? [
@@ -311,8 +311,8 @@ export function CardsPage() {
             ]
           ).map((st) => (
             <div key={st.label}>
-              <p className="text-xs text-[#5f5e61] mb-1">{st.label}</p>
-              <p className="text-2xl font-semibold text-[#000000] tabular-nums">{st.value}</p>
+              <p className="text-xs text-[#3B475B] mb-1">{st.label}</p>
+              <p className="text-2xl font-semibold text-[#202C3F] tabular-nums">{st.value}</p>
             </div>
           ))}
         </div >
@@ -324,32 +324,32 @@ export function CardsPage() {
               <SkeletonLines rows={4} />
             ) : isPurchasedError ? (
               <div aria-live="polite" className="py-16 text-center">
-                <p className="text-base font-medium text-[#000000] mb-1">
+                <p className="text-base font-medium text-[#202C3F] mb-1">
                   Unable to load your NFC cards
                 </p>
-                <p className="text-sm text-[#5f5e61] mb-5">
+                <p className="text-sm text-[#3B475B] mb-5">
                   {purchasedError instanceof Error ? purchasedError.message : 'Please try again.'}
                 </p>
                 <button
                   type="button"
                   onClick={handleRefresh}
-                  className="min-h-[44px] px-6 py-2.5 rounded-full bg-[#e7e8e9] text-[#000000] text-sm font-medium cursor-pointer"
+                  className="min-h-[44px] px-6 py-2.5 rounded-full bg-[#e7e8e9] text-[#202C3F] text-sm font-medium cursor-pointer"
                 >
                   Try again
                 </button>
               </div>
             ) : purchasedCards.length === 0 ? (
               <div className="py-20 text-center max-w-md mx-auto">
-                <div className="w-12 h-12 rounded-full bg-[#edeeef] flex items-center justify-center text-[#000000] mx-auto mb-4">
+                <div className="w-12 h-12 rounded-full bg-[#E5E7EB] flex items-center justify-center text-[#202C3F] mx-auto mb-4">
                   <CreditCard className="w-5 h-5" strokeWidth={1.5} />
                 </div>
-                <h2 className="text-xl font-medium text-[#000000] mb-1.5">No NFC cards yet</h2>
-                <p className="text-sm text-[#5f5e61] mb-7">
+                <h2 className="text-xl font-medium text-[#202C3F] mb-1.5">No NFC cards yet</h2>
+                <p className="text-sm text-[#3B475B] mb-7">
                   Order your first custom PVC or metal card and link it to any profile in seconds.
                 </p>
                 <Link
                   to="/dashboard/nfc-shop"
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-7 py-3 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] transition-colors"
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-7 py-3 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium hover:bg-[#151E2C] transition-colors"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Order your first card</span>
@@ -357,10 +357,10 @@ export function CardsPage() {
               </div>
             ) : (
               <>
-                <p className="text-xs text-[#5f5e61] mb-2">
+                <p className="text-xs text-[#3B475B] mb-2">
                   Your NFC cards ({purchasedCards.length})
                 </p>
-                <div className="divide-y divide-[#e1e3e4]">
+                <div className="divide-y divide-[#DCE2EA]">
                   {purchasedCards.map((card, index) => {
                     const canonicalStatus = normalizeCardStatus(card.status);
                     const isLocked =
@@ -395,20 +395,20 @@ export function CardsPage() {
                           className="py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5"
                         >
                           <div className="flex items-start gap-5 min-w-0">
-                            <div className="w-[88px] aspect-[1.586/1] rounded-[10px] bg-[#e7e8e9] text-[#5f5e61] flex flex-col items-center justify-center gap-1 shrink-0 select-none">
+                            <div className="w-[88px] aspect-[1.586/1] rounded-[10px] bg-[#e7e8e9] text-[#3B475B] flex flex-col items-center justify-center gap-1 shrink-0 select-none">
                               <Lock className="w-4 h-4" strokeWidth={1.75} />
                               <span className="text-[10px] font-medium">Locked</span>
                             </div>
 
                             <div className="min-w-0 space-y-1.5">
                               <div className="flex flex-wrap items-baseline gap-2">
-                                <h2 className="text-base font-medium text-[#000000]">
+                                <h2 className="text-base font-medium text-[#202C3F]">
                                   {card.productName || 'NFC Smart Card'}
                                 </h2>
-                                <span className="text-xs text-[#5f5e61]">Card #{index + 1}</span>
+                                <span className="text-xs text-[#3B475B]">Card #{index + 1}</span>
                               </div>
 
-                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5f5e61]">
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#3B475B]">
                                 <StatusDot
                                   tone="red"
                                   label={isLost ? 'Lost' : 'Suspended'}
@@ -421,12 +421,12 @@ export function CardsPage() {
                               </div>
 
                               {statusChangedLabel && (
-                                <p className="text-xs text-[#5f5e61]">
+                                <p className="text-xs text-[#3B475B]">
                                   Status changed {statusChangedLabel}
                                 </p>
                               )}
 
-                              <p className="text-xs text-[#5f5e61]">
+                              <p className="text-xs text-[#3B475B]">
                                 {card.message ||
                                   (isLost
                                     ? 'This card is marked as lost and has been disabled.'
@@ -439,7 +439,7 @@ export function CardsPage() {
                             <button
                               type="button"
                               onClick={() => openSupportModal(card)}
-                              className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] text-[#000000] text-xs font-medium transition-colors cursor-pointer"
+                              className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#E5E7EB] hover:bg-[#DCE2EA] text-[#202C3F] text-xs font-medium transition-colors cursor-pointer"
                             >
                               Contact support
                             </button>
@@ -465,7 +465,7 @@ export function CardsPage() {
                       : null;
                     const isDarkCard =
                       (card.colorName || card.variantName || '').toLowerCase().includes('black') ||
-                      (card.color || '').toLowerCase() === '#000000';
+                      (card.color || '').toLowerCase() === '#202C3F';
 
                     return (
                       <div
@@ -482,7 +482,7 @@ export function CardsPage() {
                               <div
                                 className={`w-[88px] aspect-[1.586/1] rounded-[10px] p-2.5 flex flex-col justify-between shrink-0 select-none ${isDarkCard
                                   ? 'bg-[#121214] text-[#ffffff]'
-                                  : 'bg-[#ffffff] text-[#000000] border border-[#e1e3e4]'
+                                  : 'bg-[#ffffff] text-[#202C3F] border border-[#DCE2EA]'
                                   }`}
                               >
                                 <span className="text-[8px] font-medium tracking-tight lowercase">
@@ -497,13 +497,13 @@ export function CardsPage() {
 
                           <div className="min-w-0 flex-1 space-y-2">
                             <div className="flex flex-wrap items-baseline gap-2">
-                              <h2 className="text-base font-medium text-[#000000]">
+                              <h2 className="text-base font-medium text-[#202C3F]">
                                 {card.productName || 'NFC Smart Card'}
                               </h2>
-                              <span className="text-xs text-[#5f5e61]">Card #{index + 1}</span>
+                              <span className="text-xs text-[#3B475B]">Card #{index + 1}</span>
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5f5e61]">
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#3B475B]">
                               {isBusinessAccount ? (
                                 <>
                                   <StatusDot
@@ -542,18 +542,18 @@ export function CardsPage() {
 
                                 {nfcUrl && (
                                   <div className="pt-1">
-                                    <p className="font-label-caps text-[10px] uppercase tracking-[0.12em] text-[#5f5e61] mb-1">
+                                    <p className="font-label-caps text-[10px] uppercase tracking-[0.12em] text-[#3B475B] mb-1">
                                       Permanent NFC URL
                                     </p>
                                     <div className="flex items-center gap-2 flex-wrap">
-                                      <span className="text-xs font-mono text-[#000000] truncate max-w-[260px] sm:max-w-[380px]">
+                                      <span className="text-xs font-mono text-[#202C3F] truncate max-w-[260px] sm:max-w-[380px]">
                                         {nfcUrl.replace(/^https?:\/\//, '')}
                                       </span>
                                       <button
                                         type="button"
                                         onClick={() => handleCopyNfcUrl(card.id, card)}
                                         aria-label="Copy NFC URL"
-                                        className="w-8 h-8 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] flex items-center justify-center text-[#000000] transition-colors cursor-pointer"
+                                        className="w-8 h-8 rounded-full bg-[#E5E7EB] hover:bg-[#DCE2EA] flex items-center justify-center text-[#202C3F] transition-colors cursor-pointer"
                                       >
                                         {copiedCardId === card.id ? (
                                           <Check className="w-3.5 h-3.5 text-[#1F7A4D]" />
@@ -566,7 +566,7 @@ export function CardsPage() {
                                         target="_blank"
                                         rel="noreferrer"
                                         aria-label="Open NFC URL"
-                                        className="w-8 h-8 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] flex items-center justify-center text-[#000000] transition-colors"
+                                        className="w-8 h-8 rounded-full bg-[#E5E7EB] hover:bg-[#DCE2EA] flex items-center justify-center text-[#202C3F] transition-colors"
                                       >
                                         <ExternalLink className="w-3.5 h-3.5" />
                                       </a>
@@ -575,7 +575,7 @@ export function CardsPage() {
                                 )}
                               </>
                             ) : (
-                              <p className="text-xs text-[#5f5e61]">
+                              <p className="text-xs text-[#3B475B]">
                                 {activePersonalProfile
                                   ? `All your cards open your active profile: ${activePersonalProfile.displayName || activePersonalProfile.slug}`
                                   : 'No active profile set'}
@@ -583,7 +583,7 @@ export function CardsPage() {
                             )}
 
                             {updatedLabel && (
-                              <p className="text-[11px] text-[#77777b]">Updated {updatedLabel}</p>
+                              <p className="text-[11px] text-[#64748B]">Updated {updatedLabel}</p>
                             )}
                           </div>
                         </div>
@@ -594,8 +594,8 @@ export function CardsPage() {
                               type="button"
                               onClick={() => openManageDestination(card)}
                               className={`min-h-[44px] px-6 py-2.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${isProfileAttached
-                                ? 'bg-[#edeeef] hover:bg-[#e1e3e4] text-[#000000]'
-                                : 'bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff]'
+                                ? 'bg-[#E5E7EB] hover:bg-[#DCE2EA] text-[#202C3F]'
+                                : 'bg-[#202C3F] hover:bg-[#151E2C] text-[#ffffff]'
                                 }`}
                             >
                               {isProfileAttached ? 'Change profile' : 'Select profile'}
@@ -630,12 +630,12 @@ export function CardsPage() {
           {
             profiles.length === 0 ? (
               <div className="py-6 text-center space-y-4">
-                <p className="text-sm text-[#5f5e61]">
+                <p className="text-sm text-[#3B475B]">
                   You don&apos;t have any digital profiles yet. Create one first to attach it to this card.
                 </p>
                 <Link
                   to="/builder/new"
-                  className="inline-flex items-center justify-center min-h-[44px] px-7 py-3 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium"
+                  className="inline-flex items-center justify-center min-h-[44px] px-7 py-3 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium"
                 >
                   Create a profile &rarr;
                 </Link>
@@ -643,14 +643,14 @@ export function CardsPage() {
             ) : (
               <div className="space-y-5">
                 <div className="relative">
-                  <Search className="w-4 h-4 text-[#5f5e61] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-4 h-4 text-[#3B475B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="search"
                     value={profileSearch}
                     onChange={(e) => setProfileSearch(e.target.value)}
                     placeholder="Search profiles"
                     aria-label="Search profiles"
-                    className="w-full h-11 pl-10 pr-4 rounded-full bg-[#e7e8e9] text-sm text-[#000000] placeholder:text-[#5f5e61] focus:outline-none focus:ring-1 focus:ring-[#000000]"
+                    className="w-full h-11 pl-10 pr-4 rounded-full bg-[#e7e8e9] text-sm text-[#202C3F] placeholder:text-[#3B475B] focus:outline-none focus:ring-1 focus:ring-[#202C3F]"
                   />
                 </div>
 
@@ -664,8 +664,8 @@ export function CardsPage() {
                         onClick={() => setSelectedProfileId(p.id)}
                         aria-pressed={isSelected}
                         className={`w-full rounded-2xl p-4 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${isSelected
-                          ? 'bg-[#000000] text-[#ffffff]'
-                          : 'bg-[#eaebed] text-[#191c1d] hover:bg-[#e1e3e4]'
+                          ? 'bg-[#202C3F] text-[#ffffff]'
+                          : 'bg-[#eaebed] text-[#202C3F] hover:bg-[#DCE2EA]'
                           }`}
                       >
                         <div className="min-w-0">
@@ -673,7 +673,7 @@ export function CardsPage() {
                             {p.displayName || 'Untitled Profile'}
                           </p>
                           <p
-                            className={`text-xs truncate mt-0.5 ${isSelected ? 'text-[#c7c6ca]' : 'text-[#5f5e61]'
+                            className={`text-xs truncate mt-0.5 ${isSelected ? 'text-[#CBD5E1]' : 'text-[#3B475B]'
                               }`}
                           >
                             /{p.slug} &middot;{' '}
@@ -717,7 +717,7 @@ export function CardsPage() {
                       type="button"
                       disabled={isSaving}
                       onClick={() => setManagingCard(null)}
-                      className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#e7e8e9] text-[#000000] text-sm font-medium cursor-pointer"
+                      className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#e7e8e9] text-[#202C3F] text-sm font-medium cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -725,7 +725,7 @@ export function CardsPage() {
                       type="button"
                       disabled={!selectedProfileId || isSaving}
                       onClick={handleSaveDestination}
-                      className="min-h-[44px] px-7 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium disabled:bg-[#e1e3e4] disabled:text-[#858384] disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer"
+                      className="min-h-[44px] px-7 py-2.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium disabled:bg-[#DCE2EA] disabled:text-[#858384] disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer"
                     >
                       {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
                       <span>{isSaving ? 'Saving…' : 'Save profile'}</span>
@@ -755,7 +755,7 @@ export function CardsPage() {
               <div className="flex justify-end gap-3">
                 <Link
                   to="/support"
-                  className="min-h-[44px] inline-flex items-center px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium"
+                  className="min-h-[44px] inline-flex items-center px-6 py-2.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium"
                 >
                   View tickets &rarr;
                 </Link>
@@ -766,7 +766,7 @@ export function CardsPage() {
               <div>
                 <label
                   htmlFor="card-support-subject"
-                  className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#5f5e61] block mb-1"
+                  className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#3B475B] block mb-1"
                 >
                   Subject
                 </label>
@@ -775,14 +775,14 @@ export function CardsPage() {
                   type="text"
                   value={supportSubject}
                   onChange={(e) => setSupportSubject(e.target.value)}
-                  className="w-full bg-transparent border-0 border-b border-[#c7c6ca] focus:border-[#000000] py-2 text-sm text-[#000000] focus:outline-none"
+                  className="w-full bg-transparent border-0 border-b border-[#CBD5E1] focus:border-[#202C3F] py-2 text-sm text-[#202C3F] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="card-support-msg"
-                  className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#5f5e61] block mb-1"
+                  className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#3B475B] block mb-1"
                 >
                   Message
                 </label>
@@ -791,7 +791,7 @@ export function CardsPage() {
                   rows={4}
                   value={supportMessage}
                   onChange={(e) => setSupportMessage(e.target.value)}
-                  className="w-full bg-transparent border-0 border-b border-[#c7c6ca] focus:border-[#000000] py-2 text-sm text-[#000000] focus:outline-none resize-none"
+                  className="w-full bg-transparent border-0 border-b border-[#CBD5E1] focus:border-[#202C3F] py-2 text-sm text-[#202C3F] focus:outline-none resize-none"
                 />
               </div>
 
@@ -803,7 +803,7 @@ export function CardsPage() {
                 <button
                   type="button"
                   onClick={() => setSupportCard(null)}
-                  className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#e7e8e9] text-[#000000] text-sm font-medium cursor-pointer"
+                  className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#e7e8e9] text-[#202C3F] text-sm font-medium cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -811,7 +811,7 @@ export function CardsPage() {
                   type="button"
                   disabled={supportSubmitting}
                   onClick={handleSubmitSupport}
-                  className="min-h-[44px] px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+                  className="min-h-[44px] px-6 py-2.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium disabled:opacity-50 flex items-center gap-2 cursor-pointer"
                 >
                   {supportSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
                   <span>{supportSubmitting ? 'Sending…' : 'Send ticket'}</span>

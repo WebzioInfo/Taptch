@@ -81,7 +81,7 @@ export function QrPreviewModal({ card, onClose }: QrPreviewModalProps) {
           <div className="flex flex-col items-center justify-center rounded-xl bg-[#f7f7f5] p-6">
             {generating ? (
               <div className="flex h-52 w-52 items-center justify-center">
-                <Loader2 className="h-6 w-6 animate-spin text-[#5f5e61]" />
+                <Loader2 className="h-6 w-6 animate-spin text-[#3B475B]" />
               </div>
             ) : dataUrl ? (
               <img
@@ -90,14 +90,14 @@ export function QrPreviewModal({ card, onClose }: QrPreviewModalProps) {
                 className="h-52 w-52 rounded-lg bg-white p-2"
               />
             ) : (
-              <div className="flex h-52 w-52 items-center justify-center text-xs text-[#77777b]">
+              <div className="flex h-52 w-52 items-center justify-center text-xs text-[#64748B]">
                 Unable to generate QR code
               </div>
             )}
           </div>
 
           <div className="rounded-lg bg-[#f7f7f5] px-3.5 py-2.5">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-[#77777b]">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
               NFC Redirect URL
             </div>
             <div className="mt-1 break-all font-mono text-xs text-[#111111]">{publicUrl}</div>
@@ -107,7 +107,7 @@ export function QrPreviewModal({ card, onClose }: QrPreviewModalProps) {
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111] transition-colors hover:bg-[#e8e8ea]"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111] transition-colors hover:bg-[#e8e8ea]"
             >
               {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               {copied ? 'Copied' : 'Copy URL'}
@@ -116,7 +116,7 @@ export function QrPreviewModal({ card, onClose }: QrPreviewModalProps) {
               href={publicUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111] transition-colors hover:bg-[#e8e8ea]"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111] transition-colors hover:bg-[#e8e8ea]"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               Open

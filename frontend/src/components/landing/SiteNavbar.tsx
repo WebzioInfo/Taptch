@@ -5,9 +5,9 @@ import { BrandLogo } from '../brand';
 import { useSession } from '../../lib/auth/client';
 
 const NAV_LINKS = [
-  { label: 'NFC Cards', to: '/nfc-cards', type: 'route' },
-  { label: 'Features', to: '/#features', type: 'hash', sectionId: 'features' },
-  { label: 'Pricing', to: '/pricing', type: 'route' },
+  { label: 'NFC Cards', to: '/nfc-cards' },
+  { label: 'Features', to: '/features' },
+  { label: 'Pricing', to: '/pricing' },
 ] as const;
 
 export function SiteNavbar() {
@@ -16,7 +16,6 @@ export function SiteNavbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [overDark, setOverDark] = useState(false);
-  const [activeHashSection, setActiveHashSection] = useState<string | null>(null);
   const menuDialogRef = useRef<HTMLDivElement | null>(null);
   const hamburgerRef = useRef<HTMLButtonElement | null>(null);
 
@@ -97,57 +96,18 @@ export function SiteNavbar() {
     };
   }, [location.pathname]);
 
-  // Observe #features section on landing page for active underline
-  useEffect(() => {
-    if (location.pathname !== '/') {
-      setActiveHashSection(null);
-      return;
-    }
-    const featuresEl = document.getElementById('features');
-    if (!featuresEl || typeof IntersectionObserver === 'undefined') return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setActiveHashSection('features');
-          } else {
-            setActiveHashSection((prev) => (prev === 'features' ? null : prev));
-          }
-        }
-      },
-      { rootMargin: '-35% 0px -45% 0px', threshold: 0 },
-    );
-    observer.observe(featuresEl);
-    return () => observer.disconnect();
-  }, [location.pathname]);
-
-  const handleLinkClick = (
-    e: React.MouseEvent<HTMLAnchorElement>,
-    item: (typeof NAV_LINKS)[number],
-  ) => {
+  const handleLinkClick = () => {
     setMobileOpen(false);
-    if (item.type === 'hash' && location.pathname === '/') {
-      const el = document.getElementById(item.sectionId);
-      if (el) {
-        e.preventDefault();
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }
   };
 
-  const isItemActive = (item: (typeof NAV_LINKS)[number]): boolean => {
-    if (item.type === 'route') {
-      return location.pathname === item.to || location.pathname.startsWith(`${item.to}/`);
-    }
-    return location.pathname === '/' && activeHashSection === item.sectionId;
-  };
+  const isItemActive = (item: (typeof NAV_LINKS)[number]): boolean =>
+    location.pathname === item.to || location.pathname.startsWith(`${item.to}/`);
 
   const headerBgClass = overDark
-    ? 'bg-[#0c0c0d]/70 backdrop-blur-xl text-[#f3f4f5]'
+    ? 'bg-[#0c0c0d]/70 backdrop-blur-xl text-[#F3F4F6]'
     : scrolled
-      ? 'bg-[#f3f4f5]/80 backdrop-blur-xl text-[#191c1d]'
-      : 'bg-transparent text-[#191c1d]';
+      ? 'bg-[#F3F4F6]/80 backdrop-blur-xl text-[#202C3F]'
+      : 'bg-transparent text-[#202C3F]';
 
   return (
     <>
@@ -164,12 +124,12 @@ export function SiteNavbar() {
                 <Link
                   key={item.label}
                   to={item.to}
-                  onClick={(e) => handleLinkClick(e, item)}
+                  onClick={handleLinkClick}
                   aria-current={active ? 'page' : undefined}
                   className={`relative py-1 text-base transition-colors duration-200 ${
                     active
                       ? overDark
-                        ? 'text-[#f3f4f5] font-medium after:content-[""] after:absolute after:left-0 after:bottom-[-2px] after:w-full after:h-[2px] after:bg-[#f3f4f5]'
+                        ? 'text-[#F3F4F6] font-medium after:content-[""] after:absolute after:left-0 after:bottom-[-2px] after:w-full after:h-[2px] after:bg-[#F3F4F6]'
                         : 'text-[#0c0c0d] font-medium after:content-[""] after:absolute after:left-0 after:bottom-[-2px] after:w-full after:h-[2px] after:bg-[#0c0c0d]'
                       : overDark
                         ? 'text-[#c3c6ce] hover:text-[#ffffff]'
@@ -186,7 +146,7 @@ export function SiteNavbar() {
             {isPending ? (
               <div
                 className={`h-10 w-28 rounded-full animate-pulse ${
-                  overDark ? 'bg-white/15' : 'bg-[#e1e3e4]'
+                  overDark ? 'bg-white/15' : 'bg-[#DCE2EA]'
                 }`}
               />
             ) : session?.user ? (
@@ -194,7 +154,7 @@ export function SiteNavbar() {
                 <Link
                   to="/dashboard"
                   className={`inline-flex items-center justify-center text-sm md:text-base rounded-full px-6 md:px-7 py-2.5 transition-all duration-200 hover:scale-[0.98] active:scale-[0.96] ${
-                    overDark ? 'bg-[#f3f4f5] text-[#0c0c0d]' : 'bg-[#0c0c0d] text-[#f3f4f5]'
+                    overDark ? 'bg-[#F3F4F6] text-[#0c0c0d]' : 'bg-[#0c0c0d] text-[#F3F4F6]'
                   }`}
                 >
                   Dashboard
@@ -203,7 +163,7 @@ export function SiteNavbar() {
                   to="/dashboard"
                   aria-label="Account dashboard"
                   className={`hidden sm:flex w-8 h-8 rounded-full items-center justify-center transition-colors ${
-                    overDark ? 'bg-[#f3f4f5] text-[#0c0c0d]' : 'bg-[#0c0c0d] text-[#f3f4f5]'
+                    overDark ? 'bg-[#F3F4F6] text-[#0c0c0d]' : 'bg-[#0c0c0d] text-[#F3F4F6]'
                   }`}
                 >
                   <User className="w-4 h-4" strokeWidth={1.75} />
@@ -222,7 +182,7 @@ export function SiteNavbar() {
                 <Link
                   to="/register"
                   className={`inline-flex items-center justify-center text-sm md:text-base rounded-full px-5 md:px-7 py-2.5 transition-all duration-200 hover:scale-[0.98] active:scale-[0.96] ${
-                    overDark ? 'bg-[#f3f4f5] text-[#0c0c0d]' : 'bg-[#0c0c0d] text-[#f3f4f5]'
+                    overDark ? 'bg-[#F3F4F6] text-[#0c0c0d]' : 'bg-[#0c0c0d] text-[#F3F4F6]'
                   }`}
                 >
                   Get yours
@@ -237,7 +197,7 @@ export function SiteNavbar() {
               aria-label="Open menu"
               aria-expanded={mobileOpen}
               className={`md:hidden w-10 h-10 rounded-full flex items-center justify-center transition-colors ${
-                overDark ? 'bg-white/15 text-[#f3f4f5]' : 'bg-[#eaebed] text-[#0c0c0d]'
+                overDark ? 'bg-white/15 text-[#F3F4F6]' : 'bg-[#eaebed] text-[#0c0c0d]'
               }`}
             >
               <Menu className="w-5 h-5" strokeWidth={1.75} />
@@ -253,7 +213,7 @@ export function SiteNavbar() {
           role="dialog"
           aria-modal="true"
           aria-label="Mobile navigation"
-          className="fixed inset-0 z-[60] bg-[#0C0C0D] text-[#f3f4f5] flex flex-col justify-between p-6"
+          className="fixed inset-0 z-[60] bg-[#0C0C0D] text-[#F3F4F6] flex flex-col justify-between p-6"
         >
           <div className="flex items-center justify-between">
             <div className="lp-dark-logo">
@@ -272,7 +232,7 @@ export function SiteNavbar() {
                 hamburgerRef.current?.focus();
               }}
               aria-label="Close menu"
-              className="w-10 h-10 rounded-full bg-[#1a1a1c] text-[#f3f4f5] flex items-center justify-center"
+              className="w-10 h-10 rounded-full bg-[#1a1a1c] text-[#F3F4F6] flex items-center justify-center"
             >
               <X className="w-5 h-5" strokeWidth={1.75} />
             </button>
@@ -283,8 +243,8 @@ export function SiteNavbar() {
               <Link
                 key={item.label}
                 to={item.to}
-                onClick={(e) => handleLinkClick(e, item)}
-                className="text-3xl font-medium tracking-tight text-[#f3f4f5]"
+                onClick={handleLinkClick}
+                className="text-3xl font-medium tracking-tight text-[#F3F4F6]"
               >
                 {item.label}
               </Link>
@@ -302,7 +262,7 @@ export function SiteNavbar() {
             <Link
               to={session?.user ? '/dashboard' : '/register'}
               onClick={() => setMobileOpen(false)}
-              className="block w-full py-3.5 rounded-full bg-[#f3f4f5] text-[#000000] text-center font-medium"
+              className="block w-full py-3.5 rounded-full bg-[#F3F4F6] text-[#202C3F] text-center font-medium"
             >
               {session?.user ? 'Go to Dashboard' : 'Get yours'}
             </Link>

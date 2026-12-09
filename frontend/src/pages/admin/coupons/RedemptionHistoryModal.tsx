@@ -32,7 +32,7 @@ export function RedemptionHistoryModal({ coupon, onClose }: RedemptionHistoryMod
       {historyQuery.isLoading ? (
         <div aria-live="polite" className="space-y-3 py-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-12 animate-pulse rounded-xl bg-[#f3f4f5]" />
+            <div key={i} className="h-12 animate-pulse rounded-xl bg-[#F3F4F6]" />
           ))}
         </div>
       ) : historyQuery.isError ? (
@@ -45,7 +45,7 @@ export function RedemptionHistoryModal({ coupon, onClose }: RedemptionHistoryMod
           <div className="mt-3 text-sm font-semibold text-[#111111]">
             Unable to load redemption history
           </div>
-          <p className="mt-1 text-xs text-[#5f5e61]">
+          <p className="mt-1 text-xs text-[#3B475B]">
             {historyQuery.error instanceof Error
               ? historyQuery.error.message
               : 'An unexpected error occurred.'}
@@ -60,11 +60,11 @@ export function RedemptionHistoryModal({ coupon, onClose }: RedemptionHistoryMod
         </div>
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <History className="h-7 w-7 text-[#77777b]" />
+          <History className="h-7 w-7 text-[#64748B]" />
           <div className="mt-3 text-sm font-semibold text-[#111111]">
             This coupon hasn&apos;t been redeemed yet
           </div>
-          <p className="mt-1 text-xs text-[#5f5e61]">
+          <p className="mt-1 text-xs text-[#3B475B]">
             Completed orders using this code will appear here.
           </p>
         </div>
@@ -76,7 +76,7 @@ export function RedemptionHistoryModal({ coupon, onClose }: RedemptionHistoryMod
                 <div className="truncate font-medium text-[#111111]">
                   {r.customerName || r.customerEmail || 'Customer'}
                 </div>
-                <div className="mt-0.5 font-mono text-[11px] text-[#5f5e61]">
+                <div className="mt-0.5 font-mono text-[11px] text-[#3B475B]">
                   {r.orderNumber ? `#${r.orderNumber}` : r.orderId || '—'} ·{' '}
                   {formatIstDateTime(r.redeemedAt)}
                 </div>

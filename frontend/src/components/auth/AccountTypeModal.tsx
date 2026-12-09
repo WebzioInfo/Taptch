@@ -87,21 +87,21 @@ export function AccountTypeModal() {
         className="fixed inset-0 bg-[#0c0c0d]/55 backdrop-blur-sm"
       />
 
-      <div className="relative z-10 w-full max-w-[760px] bg-[#f3f4f5] text-[#191c1d] rounded-t-[28px] md:rounded-[28px] p-6 sm:p-8 md:p-12 shadow-[0_24px_60px_-12px_rgba(12,12,13,0.25)] max-h-[92vh] overflow-y-auto">
-        <div className="flex items-center gap-1.5 text-[13px] text-[#5f5e61] font-medium leading-none">
+      <div className="relative z-10 w-full max-w-[760px] bg-[#F3F4F6] text-[#202C3F] rounded-t-[28px] md:rounded-[28px] p-6 sm:p-8 md:p-12 shadow-[0_24px_60px_-12px_rgba(12,12,13,0.25)] max-h-[92vh] overflow-y-auto">
+        <div className="flex items-center gap-1.5 text-[13px] text-[#3B475B] font-medium leading-none">
           <Check className="w-3.5 h-3.5 text-[#1F7A4D] shrink-0" strokeWidth={2.2} />
           <span>Account created</span>
         </div>
 
         <h2
           id="account-type-modal-title"
-          className="text-[28px] sm:text-[36px] font-medium text-[#000000] leading-[1.15] tracking-[-0.02em] mt-2.5 mb-2"
+          className="text-[28px] sm:text-[36px] font-medium text-[#202C3F] leading-[1.15] tracking-[-0.02em] mt-2.5 mb-2"
         >
           How will you use{' '}
           <em className="font-editorial-inline italic font-normal">{brandConfig.name}?</em>
         </h2>
 
-        <p className="text-[15px] text-[#5f5e61] leading-[1.5] mb-7">
+        <p className="text-[15px] text-[#3B475B] leading-[1.5] mb-7">
           Pick one to set up your account. This decides what your dashboard shows first.
         </p>
 
@@ -114,8 +114,8 @@ export function AccountTypeModal() {
             disabled={isSaving}
             className={`rounded-[20px] p-6 sm:p-7 text-left transition-all duration-200 flex flex-col justify-between cursor-pointer ${
               selected === 'personal'
-                ? 'bg-[#000000] text-[#f3f4f5] shadow-lg'
-                : 'bg-[#eaebed] text-[#191c1d] hover:bg-[#e3e4e7]'
+                ? 'bg-[#202C3F] text-[#F3F4F6] shadow-lg'
+                : 'bg-[#eaebed] text-[#202C3F] hover:bg-[#e3e4e7]'
             }`}
           >
             <div>
@@ -123,14 +123,14 @@ export function AccountTypeModal() {
                 <div>
                   <span
                     className={`text-[20px] font-semibold tracking-tight block ${
-                      selected === 'personal' ? 'text-[#ffffff]' : 'text-[#000000]'
+                      selected === 'personal' ? 'text-[#ffffff]' : 'text-[#202C3F]'
                     }`}
                   >
                     Personal
                   </span>
                   <span
                     className={`text-[13px] ${
-                      selected === 'personal' ? 'text-[#c7c6ca]' : 'text-[#5f5e61]'
+                      selected === 'personal' ? 'text-[#CBD5E1]' : 'text-[#3B475B]'
                     }`}
                   >
                     Just me
@@ -145,7 +145,7 @@ export function AccountTypeModal() {
 
               <p
                 className={`text-[14px] mt-3 mb-4 leading-snug ${
-                  selected === 'personal' ? 'text-[#eaebed]' : 'text-[#191c1d]'
+                  selected === 'personal' ? 'text-[#eaebed]' : 'text-[#202C3F]'
                 }`}
               >
                 For individuals: freelancers, professionals and creators.
@@ -153,7 +153,7 @@ export function AccountTypeModal() {
 
               <ul
                 className={`space-y-2 text-[13px] leading-[1.5] ${
-                  selected === 'personal' ? 'text-[#c2c4c9]' : 'text-[#5f5e61]'
+                  selected === 'personal' ? 'text-[#c2c4c9]' : 'text-[#3B475B]'
                 }`}
               >
                 <li className="flex items-start gap-2">
@@ -180,8 +180,8 @@ export function AccountTypeModal() {
             disabled={isSaving}
             className={`rounded-[20px] p-6 sm:p-7 text-left transition-all duration-200 flex flex-col justify-between cursor-pointer ${
               selected === 'business'
-                ? 'bg-[#000000] text-[#f3f4f5] shadow-lg'
-                : 'bg-[#eaebed] text-[#191c1d] hover:bg-[#e3e4e7]'
+                ? 'bg-[#202C3F] text-[#F3F4F6] shadow-lg'
+                : 'bg-[#eaebed] text-[#202C3F] hover:bg-[#e3e4e7]'
             }`}
           >
             <div>
@@ -189,14 +189,14 @@ export function AccountTypeModal() {
                 <div>
                   <span
                     className={`text-[20px] font-semibold tracking-tight block ${
-                      selected === 'business' ? 'text-[#ffffff]' : 'text-[#000000]'
+                      selected === 'business' ? 'text-[#ffffff]' : 'text-[#202C3F]'
                     }`}
                   >
                     Business
                   </span>
                   <span
                     className={`text-[13px] ${
-                      selected === 'business' ? 'text-[#c7c6ca]' : 'text-[#5f5e61]'
+                      selected === 'business' ? 'text-[#CBD5E1]' : 'text-[#3B475B]'
                     }`}
                   >
                     My team or company
@@ -211,7 +211,7 @@ export function AccountTypeModal() {
 
               <p
                 className={`text-[14px] mt-3 mb-4 leading-snug ${
-                  selected === 'business' ? 'text-[#eaebed]' : 'text-[#191c1d]'
+                  selected === 'business' ? 'text-[#eaebed]' : 'text-[#202C3F]'
                 }`}
               >
                 For brands, studios and teams.
@@ -219,7 +219,7 @@ export function AccountTypeModal() {
 
               <ul
                 className={`space-y-2 text-[13px] leading-[1.5] ${
-                  selected === 'business' ? 'text-[#c2c4c9]' : 'text-[#5f5e61]'
+                  selected === 'business' ? 'text-[#c2c4c9]' : 'text-[#3B475B]'
                 }`}
               >
                 <li className="flex items-start gap-2">
@@ -252,7 +252,7 @@ export function AccountTypeModal() {
           className={`relative w-full h-[52px] rounded-full mt-7 font-medium text-[15px] tracking-tight flex items-center justify-center gap-1.5 transition-all duration-200 ${
             !selected && !isSaving
               ? 'bg-[#eaebed] text-[#858384] cursor-not-allowed'
-              : 'bg-[#000000] text-[#ffffff] hover:bg-[#1c1b1c] active:scale-[0.99] cursor-pointer'
+              : 'bg-[#202C3F] text-[#ffffff] hover:bg-[#151E2C] active:scale-[0.99] cursor-pointer'
           }`}
         >
           <span className={isSaving ? 'invisible' : 'inline-flex items-center gap-1.5'}>

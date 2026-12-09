@@ -56,22 +56,22 @@ export function PaymentProcessingOverlay({
       aria-label="Payment processing status"
       className="fixed inset-0 z-[100] bg-[#0c0c0d]/60 backdrop-blur-sm flex items-end md:items-center justify-center p-0 md:p-6"
     >
-      <div className="w-full md:w-[min(520px,calc(100%-32px))] rounded-t-[28px] md:rounded-[28px] bg-[#f3f4f5] p-6 sm:p-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] max-h-[90dvh] overflow-y-auto shadow-[0_24px_60px_-12px_rgba(12,12,13,0.3)] text-center space-y-5 text-[#191c1d]">
+      <div className="w-full md:w-[min(520px,calc(100%-32px))] rounded-t-[28px] md:rounded-[28px] bg-[#F3F4F6] p-6 sm:p-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] max-h-[90dvh] overflow-y-auto shadow-[0_24px_60px_-12px_rgba(12,12,13,0.3)] text-center space-y-5 text-[#202C3F]">
         <div className="flex items-center justify-center gap-2">
           <BrandLogo variant="symbol" className="w-6 h-6" />
-          <span className="text-xs font-medium uppercase tracking-[0.14em] text-[#5f5e61] flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#000000]" />
+          <span className="text-xs font-medium uppercase tracking-[0.14em] text-[#3B475B] flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#202C3F]" />
             Secure Payment
           </span>
         </div>
 
         {(orderNumber || amountInr) && (
           <div className="px-4 py-3 rounded-2xl bg-[#ffffff] flex items-center justify-between gap-3 text-xs">
-            <span className="text-[#5f5e61] font-mono wrap-anywhere">
+            <span className="text-[#3B475B] font-mono wrap-anywhere">
               {orderNumber ? `Order #${orderNumber}` : 'Order'}
             </span>
             {amountInr !== undefined && amountInr !== null && (
-              <span className="font-medium text-[#000000] tabular-nums shrink-0">
+              <span className="font-medium text-[#202C3F] tabular-nums shrink-0">
                 ₹{Number(amountInr).toLocaleString('en-IN')}
               </span>
             )}
@@ -81,7 +81,7 @@ export function PaymentProcessingOverlay({
         <div className="py-2 flex flex-col items-center space-y-3">
           {isLoading && (
             <div className="w-12 h-12 rounded-full bg-[#e7e8e9] flex items-center justify-center">
-              <Loader2 className="w-5 h-5 text-[#000000] animate-spin" />
+              <Loader2 className="w-5 h-5 text-[#202C3F] animate-spin" />
             </div>
           )}
 
@@ -103,7 +103,7 @@ export function PaymentProcessingOverlay({
             </div>
           )}
 
-          <h2 className="text-lg font-medium tracking-[-0.01em] text-[#000000]">
+          <h2 className="text-lg font-medium tracking-[-0.01em] text-[#202C3F]">
             {state === 'PREPARING_PAYMENT' && 'Preparing your secure payment...'}
             {state === 'OPENING_CHECKOUT' && 'Opening secure Razorpay checkout...'}
             {state === 'VERIFYING_PAYMENT' && 'Verifying your payment...'}
@@ -141,7 +141,7 @@ export function PaymentProcessingOverlay({
             <Button
               type="button"
               onClick={onCheckStatus}
-              className="w-full min-h-[48px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] font-medium text-sm"
+              className="w-full min-h-[48px] rounded-full bg-[#202C3F] hover:bg-[#151E2C] text-[#ffffff] font-medium text-sm"
             >
               <RefreshCw className="w-4 h-4 mr-2" />
               Check Payment Status
@@ -150,7 +150,7 @@ export function PaymentProcessingOverlay({
               type="button"
               variant="secondary"
               onClick={onReturnToCheckout}
-              className="w-full min-h-[44px] rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-[#000000] font-medium text-sm border-0"
+              className="w-full min-h-[44px] rounded-full bg-[#e7e8e9] hover:bg-[#DCE2EA] text-[#202C3F] font-medium text-sm border-0"
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
               Return to Checkout
@@ -163,7 +163,7 @@ export function PaymentProcessingOverlay({
             <Button
               type="button"
               onClick={onRetryPayment}
-              className="w-full min-h-[48px] rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] font-medium text-sm"
+              className="w-full min-h-[48px] rounded-full bg-[#202C3F] hover:bg-[#151E2C] text-[#ffffff] font-medium text-sm"
             >
               <RefreshCw className="w-4 h-4 mr-2" />
               Retry Payment
@@ -172,7 +172,7 @@ export function PaymentProcessingOverlay({
               type="button"
               variant="secondary"
               onClick={onReturnToCheckout}
-              className="w-full min-h-[44px] rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] text-[#000000] font-medium text-sm border-0"
+              className="w-full min-h-[44px] rounded-full bg-[#e7e8e9] hover:bg-[#DCE2EA] text-[#202C3F] font-medium text-sm border-0"
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
               Return to Checkout

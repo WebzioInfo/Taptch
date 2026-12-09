@@ -189,7 +189,7 @@ export function AdminTaxPage() {
             <h2 className="mt-3 text-base font-semibold text-[#111111]">
               Unable to load tax settings
             </h2>
-            <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
+            <p className="mt-1 max-w-sm text-xs text-[#3B475B]">
               {settingsQuery.error instanceof Error
                 ? settingsQuery.error.message
                 : 'An unexpected error occurred.'}
@@ -213,7 +213,7 @@ export function AdminTaxPage() {
                     <h2 className="text-base font-semibold text-[#111111]">
                       General GST Configuration
                     </h2>
-                    <p className="mt-0.5 text-xs text-[#5f5e61]">
+                    <p className="mt-0.5 text-xs text-[#3B475B]">
                       Applied server-side to all new orders; historical orders remain unchanged.
                     </p>
                   </div>
@@ -222,7 +222,7 @@ export function AdminTaxPage() {
                   className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                     savedGstOn
                       ? 'bg-[#dcfce7] text-[#166534]'
-                      : 'bg-[#f3f4f5] text-[#5f5e61]'
+                      : 'bg-[#F3F4F6] text-[#3B475B]'
                   }`}
                 >
                   {savedGstOn ? 'GST ON' : 'GST OFF'}
@@ -255,7 +255,7 @@ export function AdminTaxPage() {
               <div className="mt-5 flex items-center justify-between gap-4 rounded-xl bg-[#f7f7f5] px-4 py-3">
                 <div>
                   <div className="text-xs font-semibold text-[#111111]">Enable GST</div>
-                  <div className="text-[11px] text-[#5f5e61]">
+                  <div className="text-[11px] text-[#3B475B]">
                     When OFF, no GST is calculated or displayed in customer checkout.
                   </div>
                 </div>
@@ -283,7 +283,7 @@ export function AdminTaxPage() {
               </div>
 
               {fieldsMuted && (
-                <p className="mt-3 text-xs text-[#77777b]">Turn on GST to edit these.</p>
+                <p className="mt-3 text-xs text-[#64748B]">Turn on GST to edit these.</p>
               )}
 
               {/* Fields */}
@@ -309,7 +309,7 @@ export function AdminTaxPage() {
                       }
                       className="h-10 w-full rounded-xl bg-[#f7f7f5] pl-3 pr-8 font-mono text-sm text-[#111111] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111] disabled:opacity-60"
                     />
-                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[#77777b]">
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[#64748B]">
                       %
                     </span>
                   </div>
@@ -375,7 +375,7 @@ export function AdminTaxPage() {
                       )
                     }
                     placeholder="E.G. 29ABCDE1234F1Z5"
-                    className="mt-1.5 h-10 w-full rounded-xl bg-[#f7f7f5] px-3 font-mono text-sm uppercase text-[#111111] placeholder:text-[#77777b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111] disabled:opacity-60"
+                    className="mt-1.5 h-10 w-full rounded-xl bg-[#f7f7f5] px-3 font-mono text-sm uppercase text-[#111111] placeholder:text-[#64748B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111] disabled:opacity-60"
                   />
                   {getFieldError('gstin') && (
                     <p className="mt-1 text-xs text-[#991b1b]">{getFieldError('gstin')}</p>
@@ -385,9 +385,9 @@ export function AdminTaxPage() {
 
               {/* Footer */}
               <div className="mt-6 flex flex-col gap-3 border-t border-[#ececef] pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="text-[11px] text-[#77777b]">
+                <div className="text-[11px] text-[#64748B]">
                   Last updated:{' '}
-                  <span className="font-mono text-[#5f5e61]">
+                  <span className="font-mono text-[#3B475B]">
                     {formatIstDateTime(settingsQuery.data?.updatedAt)}
                   </span>
                 </div>
@@ -398,7 +398,7 @@ export function AdminTaxPage() {
                       type="button"
                       disabled={!isDirty || isSaving}
                       onClick={handleCancelChanges}
-                      className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea] disabled:opacity-40"
+                      className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea] disabled:opacity-40"
                     >
                       Cancel Changes
                     </button>
@@ -423,12 +423,12 @@ export function AdminTaxPage() {
                   <h2 className="text-base font-semibold text-[#111111]">
                     Tax Calculation Preview
                   </h2>
-                  <p className="mt-0.5 text-xs text-[#5f5e61]">
+                  <p className="mt-0.5 text-xs text-[#3B475B]">
                     Sample ₹1,499 order with current form settings:
                   </p>
                 </div>
                 {previewQuery.isFetching && (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#5f5e61]" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#3B475B]" />
                 )}
               </div>
 
@@ -436,13 +436,13 @@ export function AdminTaxPage() {
                 {(previewQuery.data?.samples || []).map((sample) => (
                   <div key={sample.subtotal} className="divide-y divide-[#ececef] text-xs">
                     <div className="flex items-center justify-between py-2.5">
-                      <span className="text-[#5f5e61]">Subtotal</span>
+                      <span className="text-[#3B475B]">Subtotal</span>
                       <span className="font-mono text-[#111111]">
                         {formatTaxInr(sample.subtotal)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between py-2.5">
-                      <span className="text-[#5f5e61]">
+                      <span className="text-[#3B475B]">
                         {!values.gstEnabled
                           ? `${values.taxLabel || 'GST'} (Disabled)`
                           : `${values.taxLabel || 'GST'} (${values.gstRate || 0}%, ${
@@ -458,7 +458,7 @@ export function AdminTaxPage() {
                       <span className="font-mono">{formatTaxInr(sample.totalAmount)}</span>
                     </div>
                     {values.gstEnabled && values.taxMethod === 'inclusive' && (
-                      <div className="pt-2 text-[11px] text-[#77777b]">
+                      <div className="pt-2 text-[11px] text-[#64748B]">
                         Includes {formatTaxInr(sample.taxAmount)} of {values.taxLabel || 'GST'}
                       </div>
                     )}
@@ -477,7 +477,7 @@ export function AdminTaxPage() {
             type="button"
             disabled={!isDirty || isSaving}
             onClick={handleCancelChanges}
-            className="inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-[#f3f4f5] text-xs font-medium text-[#111111] disabled:opacity-40"
+            className="inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-[#F3F4F6] text-xs font-medium text-[#111111] disabled:opacity-40"
           >
             Cancel Changes
           </button>
@@ -527,7 +527,7 @@ export function AdminTaxPage() {
               type="button"
               onClick={() => setResetOpen(false)}
               disabled={resetMutation.isPending}
-              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111]"
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111]"
             >
               Cancel
             </button>

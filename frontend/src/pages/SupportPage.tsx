@@ -243,10 +243,10 @@ export function SupportPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-8">
         <div className="flex items-baseline gap-3">
-          <h1 className="text-[28px] sm:text-[32px] font-medium tracking-[-0.02em] text-[#000000]">
+          <h1 className="text-[28px] sm:text-[32px] font-medium tracking-[-0.02em] text-[#202C3F]">
             Support
           </h1>
-          <span className="font-label-caps text-[11px] uppercase tracking-[0.12em] text-[#5f5e61]">
+          <span className="font-label-caps text-[11px] uppercase tracking-[0.12em] text-[#3B475B]">
             DESK &middot; ACTIVITY
           </span>
         </div>
@@ -257,7 +257,7 @@ export function SupportPage() {
             onClick={() => refetch()}
             disabled={isFetching}
             aria-label="Refresh tickets"
-            className="w-11 h-11 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] disabled:opacity-60 flex items-center justify-center text-[#000000] transition-colors cursor-pointer"
+            className="w-11 h-11 rounded-full bg-[#E5E7EB] hover:bg-[#DCE2EA] disabled:opacity-60 flex items-center justify-center text-[#202C3F] transition-colors cursor-pointer"
           >
             <RefreshCw
               className={`w-4 h-4 ${isFetching && !isLoading ? 'animate-spin' : ''}`}
@@ -270,7 +270,7 @@ export function SupportPage() {
               setFormErrors({});
               setCreateOpen(true);
             }}
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium hover:bg-[#151E2C] transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>New Support Ticket</span>
@@ -280,7 +280,7 @@ export function SupportPage() {
 
       {/* Stats Row */}
       {stats && (
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-6 pb-8 border-b border-[#e1e3e4]">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-6 pb-8 border-b border-[#DCE2EA]">
           {[
             { label: 'Total tickets', value: stats.total },
             { label: 'Open', value: stats.open },
@@ -289,26 +289,26 @@ export function SupportPage() {
             { label: 'Resolved', value: stats.resolved + (stats.closed || 0) },
           ].map((st) => (
             <div key={st.label}>
-              <p className="text-2xl font-semibold text-[#000000] tabular-nums">
+              <p className="text-2xl font-semibold text-[#202C3F] tabular-nums">
                 {st.value}
               </p>
-              <p className="text-xs text-[#5f5e61] mt-1">{st.label}</p>
+              <p className="text-xs text-[#3B475B] mt-1">{st.label}</p>
             </div>
           ))}
         </div>
       )}
 
       {/* Search & Filter Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-6 border-b border-[#e1e3e4]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-6 border-b border-[#DCE2EA]">
         <div className="relative flex-1 sm:max-w-xs">
-          <Search className="w-4 h-4 text-[#5f5e61] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-[#3B475B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search ticket ID or subject"
             aria-label="Search tickets"
-            className="w-full h-10 pl-10 pr-4 rounded-full bg-[#edeeef] text-sm text-[#000000] placeholder:text-[#5f5e61] focus:outline-none focus:ring-1 focus:ring-[#000000]"
+            className="w-full h-10 pl-10 pr-4 rounded-full bg-[#E5E7EB] text-sm text-[#202C3F] placeholder:text-[#3B475B] focus:outline-none focus:ring-1 focus:ring-[#202C3F]"
           />
         </div>
 
@@ -316,7 +316,7 @@ export function SupportPage() {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           aria-label="Filter tickets by status"
-          className="h-10 bg-transparent text-sm text-[#191c1d] focus:outline-none cursor-pointer"
+          className="h-10 bg-transparent text-sm text-[#202C3F] focus:outline-none cursor-pointer"
         >
           <option value="ALL">All tickets</option>
           <option value="open">Open</option>
@@ -341,41 +341,41 @@ export function SupportPage() {
           <SkeletonLines rows={4} />
         ) : isError ? (
           <div aria-live="polite" className="py-16 text-center">
-            <p className="text-base font-medium text-[#000000] mb-1">
+            <p className="text-base font-medium text-[#202C3F] mb-1">
               Unable to load support tickets
             </p>
-            <p className="text-sm text-[#5f5e61] mb-5">
+            <p className="text-sm text-[#3B475B] mb-5">
               {error instanceof Error ? error.message : 'Please try again.'}
             </p>
             <button
               type="button"
               onClick={() => refetch()}
-              className="min-h-[44px] px-6 py-2.5 rounded-full bg-[#e7e8e9] text-[#000000] text-sm font-medium cursor-pointer"
+              className="min-h-[44px] px-6 py-2.5 rounded-full bg-[#e7e8e9] text-[#202C3F] text-sm font-medium cursor-pointer"
             >
               Try again
             </button>
           </div>
         ) : items.length === 0 ? (
           <div className="py-20 text-center max-w-md mx-auto">
-            <div className="w-12 h-12 rounded-full bg-[#edeeef] flex items-center justify-center text-[#000000] mx-auto mb-4">
+            <div className="w-12 h-12 rounded-full bg-[#E5E7EB] flex items-center justify-center text-[#202C3F] mx-auto mb-4">
               <MessageSquare className="w-5 h-5" strokeWidth={1.5} />
             </div>
-            <h2 className="text-xl font-medium text-[#000000] mb-1.5">
+            <h2 className="text-xl font-medium text-[#202C3F] mb-1.5">
               No support tickets yet
             </h2>
-            <p className="text-sm text-[#5f5e61] mb-7">
+            <p className="text-sm text-[#3B475B] mb-7">
               Need help with an order, NFC card, or your digital profile? Start a conversation.
             </p>
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="min-h-[44px] px-7 py-3 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium cursor-pointer"
+              className="min-h-[44px] px-7 py-3 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium cursor-pointer"
             >
               New Support Ticket
             </button>
           </div>
         ) : (
-          <div className="divide-y divide-[#e1e3e4]">
+          <div className="divide-y divide-[#DCE2EA]">
             {items.map((ticket) => {
               const st = mapTicketStatus(ticket.status);
               const updatedDate = new Date(
@@ -388,21 +388,21 @@ export function SupportPage() {
                   key={ticket.id}
                   type="button"
                   onClick={() => setSelectedTicketId(ticket.id)}
-                  className="w-full py-6 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#f3f4f5]/60 transition-colors cursor-pointer"
+                  className="w-full py-6 text-left flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F3F4F6]/60 transition-colors cursor-pointer"
                 >
                   <div className="min-w-0 flex-1 space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-[#5f5e61]">
-                      <span className="font-mono text-[#191c1d]">
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-[#3B475B]">
+                      <span className="font-mono text-[#202C3F]">
                         {ticket.ticketNumber}
                       </span>
                       <span>{getCategoryLabel(ticket.category)}</span>
                       <StatusDot tone={st.tone} label={st.label} />
                     </div>
-                    <p className="text-base font-medium text-[#000000] truncate">
+                    <p className="text-base font-medium text-[#202C3F] truncate">
                       {ticket.subject}
                     </p>
                     {ticket.latestMessage && (
-                      <p className="text-xs text-[#5f5e61] truncate">
+                      <p className="text-xs text-[#3B475B] truncate">
                         {ticket.latestMessage.senderRole === 'user' ? 'You' : 'Support'}:{' '}
                         {ticket.latestMessage.message}
                       </p>
@@ -410,11 +410,11 @@ export function SupportPage() {
                   </div>
 
                   <div className="flex items-center gap-4 shrink-0 text-right">
-                    <div className="text-xs text-[#5f5e61] tabular-nums">
+                    <div className="text-xs text-[#3B475B] tabular-nums">
                       <p>Updated {updatedDate}</p>
-                      <p className="text-[11px] text-[#77777b]">Created {createdDate}</p>
+                      <p className="text-[11px] text-[#64748B]">Created {createdDate}</p>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-[#5f5e61]" />
+                    <ChevronRight className="w-4 h-4 text-[#3B475B]" />
                   </div>
                 </button>
               );
@@ -435,7 +435,7 @@ export function SupportPage() {
           <div>
             <label
               htmlFor="ticket-subject"
-              className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#5f5e61] block mb-1"
+              className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#3B475B] block mb-1"
             >
               Subject *
             </label>
@@ -448,7 +448,7 @@ export function SupportPage() {
                 if (formErrors.subject) setFormErrors((p) => ({ ...p, subject: undefined }));
               }}
               placeholder="Brief summary of your issue"
-              className="w-full bg-transparent border-0 border-b border-[#c7c6ca] focus:border-[#000000] py-2 text-sm text-[#000000] placeholder:text-[#c7c6ca] focus:outline-none"
+              className="w-full bg-transparent border-0 border-b border-[#CBD5E1] focus:border-[#202C3F] py-2 text-sm text-[#202C3F] placeholder:text-[#CBD5E1] focus:outline-none"
             />
             {formErrors.subject && (
               <p className="mt-1 text-xs text-[#ba1a1a]">{formErrors.subject}</p>
@@ -458,7 +458,7 @@ export function SupportPage() {
           <div>
             <label
               htmlFor="ticket-category"
-              className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#5f5e61] block mb-1"
+              className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#3B475B] block mb-1"
             >
               Category *
             </label>
@@ -466,7 +466,7 @@ export function SupportPage() {
               id="ticket-category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full bg-transparent border-0 border-b border-[#c7c6ca] focus:border-[#000000] py-2 text-sm text-[#000000] focus:outline-none"
+              className="w-full bg-transparent border-0 border-b border-[#CBD5E1] focus:border-[#202C3F] py-2 text-sm text-[#202C3F] focus:outline-none"
             >
               {SUPPORT_CATEGORIES.map((c) => (
                 <option key={c.value} value={c.value}>
@@ -480,7 +480,7 @@ export function SupportPage() {
             <div>
               <label
                 htmlFor="ticket-order"
-                className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#5f5e61] block mb-1"
+                className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#3B475B] block mb-1"
               >
                 Related Order (Optional)
               </label>
@@ -488,7 +488,7 @@ export function SupportPage() {
                 id="ticket-order"
                 value={orderId}
                 onChange={(e) => setOrderId(e.target.value)}
-                className="w-full bg-transparent border-0 border-b border-[#c7c6ca] focus:border-[#000000] py-2 text-sm text-[#000000] focus:outline-none"
+                className="w-full bg-transparent border-0 border-b border-[#CBD5E1] focus:border-[#202C3F] py-2 text-sm text-[#202C3F] focus:outline-none"
               >
                 <option value="">None</option>
                 {(Array.isArray(ordersQuery.data) ? ordersQuery.data : []).map((ord) => (
@@ -502,7 +502,7 @@ export function SupportPage() {
             <div>
               <label
                 htmlFor="ticket-card"
-                className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#5f5e61] block mb-1"
+                className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#3B475B] block mb-1"
               >
                 Related NFC Card (Optional)
               </label>
@@ -510,7 +510,7 @@ export function SupportPage() {
                 id="ticket-card"
                 value={cardId}
                 onChange={(e) => setCardId(e.target.value)}
-                className="w-full bg-transparent border-0 border-b border-[#c7c6ca] focus:border-[#000000] py-2 text-sm text-[#000000] focus:outline-none"
+                className="w-full bg-transparent border-0 border-b border-[#CBD5E1] focus:border-[#202C3F] py-2 text-sm text-[#202C3F] focus:outline-none"
               >
                 <option value="">None</option>
                 {(Array.isArray(cardsQuery.data) ? cardsQuery.data : []).map((c) => (
@@ -525,7 +525,7 @@ export function SupportPage() {
           <div>
             <label
               htmlFor="ticket-description"
-              className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#5f5e61] block mb-1"
+              className="font-label-caps text-xs uppercase tracking-[0.1em] text-[#3B475B] block mb-1"
             >
               Description *
             </label>
@@ -538,7 +538,7 @@ export function SupportPage() {
                 if (formErrors.message) setFormErrors((p) => ({ ...p, message: undefined }));
               }}
               placeholder="Include any helpful details..."
-              className="w-full bg-transparent border-0 border-b border-[#c7c6ca] focus:border-[#000000] py-2 text-sm text-[#000000] placeholder:text-[#c7c6ca] focus:outline-none resize-none"
+              className="w-full bg-transparent border-0 border-b border-[#CBD5E1] focus:border-[#202C3F] py-2 text-sm text-[#202C3F] placeholder:text-[#CBD5E1] focus:outline-none resize-none"
             />
             {formErrors.message && (
               <p className="mt-1 text-xs text-[#ba1a1a]">{formErrors.message}</p>
@@ -553,14 +553,14 @@ export function SupportPage() {
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#e7e8e9] text-[#000000] text-sm font-medium cursor-pointer"
+              className="min-h-[44px] px-5 py-2.5 rounded-full bg-[#e7e8e9] text-[#202C3F] text-sm font-medium cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={createMutation.isPending}
-              className="min-h-[44px] px-7 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-7 py-2.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium disabled:opacity-50 flex items-center gap-2 cursor-pointer"
             >
               {createMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>{createMutation.isPending ? 'Submitting…' : 'Submit ticket'}</span>
@@ -599,7 +599,7 @@ export function SupportPage() {
                   type="button"
                   onClick={() => reopenMutation.mutate()}
                   disabled={reopenMutation.isPending}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#000000] underline underline-offset-4 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#202C3F] underline underline-offset-4 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Reopen ticket</span>
@@ -616,8 +616,8 @@ export function SupportPage() {
                     key={m.id}
                     className={`rounded-2xl p-4 text-sm ${
                       isUser
-                        ? 'bg-[#000000] text-[#ffffff] ml-6'
-                        : 'bg-[#eaebed] text-[#191c1d] mr-6'
+                        ? 'bg-[#202C3F] text-[#ffffff] ml-6'
+                        : 'bg-[#eaebed] text-[#202C3F] mr-6'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 text-[11px] opacity-70 mb-1.5">
@@ -639,14 +639,14 @@ export function SupportPage() {
 
             {/* Reply Form */}
             {!mapTicketStatus(detailQuery.data.ticket.status).isResolved && (
-              <div className="space-y-3 pt-2 border-t border-[#e1e3e4]">
+              <div className="space-y-3 pt-2 border-t border-[#DCE2EA]">
                 <textarea
                   rows={3}
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
                   placeholder="Write your reply..."
                   aria-label="Reply message"
-                  className="w-full bg-transparent border-0 border-b border-[#c7c6ca] focus:border-[#000000] py-2 text-sm text-[#000000] placeholder:text-[#c7c6ca] focus:outline-none resize-none"
+                  className="w-full bg-transparent border-0 border-b border-[#CBD5E1] focus:border-[#202C3F] py-2 text-sm text-[#202C3F] placeholder:text-[#CBD5E1] focus:outline-none resize-none"
                 />
 
                 <div aria-live="polite">
@@ -658,7 +658,7 @@ export function SupportPage() {
                     type="button"
                     disabled={!replyText.trim() || replyMutation.isPending}
                     onClick={() => replyMutation.mutate()}
-                    className="min-h-[44px] px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium disabled:bg-[#e1e3e4] disabled:text-[#858384] flex items-center gap-2 cursor-pointer"
+                    className="min-h-[44px] px-6 py-2.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium disabled:bg-[#DCE2EA] disabled:text-[#858384] flex items-center gap-2 cursor-pointer"
                   >
                     {replyMutation.isPending ? (
                       <Loader2 className="w-4 h-4 animate-spin" />

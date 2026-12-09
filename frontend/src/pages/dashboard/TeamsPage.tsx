@@ -249,11 +249,11 @@ export function TeamsPage() {
   if (!isBusiness) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <Building2 className="mx-auto h-10 w-10 text-[#77777b]" />
+        <Building2 className="mx-auto h-10 w-10 text-[#64748B]" />
         <h1 className="mt-4 text-xl font-semibold text-[#111111]">
           Business Account Required
         </h1>
-        <p className="mt-2 text-sm text-[#5f5e61]">
+        <p className="mt-2 text-sm text-[#3B475B]">
           Team Management is exclusively available for Business Accounts.
         </p>
         <Link
@@ -281,14 +281,14 @@ export function TeamsPage() {
       <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-8 sm:py-8">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="flex items-center gap-2 text-xs font-medium text-[#5f5e61]">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#3B475B]">
               <Building2 className="h-3.5 w-3.5" />
               <span>{teamsQuery.data?.organizationName || 'Organization'}</span>
             </div>
             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#111111] sm:text-3xl">
               Teams
             </h1>
-            <p className="mt-1 text-sm text-[#5f5e61]">
+            <p className="mt-1 text-sm text-[#3B475B]">
               Manage your organization, team members, digital profiles and assigned NFC cards.
             </p>
           </div>
@@ -312,7 +312,7 @@ export function TeamsPage() {
             { label: 'Members Without Cards', value: stats.membersWithoutCards },
           ].map((s) => (
             <div key={s.label} className="rounded-2xl bg-white p-4">
-              <div className="text-[11px] font-medium text-[#77777b]">{s.label}</div>
+              <div className="text-[11px] font-medium text-[#64748B]">{s.label}</div>
               <div className="mt-1 font-mono text-xl font-semibold text-[#111111]">
                 {teamsQuery.isLoading ? '—' : s.value}
               </div>
@@ -323,13 +323,13 @@ export function TeamsPage() {
         {/* Filter Bar */}
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#77777b]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by employee name, email, or department..."
-              className="h-10 w-full rounded-xl bg-white pl-10 pr-3 text-sm text-[#111111] placeholder:text-[#77777b] focus:outline-none focus:ring-1 focus:ring-[#111111]"
+              className="h-10 w-full rounded-xl bg-white pl-10 pr-3 text-sm text-[#111111] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#111111]"
             />
           </div>
 
@@ -372,11 +372,11 @@ export function TeamsPage() {
             </div>
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-              <Users className="h-8 w-8 text-[#77777b]" />
+              <Users className="h-8 w-8 text-[#64748B]" />
               <div className="mt-3 text-base font-semibold text-[#111111]">
                 No team members yet
               </div>
-              <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
+              <p className="mt-1 max-w-sm text-xs text-[#3B475B]">
                 Add employees to create their digital profiles and assign physical NFC cards.
               </p>
               <button
@@ -392,7 +392,7 @@ export function TeamsPage() {
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[#ececef] text-[11px] font-medium uppercase tracking-wider text-[#77777b]">
+                  <tr className="border-b border-[#ececef] text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
                     <th className="py-3.5 px-4">Employee</th>
                     <th className="py-3.5 px-4">Department</th>
                     <th className="py-3.5 px-4">Digital Profile</th>
@@ -406,8 +406,8 @@ export function TeamsPage() {
                     <tr key={m.id} className="hover:bg-[#f7f7f5]">
                       <td className="py-4 px-4">
                         <div className="text-xs font-semibold text-[#111111]">{m.fullName}</div>
-                        <div className="text-[11px] text-[#5f5e61]">{m.designation}</div>
-                        <div className="font-mono text-[11px] text-[#77777b]">{m.email}</div>
+                        <div className="text-[11px] text-[#3B475B]">{m.designation}</div>
+                        <div className="font-mono text-[11px] text-[#64748B]">{m.email}</div>
                       </td>
                       <td className="py-4 px-4 text-xs text-[#111111]">
                         {m.departmentName || '—'}
@@ -421,7 +421,7 @@ export function TeamsPage() {
                             <button
                               type="button"
                               onClick={() => navigate(`/builder/${m.profile!.id}`)}
-                              className="inline-flex items-center gap-1 rounded bg-[#f3f4f5] px-2 py-0.5 text-[11px] font-medium text-[#111111] hover:bg-[#e8e8ea]"
+                              className="inline-flex items-center gap-1 rounded bg-[#F3F4F6] px-2 py-0.5 text-[11px] font-medium text-[#111111] hover:bg-[#e8e8ea]"
                             >
                               Edit
                               <ExternalLink className="h-3 w-3" />
@@ -436,7 +436,7 @@ export function TeamsPage() {
                                 setSelectedProfileId('');
                                 setLinkError(null);
                               }}
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#f3f4f5] px-2.5 py-1 text-[11px] font-medium text-[#111111] hover:bg-[#e8e8ea]"
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-medium text-[#111111] hover:bg-[#e8e8ea]"
                             >
                               <Link2 className="h-3 w-3" />
                               Link Profile
@@ -460,7 +460,7 @@ export function TeamsPage() {
                             <button
                               type="button"
                               onClick={() => unassignCardMutation.mutate(m.id)}
-                              className="rounded bg-[#f3f4f5] px-2 py-0.5 text-[11px] text-[#991b1b] hover:bg-[#fee2e2]"
+                              className="rounded bg-[#F3F4F6] px-2 py-0.5 text-[11px] text-[#991b1b] hover:bg-[#fee2e2]"
                             >
                               Unassign
                             </button>
@@ -474,7 +474,7 @@ export function TeamsPage() {
                               setSelectedCardId('');
                               setAssignError(null);
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#f3f4f5] px-2.5 py-1 text-[11px] font-medium text-[#111111] hover:bg-[#e8e8ea] disabled:opacity-40"
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-medium text-[#111111] hover:bg-[#e8e8ea] disabled:opacity-40"
                           >
                             <CreditCard className="h-3 w-3" />
                             Assign Card
@@ -486,7 +486,7 @@ export function TeamsPage() {
                           className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                             m.status === 'ACTIVE'
                               ? 'bg-[#dcfce7] text-[#166534]'
-                              : 'bg-[#f3f4f5] text-[#5f5e61]'
+                              : 'bg-[#F3F4F6] text-[#3B475B]'
                           }`}
                         >
                           {m.status === 'ACTIVE' ? 'Active' : 'Deactivated'}
@@ -497,7 +497,7 @@ export function TeamsPage() {
                           <button
                             type="button"
                             onClick={() => openEditModal(m)}
-                            className="rounded-lg bg-[#f3f4f5] px-2.5 py-1 text-[11px] font-medium text-[#111111]"
+                            className="rounded-lg bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-medium text-[#111111]"
                           >
                             Edit
                           </button>
@@ -506,7 +506,7 @@ export function TeamsPage() {
                               type="button"
                               onClick={() => deactivateMutation.mutate(m.id)}
                               title="Deactivate member"
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#f3f4f5] text-[#991b1b] hover:bg-[#fee2e2]"
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#991b1b] hover:bg-[#fee2e2]"
                             >
                               <UserMinus className="h-3.5 w-3.5" />
                             </button>
@@ -615,7 +615,7 @@ export function TeamsPage() {
             <button
               type="button"
               onClick={() => setAddOpen(false)}
-              className="h-10 rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111]"
+              className="h-10 rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111]"
             >
               Cancel
             </button>
@@ -645,7 +645,7 @@ export function TeamsPage() {
             </div>
           )}
           {eligibleCardsQuery.isLoading ? (
-            <div className="flex items-center gap-2 py-4 text-xs text-[#5f5e61]">
+            <div className="flex items-center gap-2 py-4 text-xs text-[#3B475B]">
               <Loader2 className="h-4 w-4 animate-spin" />
               Loading available NFC cards...
             </div>
@@ -680,7 +680,7 @@ export function TeamsPage() {
                 <button
                   type="button"
                   onClick={() => setAssignMember(null)}
-                  className="h-10 rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111]"
+                  className="h-10 rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111]"
                 >
                   Cancel
                 </button>
@@ -730,7 +730,7 @@ export function TeamsPage() {
             <button
               type="button"
               onClick={() => setLinkMember(null)}
-              className="h-10 rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111]"
+              className="h-10 rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111]"
             >
               Cancel
             </button>

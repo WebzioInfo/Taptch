@@ -125,21 +125,21 @@ export function VerifyOtpPage() {
       }
       topLink={{ label: '← Sign in', to: '/login' }}
     >
-      <div className="flex flex-col w-full text-[#191c1d]">
-        <p className="font-label-caps text-xs uppercase tracking-[0.14em] text-[#5f5e61] mb-3">
+      <div className="flex flex-col w-full text-[#202C3F]">
+        <p className="font-label-caps text-xs uppercase tracking-[0.14em] text-[#3B475B] mb-3">
           (Verification)
         </p>
 
-        <h1 className="font-display-hero text-[40px] sm:text-[52px] leading-[1.05] tracking-[-0.03em] font-normal text-[#000000]">
+        <h1 className="font-display-hero text-[40px] sm:text-[52px] leading-[1.05] tracking-[-0.03em] font-normal text-[#202C3F]">
           Check your{' '}
           <em className="font-editorial-inline italic font-normal">inbox.</em>
         </h1>
 
-        <p className="text-base text-[#5f5e61] mt-3 mb-10">
+        <p className="text-base text-[#3B475B] mt-3 mb-10">
           {emailParam ? (
             <>
               We sent a 6-digit code to{' '}
-              <span className="text-[#000000] font-medium">{emailParam}</span>.
+              <span className="text-[#202C3F] font-medium">{emailParam}</span>.
             </>
           ) : (
             'Enter the 6-digit verification code sent to your email.'
@@ -154,8 +154,8 @@ export function VerifyOtpPage() {
             <div className="w-11 h-11 rounded-full bg-[#1F7A4D] text-[#ffffff] flex items-center justify-center">
               <Check className="w-5 h-5" strokeWidth={2} />
             </div>
-            <p className="text-lg font-medium text-[#000000]">Email verified.</p>
-            <p className="text-sm text-[#5f5e61]">Setting up your workspace&hellip;</p>
+            <p className="text-lg font-medium text-[#202C3F]">Email verified.</p>
+            <p className="text-sm text-[#3B475B]">Setting up your workspace&hellip;</p>
           </div>
         ) : (
           <form
@@ -190,11 +190,11 @@ export function VerifyOtpPage() {
               <span className="font-editorial-inline text-lg italic font-normal">&rarr;</span>
             </AuthSubmitButton>
 
-            <div className="w-full flex flex-col items-center gap-3 mt-7 text-sm text-[#5f5e61]">
+            <div className="w-full flex flex-col items-center gap-3 mt-7 text-sm text-[#3B475B]">
               {secondsLeft > 0 ? (
                 <p>
                   Didn&apos;t get it?{' '}
-                  <span className="text-[#191c1d] font-medium tabular-nums">
+                  <span className="text-[#202C3F] font-medium tabular-nums">
                     Resend in {formattedTimer}
                   </span>
                 </p>
@@ -203,7 +203,7 @@ export function VerifyOtpPage() {
                   type="button"
                   onClick={handleResend}
                   disabled={resending}
-                  className="text-[#000000] font-medium underline underline-offset-4 hover:opacity-75 transition-opacity cursor-pointer"
+                  className="text-[#202C3F] font-medium underline underline-offset-4 hover:opacity-75 transition-opacity cursor-pointer"
                 >
                   {resending ? 'Sending…' : 'Resend code'}
                 </button>
@@ -211,7 +211,7 @@ export function VerifyOtpPage() {
 
               <Link
                 to="/register"
-                className="text-xs text-[#5f5e61] hover:text-[#000000] underline underline-offset-4 transition-colors"
+                className="text-xs text-[#3B475B] hover:text-[#202C3F] underline underline-offset-4 transition-colors"
               >
                 Wrong email? Change it
               </Link>

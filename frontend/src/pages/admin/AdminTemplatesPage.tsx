@@ -61,7 +61,7 @@ function TemplateMiniSwatch({ row }: { row: TemplateRow }) {
 
   return (
     <div
-      className="w-9 h-9 rounded-lg border border-[#e1e3e4] flex items-center justify-center shrink-0 overflow-hidden"
+      className="w-9 h-9 rounded-lg border border-[#DCE2EA] flex items-center justify-center shrink-0 overflow-hidden"
       style={{ backgroundColor: bg }}
       aria-hidden="true"
     >
@@ -93,8 +93,8 @@ function TemplateStatusPill({ row }: { row: TemplateRow }) {
   }
   if (!row.isActive || row.status === 'INACTIVE') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#f3f4f5] text-[#5f5e61] text-[11px] font-medium">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#77777b]" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F3F4F6] text-[#3B475B] text-[11px] font-medium">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#64748B]" />
         Inactive
       </span>
     );
@@ -324,7 +324,7 @@ export function AdminTemplatesPage() {
       }
 
       {/* Slim Inline Stats Strip */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#5f5e61] py-1">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#3B475B] py-1">
         {[
           {
             label: 'Total',
@@ -383,15 +383,15 @@ export function AdminTemplatesPage() {
           },
         ].map((stat, idx) => (
           <React.Fragment key={stat.label}>
-            {idx > 0 && <span className="text-[#c7c6ca] select-none">·</span>}
+            {idx > 0 && <span className="text-[#CBD5E1] select-none">·</span>}
             <button
               type="button"
               onClick={stat.onClick}
-              className={`inline-flex items-center gap-1 transition-colors hover:text-[#191c1d] ${stat.active ? 'text-[#191c1d] underline underline-offset-4' : ''
+              className={`inline-flex items-center gap-1 transition-colors hover:text-[#202C3F] ${stat.active ? 'text-[#202C3F] underline underline-offset-4' : ''
                 }`}
             >
               <span>{stat.label}</span>
-              <strong className="font-semibold text-[#191c1d] tabular-nums">{stat.value}</strong>
+              <strong className="font-semibold text-[#202C3F] tabular-nums">{stat.value}</strong>
             </button>
           </React.Fragment>
         ))}
@@ -401,13 +401,13 @@ export function AdminTemplatesPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
           <div className="relative flex-1 min-w-[200px] max-w-xs">
-            <Search className="w-4 h-4 text-[#77777b] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search templates..."
-              className="w-full h-10 pl-10 pr-4 rounded-full border border-[#e1e3e4] bg-white text-xs text-[#191c1d] placeholder:text-[#77777b] focus:border-[#000000]"
+              className="w-full h-10 pl-10 pr-4 rounded-full border border-[#DCE2EA] bg-white text-xs text-[#202C3F] placeholder:text-[#64748B] focus:border-[#202C3F]"
             />
           </div>
 
@@ -418,7 +418,7 @@ export function AdminTemplatesPage() {
               setPage(1);
             }}
             aria-label="Filter by category"
-            className="h-10 rounded-full border border-[#e1e3e4] bg-white px-4 text-xs font-medium text-[#191c1d]"
+            className="h-10 rounded-full border border-[#DCE2EA] bg-white px-4 text-xs font-medium text-[#202C3F]"
           >
             <option value="ALL">Category: All</option>
             {TEMPLATE_CATEGORIES.map((c) => (
@@ -435,7 +435,7 @@ export function AdminTemplatesPage() {
               setPage(1);
             }}
             aria-label="Filter by account compatibility"
-            className="h-10 rounded-full border border-[#e1e3e4] bg-white px-4 text-xs font-medium text-[#191c1d]"
+            className="h-10 rounded-full border border-[#DCE2EA] bg-white px-4 text-xs font-medium text-[#202C3F]"
           >
             <option value="ALL">Account: All</option>
             <option value="PERSONAL">Account: Personal</option>
@@ -450,7 +450,7 @@ export function AdminTemplatesPage() {
               setPage(1);
             }}
             aria-label="Filter by status"
-            className="h-10 rounded-full border border-[#e1e3e4] bg-white px-4 text-xs font-medium text-[#191c1d]"
+            className="h-10 rounded-full border border-[#DCE2EA] bg-white px-4 text-xs font-medium text-[#202C3F]"
           >
             <option value="ALL">Status: All</option>
             <option value="PUBLISHED">Status: Published</option>
@@ -465,7 +465,7 @@ export function AdminTemplatesPage() {
               setPage(1);
             }}
             aria-label="Sort templates"
-            className="h-10 rounded-full border border-[#e1e3e4] bg-white px-4 text-xs font-medium text-[#191c1d]"
+            className="h-10 rounded-full border border-[#DCE2EA] bg-white px-4 text-xs font-medium text-[#202C3F]"
           >
             <option value="updated_desc">Sort: Recently Updated</option>
             <option value="name_asc">Sort: Name (A–Z)</option>
@@ -473,13 +473,13 @@ export function AdminTemplatesPage() {
           </select>
         </div>
 
-        <div className="hidden md:inline-flex items-center rounded-full border border-[#e1e3e4] bg-white p-0.5">
+        <div className="hidden md:inline-flex items-center rounded-full border border-[#DCE2EA] bg-white p-0.5">
           <button
             type="button"
             onClick={() => setViewMode('list')}
             className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${viewMode === 'list'
-              ? 'bg-[#000000] text-white'
-              : 'text-[#5f5e61] hover:text-[#191c1d]'
+              ? 'bg-[#202C3F] text-white'
+              : 'text-[#3B475B] hover:text-[#202C3F]'
               }`}
             aria-label="List view"
           >
@@ -489,8 +489,8 @@ export function AdminTemplatesPage() {
             type="button"
             onClick={() => setViewMode('grid')}
             className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${viewMode === 'grid'
-              ? 'bg-[#000000] text-white'
-              : 'text-[#5f5e61] hover:text-[#191c1d]'
+              ? 'bg-[#202C3F] text-white'
+              : 'text-[#3B475B] hover:text-[#202C3F]'
               }`}
             aria-label="Grid view"
           >
@@ -503,23 +503,23 @@ export function AdminTemplatesPage() {
       {
         isLoading ? (
           <div className="space-y-4 animate-pulse">
-            <div className="bg-white border border-[#e1e3e4] rounded-2xl overflow-hidden">
+            <div className="bg-white border border-[#DCE2EA] rounded-2xl overflow-hidden">
               {Array.from({ length: 6 }).map((_, i) => (
                 <div
                   key={i}
-                  className="h-14 px-5 flex items-center justify-between gap-4 border-b border-[#e1e3e4]/60 last:border-b-0"
+                  className="h-14 px-5 flex items-center justify-between gap-4 border-b border-[#DCE2EA]/60 last:border-b-0"
                 >
                   <div className="flex items-center gap-3 flex-1">
-                    <div className="w-9 h-9 rounded-full bg-[#edeeef]" />
-                    <div className="h-3.5 w-44 rounded-full bg-[#edeeef]" />
+                    <div className="w-9 h-9 rounded-full bg-[#E5E7EB]" />
+                    <div className="h-3.5 w-44 rounded-full bg-[#E5E7EB]" />
                   </div>
-                  <div className="h-3.5 w-16 rounded-full bg-[#f3f4f5]" />
-                  <div className="h-5 w-20 rounded-full bg-[#f3f4f5]" />
-                  <div className="h-3.5 w-14 rounded-full bg-[#f3f4f5]" />
-                  <div className="h-5 w-20 rounded-full bg-[#edeeef]" />
+                  <div className="h-3.5 w-16 rounded-full bg-[#F3F4F6]" />
+                  <div className="h-5 w-20 rounded-full bg-[#F3F4F6]" />
+                  <div className="h-3.5 w-14 rounded-full bg-[#F3F4F6]" />
+                  <div className="h-5 w-20 rounded-full bg-[#E5E7EB]" />
                   <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-full bg-[#edeeef]" />
-                    <div className="w-7 h-7 rounded-full bg-[#edeeef]" />
+                    <div className="w-7 h-7 rounded-full bg-[#E5E7EB]" />
+                    <div className="w-7 h-7 rounded-full bg-[#E5E7EB]" />
                   </div>
                 </div>
               ))}
@@ -528,8 +528,8 @@ export function AdminTemplatesPage() {
         ) : isError ? (
           <div className="bg-white border border-[#fecaca] rounded-2xl p-12 text-center space-y-3">
             <AlertCircle className="w-8 h-8 text-[#ba1a1a] mx-auto" />
-            <h3 className="text-sm font-semibold text-[#191c1d]">Failed to load templates</h3>
-            <p className="text-xs text-[#5f5e61] max-w-sm mx-auto">
+            <h3 className="text-sm font-semibold text-[#202C3F]">Failed to load templates</h3>
+            <p className="text-xs text-[#3B475B] max-w-sm mx-auto">
               {error instanceof Error ? error.message : 'Unable to reach template registry.'}
             </p>
             <Button variant="outline" size="sm" onClick={() => refetch()}>
@@ -537,18 +537,18 @@ export function AdminTemplatesPage() {
             </Button>
           </div>
         ) : items.length === 0 ? (
-          <div className="bg-white border border-[#e1e3e4] rounded-2xl p-14 text-center space-y-3">
-            <div className="w-12 h-12 rounded-full bg-[#f3f4f5] flex items-center justify-center text-[#5f5e61] mx-auto">
+          <div className="bg-white border border-[#DCE2EA] rounded-2xl p-14 text-center space-y-3">
+            <div className="w-12 h-12 rounded-full bg-[#F3F4F6] flex items-center justify-center text-[#3B475B] mx-auto">
               {hasActiveFilters ? (
                 <FilterX className="w-5 h-5" />
               ) : (
                 <LayoutTemplate className="w-5 h-5" />
               )}
             </div>
-            <h3 className="text-base font-semibold text-[#191c1d]">
+            <h3 className="text-base font-semibold text-[#202C3F]">
               {hasActiveFilters ? 'No results for the filters' : 'No templates yet'}
             </h3>
-            <p className="text-xs text-[#5f5e61] max-w-sm mx-auto">
+            <p className="text-xs text-[#3B475B] max-w-sm mx-auto">
               {hasActiveFilters
                 ? 'Try adjusting your search or filter criteria.'
                 : 'Create your first profile template to get started.'}
@@ -568,24 +568,24 @@ export function AdminTemplatesPage() {
         ) : (
           <>
             {/* Mobile Compact List */}
-            <div className="md:hidden bg-white border border-[#e1e3e4] rounded-2xl divide-y divide-[#e1e3e4]/70">
+            <div className="md:hidden bg-white border border-[#DCE2EA] rounded-2xl divide-y divide-[#DCE2EA]/70">
               {items.map((row) => {
                 const dotColor =
                   row.status === 'PUBLISHED' && row.isActive
                     ? 'bg-[#16a34a]'
                     : row.status === 'DRAFT'
                       ? 'bg-[#d97706]'
-                      : 'bg-[#77777b]';
+                      : 'bg-[#64748B]';
                 return (
                   <div key={row.id} className="p-3.5 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <TemplateMiniSwatch row={row} />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <p className="text-sm font-semibold text-[#191c1d] truncate">{row.name}</p>
+                          <p className="text-sm font-semibold text-[#202C3F] truncate">{row.name}</p>
                           <span className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`} />
                         </div>
-                        <p className="text-xs text-[#5f5e61] mt-0.5">
+                        <p className="text-xs text-[#3B475B] mt-0.5">
                           {formatCompatibility(row.templateType)} · {row.usageCount ?? 0} profiles
                         </p>
                       </div>
@@ -593,7 +593,7 @@ export function AdminTemplatesPage() {
                     <button
                       type="button"
                       onClick={() => setMobileSheetRow(row)}
-                      className="p-2 rounded-full text-[#5f5e61] hover:bg-[#f3f4f5]"
+                      className="p-2 rounded-full text-[#3B475B] hover:bg-[#F3F4F6]"
                       aria-label={`Actions for ${row.name}`}
                     >
                       <MoreHorizontal className="w-4 h-4" />
@@ -605,11 +605,11 @@ export function AdminTemplatesPage() {
 
             {/* Desktop List View */}
             {viewMode === 'list' ? (
-              <div className="hidden md:block bg-white border border-[#e1e3e4] rounded-2xl overflow-visible">
+              <div className="hidden md:block bg-white border border-[#DCE2EA] rounded-2xl overflow-visible">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-[#e1e3e4] text-[11px] font-medium uppercase tracking-[0.06em] text-[#5f5e61]">
+                      <tr className="border-b border-[#DCE2EA] text-[11px] font-medium uppercase tracking-[0.06em] text-[#3B475B]">
                         <th className="py-3.5 px-5">Template</th>
                         <th className="py-3.5 px-4">Category</th>
                         <th className="py-3.5 px-4">Compatibility</th>
@@ -619,20 +619,20 @@ export function AdminTemplatesPage() {
                         <th className="py-3.5 px-5 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#e1e3e4]/70 text-sm">
+                    <tbody className="divide-y divide-[#DCE2EA]/70 text-sm">
                       {items.map((row) => (
                         <tr
                           key={row.id}
-                          className="h-14 hover:bg-[#f8f9fa] transition-colors"
+                          className="h-14 hover:bg-[#F3F4F6] transition-colors"
                         >
                           <td className="py-3 px-5 max-w-sm">
                             <div className="flex items-center gap-3">
                               <TemplateMiniSwatch row={row} />
                               <div className="min-w-0">
-                                <p className="text-[13px] font-semibold text-[#191c1d] truncate">
+                                <p className="text-[13px] font-semibold text-[#202C3F] truncate">
                                   {row.name}
                                 </p>
-                                <p className="text-xs text-[#5f5e61] line-clamp-1">
+                                <p className="text-xs text-[#3B475B] line-clamp-1">
                                   {row.description}
                                 </p>
                               </div>
@@ -642,7 +642,7 @@ export function AdminTemplatesPage() {
                             {row.category}
                           </td>
                           <td className="py-3 px-4">
-                            <span className="inline-flex px-2.5 py-0.5 rounded-full border border-[#e1e3e4] bg-white text-[11px] font-medium text-[#46464a]">
+                            <span className="inline-flex px-2.5 py-0.5 rounded-full border border-[#DCE2EA] bg-white text-[11px] font-medium text-[#46464a]">
                               {formatCompatibility(row.templateType)}
                             </span>
                           </td>
@@ -653,7 +653,7 @@ export function AdminTemplatesPage() {
                           <td className="py-3 px-4">
                             <TemplateStatusPill row={row} />
                           </td>
-                          <td className="py-3 px-4 text-xs text-[#5f5e61] whitespace-nowrap">
+                          <td className="py-3 px-4 text-xs text-[#3B475B] whitespace-nowrap">
                             {formatUpdatedDate(row.updatedAt)}
                           </td>
                           <td className="py-3 px-5 text-right">
@@ -661,7 +661,7 @@ export function AdminTemplatesPage() {
                               <button
                                 type="button"
                                 onClick={() => openEditModal(row.id)}
-                                className="w-8 h-8 rounded-full flex items-center justify-center text-[#5f5e61] hover:text-[#191c1d] hover:bg-[#edeeef] transition-colors"
+                                className="w-8 h-8 rounded-full flex items-center justify-center text-[#3B475B] hover:text-[#202C3F] hover:bg-[#E5E7EB] transition-colors"
                                 title="Edit template"
                               >
                                 <Pencil className="w-3.5 h-3.5" />
@@ -669,7 +669,7 @@ export function AdminTemplatesPage() {
                               <button
                                 type="button"
                                 onClick={() => setPreviewTemplateId(row.id)}
-                                className="w-8 h-8 rounded-full flex items-center justify-center text-[#5f5e61] hover:text-[#191c1d] hover:bg-[#edeeef] transition-colors"
+                                className="w-8 h-8 rounded-full flex items-center justify-center text-[#3B475B] hover:text-[#202C3F] hover:bg-[#E5E7EB] transition-colors"
                                 title="Preview template"
                               >
                                 <Eye className="w-3.5 h-3.5" />
@@ -679,18 +679,18 @@ export function AdminTemplatesPage() {
                                 onClick={() =>
                                   setOpenMenuId(openMenuId === row.id ? null : row.id)
                                 }
-                                className="w-8 h-8 rounded-full flex items-center justify-center text-[#5f5e61] hover:text-[#191c1d] hover:bg-[#edeeef] transition-colors"
+                                className="w-8 h-8 rounded-full flex items-center justify-center text-[#3B475B] hover:text-[#202C3F] hover:bg-[#E5E7EB] transition-colors"
                                 title="More actions"
                               >
                                 <MoreHorizontal className="w-4 h-4" />
                               </button>
 
                               {openMenuId === row.id && (
-                                <div className="absolute right-0 top-9 z-30 w-44 rounded-2xl border border-[#e1e3e4] bg-white shadow-xl py-1.5 text-left text-xs">
+                                <div className="absolute right-0 top-9 z-30 w-44 rounded-2xl border border-[#DCE2EA] bg-white shadow-xl py-1.5 text-left text-xs">
                                   <button
                                     type="button"
                                     onClick={() => openEditModal(row.id)}
-                                    className="w-full px-3.5 py-2 flex items-center gap-2.5 text-[#191c1d] hover:bg-[#f3f4f5]"
+                                    className="w-full px-3.5 py-2 flex items-center gap-2.5 text-[#202C3F] hover:bg-[#F3F4F6]"
                                   >
                                     <Pencil className="w-3.5 h-3.5" /> Edit
                                   </button>
@@ -700,7 +700,7 @@ export function AdminTemplatesPage() {
                                       setOpenMenuId(null);
                                       duplicateMutation.mutate(row.id);
                                     }}
-                                    className="w-full px-3.5 py-2 flex items-center gap-2.5 text-[#191c1d] hover:bg-[#f3f4f5]"
+                                    className="w-full px-3.5 py-2 flex items-center gap-2.5 text-[#202C3F] hover:bg-[#F3F4F6]"
                                   >
                                     <Copy className="w-3.5 h-3.5" /> Duplicate
                                   </button>
@@ -711,14 +711,14 @@ export function AdminTemplatesPage() {
                                       setConfirmError(null);
                                       setDisableTarget(row);
                                     }}
-                                    className="w-full px-3.5 py-2 flex items-center gap-2.5 text-[#191c1d] hover:bg-[#f3f4f5]"
+                                    className="w-full px-3.5 py-2 flex items-center gap-2.5 text-[#202C3F] hover:bg-[#F3F4F6]"
                                   >
                                     <Ban className="w-3.5 h-3.5" />{' '}
                                     {!row.isActive || row.status === 'INACTIVE'
                                       ? 'Enable'
                                       : 'Disable'}
                                   </button>
-                                  <div className="my-1 border-t border-[#e1e3e4]" />
+                                  <div className="my-1 border-t border-[#DCE2EA]" />
                                   <button
                                     type="button"
                                     onClick={() => {
@@ -752,12 +752,12 @@ export function AdminTemplatesPage() {
                       ? 'bg-[#16a34a]'
                       : row.status === 'DRAFT'
                         ? 'bg-[#d97706]'
-                        : 'bg-[#77777b]';
+                        : 'bg-[#64748B]';
 
                   return (
                     <div
                       key={row.id}
-                      className="bg-white border border-[#e1e3e4] rounded-2xl overflow-hidden flex flex-col group hover:border-[#c7c6ca] transition-colors"
+                      className="bg-white border border-[#DCE2EA] rounded-2xl overflow-hidden flex flex-col group hover:border-[#CBD5E1] transition-colors"
                     >
                       {/* Miniature Wireframe Thumbnail */}
                       <div
@@ -791,14 +791,14 @@ export function AdminTemplatesPage() {
                           <button
                             type="button"
                             onClick={() => setPreviewTemplateId(row.id)}
-                            className="h-8 px-3.5 rounded-full bg-white text-[#191c1d] text-xs font-medium hover:bg-[#f3f4f5] transition-colors"
+                            className="h-8 px-3.5 rounded-full bg-white text-[#202C3F] text-xs font-medium hover:bg-[#F3F4F6] transition-colors"
                           >
                             Preview
                           </button>
                           <button
                             type="button"
                             onClick={() => openEditModal(row.id)}
-                            className="h-8 px-3.5 rounded-full bg-[#000000] text-white text-xs font-medium border border-white/25 hover:bg-[#1c1b1c] transition-colors"
+                            className="h-8 px-3.5 rounded-full bg-[#202C3F] text-white text-xs font-medium border border-white/25 hover:bg-[#151E2C] transition-colors"
                           >
                             Edit
                           </button>
@@ -808,12 +808,12 @@ export function AdminTemplatesPage() {
                       {/* Card Footer */}
                       <div className="p-3.5 space-y-1">
                         <div className="flex items-center justify-between gap-2">
-                          <h3 className="text-[13px] font-semibold text-[#191c1d] truncate">
+                          <h3 className="text-[13px] font-semibold text-[#202C3F] truncate">
                             {row.name}
                           </h3>
                           <span className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`} />
                         </div>
-                        <div className="flex items-center justify-between gap-2 text-xs text-[#5f5e61]">
+                        <div className="flex items-center justify-between gap-2 text-xs text-[#3B475B]">
                           <span>{formatCompatibility(row.templateType)}</span>
                           <span className="tabular-nums">{row.usageCount ?? 0} profiles</span>
                         </div>
@@ -825,7 +825,7 @@ export function AdminTemplatesPage() {
             )}
 
             {/* Pagination Footer */}
-            <div className="flex items-center justify-between gap-3 pt-1 text-xs text-[#5f5e61]">
+            <div className="flex items-center justify-between gap-3 pt-1 text-xs text-[#3B475B]">
               <span>
                 Page {page} of {totalPages} · {total} total
               </span>
@@ -863,16 +863,16 @@ export function AdminTemplatesPage() {
               className="w-full bg-white rounded-t-3xl p-5 pb-7 space-y-1.5"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="w-10 h-1 rounded-full bg-[#c7c6ca] mx-auto mb-3" />
-              <div className="flex items-center justify-between pb-3 border-b border-[#e1e3e4]">
+              <div className="w-10 h-1 rounded-full bg-[#CBD5E1] mx-auto mb-3" />
+              <div className="flex items-center justify-between pb-3 border-b border-[#DCE2EA]">
                 <div>
-                  <p className="text-[11px] text-[#5f5e61] font-medium">Template Actions</p>
-                  <p className="text-base font-semibold text-[#191c1d]">{mobileSheetRow.name}</p>
+                  <p className="text-[11px] text-[#3B475B] font-medium">Template Actions</p>
+                  <p className="text-base font-semibold text-[#202C3F]">{mobileSheetRow.name}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobileSheetRow(null)}
-                  className="w-8 h-8 rounded-full bg-[#f3f4f5] flex items-center justify-center text-[#5f5e61]"
+                  className="w-8 h-8 rounded-full bg-[#F3F4F6] flex items-center justify-center text-[#3B475B]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -884,16 +884,16 @@ export function AdminTemplatesPage() {
                   setMobileSheetRow(null);
                   setPreviewTemplateId(id);
                 }}
-                className="w-full px-3 py-3 rounded-xl flex items-center gap-3 text-sm text-[#191c1d] hover:bg-[#f3f4f5]"
+                className="w-full px-3 py-3 rounded-xl flex items-center gap-3 text-sm text-[#202C3F] hover:bg-[#F3F4F6]"
               >
-                <Eye className="w-4 h-4 text-[#5f5e61]" /> Preview
+                <Eye className="w-4 h-4 text-[#3B475B]" /> Preview
               </button>
               <button
                 type="button"
                 onClick={() => openEditModal(mobileSheetRow.id)}
-                className="w-full px-3 py-3 rounded-xl flex items-center gap-3 text-sm text-[#191c1d] hover:bg-[#f3f4f5]"
+                className="w-full px-3 py-3 rounded-xl flex items-center gap-3 text-sm text-[#202C3F] hover:bg-[#F3F4F6]"
               >
-                <Pencil className="w-4 h-4 text-[#5f5e61]" /> Edit
+                <Pencil className="w-4 h-4 text-[#3B475B]" /> Edit
               </button>
               <button
                 type="button"
@@ -902,9 +902,9 @@ export function AdminTemplatesPage() {
                   setMobileSheetRow(null);
                   duplicateMutation.mutate(id);
                 }}
-                className="w-full px-3 py-3 rounded-xl flex items-center gap-3 text-sm text-[#191c1d] hover:bg-[#f3f4f5]"
+                className="w-full px-3 py-3 rounded-xl flex items-center gap-3 text-sm text-[#202C3F] hover:bg-[#F3F4F6]"
               >
-                <Copy className="w-4 h-4 text-[#5f5e61]" /> Duplicate
+                <Copy className="w-4 h-4 text-[#3B475B]" /> Duplicate
               </button>
               <button
                 type="button"
@@ -914,9 +914,9 @@ export function AdminTemplatesPage() {
                   setConfirmError(null);
                   setDisableTarget(target);
                 }}
-                className="w-full px-3 py-3 rounded-xl flex items-center gap-3 text-sm text-[#191c1d] hover:bg-[#f3f4f5]"
+                className="w-full px-3 py-3 rounded-xl flex items-center gap-3 text-sm text-[#202C3F] hover:bg-[#F3F4F6]"
               >
-                <Ban className="w-4 h-4 text-[#5f5e61]" />{' '}
+                <Ban className="w-4 h-4 text-[#3B475B]" />{' '}
                 {!mobileSheetRow.isActive || mobileSheetRow.status === 'INACTIVE'
                   ? 'Enable'
                   : 'Disable'}

@@ -224,13 +224,13 @@ export function AdminProfilesPage() {
         <div className="py-5 flex flex-wrap items-center gap-3">
           <div className="h-10 flex-1 min-w-[240px] rounded-full bg-[#e7e8e9] animate-pulse" />
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-10 w-32 rounded-full bg-[#f3f4f5] animate-pulse" />
+            <div key={i} className="h-10 w-32 rounded-full bg-[#F3F4F6] animate-pulse" />
           ))}
         </div>
       ) : (
         <div className="py-5 flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[240px]">
-            <Search className="w-4 h-4 text-[#5f5e61] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#3B475B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={q}
@@ -239,7 +239,7 @@ export function AdminProfilesPage() {
                 setPage(1);
               }}
               placeholder="Search name, username, email, card code, or order ID..."
-              className="w-full h-10 pl-10 pr-4 rounded-full bg-[#ffffff] text-sm text-[#111111] placeholder:text-[#77777b] focus:outline-none focus:ring-2 focus:ring-[#111111]/15"
+              className="w-full h-10 pl-10 pr-4 rounded-full bg-[#ffffff] text-sm text-[#111111] placeholder:text-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#111111]/15"
             />
           </div>
 
@@ -321,7 +321,7 @@ export function AdminProfilesPage() {
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-3.5 h-3.5 text-[#5f5e61] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-3.5 h-3.5 text-[#3B475B] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           ))}
         </div>
@@ -337,10 +337,10 @@ export function AdminProfilesPage() {
                   <div className="w-9 h-9 rounded-full bg-[#e7e8e9] animate-pulse shrink-0" />
                   <div className="space-y-2">
                     <div className="h-4 w-28 rounded-full bg-[#e7e8e9] animate-pulse" />
-                    <div className="h-3 w-20 rounded-full bg-[#f3f4f5] animate-pulse" />
+                    <div className="h-3 w-20 rounded-full bg-[#F3F4F6] animate-pulse" />
                   </div>
                 </div>
-                <div className="h-4 w-24 rounded-full bg-[#f3f4f5] animate-pulse hidden sm:block" />
+                <div className="h-4 w-24 rounded-full bg-[#F3F4F6] animate-pulse hidden sm:block" />
                 <div className="h-4 w-36 rounded-full bg-[#e7e8e9] animate-pulse hidden md:block" />
                 <div className="h-6 w-24 rounded-full bg-[#e7e8e9] animate-pulse" />
               </div>
@@ -359,12 +359,12 @@ export function AdminProfilesPage() {
         </div>
       ) : items.length === 0 ? (
         <div className="rounded-2xl bg-[#ffffff] py-16 px-6 flex flex-col items-center justify-center text-center gap-4">
-          <div className="w-12 h-12 rounded-full bg-[#f3f4f5] flex items-center justify-center text-[#5f5e61]">
+          <div className="w-12 h-12 rounded-full bg-[#F3F4F6] flex items-center justify-center text-[#3B475B]">
             <IdCard className="w-5 h-5" />
           </div>
           <div className="space-y-1">
             <p className="text-base font-medium text-[#111111]">No profiles found</p>
-            <p className="text-sm text-[#5f5e61]">
+            <p className="text-sm text-[#3B475B]">
               {hasActiveFilters
                 ? 'Try adjusting your search or filter criteria.'
                 : 'No digital profiles have been created yet.'}
@@ -374,7 +374,7 @@ export function AdminProfilesPage() {
             <button
               type="button"
               onClick={clearFilters}
-              className="px-5 py-2 rounded-full bg-[#f3f4f5] hover:bg-[#e7e8e9] text-xs font-medium text-[#111111] transition-colors cursor-pointer"
+              className="px-5 py-2 rounded-full bg-[#F3F4F6] hover:bg-[#e7e8e9] text-xs font-medium text-[#111111] transition-colors cursor-pointer"
             >
               Clear filters
             </button>
@@ -392,7 +392,7 @@ export function AdminProfilesPage() {
           <div className="hidden md:block overflow-x-auto">
             <table className={`w-full text-left border-collapse ${isFetching ? 'opacity-55 transition-opacity' : ''}`}>
               <thead className="sticky top-0 bg-[#ffffff] border-b border-[#e7e8e9]">
-                <tr className="text-[11px] font-medium uppercase tracking-[0.1em] text-[#5f5e61]">
+                <tr className="text-[11px] font-medium uppercase tracking-[0.1em] text-[#3B475B]">
                   <th className="py-3.5 px-5 font-medium">Profile</th>
                   <th className="py-3.5 px-4 font-medium">Type &amp; Template</th>
                   <th className="py-3.5 px-4 font-medium">Owner</th>
@@ -442,11 +442,11 @@ export function AdminProfilesPage() {
                             <div className="text-sm font-medium text-[#111111] truncate">
                               {p.displayName}
                             </div>
-                            <div className="font-mono text-xs text-[#5f5e61] truncate">
+                            <div className="font-mono text-xs text-[#3B475B] truncate">
                               /{p.slug}
                             </div>
                             {p.profileType === 'business' && (p.companyName || p.designation || p.assignedTeamMember?.fullName) && (
-                              <div className="text-[11px] text-[#5f5e61] truncate max-w-[240px]">
+                              <div className="text-[11px] text-[#3B475B] truncate max-w-[240px]">
                                 {[p.designation, p.companyName, p.assignedTeamMember?.fullName ? `Team: ${p.assignedTeamMember.fullName}` : null]
                                   .filter(Boolean)
                                   .join(' · ')}
@@ -459,7 +459,7 @@ export function AdminProfilesPage() {
                         <div className="text-xs font-medium text-[#111111] capitalize">
                           {p.profileType}
                         </div>
-                        <div className="font-mono text-xs text-[#5f5e61] truncate max-w-[140px]">
+                        <div className="font-mono text-xs text-[#3B475B] truncate max-w-[140px]">
                           {p.templateId}
                         </div>
                       </td>
@@ -469,18 +469,18 @@ export function AdminProfilesPage() {
                             {p.ownerName || '—'}
                           </span>
                           {p.ownerAccountType && (
-                            <span className="px-1.5 py-0.5 rounded bg-[#f3f4f5] text-[10px] font-medium uppercase tracking-wider text-[#5f5e61]">
+                            <span className="px-1.5 py-0.5 rounded bg-[#F3F4F6] text-[10px] font-medium uppercase tracking-wider text-[#3B475B]">
                               {p.ownerAccountType}
                             </span>
                           )}
                         </div>
-                        <div className="font-mono text-xs text-[#5f5e61] truncate max-w-[190px]">
+                        <div className="font-mono text-xs text-[#3B475B] truncate max-w-[190px]">
                           {p.ownerEmail || '—'}
                         </div>
                       </td>
                       <td className="py-4 px-4">
                         {cards.length === 0 ? (
-                          <span className="text-xs text-[#77777b]">No card</span>
+                          <span className="text-xs text-[#64748B]">No card</span>
                         ) : (
                           <div className="flex flex-col gap-1">
                             {cards.slice(0, 2).map((c) => {
@@ -494,11 +494,11 @@ export function AdminProfilesPage() {
                                   <span
                                     className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium ${isAssigned
                                       ? 'bg-[#dcfce7] text-[#166534]'
-                                      : 'bg-[#f3f4f5] text-[#5f5e61]'
+                                      : 'bg-[#F3F4F6] text-[#3B475B]'
                                       }`}
                                   >
                                     <span
-                                      className={`w-1.5 h-1.5 rounded-full ${isAssigned ? 'bg-[#166534]' : 'bg-[#77777b]'
+                                      className={`w-1.5 h-1.5 rounded-full ${isAssigned ? 'bg-[#166534]' : 'bg-[#64748B]'
                                         }`}
                                     />
                                     {CARD_STATUS_LABELS[st] || c.status}
@@ -511,7 +511,7 @@ export function AdminProfilesPage() {
                       </td>
                       <td className="py-4 px-4">
                         {orderNums.length === 0 ? (
-                          <span className="text-xs text-[#77777b]">—</span>
+                          <span className="text-xs text-[#64748B]">—</span>
                         ) : (
                           <div className="flex flex-col gap-0.5">
                             {orderNums.slice(0, 2).map((num) => (
@@ -525,7 +525,7 @@ export function AdminProfilesPage() {
                       <td className="py-4 px-4">
                         <div className="flex items-center gap-2 flex-wrap">
                           <StatusBadge status={p.status} />
-                          <span className="font-mono text-[11px] uppercase text-[#5f5e61]">
+                          <span className="font-mono text-[11px] uppercase text-[#3B475B]">
                             {p.plan || 'NANO'}
                           </span>
                         </div>
@@ -534,7 +534,7 @@ export function AdminProfilesPage() {
                         <div className="text-xs text-[#111111] tabular-nums">
                           {p.views ?? 0} views · {p.taps ?? 0} taps
                         </div>
-                        <div className="text-[11px] text-[#5f5e61]">
+                        <div className="text-[11px] text-[#3B475B]">
                           {new Date(p.createdAt).toLocaleDateString('en-IN')}
                         </div>
                       </td>
@@ -569,12 +569,12 @@ export function AdminProfilesPage() {
                       <div className="text-sm font-medium text-[#111111] truncate">
                         {p.displayName}
                       </div>
-                      <div className="font-mono text-xs text-[#5f5e61] truncate">
+                      <div className="font-mono text-xs text-[#3B475B] truncate">
                         /{p.slug}
                         {firstCard?.cardCode ? ` · ${firstCard.cardCode}` : ''}
                       </div>
                       {p.profileType === 'business' && (p.companyName || p.designation || p.assignedTeamMember?.fullName) && (
-                        <div className="text-[11px] text-[#5f5e61] truncate">
+                        <div className="text-[11px] text-[#3B475B] truncate">
                           {[p.designation, p.companyName, p.assignedTeamMember?.fullName ? `Team: ${p.assignedTeamMember.fullName}` : null]
                             .filter(Boolean)
                             .join(' · ')}
@@ -585,7 +585,7 @@ export function AdminProfilesPage() {
                   <div className="flex flex-col items-end gap-1 shrink-0">
                     <StatusBadge status={p.status} />
                     {cardSt && (
-                      <span className="text-[10px] text-[#5f5e61]">
+                      <span className="text-[10px] text-[#3B475B]">
                         {CARD_STATUS_LABELS[cardSt] || firstCard.status}
                       </span>
                     )}
@@ -599,7 +599,7 @@ export function AdminProfilesPage() {
 
       {/* Pagination */}
       {!isLoading && !isError && items.length > 0 && (
-        <div className="pt-5 flex items-center justify-between text-xs text-[#5f5e61]">
+        <div className="pt-5 flex items-center justify-between text-xs text-[#3B475B]">
           <span>
             Page {page} of {totalPages} · {total} total
           </span>
@@ -647,13 +647,13 @@ export function AdminProfilesPage() {
                   </h2>
                   <StatusBadge status={selectedProfile.status} />
                 </div>
-                <p className="font-mono text-xs text-[#5f5e61] mt-1">/{selectedProfile.slug}</p>
+                <p className="font-mono text-xs text-[#3B475B] mt-1">/{selectedProfile.slug}</p>
               </div>
               <button
                 type="button"
                 aria-label="Close modal"
                 onClick={() => setSelectedProfile(null)}
-                className="w-9 h-9 rounded-full hover:bg-[#f3f4f5] flex items-center justify-center text-[#5f5e61] hover:text-[#111111] cursor-pointer shrink-0"
+                className="w-9 h-9 rounded-full hover:bg-[#F3F4F6] flex items-center justify-center text-[#3B475B] hover:text-[#111111] cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -667,7 +667,7 @@ export function AdminProfilesPage() {
                   href={`/${selectedProfile.slug}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d4d4cf] bg-[#ffffff] text-xs font-medium text-[#111111] hover:bg-[#f3f4f5]"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d4d4cf] bg-[#ffffff] text-xs font-medium text-[#111111] hover:bg-[#F3F4F6]"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   Open Public Page
@@ -680,7 +680,7 @@ export function AdminProfilesPage() {
                     onClick={() =>
                       statusMutation.mutate({ id: selectedProfile.id, status: 'PUBLISHED' })
                     }
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d4d4cf] bg-[#ffffff] text-xs font-medium text-[#111111] hover:bg-[#f3f4f5] disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d4d4cf] bg-[#ffffff] text-xs font-medium text-[#111111] hover:bg-[#F3F4F6] disabled:opacity-50 cursor-pointer"
                   >
                     {statusMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     Reinstate
@@ -711,7 +711,7 @@ export function AdminProfilesPage() {
                     onClick={() =>
                       statusMutation.mutate({ id: selectedProfile.id, status: 'DRAFT' })
                     }
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d4d4cf] bg-[#ffffff] text-xs font-medium text-[#111111] hover:bg-[#f3f4f5] disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d4d4cf] bg-[#ffffff] text-xs font-medium text-[#111111] hover:bg-[#F3F4F6] disabled:opacity-50 cursor-pointer"
                   >
                     {statusMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     Unpublish
@@ -723,7 +723,7 @@ export function AdminProfilesPage() {
                     onClick={() =>
                       statusMutation.mutate({ id: selectedProfile.id, status: 'PUBLISHED' })
                     }
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d4d4cf] bg-[#ffffff] text-xs font-medium text-[#111111] hover:bg-[#f3f4f5] disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d4d4cf] bg-[#ffffff] text-xs font-medium text-[#111111] hover:bg-[#F3F4F6] disabled:opacity-50 cursor-pointer"
                   >
                     {statusMutation.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     Publish
@@ -736,14 +736,14 @@ export function AdminProfilesPage() {
             <div className="p-6 sm:p-8 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-8">
               {/* Left: Owner Details */}
               <div className="space-y-4">
-                <h3 className="text-xs font-medium uppercase tracking-[0.1em] text-[#5f5e61]">
+                <h3 className="text-xs font-medium uppercase tracking-[0.1em] text-[#3B475B]">
                   Owner Details
                 </h3>
                 <div className="space-y-1">
                   <p className="text-base font-medium text-[#111111]">
                     {selectedProfile.ownerName || '—'}
                   </p>
-                  <p className="font-mono text-xs text-[#5f5e61]">
+                  <p className="font-mono text-xs text-[#3B475B]">
                     {selectedProfile.ownerEmail || '—'}
                   </p>
                 </div>
@@ -754,7 +754,7 @@ export function AdminProfilesPage() {
                     setSelectedProfile(null);
                     navigate(`/admin/users${email ? `?q=${encodeURIComponent(email)}` : ''}`);
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d4d4cf] text-xs font-medium text-[#111111] hover:bg-[#f3f4f5] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d4d4cf] text-xs font-medium text-[#111111] hover:bg-[#F3F4F6] cursor-pointer"
                 >
                   Jump to Owner
                 </button>
@@ -762,12 +762,12 @@ export function AdminProfilesPage() {
 
               {/* Right: Attached NFC Cards */}
               <div className="space-y-4">
-                <h3 className="text-xs font-medium uppercase tracking-[0.1em] text-[#5f5e61]">
+                <h3 className="text-xs font-medium uppercase tracking-[0.1em] text-[#3B475B]">
                   Attached NFC Cards ({(selectedProfile.attachedCards || []).length})
                 </h3>
 
                 {(selectedProfile.attachedCards || []).length === 0 ? (
-                  <p className="text-sm text-[#77777b] py-2">No card attached</p>
+                  <p className="text-sm text-[#64748B] py-2">No card attached</p>
                 ) : (
                   <div className="divide-y divide-[#e7e8e9]">
                     {(selectedProfile.attachedCards || []).map((c) => {
@@ -779,12 +779,12 @@ export function AdminProfilesPage() {
                               <span className="font-mono text-xs font-medium text-[#111111]">
                                 {c.cardCode || c.id}
                               </span>
-                              <span className="px-2 py-0.5 rounded-full bg-[#f3f4f5] text-[10px] font-medium text-[#5f5e61]">
+                              <span className="px-2 py-0.5 rounded-full bg-[#F3F4F6] text-[10px] font-medium text-[#3B475B]">
                                 {CARD_STATUS_LABELS[st] || c.status}
                               </span>
                             </div>
                             {c.orderNumber && (
-                              <p className="font-mono text-[11px] text-[#5f5e61] mt-0.5">
+                              <p className="font-mono text-[11px] text-[#3B475B] mt-0.5">
                                 #{c.orderNumber}
                               </p>
                             )}
@@ -799,7 +799,7 @@ export function AdminProfilesPage() {
                                 cardCode: c.cardCode,
                               })
                             }
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#d4d4cf] text-xs font-medium text-[#111111] hover:bg-[#f3f4f5] disabled:opacity-50 cursor-pointer shrink-0"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#d4d4cf] text-xs font-medium text-[#111111] hover:bg-[#F3F4F6] disabled:opacity-50 cursor-pointer shrink-0"
                           >
                             <Unlink className="w-3 h-3" />
                             Detach
@@ -862,7 +862,7 @@ export function AdminProfilesPage() {
               <button
                 type="button"
                 onClick={() => setSelectedProfile(null)}
-                className="px-5 py-2 rounded-full bg-[#f3f4f5] hover:bg-[#e7e8e9] text-xs font-medium text-[#111111] cursor-pointer"
+                className="px-5 py-2 rounded-full bg-[#F3F4F6] hover:bg-[#e7e8e9] text-xs font-medium text-[#111111] cursor-pointer"
               >
                 Close
               </button>
@@ -884,7 +884,7 @@ export function AdminProfilesPage() {
                 ? `Suspend ${confirmAction.name}?`
                 : `Detach card ${confirmAction.cardCode || confirmAction.cardId}?`}
             </h3>
-            <p className="text-sm text-[#5f5e61]">
+            <p className="text-sm text-[#3B475B]">
               {confirmAction.type === 'suspend'
                 ? `This will immediately hide /${confirmAction.slug} from public view until reinstated.`
                 : 'This card will be unlinked from the profile and returned to unassigned inventory.'}

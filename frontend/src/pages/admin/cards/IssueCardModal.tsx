@@ -168,7 +168,7 @@ export function IssueCardModal({ open, onClose, onIssued }: IssueCardModalProps)
                     <div className="font-mono text-xs font-medium text-[#111111]">
                       {c.cardCode || c.id}
                     </div>
-                    <div className="mt-0.5 truncate font-mono text-[11px] text-[#5f5e61]">
+                    <div className="mt-0.5 truncate font-mono text-[11px] text-[#3B475B]">
                       {url}
                     </div>
                   </div>
@@ -198,7 +198,7 @@ export function IssueCardModal({ open, onClose, onIssued }: IssueCardModalProps)
             <button
               type="button"
               onClick={handleIssueAnother}
-              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111] transition-colors hover:bg-[#e8e8ea]"
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111] transition-colors hover:bg-[#e8e8ea]"
             >
               Issue another
             </button>
@@ -238,11 +238,11 @@ export function IssueCardModal({ open, onClose, onIssued }: IssueCardModalProps)
                   <div className="truncate text-sm font-medium text-[#111111]">
                     {selectedCustomer.name || 'Unnamed customer'}
                   </div>
-                  <div className="truncate font-mono text-xs text-[#5f5e61]">
+                  <div className="truncate font-mono text-xs text-[#3B475B]">
                     {selectedCustomer.email}
                   </div>
                   {issueContextQuery.data && (
-                    <div className="mt-1 text-[11px] text-[#77777b]">
+                    <div className="mt-1 text-[11px] text-[#64748B]">
                       {issueContextQuery.data.activeCardsCount ?? 0} active cards ·{' '}
                       {issueContextQuery.data.profilesCount ?? 0} profiles
                     </div>
@@ -260,24 +260,24 @@ export function IssueCardModal({ open, onClose, onIssued }: IssueCardModalProps)
             ) : (
               <div className="mt-1.5 space-y-2">
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#77777b]" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
                   <input
                     id="issue-customer-search"
                     type="text"
                     value={customerSearch}
                     onChange={(e) => setCustomerSearch(e.target.value)}
                     placeholder="Search active customer by name or email..."
-                    className="h-10 w-full rounded-xl bg-[#f7f7f5] pl-9 pr-3 text-sm text-[#111111] placeholder:text-[#77777b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111]"
+                    className="h-10 w-full rounded-xl bg-[#f7f7f5] pl-9 pr-3 text-sm text-[#111111] placeholder:text-[#64748B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111]"
                   />
                 </div>
                 <div className="max-h-40 overflow-y-auto rounded-xl bg-[#f7f7f5] divide-y divide-[#ececef]">
                   {customersQuery.isLoading ? (
-                    <div className="flex items-center gap-2 px-3.5 py-3 text-xs text-[#5f5e61]">
+                    <div className="flex items-center gap-2 px-3.5 py-3 text-xs text-[#3B475B]">
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       Loading customers...
                     </div>
                   ) : customers.length === 0 ? (
-                    <div className="px-3.5 py-3 text-xs text-[#77777b]">
+                    <div className="px-3.5 py-3 text-xs text-[#64748B]">
                       No active customers found.
                     </div>
                   ) : (
@@ -295,7 +295,7 @@ export function IssueCardModal({ open, onClose, onIssued }: IssueCardModalProps)
                           <div className="truncate text-xs font-medium text-[#111111]">
                             {u.name || 'Unnamed customer'}
                           </div>
-                          <div className="truncate font-mono text-[11px] text-[#5f5e61]">
+                          <div className="truncate font-mono text-[11px] text-[#3B475B]">
                             {u.email}
                           </div>
                         </div>
@@ -372,7 +372,7 @@ export function IssueCardModal({ open, onClose, onIssued }: IssueCardModalProps)
                 value={chipUid}
                 onChange={(e) => setChipUid(e.target.value)}
                 placeholder="e.g. 04:A3:22:1B:8C:4F:80"
-                className="mt-1.5 h-10 w-full rounded-xl bg-[#f7f7f5] px-3 font-mono text-xs text-[#111111] placeholder:text-[#77777b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111]"
+                className="mt-1.5 h-10 w-full rounded-xl bg-[#f7f7f5] px-3 font-mono text-xs text-[#111111] placeholder:text-[#64748B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111]"
               />
             </div>
           </div>
@@ -388,7 +388,7 @@ export function IssueCardModal({ open, onClose, onIssued }: IssueCardModalProps)
               value={orderId}
               onChange={(e) => setOrderId(e.target.value)}
               placeholder="Link to an existing order ID"
-              className="mt-1.5 h-10 w-full rounded-xl bg-[#f7f7f5] px-3 font-mono text-xs text-[#111111] placeholder:text-[#77777b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111]"
+              className="mt-1.5 h-10 w-full rounded-xl bg-[#f7f7f5] px-3 font-mono text-xs text-[#111111] placeholder:text-[#64748B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111]"
             />
           </div>
 
@@ -397,7 +397,7 @@ export function IssueCardModal({ open, onClose, onIssued }: IssueCardModalProps)
               type="button"
               onClick={onClose}
               disabled={issueMutation.isPending}
-              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111] transition-colors hover:bg-[#e8e8ea] disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111] transition-colors hover:bg-[#e8e8ea] disabled:opacity-50"
             >
               Cancel
             </button>

@@ -108,7 +108,7 @@ export function UsernameInput({
           {label}
         </label>
         {isLocked && (
-          <span className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.04em] text-[#191c1d] bg-[#e7e8e9] px-2.5 py-0.5 rounded-full">
+          <span className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.04em] text-[#202C3F] bg-[#e7e8e9] px-2.5 py-0.5 rounded-full">
             <Lock className="w-3 h-3" />
             <span>NFC Locked</span>
           </span>
@@ -123,7 +123,7 @@ export function UsernameInput({
               ? 'bg-[#ffdad6]/30 ring-1 ring-[#ba1a1a]'
               : status === 'available'
                 ? 'bg-[#ffffff] ring-1 ring-[#166534]/40'
-                : 'bg-[#ffffff] ring-1 ring-[#c7c6ca] focus-within:ring-2 focus-within:ring-[#000000]'
+                : 'bg-[#ffffff] ring-1 ring-[#CBD5E1] focus-within:ring-2 focus-within:ring-[#202C3F]'
         }`}
       >
         <div className="flex items-center w-full min-w-0">
@@ -142,7 +142,7 @@ export function UsernameInput({
             }}
             placeholder={placeholder}
             aria-label="Profile Username"
-            className="w-full px-1 py-2.5 text-[15px] font-medium text-[#191c1d] bg-transparent border-0 shadow-none focus:outline-none focus:ring-0 focus:shadow-none disabled:cursor-not-allowed"
+            className="w-full px-1 py-2.5 text-[15px] font-medium text-[#202C3F] bg-transparent border-0 shadow-none focus:outline-none focus:ring-0 focus:shadow-none disabled:cursor-not-allowed"
           />
         </div>
         <div className="flex items-center shrink-0 ml-2">
@@ -156,7 +156,7 @@ export function UsernameInput({
       {/* Live Public URL Preview & Availability */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
         <span className="font-mono text-[#4B4B4B] truncate">
-          Public URL: <strong className="text-[#191c1d] font-medium">{publicUrl}</strong>
+          Public URL: <strong className="text-[#202C3F] font-medium">{publicUrl}</strong>
         </span>
         {feedback && (
           <span

@@ -192,7 +192,7 @@ export function AdminShippingPage() {
             <h2 className="mt-3 text-base font-semibold text-[#111111]">
               Unable to load shipping settings
             </h2>
-            <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
+            <p className="mt-1 max-w-sm text-xs text-[#3B475B]">
               {settingsQuery.error instanceof Error
                 ? settingsQuery.error.message
                 : 'An unexpected error occurred.'}
@@ -247,7 +247,7 @@ export function AdminShippingPage() {
                 <div className="flex items-center justify-between gap-4 rounded-xl bg-[#f7f7f5] px-4 py-3">
                   <div>
                     <div className="text-xs font-semibold text-[#111111]">Shipping Enabled</div>
-                    <div className="text-[11px] text-[#5f5e61]">
+                    <div className="text-[11px] text-[#3B475B]">
                       When off, shipping is ₹0 on every order.
                     </div>
                   </div>
@@ -277,7 +277,7 @@ export function AdminShippingPage() {
                 <div className="flex items-center justify-between gap-4 rounded-xl bg-[#f7f7f5] px-4 py-3">
                   <div>
                     <div className="text-xs font-semibold text-[#111111]">Free Shipping</div>
-                    <div className="text-[11px] text-[#5f5e61]">
+                    <div className="text-[11px] text-[#3B475B]">
                       Threshold ₹0 makes delivery free on all orders.
                     </div>
                   </div>
@@ -353,7 +353,7 @@ export function AdminShippingPage() {
                         {field.label}
                       </label>
                       <div className="relative mt-1.5">
-                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[#77777b]">
+                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[#64748B]">
                           ₹
                         </span>
                         <input
@@ -368,7 +368,7 @@ export function AdminShippingPage() {
                             )
                           }
                           placeholder={field.placeholder}
-                          className="h-10 w-full rounded-xl bg-[#f7f7f5] pl-8 pr-3 font-mono text-sm text-[#111111] placeholder:text-[#77777b] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111] disabled:opacity-60"
+                          className="h-10 w-full rounded-xl bg-[#f7f7f5] pl-8 pr-3 font-mono text-sm text-[#111111] placeholder:text-[#64748B] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111] disabled:opacity-60"
                         />
                       </div>
                       {err && <p className="mt-1 text-xs text-[#991b1b]">{err}</p>}
@@ -379,9 +379,9 @@ export function AdminShippingPage() {
 
               {/* Footer */}
               <div className="mt-6 flex flex-col gap-3 border-t border-[#ececef] pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="text-[11px] text-[#77777b]">
+                <div className="text-[11px] text-[#64748B]">
                   Last updated:{' '}
-                  <span className="font-mono text-[#5f5e61]">
+                  <span className="font-mono text-[#3B475B]">
                     {formatIstDateTime(settingsQuery.data?.updatedAt)}
                   </span>
                 </div>
@@ -392,7 +392,7 @@ export function AdminShippingPage() {
                       type="button"
                       disabled={!isDirty || isSaving}
                       onClick={handleCancelChanges}
-                      className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea] disabled:opacity-40"
+                      className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea] disabled:opacity-40"
                     >
                       Cancel Changes
                     </button>
@@ -417,7 +417,7 @@ export function AdminShippingPage() {
                   Shipping Rule Preview
                 </h2>
                 {previewQuery.isFetching && (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#5f5e61]" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#3B475B]" />
                 )}
               </div>
 
@@ -431,7 +431,7 @@ export function AdminShippingPage() {
                     key={row.subtotal}
                     className="flex items-center justify-between py-3.5 text-xs"
                   >
-                    <span className="font-mono text-[#5f5e61]">
+                    <span className="font-mono text-[#3B475B]">
                       Order {formatShippingInr(row.subtotal)}
                     </span>
                     {row.shippingCharge === 0 ? (
@@ -458,7 +458,7 @@ export function AdminShippingPage() {
             type="button"
             disabled={!isDirty || isSaving}
             onClick={handleCancelChanges}
-            className="inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-[#f3f4f5] text-xs font-medium text-[#111111] disabled:opacity-40"
+            className="inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-[#F3F4F6] text-xs font-medium text-[#111111] disabled:opacity-40"
           >
             Cancel Changes
           </button>
@@ -508,7 +508,7 @@ export function AdminShippingPage() {
               type="button"
               onClick={() => setResetOpen(false)}
               disabled={resetMutation.isPending}
-              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111]"
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111]"
             >
               Cancel
             </button>

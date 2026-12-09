@@ -7,7 +7,7 @@ export function SiteFooter() {
   return (
     <footer
       data-dark-section="true"
-      className="w-full bg-[#181c22] text-[#f3f4f5] pt-16 lg:pt-24 pb-12"
+      className="w-full bg-[#181c22] text-[#F3F4F6] pt-16 lg:pt-24 pb-12"
     >
       <div className="max-w-[1440px] mx-auto px-6 md:px-20">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 mb-14">

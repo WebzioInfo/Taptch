@@ -192,7 +192,7 @@ export function CarouselProgressBar({
 
       {/* First-visit swipe hint */}
       <div
-        className={`flex items-center gap-1 text-[11px] font-mono uppercase tracking-wider text-[#5f5e61] transition-opacity duration-300 ${showSwipeHint ? 'opacity-100' : 'opacity-0 pointer-events-none hidden sm:flex'
+        className={`flex items-center gap-1 text-[11px] font-mono uppercase tracking-wider text-[#3B475B] transition-opacity duration-300 ${showSwipeHint ? 'opacity-100' : 'opacity-0 pointer-events-none hidden sm:flex'
           }`}
       >
         <MoveHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -200,7 +200,7 @@ export function CarouselProgressBar({
       </div>
 
       {/* Counter 01 / 04 */}
-      <span className="text-xs font-mono text-[#5f5e61] tabular-nums shrink-0">
+      <span className="text-xs font-mono text-[#3B475B] tabular-nums shrink-0">
         {formattedIndex} / {formattedTotal}
       </span>
 
@@ -221,7 +221,7 @@ export function CarouselProgressBar({
           onClick={onNext}
           disabled={!canNext}
           aria-label={nextLabel}
-          className={`w-10 h-10 rounded-full bg-[#0C0C0D] text-[#F3F4F5] flex items-center justify-center transition-opacity ${canNext ? 'opacity-100' : 'opacity-35 cursor-not-allowed'
+          className={`w-10 h-10 rounded-full bg-[#0C0C0D] text-[#F3F4F6] flex items-center justify-center transition-opacity ${canNext ? 'opacity-100' : 'opacity-35 cursor-not-allowed'
             }`}
         >
           <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
@@ -295,7 +295,7 @@ export function SlidingTabBar({
             role="tab"
             aria-selected={isActive}
             onClick={() => onSelect(idx)}
-            className={`text-[12px] uppercase tracking-[0.12em] whitespace-nowrap shrink-0 pb-1 transition-colors duration-200 ${isActive ? 'text-[#0C0C0D] font-semibold' : 'text-[#5f5e61] hover:text-[#0C0C0D]'
+            className={`text-[12px] uppercase tracking-[0.12em] whitespace-nowrap shrink-0 pb-1 transition-colors duration-200 ${isActive ? 'text-[#0C0C0D] font-semibold' : 'text-[#3B475B] hover:text-[#0C0C0D]'
               }`}
           >
             {tab.label}

@@ -49,7 +49,7 @@ const ProductListItem = memo(function ProductListItem({
           <img
             src={product.imageUrl}
             alt={product.name}
-            className="h-12 w-12 shrink-0 rounded-xl object-cover bg-[#f3f4f5]"
+            className="h-12 w-12 shrink-0 rounded-xl object-cover bg-[#F3F4F6]"
           />
         ) : (
           <span
@@ -69,18 +69,18 @@ const ProductListItem = memo(function ProductListItem({
             >
               {product.stockStatus === 'IN_STOCK' ? 'In Stock' : 'Out of Stock'}
             </span>
-            <span className="inline-flex items-center rounded-full bg-[#f3f4f5] px-2 py-0.5 text-[10px] font-medium text-[#5f5e61]">
+            <span className="inline-flex items-center rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[10px] font-medium text-[#3B475B]">
               {product.isActive ? 'Visible' : 'Hidden'}
             </span>
           </div>
 
-          <div className="mt-0.5 text-xs text-[#5f5e61]">
+          <div className="mt-0.5 text-xs text-[#3B475B]">
             {product.material.toUpperCase()}
             {product.finish ? ` · ${product.finish}` : ''}
             {product.colorName ? ` · ${product.colorName}` : ''}
           </div>
 
-          <p className="mt-1 line-clamp-2 max-w-2xl text-xs text-[#77777b]">
+          <p className="mt-1 line-clamp-2 max-w-2xl text-xs text-[#64748B]">
             {product.description}
           </p>
         </div>
@@ -100,7 +100,7 @@ const ProductListItem = memo(function ProductListItem({
             }}
             title="View Details"
             aria-label={`View details for ${product.name}`}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3f4f5] text-[#111111] transition-colors hover:bg-[#e8e8ea]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#111111] transition-colors hover:bg-[#e8e8ea]"
           >
             <Eye className="h-3.5 w-3.5" />
           </button>
@@ -111,7 +111,7 @@ const ProductListItem = memo(function ProductListItem({
                 onClick={(e) => onEdit(e, product)}
                 title="Edit Product"
                 aria-label={`Edit ${product.name}`}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3f4f5] text-[#111111] transition-colors hover:bg-[#e8e8ea]"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#111111] transition-colors hover:bg-[#e8e8ea]"
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>
@@ -120,7 +120,7 @@ const ProductListItem = memo(function ProductListItem({
                 onClick={(e) => onDelete(e, product)}
                 title="Delete Product"
                 aria-label={`Delete ${product.name}`}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3f4f5] text-[#991b1b] transition-colors hover:bg-[#fee2e2]"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#991b1b] transition-colors hover:bg-[#fee2e2]"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -282,14 +282,14 @@ export function AdminProductsPage() {
         {/* Filter Bar */}
         <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#77777b]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search products by name, colour, or description..."
               aria-label="Search products"
-              className="h-10 w-full rounded-xl bg-white pl-10 pr-3 text-sm text-[#111111] placeholder:text-[#77777b] focus:outline-none focus:ring-1 focus:ring-[#111111]"
+              className="h-10 w-full rounded-xl bg-white pl-10 pr-3 text-sm text-[#111111] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#111111]"
             />
           </div>
 
@@ -313,7 +313,7 @@ export function AdminProductsPage() {
                   onClick={() => updateFilterParam({ material: mat })}
                   className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${materialFilter === mat
                     ? 'bg-[#111111] text-white'
-                    : 'text-[#5f5e61] hover:text-[#111111]'
+                    : 'text-[#3B475B] hover:text-[#111111]'
                     }`}
                 >
                   {mat === 'ALL' ? 'All' : mat.toUpperCase()}
@@ -346,10 +346,10 @@ export function AdminProductsPage() {
                     <div className="h-12 w-12 animate-pulse rounded-xl bg-[#ececef]" />
                     <div className="space-y-2">
                       <div className="h-3.5 w-40 animate-pulse rounded bg-[#ececef]" />
-                      <div className="h-3 w-64 animate-pulse rounded bg-[#f3f4f5]" />
+                      <div className="h-3 w-64 animate-pulse rounded bg-[#F3F4F6]" />
                     </div>
                   </div>
-                  <div className="h-5 w-16 animate-pulse rounded bg-[#f3f4f5]" />
+                  <div className="h-5 w-16 animate-pulse rounded bg-[#F3F4F6]" />
                 </div>
               ))}
             </div>
@@ -362,7 +362,7 @@ export function AdminProductsPage() {
               <h2 className="mt-3 text-base font-semibold text-[#111111]">
                 Unable to load products
               </h2>
-              <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
+              <p className="mt-1 max-w-sm text-xs text-[#3B475B]">
                 {productsQuery.error instanceof Error
                   ? productsQuery.error.message
                   : 'An unexpected error occurred while fetching products.'}
@@ -377,11 +377,11 @@ export function AdminProductsPage() {
             </div>
           ) : filteredItems.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-              <Package className="h-8 w-8 text-[#77777b]" />
+              <Package className="h-8 w-8 text-[#64748B]" />
               <h2 className="mt-3 text-base font-semibold text-[#111111]">
                 {hasActiveFilters ? 'No matching products' : 'No products in catalogue'}
               </h2>
-              <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
+              <p className="mt-1 max-w-sm text-xs text-[#3B475B]">
                 {hasActiveFilters
                   ? 'Try adjusting your search or type filter.'
                   : 'Add your first NFC card product to publish it to the shop.'}
@@ -493,7 +493,7 @@ export function AdminProductsPage() {
                 handleClearFilters();
                 setMobileFiltersOpen(false);
               }}
-              className="inline-flex h-10 items-center rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111]"
+              className="inline-flex h-10 items-center rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111]"
             >
               Clear all
             </button>

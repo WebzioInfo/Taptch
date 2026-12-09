@@ -158,12 +158,12 @@ export function RegisterPage() {
           }
           topLink={{ label: 'Sign in →', to: `/login${location.search}` }}
         >
-          <div className="flex flex-col w-full text-[#191c1d]">
-            <p className="font-label-caps text-xs uppercase tracking-[0.12em] text-[#77777b] mb-2">
+          <div className="flex flex-col w-full text-[#202C3F]">
+            <p className="font-label-caps text-xs uppercase tracking-[0.12em] text-[#64748B] mb-2">
               (Create account)
             </p>
 
-            <h1 className="text-[32px] sm:text-[38px] leading-[1.1] tracking-[-0.02em] font-medium text-[#000000] mb-2">
+            <h1 className="text-[32px] sm:text-[38px] leading-[1.1] tracking-[-0.02em] font-medium text-[#202C3F] mb-2">
               Make it{' '}
               <em className="font-editorial-inline italic font-normal">yours</em> in a
               minute.
@@ -177,13 +177,13 @@ export function RegisterPage() {
             <button
               type="button"
               onClick={handleGoogleSignUp}
-              className="w-full bg-[#edeeef] hover:bg-[#e7e8e9] text-[#191c1d] font-medium text-base rounded-full py-3.5 px-6 flex items-center justify-center gap-3 transition-all active:scale-[0.98] cursor-pointer"
+              className="w-full bg-[#E5E7EB] hover:bg-[#e7e8e9] text-[#202C3F] font-medium text-base rounded-full py-3.5 px-6 flex items-center justify-center gap-3 transition-all active:scale-[0.98] cursor-pointer"
             >
               <GoogleMark />
               <span>Sign up with Google</span>
             </button>
 
-            <p className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#77777b] text-center my-5">
+            <p className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#64748B] text-center my-5">
               or use email
             </p>
 
@@ -210,13 +210,13 @@ export function RegisterPage() {
                           }}
                           placeholder="Aarav Sharma"
                           aria-invalid={Boolean(fieldErrors.name) || undefined}
-                          className="w-full bg-transparent text-base lg:text-lg text-[#191c1d] placeholder:text-[#c7c6ca] py-2 outline-none"
+                          className="w-full bg-transparent text-base lg:text-lg text-[#202C3F] placeholder:text-[#CBD5E1] py-2 outline-none"
                           required
                         />
                         <div
                           className={`w-full transition-all ${fieldErrors.name
                               ? 'h-[1.5px] bg-[#ba1a1a]'
-                              : 'h-px bg-[#c7c6ca] group-focus-within:h-[2px] group-focus-within:bg-[#000000]'
+                              : 'h-px bg-[#CBD5E1] group-focus-within:h-[2px] group-focus-within:bg-[#202C3F]'
                             }`}
                         />
                         <div aria-live="polite">
@@ -249,13 +249,13 @@ export function RegisterPage() {
                                 }}
                                 placeholder="name@work.com"
                                 aria-invalid={Boolean(fieldErrors.email) || undefined}
-                                className="w-full bg-transparent text-base lg:text-lg text-[#191c1d] placeholder:text-[#c7c6ca] py-2 outline-none"
+                                className="w-full bg-transparent text-base lg:text-lg text-[#202C3F] placeholder:text-[#CBD5E1] py-2 outline-none"
                                 required
                               />
                               <div
                                 className={`w-full transition-all ${fieldErrors.email
                                     ? 'h-[1.5px] bg-[#ba1a1a]'
-                                    : 'h-px bg-[#c7c6ca] group-focus-within:h-[2px] group-focus-within:bg-[#000000]'
+                                    : 'h-px bg-[#CBD5E1] group-focus-within:h-[2px] group-focus-within:bg-[#202C3F]'
                                   }`}
                               />
                               <div aria-live="polite">
@@ -265,7 +265,7 @@ export function RegisterPage() {
                                     {status === 'emailExists' && (
                                       <Link
                                         to={`/login${location.search}`}
-                                        className="text-[#000000] underline underline-offset-4 font-medium ml-1"
+                                        className="text-[#202C3F] underline underline-offset-4 font-medium ml-1"
                                       >
                                         Sign in instead &rarr;
                                       </Link>
@@ -299,7 +299,7 @@ export function RegisterPage() {
                                     <div
                                       className={`w-full transition-all ${fieldErrors.password
                                           ? 'h-[1.5px] bg-[#ba1a1a]'
-                                          : 'h-px bg-[#c7c6ca] group-focus-within:h-[2px] group-focus-within:bg-[#000000]'
+                                          : 'h-px bg-[#CBD5E1] group-focus-within:h-[2px] group-focus-within:bg-[#202C3F]'
                                         }`}
                                     />
                                     <PasswordStrengthBar password={password} />
@@ -322,13 +322,13 @@ export function RegisterPage() {
                                     </AuthSubmitButton>
                                   </form>
 
-                                      <p className="text-xs text-[#77777b] text-center mt-5">
+                                      <p className="text-xs text-[#64748B] text-center mt-5">
                                         By continuing you agree to our{' '}
-                                        <Link to="/pricing" className="underline underline-offset-4 hover:text-[#191c1d]">
+                                        <Link to="/pricing" className="underline underline-offset-4 hover:text-[#202C3F]">
                                           Terms
                                         </Link>{' '}
                                         and{' '}
-                                        <Link to="/support" className="underline underline-offset-4 hover:text-[#191c1d]">
+                                        <Link to="/support" className="underline underline-offset-4 hover:text-[#202C3F]">
                                           Privacy Policy
                                         </Link>
                                         .

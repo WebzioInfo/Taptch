@@ -545,7 +545,7 @@ export function JourneyPage() {
 
   if (isSessionPending || isJourneyLoading) {
     return (
-      <div className="min-h-screen bg-[#F8F9FA] flex flex-col items-center justify-center p-4">
+      <div className="min-h-screen bg-[#F3F4F6] flex flex-col items-center justify-center p-4">
         <Loader2 className="w-8 h-8 text-[#FF6A00] animate-spin mb-3" />
         <p className="text-xs font-medium text-zinc-600">Restoring your setup progress...</p>
       </div>
@@ -559,7 +559,7 @@ export function JourneyPage() {
     effectiveAccountType === 'personal' && profiles.length >= (entitlements?.maxProfiles || 1);
 
   return (
-    <div data-theme="light" className="min-h-screen bg-[#F8F9FA] text-[#171717] flex flex-col font-sans">
+    <div data-theme="light" className="min-h-screen bg-[#F3F4F6] text-[#171717] flex flex-col font-sans">
       {/* Compact Distraction-Free Flow Header (Zero Dashboard Sidebar) */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E8E8E8]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
@@ -746,7 +746,7 @@ export function JourneyPage() {
                       {profiles.map((prof) => (
                         <div
                           key={prof.id}
-                          className="p-4 rounded-xl border border-[#E8E8E8] bg-[#F8F9FA] flex flex-col justify-between gap-3"
+                          className="p-4 rounded-xl border border-[#E8E8E8] bg-[#F3F4F6] flex flex-col justify-between gap-3"
                         >
                           <div>
                             <div className="flex items-center justify-between">
@@ -1284,7 +1284,7 @@ export function JourneyPage() {
                   <span className="text-xs font-semibold uppercase tracking-wider text-[#666666]">
                     Card Preview (Tap to Flip)
                   </span>
-                  <div className="inline-flex rounded-lg bg-[#F8F9FA] border border-[#E8E8E8] p-0.5 text-xs">
+                  <div className="inline-flex rounded-lg bg-[#F3F4F6] border border-[#E8E8E8] p-0.5 text-xs">
                     <button
                       type="button"
                       onClick={() => setCardPreviewSide('front')}
@@ -1408,7 +1408,7 @@ export function JourneyPage() {
                 </div>
 
                 {/* Quantity & Entitlement Enforcement */}
-                <div className="p-4 rounded-xl bg-[#F8F9FA] border border-[#E8E8E8] flex items-center justify-between">
+                <div className="p-4 rounded-xl bg-[#F3F4F6] border border-[#E8E8E8] flex items-center justify-between">
                   <div>
                     <p className="text-xs font-semibold text-[#171717]">Quantity</p>
                     <p className="text-[11px] text-[#666666]">

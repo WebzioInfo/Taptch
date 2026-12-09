@@ -337,11 +337,11 @@ export const DesignStudioPage: React.FC = () => {
     return (
       <div
         data-theme="light"
-        className="min-h-dvh w-full bg-[#f3f4f5] text-[#191c1d] flex flex-col"
+        className="min-h-dvh w-full bg-[#F3F4F6] text-[#202C3F] flex flex-col"
         aria-busy="true"
         aria-label="Loading NFC Card Design Studio"
       >
-        <div className="h-16 bg-[#f8f9fa]/90 border-b border-[#e1e3e4] px-[clamp(16px,4vw,32px)] flex items-center justify-between">
+        <div className="h-16 bg-[#F3F4F6]/90 border-b border-[#DCE2EA] px-[clamp(16px,4vw,32px)] flex items-center justify-between">
           <div className="h-5 w-36 rounded-full bg-[#e7e8e9] animate-pulse" />
           <div className="h-9 w-24 rounded-full bg-[#e7e8e9] animate-pulse" />
         </div>
@@ -349,25 +349,25 @@ export const DesignStudioPage: React.FC = () => {
           <div className="lg:col-span-7 min-w-0 flex flex-col items-center space-y-5">
             <div className="w-full max-w-[500px] aspect-[1.586/1] rounded-[18px] bg-[#e7e8e9] animate-pulse p-7 flex flex-col justify-between">
               <div className="flex justify-end">
-                <div className="w-7 h-7 rounded-full bg-[#e1e3e4] animate-pulse" />
+                <div className="w-7 h-7 rounded-full bg-[#DCE2EA] animate-pulse" />
               </div>
               <div className="space-y-2.5">
-                <div className="h-5 w-44 rounded-full bg-[#e1e3e4] animate-pulse" />
-                <div className="h-3.5 w-32 rounded-full bg-[#edeeef] animate-pulse" />
+                <div className="h-5 w-44 rounded-full bg-[#DCE2EA] animate-pulse" />
+                <div className="h-3.5 w-32 rounded-full bg-[#E5E7EB] animate-pulse" />
               </div>
             </div>
             <div className="h-4 w-48 rounded-full bg-[#e7e8e9] animate-pulse" />
           </div>
           <div className="lg:col-span-5 min-w-0 space-y-6">
-            <div className="space-y-3 pb-6 border-b border-[#e1e3e4]">
+            <div className="space-y-3 pb-6 border-b border-[#DCE2EA]">
               <div className="h-4 w-36 rounded-full bg-[#e7e8e9] animate-pulse" />
-              <div className="h-12 w-full rounded-xl bg-[#edeeef] animate-pulse" />
+              <div className="h-12 w-full rounded-xl bg-[#E5E7EB] animate-pulse" />
             </div>
             <div className="space-y-3">
               <div className="h-4 w-32 rounded-full bg-[#e7e8e9] animate-pulse" />
-              <div className="h-12 w-full rounded-xl bg-[#edeeef] animate-pulse" />
-              <div className="h-12 w-full rounded-xl bg-[#edeeef] animate-pulse" />
-              <div className="h-12 w-full rounded-full bg-[#e1e3e4] animate-pulse" />
+              <div className="h-12 w-full rounded-xl bg-[#E5E7EB] animate-pulse" />
+              <div className="h-12 w-full rounded-xl bg-[#E5E7EB] animate-pulse" />
+              <div className="h-12 w-full rounded-full bg-[#DCE2EA] animate-pulse" />
             </div>
           </div>
         </div>
@@ -379,7 +379,7 @@ export const DesignStudioPage: React.FC = () => {
     return (
       <div
         data-theme="light"
-        className="min-h-screen w-full bg-[#F8F9FA] text-[#1E293B] flex flex-col items-center justify-center p-4 text-center"
+        className="min-h-screen w-full bg-[#F3F4F6] text-[#1E293B] flex flex-col items-center justify-center p-4 text-center"
       >
         <div className="max-w-md w-full bg-white border border-slate-200 rounded-2xl p-6 shadow-xs space-y-4">
           <div className="w-12 h-12 rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 mx-auto">
@@ -395,7 +395,7 @@ export const DesignStudioPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setLoadNonce((n) => n + 1)}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#000000] hover:bg-[#1c1b1c] text-white text-xs font-semibold transition-colors"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#202C3F] hover:bg-[#151E2C] text-white text-xs font-semibold transition-colors"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Retry</span>

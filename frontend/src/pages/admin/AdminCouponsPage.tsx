@@ -39,7 +39,7 @@ const STATUS_LABELS: Record<CouponDerivedStatus, string> = {
 
 const STATUS_PILLS: Record<CouponDerivedStatus, string> = {
   ACTIVE: 'bg-[#dcfce7] text-[#166534]',
-  INACTIVE: 'bg-[#f3f4f5] text-[#5f5e61]',
+  INACTIVE: 'bg-[#F3F4F6] text-[#3B475B]',
   EXPIRED: 'bg-[#fee2e2] text-[#991b1b]',
   USED_UP: 'bg-[#fef3c7] text-[#92400e]',
 };
@@ -83,13 +83,13 @@ const CouponTableRow = memo(function CouponTableRow({
             onClick={() => onCopy(coupon.code)}
             title="Copy coupon code"
             aria-label={`Copy ${coupon.code}`}
-            className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#f3f4f5] text-[#5f5e61] hover:text-[#111111]"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#F3F4F6] text-[#3B475B] hover:text-[#111111]"
           >
             {isCopied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
           </button>
         </div>
         {coupon.description && (
-          <div className="mt-0.5 max-w-[220px] truncate text-[11px] text-[#77777b]">
+          <div className="mt-0.5 max-w-[220px] truncate text-[11px] text-[#64748B]">
             {coupon.description}
           </div>
         )}
@@ -101,7 +101,7 @@ const CouponTableRow = memo(function CouponTableRow({
             : `${coupon.discountValue}%`}
         </div>
         {(coupon.maxDiscountAmount != null || coupon.minOrderAmount != null) && (
-          <div className="mt-0.5 text-[11px] text-[#77777b]">
+          <div className="mt-0.5 text-[11px] text-[#64748B]">
             {coupon.maxDiscountAmount != null
               ? `Cap ${formatCouponInr(coupon.maxDiscountAmount)}`
               : ''}
@@ -116,7 +116,7 @@ const CouponTableRow = memo(function CouponTableRow({
       <td className="py-4 px-4 font-mono text-xs text-[#111111]">
         {coupon.usedCount} / {limitLabel}
       </td>
-      <td className="py-4 px-4 font-mono text-xs text-[#5f5e61]">
+      <td className="py-4 px-4 font-mono text-xs text-[#3B475B]">
         {formatIstDateTime(coupon.expiresAt)}
       </td>
       <td className="py-4 px-4">
@@ -133,7 +133,7 @@ const CouponTableRow = memo(function CouponTableRow({
             onClick={() => onHistory(coupon)}
             title="Redemption History"
             aria-label={`View redemption history for ${coupon.code}`}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3f4f5] text-[#111111] hover:bg-[#e8e8ea]"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#111111] hover:bg-[#e8e8ea]"
           >
             <History className="h-3.5 w-3.5" />
           </button>
@@ -144,7 +144,7 @@ const CouponTableRow = memo(function CouponTableRow({
                 onClick={() => onEdit(coupon)}
                 title="Edit Coupon"
                 aria-label={`Edit ${coupon.code}`}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3f4f5] text-[#111111] hover:bg-[#e8e8ea]"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#111111] hover:bg-[#e8e8ea]"
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>
@@ -153,7 +153,7 @@ const CouponTableRow = memo(function CouponTableRow({
                 onClick={() => onToggle(coupon)}
                 title={coupon.isActive ? 'Deactivate' : 'Activate'}
                 aria-label={`${coupon.isActive ? 'Deactivate' : 'Activate'} ${coupon.code}`}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3f4f5] text-[#111111] hover:bg-[#e8e8ea]"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#111111] hover:bg-[#e8e8ea]"
               >
                 <Power className="h-3.5 w-3.5" />
               </button>
@@ -162,7 +162,7 @@ const CouponTableRow = memo(function CouponTableRow({
                 onClick={() => onDelete(coupon)}
                 title="Delete Coupon"
                 aria-label={`Delete ${coupon.code}`}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3f4f5] text-[#991b1b] hover:bg-[#fee2e2]"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#991b1b] hover:bg-[#fee2e2]"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -339,9 +339,9 @@ export function AdminCouponsPage() {
             { label: 'Expired / Used', value: stats.expiredOrUsed },
           ].map((stat) => (
             <div key={stat.label} className="rounded-2xl bg-white p-4">
-              <div className="text-[11px] font-medium text-[#77777b]">{stat.label}</div>
+              <div className="text-[11px] font-medium text-[#64748B]">{stat.label}</div>
               {couponsQuery.isLoading ? (
-                <div className="mt-2 h-6 w-12 animate-pulse rounded bg-[#f3f4f5]" />
+                <div className="mt-2 h-6 w-12 animate-pulse rounded bg-[#F3F4F6]" />
               ) : (
                 <div className="mt-1 font-mono text-xl font-semibold text-[#111111]">
                   {stat.value}
@@ -354,14 +354,14 @@ export function AdminCouponsPage() {
         {/* Filter Bar */}
         <div className="mt-6 flex flex-col gap-3 md:flex-row md:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#77777b]" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search coupon code or description..."
               aria-label="Search coupons"
-              className="h-10 w-full rounded-xl bg-white pl-10 pr-3 text-sm text-[#111111] placeholder:text-[#77777b] focus:outline-none focus:ring-1 focus:ring-[#111111]"
+              className="h-10 w-full rounded-xl bg-white pl-10 pr-3 text-sm text-[#111111] placeholder:text-[#64748B] focus:outline-none focus:ring-1 focus:ring-[#111111]"
             />
           </div>
 
@@ -409,9 +409,9 @@ export function AdminCouponsPage() {
                 <div key={idx} className="flex items-center justify-between py-4">
                   <div className="space-y-2">
                     <div className="h-3.5 w-32 animate-pulse rounded bg-[#ececef]" />
-                    <div className="h-3 w-48 animate-pulse rounded bg-[#f3f4f5]" />
+                    <div className="h-3 w-48 animate-pulse rounded bg-[#F3F4F6]" />
                   </div>
-                  <div className="h-6 w-20 animate-pulse rounded-full bg-[#f3f4f5]" />
+                  <div className="h-6 w-20 animate-pulse rounded-full bg-[#F3F4F6]" />
                 </div>
               ))}
             </div>
@@ -424,7 +424,7 @@ export function AdminCouponsPage() {
               <h2 className="mt-3 text-base font-semibold text-[#111111]">
                 Unable to load coupons
               </h2>
-              <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
+              <p className="mt-1 max-w-sm text-xs text-[#3B475B]">
                 {couponsQuery.error instanceof Error
                   ? couponsQuery.error.message
                   : 'An unexpected error occurred while fetching coupons.'}
@@ -439,11 +439,11 @@ export function AdminCouponsPage() {
             </div>
           ) : pagedItems.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-              <Ticket className="h-8 w-8 text-[#77777b]" />
+              <Ticket className="h-8 w-8 text-[#64748B]" />
               <h2 className="mt-3 text-base font-semibold text-[#111111]">
                 {hasActiveFilters ? 'No matching coupons' : 'No coupons created yet'}
               </h2>
-              <p className="mt-1 max-w-sm text-xs text-[#5f5e61]">
+              <p className="mt-1 max-w-sm text-xs text-[#3B475B]">
                 {hasActiveFilters
                   ? 'Try adjusting your search or filter criteria.'
                   : 'Create your first promotional coupon code to offer discounts at checkout.'}
@@ -478,7 +478,7 @@ export function AdminCouponsPage() {
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-[#ececef] text-[11px] font-medium uppercase tracking-wider text-[#77777b]">
+                    <tr className="border-b border-[#ececef] text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
                       <th className="py-3.5 px-4">Code</th>
                       <th className="py-3.5 px-4">Discount</th>
                       <th className="py-3.5 px-4">Usage</th>
@@ -530,7 +530,7 @@ export function AdminCouponsPage() {
                             type="button"
                             onClick={() => handleCopy(coupon.code)}
                             aria-label={`Copy ${coupon.code}`}
-                            className="inline-flex h-6 w-6 items-center justify-center rounded bg-[#f3f4f5] text-[#5f5e61]"
+                            className="inline-flex h-6 w-6 items-center justify-center rounded bg-[#F3F4F6] text-[#3B475B]"
                           >
                             {copiedCode === coupon.code ? (
                               <Check className="h-3 w-3" />
@@ -546,7 +546,7 @@ export function AdminCouponsPage() {
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between text-xs text-[#5f5e61]">
+                      <div className="flex items-center justify-between text-xs text-[#3B475B]">
                         <span>
                           {coupon.discountValue}% off ·{' '}
                           {coupon.usageType === 'SINGLE_USE' ? 'Single-Use' : 'Multi-Use'}
@@ -556,8 +556,8 @@ export function AdminCouponsPage() {
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between border-t border-[#f3f4f5] pt-2">
-                        <span className="font-mono text-[11px] text-[#77777b]">
+                      <div className="flex items-center justify-between border-t border-[#F3F4F6] pt-2">
+                        <span className="font-mono text-[11px] text-[#64748B]">
                           {formatIstDateTime(coupon.expiresAt)}
                         </span>
                         <div className="flex items-center gap-1.5">
@@ -565,7 +565,7 @@ export function AdminCouponsPage() {
                             type="button"
                             onClick={() => setHistoryTarget(coupon)}
                             aria-label={`History for ${coupon.code}`}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3f4f5] text-[#111111]"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#111111]"
                           >
                             <History className="h-3.5 w-3.5" />
                           </button>
@@ -578,7 +578,7 @@ export function AdminCouponsPage() {
                                   setFormOpen(true);
                                 }}
                                 aria-label={`Edit ${coupon.code}`}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3f4f5] text-[#111111]"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#111111]"
                               >
                                 <Pencil className="h-3.5 w-3.5" />
                               </button>
@@ -586,7 +586,7 @@ export function AdminCouponsPage() {
                                 type="button"
                                 onClick={() => setDeleteTarget(coupon)}
                                 aria-label={`Delete ${coupon.code}`}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#f3f4f5] text-[#991b1b]"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F6] text-[#991b1b]"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -600,7 +600,7 @@ export function AdminCouponsPage() {
               </div>
 
               {/* Pagination */}
-              <div className="flex items-center justify-between border-t border-[#ececef] px-4 py-3.5 text-xs text-[#5f5e61]">
+              <div className="flex items-center justify-between border-t border-[#ececef] px-4 py-3.5 text-xs text-[#3B475B]">
                 <span>
                   Page <span className="font-mono font-medium text-[#111111]">{page}</span> of{' '}
                   <span className="font-mono font-medium text-[#111111]">{totalPages}</span> (
@@ -611,7 +611,7 @@ export function AdminCouponsPage() {
                     type="button"
                     disabled={page <= 1}
                     onClick={() => updateFilterParam({ page: String(page - 1) })}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#f3f4f5] px-3 font-medium text-[#111111] disabled:opacity-40"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F3F4F6] px-3 font-medium text-[#111111] disabled:opacity-40"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                     Prev
@@ -620,7 +620,7 @@ export function AdminCouponsPage() {
                     type="button"
                     disabled={page >= totalPages}
                     onClick={() => updateFilterParam({ page: String(page + 1) })}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#f3f4f5] px-3 font-medium text-[#111111] disabled:opacity-40"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#F3F4F6] px-3 font-medium text-[#111111] disabled:opacity-40"
                   >
                     Next
                     <ChevronRight className="h-3.5 w-3.5" />
@@ -698,7 +698,7 @@ export function AdminCouponsPage() {
                 handleClearFilters();
                 setMobileFiltersOpen(false);
               }}
-              className="inline-flex h-10 items-center rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111]"
+              className="inline-flex h-10 items-center rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111]"
             >
               Clear all
             </button>

@@ -64,11 +64,11 @@ export function OrderViewModal({
         <div aria-live="polite" className="space-y-4 py-2">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-16 animate-pulse rounded-xl bg-[#f3f4f5]" />
+              <div key={i} className="h-16 animate-pulse rounded-xl bg-[#F3F4F6]" />
             ))}
           </div>
-          <div className="h-28 animate-pulse rounded-xl bg-[#f3f4f5]" />
-          <div className="h-24 animate-pulse rounded-xl bg-[#f3f4f5]" />
+          <div className="h-28 animate-pulse rounded-xl bg-[#F3F4F6]" />
+          <div className="h-24 animate-pulse rounded-xl bg-[#F3F4F6]" />
         </div>
       ) : detailQuery.isError || !order ? (
         <div
@@ -80,7 +80,7 @@ export function OrderViewModal({
           <div className="mt-3 text-sm font-semibold text-[#111111]">
             Unable to load order details
           </div>
-          <p className="mt-1 text-xs text-[#5f5e61]">
+          <p className="mt-1 text-xs text-[#3B475B]">
             {detailQuery.error instanceof Error
               ? detailQuery.error.message
               : 'An unexpected error occurred.'}
@@ -99,7 +99,7 @@ export function OrderViewModal({
             {/* Summary Strip */}
             <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#f7f7f5] p-4 sm:grid-cols-4">
               <div>
-                <div className="text-[11px] text-[#77777b]">Payment</div>
+                <div className="text-[11px] text-[#64748B]">Payment</div>
                 <span
                   className={`mt-1 inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${getStatusPillClass(
                     order.paymentStatus,
@@ -109,7 +109,7 @@ export function OrderViewModal({
                 </span>
               </div>
               <div>
-                <div className="text-[11px] text-[#77777b]">Fulfillment</div>
+                <div className="text-[11px] text-[#64748B]">Fulfillment</div>
                 <span
                   className={`mt-1 inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${getStatusPillClass(
                     order.orderStatus,
@@ -119,13 +119,13 @@ export function OrderViewModal({
                 </span>
               </div>
               <div>
-                <div className="text-[11px] text-[#77777b]">Quantity</div>
+                <div className="text-[11px] text-[#64748B]">Quantity</div>
                 <div className="mt-1 font-mono text-sm font-semibold text-[#111111]">
                   {order.quantity}
                 </div>
               </div>
               <div>
-                <div className="text-[11px] text-[#77777b]">Total</div>
+                <div className="text-[11px] text-[#64748B]">Total</div>
                 <div className="mt-1 font-mono text-sm font-semibold text-[#111111]">
                   {formatCurrencyInr(order.totalAmount)}
                 </div>
@@ -134,7 +134,7 @@ export function OrderViewModal({
 
             {/* Order Items & NFC Card Details */}
             <section className="space-y-2.5">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#77777b]">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                 Order Items &amp; NFC Cards
               </h3>
               <div className="rounded-xl bg-[#f7f7f5] divide-y divide-[#ececef]">
@@ -147,14 +147,14 @@ export function OrderViewModal({
                       <div>
                         <div className="font-medium text-[#111111]">{item.productName}</div>
                         {item.variantName && (
-                          <div className="text-[11px] text-[#5f5e61]">{item.variantName}</div>
+                          <div className="text-[11px] text-[#3B475B]">{item.variantName}</div>
                         )}
                       </div>
                       <div className="text-right font-mono">
                         <div className="text-[#111111]">
                           {item.quantity} × {formatCurrencyInr(item.unitPrice)}
                         </div>
-                        <div className="text-[11px] text-[#5f5e61]">
+                        <div className="text-[11px] text-[#3B475B]">
                           {formatCurrencyInr(item.totalPrice)}
                         </div>
                       </div>
@@ -172,7 +172,7 @@ export function OrderViewModal({
 
               {cards.length > 0 && (
                 <div className="rounded-xl bg-[#f7f7f5] p-3.5">
-                  <div className="text-[11px] font-medium text-[#77777b]">
+                  <div className="text-[11px] font-medium text-[#64748B]">
                     Allocated NFC Cards ({cards.length})
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
@@ -182,7 +182,7 @@ export function OrderViewModal({
                         className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 font-mono text-[11px] text-[#111111]"
                       >
                         {c.cardCode || c.id.slice(0, 8)}
-                        <span className="text-[10px] text-[#77777b]">
+                        <span className="text-[10px] text-[#64748B]">
                           · {formatOrderStatusLabel(c.status)}
                         </span>
                       </span>
@@ -196,7 +196,7 @@ export function OrderViewModal({
             <div className="grid grid-cols-1 gap-4 border-t border-[#ececef] pt-4 sm:grid-cols-2">
               <section className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#77777b]">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                     Customer
                   </h3>
                   {(order.customerEmail || order.user?.email) && (
@@ -214,30 +214,30 @@ export function OrderViewModal({
                 <div className="text-sm font-medium text-[#111111]">
                   {order.customerName || order.user?.name || '—'}
                 </div>
-                <div className="font-mono text-xs text-[#5f5e61]">
+                <div className="font-mono text-xs text-[#3B475B]">
                   {order.customerEmail || order.user?.email || '—'}
                 </div>
                 {(order.customerPhone || order.user?.phone) && (
-                  <div className="font-mono text-xs text-[#5f5e61]">
+                  <div className="font-mono text-xs text-[#3B475B]">
                     {order.customerPhone || order.user?.phone}
                   </div>
                 )}
               </section>
 
               <section className="space-y-1">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#77777b]">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                   Payment
                 </h3>
                 <div className="text-xs text-[#111111]">
                   Method: {formatOrderStatusLabel(order.paymentMethod || 'online')}
                 </div>
                 {order.razorpayOrderId && (
-                  <div className="font-mono text-[11px] text-[#5f5e61]">
+                  <div className="font-mono text-[11px] text-[#3B475B]">
                     RZP Order: {order.razorpayOrderId}
                   </div>
                 )}
                 {order.razorpayPaymentId && (
-                  <div className="font-mono text-[11px] text-[#5f5e61]">
+                  <div className="font-mono text-[11px] text-[#3B475B]">
                     RZP Payment: {order.razorpayPaymentId}
                   </div>
                 )}
@@ -247,7 +247,7 @@ export function OrderViewModal({
             {/* Shipping & Order Summary */}
             <div className="grid grid-cols-1 gap-4 border-t border-[#ececef] pt-4 sm:grid-cols-2">
               <section className="space-y-1">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#77777b]">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                   Shipping
                 </h3>
                 {order.shippingAddress ? (
@@ -263,10 +263,10 @@ export function OrderViewModal({
                     </div>
                   </div>
                 ) : (
-                  <div className="text-xs text-[#77777b]">No shipping address recorded.</div>
+                  <div className="text-xs text-[#64748B]">No shipping address recorded.</div>
                 )}
                 {order.courierName && (
-                  <div className="pt-1 font-mono text-[11px] text-[#5f5e61]">
+                  <div className="pt-1 font-mono text-[11px] text-[#3B475B]">
                     Courier: {order.courierName}
                     {order.trackingNumber ? ` · ${order.trackingNumber}` : ''}
                   </div>
@@ -274,24 +274,24 @@ export function OrderViewModal({
               </section>
 
               <section className="space-y-1.5">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#77777b]">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                   Order Summary
                 </h3>
                 <div className="space-y-1 text-xs">
-                  <div className="flex justify-between text-[#5f5e61]">
+                  <div className="flex justify-between text-[#3B475B]">
                     <span>Subtotal</span>
                     <span className="font-mono">
                       {formatCurrencyInr(order.subtotalAmount ?? order.totalAmount)}
                     </span>
                   </div>
                   {order.taxAmount != null && (
-                    <div className="flex justify-between text-[#5f5e61]">
+                    <div className="flex justify-between text-[#3B475B]">
                       <span>Tax</span>
                       <span className="font-mono">{formatCurrencyInr(order.taxAmount)}</span>
                     </div>
                   )}
                   {order.shippingAmount != null && (
-                    <div className="flex justify-between text-[#5f5e61]">
+                    <div className="flex justify-between text-[#3B475B]">
                       <span>Shipping</span>
                       <span className="font-mono">{formatCurrencyInr(order.shippingAmount)}</span>
                     </div>
@@ -310,7 +310,7 @@ export function OrderViewModal({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex h-10 items-center rounded-lg bg-[#f3f4f5] px-4 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea]"
+              className="inline-flex h-10 items-center rounded-lg bg-[#F3F4F6] px-4 text-xs font-medium text-[#111111] hover:bg-[#e8e8ea]"
             >
               Close
             </button>

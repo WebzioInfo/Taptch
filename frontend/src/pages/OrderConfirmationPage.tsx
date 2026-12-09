@@ -29,7 +29,7 @@ export function OrderConfirmationPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#f8f9fa] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-[#F3F4F6] flex items-center justify-center p-6">
         <div className="w-full max-w-md">
           <SkeletonLines rows={3} />
         </div>
@@ -39,22 +39,22 @@ export function OrderConfirmationPage() {
 
   if (error || !order) {
     return (
-      <div className="min-h-screen bg-[#f8f9fa] flex flex-col items-center justify-center p-6 text-center">
-        <h1 className="text-xl font-medium text-[#000000] mb-1">Order not found</h1>
-        <p className="text-sm text-[#5f5e61] max-w-sm mb-6">
+      <div className="min-h-screen bg-[#F3F4F6] flex flex-col items-center justify-center p-6 text-center">
+        <h1 className="text-xl font-medium text-[#202C3F] mb-1">Order not found</h1>
+        <p className="text-sm text-[#3B475B] max-w-sm mb-6">
           The requested order reference could not be located or has expired.
         </p>
         <div className="flex items-center gap-3">
           <Link
             to="/dashboard"
-            className="min-h-[44px] inline-flex items-center px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium"
+            className="min-h-[44px] inline-flex items-center px-6 py-2.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium"
           >
             Return to dashboard
           </Link>
           <button
             type="button"
             onClick={() => refetch()}
-            className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#e7e8e9] text-[#000000] text-sm font-medium cursor-pointer"
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#e7e8e9] text-[#202C3F] text-sm font-medium cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
             <span>Retry</span>
@@ -109,12 +109,12 @@ export function OrderConfirmationPage() {
   const confirmedDesign = parseOrderSnapshotToCardDesign(orderItem || order);
 
   return (
-      <div className="taptch-landing min-h-dvh bg-[#f8f9fa] text-[#191c1d] flex flex-col">
+      <div className="taptch-landing min-h-dvh bg-[#F3F4F6] text-[#202C3F] flex flex-col">
         {/* Slim Standalone Top Bar */}
           <header className="w-full h-16 px-[clamp(16px,4vw,32px)] lg:px-12 flex items-center justify-between gap-3">
             <Link
               to="/dashboard"
-              className="text-[24px] font-medium tracking-[-0.03em] lowercase text-[#000000] shrink-0"
+              className="text-[24px] font-medium tracking-[-0.03em] lowercase text-[#202C3F] shrink-0"
             >
               {brandWord}
             </Link>
@@ -127,24 +127,24 @@ export function OrderConfirmationPage() {
             <main className="flex-1 w-full max-w-[640px] mx-auto px-[clamp(16px,4vw,32px)] py-10 sm:py-16 flex flex-col items-center">
               {/* Check Emblem with Subtle Concentric Rings */}
               <div className="relative w-24 h-24 flex items-center justify-center mb-6">
-                <span className="absolute inset-0 rounded-full border border-[#e1e3e4]" />
+                <span className="absolute inset-0 rounded-full border border-[#DCE2EA]" />
                 <span className="absolute inset-3 rounded-full border border-[#d9dadb]" />
-                <div className="w-14 h-14 rounded-full bg-[#000000] text-[#ffffff] flex items-center justify-center relative z-10">
+                <div className="w-14 h-14 rounded-full bg-[#202C3F] text-[#ffffff] flex items-center justify-center relative z-10">
                   <Check className="w-6 h-6" strokeWidth={2.2} />
                 </div>
               </div>
 
-              <h1 className="text-[32px] sm:text-[38px] font-medium tracking-[-0.02em] text-[#000000] text-center">
+              <h1 className="text-[32px] sm:text-[38px] font-medium tracking-[-0.02em] text-[#202C3F] text-center">
                 Order placed
               </h1>
 
-              <div className="flex items-center gap-2 mt-2 text-sm text-[#191c1d]">
+              <div className="flex items-center gap-2 mt-2 text-sm text-[#202C3F]">
                 <span className="font-mono font-medium">#{orderRef}</span>
                 <button
                   type="button"
                   onClick={handleCopyOrder}
                   aria-label="Copy order reference"
-                  className="w-8 h-8 rounded-full hover:bg-[#edeeef] flex items-center justify-center text-[#5f5e61] hover:text-[#000000] transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-full hover:bg-[#E5E7EB] flex items-center justify-center text-[#3B475B] hover:text-[#202C3F] transition-colors cursor-pointer"
                 >
                   {copiedOrderId ? (
                     <Check className="w-3.5 h-3.5 text-[#1F7A4D]" />
@@ -154,7 +154,7 @@ export function OrderConfirmationPage() {
                 </button>
               </div>
 
-              <p className="inline-flex items-center gap-1.5 text-xs text-[#5f5e61] mt-2 mb-8">
+              <p className="inline-flex items-center gap-1.5 text-xs text-[#3B475B] mt-2 mb-8">
                 <Truck className="w-3.5 h-3.5" />
                 <span>Delivery in 2–4 business days via Express Priority</span>
               </p>
@@ -166,7 +166,7 @@ export function OrderConfirmationPage() {
                     type="button"
                     onClick={handleRetryPayment}
                     disabled={isRetryingPayment}
-                    className="w-full min-h-[48px] px-7 py-3.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full min-h-[48px] px-7 py-3.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium flex items-center justify-center gap-2 cursor-pointer"
                   >
                     {isRetryingPayment ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -179,7 +179,7 @@ export function OrderConfirmationPage() {
                   <button
                     type="button"
                     onClick={() => navigate(`/profile-setup?orderId=${encodeURIComponent(order.id)}`)}
-                    className="w-full min-h-[48px] px-7 py-3.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium flex items-center justify-center gap-2 hover:bg-[#1c1b1c] transition-colors cursor-pointer"
+                    className="w-full min-h-[48px] px-7 py-3.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium flex items-center justify-center gap-2 hover:bg-[#151E2C] transition-colors cursor-pointer"
                   >
                     <span>Set up my digital profile</span>
                     <span className="font-editorial-inline italic text-base">&rarr;</span>
@@ -188,7 +188,7 @@ export function OrderConfirmationPage() {
 
                 <Link
                   to="/dashboard"
-                  className="text-xs text-[#5f5e61] hover:text-[#000000] transition-colors"
+                  className="text-xs text-[#3B475B] hover:text-[#202C3F] transition-colors"
                 >
                   I&apos;ll do this later
                 </Link>
@@ -197,27 +197,27 @@ export function OrderConfirmationPage() {
               </div>
 
               {/* Receipt Summary */}
-              <div className="w-full border-t border-[#e1e3e4] divide-y divide-[#e1e3e4] text-sm">
+              <div className="w-full border-t border-[#DCE2EA] divide-y divide-[#DCE2EA] text-sm">
                 <div className="py-5 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5 min-w-0">
                     {confirmedDesign && (
                       <NfcCardArtwork side="front" design={confirmedDesign} size="xs" className="shrink-0" />
                     )}
                     <div className="min-w-0">
-                      <p className="font-medium text-[#000000] wrap-anywhere">{productName}</p>
-                      <p className="text-xs text-[#5f5e61] mt-0.5">
+                      <p className="font-medium text-[#202C3F] wrap-anywhere">{productName}</p>
+                      <p className="text-xs text-[#3B475B] mt-0.5">
                         Qty {quantity} &middot; Custom artwork
                       </p>
                     </div>
                   </div>
-                      <span className="font-medium text-[#000000] tabular-nums shrink-0">
+                      <span className="font-medium text-[#202C3F] tabular-nums shrink-0">
                         {formatInr(orderItem?.unitPrice ? orderItem.unitPrice * quantity : totalAmount)}
                       </span>
                   </div>
 
                   <div className="py-5 flex items-start justify-between gap-6">
-                    <span className="text-[#5f5e61] shrink-0">Shipping address</span>
-                      <span className="text-right text-[#191c1d] min-w-0 wrap-anywhere">
+                    <span className="text-[#3B475B] shrink-0">Shipping address</span>
+                      <span className="text-right text-[#202C3F] min-w-0 wrap-anywhere">
                         {[
                           shipping.addressLine1,
                           shipping.city,
@@ -230,7 +230,7 @@ export function OrderConfirmationPage() {
                   </div>
 
                   <div className="py-5 flex items-center justify-between gap-4">
-                    <span className="text-[#5f5e61]">Payment</span>
+                    <span className="text-[#3B475B]">Payment</span>
                     <StatusDot
                       tone={payment.tone}
                       label={`${payment.label}${order.paymentMethod ? ` (${order.paymentMethod})` : ''}`}
@@ -238,24 +238,24 @@ export function OrderConfirmationPage() {
                   </div>
 
                   <div className="py-5 flex items-baseline justify-between gap-4">
-                    <span className="text-[#5f5e61]">Total amount</span>
-                    <span className="text-xl font-semibold text-[#000000] tabular-nums">
+                    <span className="text-[#3B475B]">Total amount</span>
+                    <span className="text-xl font-semibold text-[#202C3F] tabular-nums">
                       {formatInr(totalAmount)}
                     </span>
                   </div>
                 </div>
 
                 {/* Bottom Navigation Links */}
-                <div className="mt-10 flex flex-wrap items-center justify-center gap-6 text-xs text-[#5f5e61]">
-                  <Link to="/dashboard" className="hover:text-[#000000] transition-colors">
+                <div className="mt-10 flex flex-wrap items-center justify-center gap-6 text-xs text-[#3B475B]">
+                  <Link to="/dashboard" className="hover:text-[#202C3F] transition-colors">
                     Go to dashboard
                   </Link>
                   <span>&middot;</span>
-                  <Link to={`/orders/${order.id}/track`} className="hover:text-[#000000] transition-colors">
+                  <Link to={`/orders/${order.id}/track`} className="hover:text-[#202C3F] transition-colors">
                     Track order
                   </Link>
                   <span>&middot;</span>
-                  <Link to="/studio" className="hover:text-[#000000] transition-colors">
+                  <Link to="/studio" className="hover:text-[#202C3F] transition-colors">
                     Design another card
                   </Link>
                 </div>

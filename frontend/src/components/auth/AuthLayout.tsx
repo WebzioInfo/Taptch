@@ -23,9 +23,9 @@ export function AuthLayout({
   const brandWord = `${brandConfig.name.toLowerCase()}.`;
 
   return (
-    <div className="taptch-landing min-h-screen w-full flex flex-col lg:flex-row bg-[#f3f4f5] text-[#191c1d]">
+    <div className="taptch-landing min-h-screen w-full flex flex-col lg:flex-row bg-[#F3F4F6] text-[#202C3F]">
       {showSidePanel && (
-        <aside className="hidden lg:flex lg:w-[44%] min-h-screen bg-[#000000] text-[#f0f1f2] relative overflow-hidden flex-col justify-between p-12 xl:p-20 select-none">
+        <aside className="hidden lg:flex lg:w-[44%] min-h-screen bg-[#202C3F] text-[#f0f1f2] relative overflow-hidden flex-col justify-between p-12 xl:p-20 select-none">
           <div className="relative z-10">
             <Link
               to="/"
@@ -49,19 +49,19 @@ export function AuthLayout({
       )}
 
       <div
-        className={`w-full ${showSidePanel ? 'lg:w-[56%]' : 'lg:w-full'} min-h-screen bg-[#f3f4f5] flex flex-col justify-between p-6 sm:p-10 lg:px-20 lg:py-10`}
+        className={`w-full ${showSidePanel ? 'lg:w-[56%]' : 'lg:w-full'} min-h-screen bg-[#F3F4F6] flex flex-col justify-between p-6 sm:p-10 lg:px-20 lg:py-10`}
       >
         <div className="w-full flex justify-between items-center">
           <Link
             to="/"
-            className={`${showSidePanel ? 'lg:invisible' : ''} text-[24px] font-medium tracking-[-0.03em] lowercase text-[#000000]`}
+            className={`${showSidePanel ? 'lg:invisible' : ''} text-[24px] font-medium tracking-[-0.03em] lowercase text-[#202C3F]`}
           >
             {brandWord}
           </Link>
           {topLink ? (
             <Link
               to={topLink.to}
-              className="text-sm md:text-base text-[#46464a] hover:text-[#000000] transition-colors"
+              className="text-sm md:text-base text-[#46464a] hover:text-[#202C3F] transition-colors"
             >
               {topLink.label}
             </Link>
@@ -72,15 +72,15 @@ export function AuthLayout({
 
         <main className="w-full max-w-[400px] mx-auto my-auto py-8">{children}</main>
 
-        <footer className="w-full flex justify-between items-center text-[11px] font-label-caps uppercase tracking-[0.12em] text-[#77777b]">
+        <footer className="w-full flex justify-between items-center text-[11px] font-label-caps uppercase tracking-[0.12em] text-[#64748B]">
           <span>
             {brandConfig.name} &copy; {new Date().getFullYear()}
           </span>
           <div className="flex gap-6">
-            <Link to="/pricing" className="hover:text-[#191c1d] transition-colors">
+            <Link to="/pricing" className="hover:text-[#202C3F] transition-colors">
               Pricing
             </Link>
-            <Link to="/support" className="hover:text-[#191c1d] transition-colors">
+            <Link to="/support" className="hover:text-[#202C3F] transition-colors">
               Support
             </Link>
           </div>
@@ -132,7 +132,7 @@ export function AuthSubmitButton({
       className={`relative w-full rounded-full py-4 px-8 text-base font-medium tracking-tight flex items-center justify-center transition-all duration-150 ${
         disabled && !loading
           ? 'bg-[#e7e8e9] text-[#858384] cursor-not-allowed'
-          : 'bg-[#000000] text-[#ffffff] hover:bg-[#1c1b1c] active:scale-[0.99] cursor-pointer'
+          : 'bg-[#202C3F] text-[#ffffff] hover:bg-[#151E2C] active:scale-[0.99] cursor-pointer'
       } ${className}`}
     >
       <span className={`inline-flex items-center justify-center gap-2 ${loading ? 'invisible' : ''}`}>
@@ -183,13 +183,13 @@ export function AuthPasswordInput({
         minLength={minLength}
         aria-invalid={hasError || undefined}
         aria-describedby={ariaDescribedBy}
-        className="w-full bg-transparent border-0 py-2.5 pr-9 pl-0 text-base text-[#191c1d] placeholder:text-[#c7c6ca] focus:outline-none"
+        className="w-full bg-transparent border-0 py-2.5 pr-9 pl-0 text-base text-[#202C3F] placeholder:text-[#CBD5E1] focus:outline-none"
       />
       <button
         type="button"
         onClick={() => setVisible((prev) => !prev)}
         aria-label={visible ? 'Hide password' : 'Show password'}
-        className="absolute right-0 p-1 text-[#5f5e61] hover:text-[#000000] transition-colors cursor-pointer"
+        className="absolute right-0 p-1 text-[#3B475B] hover:text-[#202C3F] transition-colors cursor-pointer"
       >
         {visible ? (
           <Eye className="w-[18px] h-[18px]" strokeWidth={1.5} />
@@ -232,12 +232,12 @@ export function PasswordStrengthBar({ password }: { password: string }) {
           <div
             key={idx}
             className={`h-[2px] rounded-full transition-colors duration-300 ${
-              idx < score ? 'bg-[#000000]' : 'bg-[#c7c6ca]'
+              idx < score ? 'bg-[#202C3F]' : 'bg-[#CBD5E1]'
             }`}
           />
         ))}
       </div>
-      <p className="mt-1.5 text-[11px] font-label-caps uppercase tracking-[0.1em] text-[#5f5e61]">
+      <p className="mt-1.5 text-[11px] font-label-caps uppercase tracking-[0.1em] text-[#3B475B]">
         {label}
       </p>
     </div>
@@ -315,16 +315,16 @@ export function OtpInput({
           const lineColor = hasError
             ? 'bg-[#ba1a1a] h-[2px]'
             : isCurrent || isFilled
-              ? 'bg-[#000000] h-[2px]'
-              : 'bg-[#c7c6ca] h-[1px]';
+              ? 'bg-[#202C3F] h-[2px]'
+              : 'bg-[#CBD5E1] h-[1px]';
 
           return (
             <div key={idx} className="flex-1 max-w-[48px] flex flex-col items-center">
-              <div className="h-[52px] flex items-center justify-center font-mono text-[32px] sm:text-[36px] font-medium text-[#000000] tracking-tight">
+              <div className="h-[52px] flex items-center justify-center font-mono text-[32px] sm:text-[36px] font-medium text-[#202C3F] tracking-tight">
                 {char ? (
                   <span>{char}</span>
                 ) : isCurrent ? (
-                  <span className="inline-block w-[1.5px] h-[32px] bg-[#000000] animate-pulse" />
+                  <span className="inline-block w-[1.5px] h-[32px] bg-[#202C3F] animate-pulse" />
                 ) : null}
               </div>
               <div className={`w-full transition-all duration-150 ${lineColor}`} />

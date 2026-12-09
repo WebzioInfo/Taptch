@@ -12,24 +12,24 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-        'bg-[#000000] text-white hover:bg-[#1c1b1c] active:bg-[#2e3132] font-medium shadow-none',
+        'bg-[#202C3F] text-white hover:bg-[#151E2C] active:bg-[#0F172A] font-medium shadow-none',
         accent:
-        'bg-[#000000] text-white hover:bg-[#1c1b1c] active:bg-[#2e3132] font-medium shadow-none',
+        'bg-[#202C3F] text-white hover:bg-[#151E2C] active:bg-[#0F172A] font-medium shadow-none',
         secondary:
-        'bg-white text-[#191c1d] border border-[#c7c6ca] hover:bg-[#f3f4f5] font-medium',
+        'bg-white text-[#202C3F] border border-[#CBD5E1] hover:bg-[#F3F4F6] font-medium',
         outline:
-        'bg-white text-[#191c1d] border border-[#c7c6ca] hover:bg-[#f3f4f5] font-medium',
+        'bg-white text-[#202C3F] border border-[#CBD5E1] hover:bg-[#F3F4F6] font-medium',
         ghost:
-        'text-[#191c1d] hover:bg-[#f3f4f5] hover:text-[#000000]',
+        'text-[#202C3F] hover:bg-[#F3F4F6] hover:text-[#202C3F]',
         link:
-        'text-[#000000] underline-offset-4 hover:underline p-0 h-auto font-medium',
+        'text-[#202C3F] underline-offset-4 hover:underline p-0 h-auto font-medium',
         destructive:
         'bg-[#ba1a1a] text-white hover:opacity-90 font-medium shadow-none',
         // Backward compatibility mappings
         gold:
-        'bg-[#000000] text-white hover:bg-[#1c1b1c] active:bg-[#2e3132] font-medium',
+        'bg-[#202C3F] text-white hover:bg-[#151E2C] active:bg-[#0F172A] font-medium',
         primary:
-        'bg-[#000000] text-white hover:bg-[#1c1b1c] active:bg-[#2e3132] font-medium',
+        'bg-[#202C3F] text-white hover:bg-[#151E2C] active:bg-[#0F172A] font-medium',
       },
       size: {
         default: 'h-10 px-5 py-2 text-sm',

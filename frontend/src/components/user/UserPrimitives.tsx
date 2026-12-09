@@ -10,15 +10,15 @@ const TONE_DOT_CLASS: Record<StatusTone, string> = {
   amber: 'bg-[#B45309]',
   red: 'bg-[#ba1a1a]',
   muted: 'bg-[#858384]',
-  black: 'bg-[#000000]',
+  black: 'bg-[#202C3F]',
 };
 
 const TONE_TEXT_CLASS: Record<StatusTone, string> = {
   green: 'text-[#1F7A4D]',
   amber: 'text-[#B45309]',
   red: 'text-[#ba1a1a]',
-  muted: 'text-[#5f5e61]',
-  black: 'text-[#000000]',
+  muted: 'text-[#3B475B]',
+  black: 'text-[#202C3F]',
 };
 
 export function StatusDot({
@@ -223,18 +223,18 @@ export function UserModal({
 
       <div
         ref={panelRef}
-        className={`relative z-10 w-full md:w-[min(520px,calc(100%-32px))] ${maxWidthClass} bg-[#f3f4f5] text-[#191c1d] rounded-t-[28px] md:rounded-[28px] p-6 sm:p-8 shadow-[0_24px_60px_-12px_rgba(12,12,13,0.28)] max-h-[90dvh] overflow-y-auto pb-[max(1.5rem,env(safe-area-inset-bottom))]`}
+        className={`relative z-10 w-full md:w-[min(520px,calc(100%-32px))] ${maxWidthClass} bg-[#F3F4F6] text-[#202C3F] rounded-t-[28px] md:rounded-[28px] p-6 sm:p-8 shadow-[0_24px_60px_-12px_rgba(12,12,13,0.28)] max-h-[90dvh] overflow-y-auto pb-[max(1.5rem,env(safe-area-inset-bottom))]`}
       >
         {(title || !blocking) && (
           <div className="flex items-start justify-between gap-4 mb-5">
             <div className="min-w-0">
               {title && (
-                <h2 className="text-[22px] sm:text-[26px] font-medium tracking-[-0.02em] text-[#000000] leading-tight wrap-anywhere">
+                <h2 className="text-[22px] sm:text-[26px] font-medium tracking-[-0.02em] text-[#202C3F] leading-tight wrap-anywhere">
                   {title}
                 </h2>
               )}
               {subtitle && (
-                <p className="text-sm text-[#5f5e61] mt-1 wrap-anywhere">{subtitle}</p>
+                <p className="text-sm text-[#3B475B] mt-1 wrap-anywhere">{subtitle}</p>
               )}
             </div>
             {!blocking && (
@@ -242,7 +242,7 @@ export function UserModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="w-11 h-11 rounded-full bg-[#e7e8e9] hover:bg-[#e1e3e4] flex items-center justify-center text-[#191c1d] transition-colors shrink-0 cursor-pointer"
+                className="w-11 h-11 rounded-full bg-[#e7e8e9] hover:bg-[#DCE2EA] flex items-center justify-center text-[#202C3F] transition-colors shrink-0 cursor-pointer"
               >
                 <X className="w-4 h-4" strokeWidth={1.75} />
               </button>
@@ -269,19 +269,19 @@ export function StandaloneTopBar({
   const brandWord = `${brandConfig.name.toLowerCase()}.`;
 
   return (
-    <header className="sticky top-0 z-40 w-full h-16 bg-[#f8f9fa]/90 backdrop-blur-xl border-b border-[#e1e3e4]/80">
+    <header className="sticky top-0 z-40 w-full h-16 bg-[#F3F4F6]/90 backdrop-blur-xl border-b border-[#DCE2EA]/80">
       <div className="max-w-[1440px] mx-auto h-full px-[clamp(16px,4vw,32px)] lg:px-12 flex items-center justify-between gap-4">
         <div className="flex items-center gap-4 min-w-0">
           <Link
             to={backTo}
             aria-label={backLabel}
-            className="w-10 h-10 rounded-full hover:bg-[#edeeef] flex items-center justify-center text-[#191c1d] transition-colors shrink-0"
+            className="w-10 h-10 rounded-full hover:bg-[#E5E7EB] flex items-center justify-center text-[#202C3F] transition-colors shrink-0"
           >
             <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
           </Link>
           <Link
             to="/dashboard"
-            className="text-[22px] font-medium tracking-[-0.03em] lowercase text-[#000000] shrink-0"
+            className="text-[22px] font-medium tracking-[-0.03em] lowercase text-[#202C3F] shrink-0"
           >
             {brandWord}
           </Link>
@@ -294,9 +294,9 @@ export function StandaloneTopBar({
                 key={st.label}
                 className={`font-label-caps text-xs uppercase tracking-[0.14em] transition-colors ${
                   st.active
-                    ? 'text-[#000000] font-semibold'
+                    ? 'text-[#202C3F] font-semibold'
                     : st.done
-                      ? 'text-[#191c1d]'
+                      ? 'text-[#202C3F]'
                       : 'text-[#858384]'
                 }`}
               >
@@ -311,7 +311,7 @@ export function StandaloneTopBar({
             <Link
               to="/dashboard"
               aria-label="Account"
-              className="w-10 h-10 rounded-full bg-[#000000] text-[#ffffff] flex items-center justify-center"
+              className="w-10 h-10 rounded-full bg-[#202C3F] text-[#ffffff] flex items-center justify-center"
             >
               <User className="w-4 h-4" strokeWidth={1.75} />
             </Link>
@@ -334,7 +334,7 @@ export function InlineToast({
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-24 md:bottom-8 right-4 md:right-8 z-[110] bg-[#000000] text-[#ffffff] px-5 py-3 rounded-full shadow-xl flex items-center gap-2 text-sm font-medium"
+      className="fixed bottom-24 md:bottom-8 right-4 md:right-8 z-[110] bg-[#202C3F] text-[#ffffff] px-5 py-3 rounded-full shadow-xl flex items-center gap-2 text-sm font-medium"
     >
       <Check className="w-4 h-4 text-[#4ade80]" strokeWidth={2} />
       <span>{message}</span>
@@ -368,11 +368,11 @@ export function Stepper({
         disabled={disabled || value <= min}
         onClick={() => onChange(Math.max(min, value - 1))}
         aria-label="Decrease quantity"
-        className="w-9 h-9 rounded-full flex items-center justify-center text-[#191c1d] hover:bg-[#ffffff] disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-not-allowed"
+        className="w-9 h-9 rounded-full flex items-center justify-center text-[#202C3F] hover:bg-[#ffffff] disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-not-allowed"
       >
         −
       </button>
-      <span className="min-w-[32px] text-center text-sm font-medium text-[#000000] tabular-nums">
+      <span className="min-w-[32px] text-center text-sm font-medium text-[#202C3F] tabular-nums">
         {value}
       </span>
       <button
@@ -380,7 +380,7 @@ export function Stepper({
         disabled={disabled || value >= max}
         onClick={() => onChange(Math.min(max, value + 1))}
         aria-label="Increase quantity"
-        className="w-9 h-9 rounded-full flex items-center justify-center text-[#191c1d] hover:bg-[#ffffff] disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-not-allowed"
+        className="w-9 h-9 rounded-full flex items-center justify-center text-[#202C3F] hover:bg-[#ffffff] disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-not-allowed"
       >
         +
       </button>
@@ -390,14 +390,14 @@ export function Stepper({
 
 export function SkeletonLines({ rows = 3 }: { rows?: number }) {
   return (
-    <div className="divide-y divide-[#e1e3e4]">
+    <div className="divide-y divide-[#DCE2EA]">
       {Array.from({ length: rows }).map((_, idx) => (
         <div key={idx} className="py-6 flex items-center justify-between gap-6">
           <div className="flex-1 space-y-2.5">
-            <div className="h-4 w-48 rounded-full bg-[#e1e3e4] animate-pulse" />
-            <div className="h-3 w-72 max-w-full rounded-full bg-[#edeeef] animate-pulse" />
+            <div className="h-4 w-48 rounded-full bg-[#DCE2EA] animate-pulse" />
+            <div className="h-3 w-72 max-w-full rounded-full bg-[#E5E7EB] animate-pulse" />
           </div>
-          <div className="h-9 w-28 rounded-full bg-[#e1e3e4] animate-pulse shrink-0" />
+          <div className="h-9 w-28 rounded-full bg-[#DCE2EA] animate-pulse shrink-0" />
         </div>
       ))}
     </div>

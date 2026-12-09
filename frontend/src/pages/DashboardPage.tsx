@@ -230,17 +230,17 @@ export function DashboardPage() {
       )}
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-8 border-b border-[#e1e3e4]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-8 border-b border-[#DCE2EA]">
         <div>
           <div className="flex flex-wrap items-baseline gap-3">
-            <h1 className="text-[28px] sm:text-[32px] font-medium tracking-[-0.02em] text-[#000000] leading-tight">
+            <h1 className="text-[28px] sm:text-[32px] font-medium tracking-[-0.02em] text-[#202C3F] leading-tight">
               {accountType === 'business' ? 'Business Profiles' : 'Profiles'}
             </h1>
-            <span className="text-xs text-[#5f5e61]">
+            <span className="text-xs text-[#3B475B]">
               {accountType === 'business' ? 'Business Account' : 'Personal Account'}
             </span>
           </div>
-          <p className="text-sm text-[#5f5e61] mt-1">
+          <p className="text-sm text-[#3B475B] mt-1">
             {accountType === 'business'
               ? 'Manage your company, branch, and executive contactless business profiles'
               : 'Manage your personal contactless digital identity card'}
@@ -256,18 +256,18 @@ export function DashboardPage() {
                 <button
                   type="button"
                   disabled
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#e7e8e9] text-[#5f5e61] text-sm font-medium cursor-not-allowed"
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#e7e8e9] text-[#3B475B] text-sm font-medium cursor-not-allowed"
                 >
                   <span>Profile limit reached ({profiles.length}/{PERSONAL_PROFILE_LIMIT})</span>
                 </button>
               ) : (
                 <>
-                  <span className="text-xs text-[#5f5e61] tabular-nums">
+                  <span className="text-xs text-[#3B475B] tabular-nums">
                     {profiles.length} / {PERSONAL_PROFILE_LIMIT}
                   </span>
                   <Link
                     to="/builder/new"
-                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] active:scale-[0.98] transition-all"
+                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium hover:bg-[#151E2C] active:scale-[0.98] transition-all"
                   >
                     <Plus className="w-4 h-4" />
                     <span>New profile</span>
@@ -277,14 +277,14 @@ export function DashboardPage() {
             ) : planLimitReached ? (
               <Link
                 to="/pricing"
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#e7e8e9] text-[#000000] text-sm font-medium hover:bg-[#e1e3e4] transition-colors"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#e7e8e9] text-[#202C3F] text-sm font-medium hover:bg-[#DCE2EA] transition-colors"
               >
                 <span>Upgrade plan ({profiles.length}/{maxProfiles})</span>
               </Link>
             ) : (
               <Link
                 to="/builder/new"
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] active:scale-[0.98] transition-all"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium hover:bg-[#151E2C] active:scale-[0.98] transition-all"
               >
                 <Plus className="w-4 h-4" />
                 <span>{accountType === 'business' ? 'Create New Business Profile' : 'Create New Profile'}</span>
@@ -350,10 +350,10 @@ export function DashboardPage() {
           <SkeletonLines rows={3} />
         ) : isError ? (
           <div aria-live="polite" className="py-12 text-center">
-            <p className="text-base font-medium text-[#000000] mb-1">
+            <p className="text-base font-medium text-[#202C3F] mb-1">
               Could not load your digital profiles
             </p>
-            <p className="text-sm text-[#5f5e61] max-w-md mx-auto mb-5">
+            <p className="text-sm text-[#3B475B] max-w-md mx-auto mb-5">
               {error instanceof Error
                 ? error.message
                 : 'An unexpected error occurred while fetching profiles.'}
@@ -361,7 +361,7 @@ export function DashboardPage() {
             <button
               type="button"
               onClick={() => refetch()}
-              className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-[#e7e8e9] text-[#000000] text-sm font-medium hover:bg-[#e1e3e4] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-[#e7e8e9] text-[#202C3F] text-sm font-medium hover:bg-[#DCE2EA] transition-colors cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" />
               <span>Try again</span>
@@ -369,24 +369,24 @@ export function DashboardPage() {
           </div>
         ) : profiles.length === 0 ? (
           <div className="py-20 text-center max-w-md mx-auto">
-            <div className="w-12 h-12 rounded-full bg-[#edeeef] flex items-center justify-center text-[#000000] mx-auto mb-4">
+            <div className="w-12 h-12 rounded-full bg-[#E5E7EB] flex items-center justify-center text-[#202C3F] mx-auto mb-4">
               <CreditCard className="w-5 h-5" strokeWidth={1.5} />
             </div>
-            <h2 className="text-xl font-medium text-[#000000] mb-1.5">No profiles yet</h2>
-            <p className="text-sm text-[#5f5e61] mb-7 leading-relaxed">
+            <h2 className="text-xl font-medium text-[#202C3F] mb-1.5">No profiles yet</h2>
+            <p className="text-sm text-[#3B475B] mb-7 leading-relaxed">
               Create your first digital profile to start sharing your contacts, portfolio, and
               links with a single contactless tap.
             </p>
             <Link
               to="/builder/new"
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-7 py-3 rounded-full bg-[#000000] text-[#ffffff] text-sm font-medium hover:bg-[#1c1b1c] transition-colors"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-7 py-3 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium hover:bg-[#151E2C] transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>Build my first card</span>
             </Link>
           </div>
         ) : (
-          <div className="divide-y divide-[#e1e3e4]">
+          <div className="divide-y divide-[#DCE2EA]">
               {
                 filteredBusinessProfiles.map((p) => {
                   const isPublished = p.status === 'PUBLISHED';
@@ -397,13 +397,13 @@ export function DashboardPage() {
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-baseline gap-2.5">
-                          <h2 className="text-base sm:text-lg font-medium text-[#000000] truncate">
+                          <h2 className="text-base sm:text-lg font-medium text-[#202C3F] truncate">
                             {p.displayName || 'Untitled Profile'}
                           </h2>
-                          <span className="text-xs font-mono text-[#5f5e61]">/{p.slug}</span>
+                          <span className="text-xs font-mono text-[#3B475B]">/{p.slug}</span>
                         </div>
                         <p
-                          className={`text-sm mt-0.5 truncate ${p.headline ? 'text-[#5f5e61]' : 'text-[#858384] italic'
+                          className={`text-sm mt-0.5 truncate ${p.headline ? 'text-[#3B475B]' : 'text-[#858384] italic'
                             }`}
                         >
                           {p.headline || 'Add a headline'}
@@ -502,7 +502,7 @@ export function DashboardPage() {
                                 type="button"
                                 disabled={activatingId === p.id}
                                 onClick={() => activateMutation.mutate(p.id)}
-                                className="inline-flex h-9 items-center justify-center rounded-full border border-[#e1e3e4] bg-white px-3.5 text-xs font-medium text-[#111111] transition-colors hover:bg-[#edeeef] disabled:opacity-50 cursor-pointer"
+                                className="inline-flex h-9 items-center justify-center rounded-full border border-[#DCE2EA] bg-white px-3.5 text-xs font-medium text-[#111111] transition-colors hover:bg-[#E5E7EB] disabled:opacity-50 cursor-pointer"
                               >
                                 {activatingId === p.id ? (
                                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -515,7 +515,7 @@ export function DashboardPage() {
                           <Link
                             to={`/builder/${p.id}`}
                             aria-label={`Edit ${p.displayName || p.slug}`}
-                            className="w-11 h-11 rounded-full bg-[#edeeef] hover:bg-[#e1e3e4] flex items-center justify-center text-[#000000] transition-colors"
+                            className="w-11 h-11 rounded-full bg-[#E5E7EB] hover:bg-[#DCE2EA] flex items-center justify-center text-[#202C3F] transition-colors"
                           >
                             <Edit3 className="w-4 h-4" strokeWidth={1.75} />
                           </Link>
@@ -528,7 +528,7 @@ export function DashboardPage() {
                               setConfirmName('');
                             }}
                             disabled={deletingId === p.id}
-                            className="w-11 h-11 rounded-full bg-[#edeeef] hover:bg-[#ffdad6] hover:text-[#ba1a1a] flex items-center justify-center text-[#000000] transition-colors disabled:opacity-50 cursor-pointer"
+                            className="w-11 h-11 rounded-full bg-[#E5E7EB] hover:bg-[#ffdad6] hover:text-[#ba1a1a] flex items-center justify-center text-[#202C3F] transition-colors disabled:opacity-50 cursor-pointer"
                           >
                             {deletingId === p.id ? (
                               <Loader2 className="w-4 h-4 animate-spin" />
@@ -542,7 +542,7 @@ export function DashboardPage() {
                               href={`/${p.slug || p.id}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 min-h-[44px] px-2 text-sm font-medium text-[#000000] hover:opacity-70 transition-opacity"
+                              className="inline-flex items-center gap-1 min-h-[44px] px-2 text-sm font-medium text-[#202C3F] hover:opacity-70 transition-opacity"
                             >
                               <span>Live card</span>
                               <span className="font-editorial-inline italic text-base">&#8599;</span>
@@ -571,7 +571,7 @@ export function DashboardPage() {
           <div className="space-y-5">
             <p className="text-sm text-[#46464a]">
               Type{' '}
-              <span className="font-semibold text-[#000000]">{deleteTarget?.name}</span> to
+              <span className="font-semibold text-[#202C3F]">{deleteTarget?.name}</span> to
               confirm deletion.
             </p>
 
@@ -582,7 +582,7 @@ export function DashboardPage() {
                 onChange={(e) => setConfirmName(e.target.value)}
                 placeholder={deleteTarget?.name || ''}
                 aria-label="Confirm profile name"
-                className="w-full bg-transparent border-0 border-b border-[#c7c6ca] focus:border-[#000000] py-2.5 px-0 text-base text-[#000000] placeholder:text-[#c7c6ca] focus:outline-none transition-colors"
+                className="w-full bg-transparent border-0 border-b border-[#CBD5E1] focus:border-[#202C3F] py-2.5 px-0 text-base text-[#202C3F] placeholder:text-[#CBD5E1] focus:outline-none transition-colors"
               />
             </div>
 
@@ -593,7 +593,7 @@ export function DashboardPage() {
                   setDeleteTarget(null);
                   setConfirmName('');
                 }}
-                className="min-h-[44px] px-6 py-2.5 rounded-full bg-[#e7e8e9] text-[#000000] text-sm font-medium hover:bg-[#e1e3e4] transition-colors cursor-pointer"
+                className="min-h-[44px] px-6 py-2.5 rounded-full bg-[#e7e8e9] text-[#202C3F] text-sm font-medium hover:bg-[#DCE2EA] transition-colors cursor-pointer"
               >
                 Cancel
               </button>

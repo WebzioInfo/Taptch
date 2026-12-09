@@ -46,8 +46,8 @@ export const ObsidianSplitTemplate: React.FC<{ profile: ProfileRenderData }> = (
               <div className="w-10 h-1 bg-[#A3E635]" />
               {d.ownerName && (
                 <h1
-                  className="text-[28px] font-extrabold tracking-tight text-[#FAFAFA] leading-[1.08] break-words"
-                  style={{ fontFamily: "'Syne', sans-serif" }}
+                  className="text-[26px] font-semibold tracking-[-0.02em] text-[#FAFAFA] leading-[1.14] break-words"
+                  style={{ fontFamily: "'Manrope', 'Inter', system-ui, -apple-system, sans-serif" }}
                 >
                   {d.ownerName}
                 </h1>
@@ -88,8 +88,8 @@ export const ObsidianSplitTemplate: React.FC<{ profile: ProfileRenderData }> = (
           <button
             type="button"
             onClick={() => downloadBusinessVCard(d)}
-            className="w-full h-12 rounded-lg bg-[#A3E635] text-[#09090B] font-extrabold text-[15px] tracking-tight flex items-center justify-center gap-2 cursor-pointer"
-            style={{ fontFamily: "'Syne', sans-serif" }}
+            className="w-full h-12 rounded-lg bg-[#A3E635] text-[#09090B] font-semibold text-[15px] tracking-[-0.01em] flex items-center justify-center gap-2 cursor-pointer"
+            style={{ fontFamily: "'Manrope', 'Inter', system-ui, -apple-system, sans-serif" }}
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
               <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -145,7 +145,7 @@ export const ObsidianSplitTemplate: React.FC<{ profile: ProfileRenderData }> = (
         {d.about && (
           <section className="pt-5 border-t border-[#27272A] space-y-2">
             <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#A3E635]">
-              {nextNum()} // About
+              {nextNum()} About
             </h2>
             <p className="text-[15px] text-[#E4E4E7] leading-relaxed whitespace-pre-line">{d.about}</p>
           </section>
@@ -155,7 +155,7 @@ export const ObsidianSplitTemplate: React.FC<{ profile: ProfileRenderData }> = (
         {d.companyName && (
           <section className="pt-5 border-t border-[#27272A] space-y-2.5">
             <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#A3E635]">
-              {nextNum()} // Company Information
+              {nextNum()} Company Information
             </h2>
             <div className="rounded-xl bg-[#18181B] border border-[#27272A] p-3.5 flex items-center gap-3">
               <div
@@ -182,7 +182,7 @@ export const ObsidianSplitTemplate: React.FC<{ profile: ProfileRenderData }> = (
         {hasCoordinates && (
           <section className="pt-5 border-t border-[#27272A] space-y-2.5">
             <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#A3E635]">
-              {nextNum()} // Direct Coordinates
+              {nextNum()} Direct Coordinates
             </h2>
             <dl className="divide-y divide-[#18181B] text-[14px]">
               {d.address && (
@@ -225,7 +225,7 @@ export const ObsidianSplitTemplate: React.FC<{ profile: ProfileRenderData }> = (
         {d.branches.length > 0 && (
           <section className="pt-5 border-t border-[#27272A] space-y-3">
             <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#A3E635]">
-              {nextNum()} // Branches
+              {nextNum()} Branches
             </h2>
             <div className="space-y-2.5">
               {d.branches.map((b, idx) => (
@@ -247,7 +247,7 @@ export const ObsidianSplitTemplate: React.FC<{ profile: ProfileRenderData }> = (
         {d.ventures.length > 0 && (
           <section className="pt-5 border-t border-[#27272A] space-y-3">
             <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#A3E635]">
-              {nextNum()} // Ventures
+              {nextNum()} Ventures
             </h2>
             <div className="space-y-3">
               {d.ventures.map((v, idx) => (
@@ -276,7 +276,7 @@ export const ObsidianSplitTemplate: React.FC<{ profile: ProfileRenderData }> = (
         {d.catalogue.length > 0 && (
           <section className="pt-5 border-t border-[#27272A] space-y-3">
             <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#A3E635]">
-              {nextNum()} // Products &amp; Catalogue
+              {nextNum()} Products &amp; Catalogue
             </h2>
             <div className="space-y-2.5">
               {d.catalogue.map((item, idx) => (
@@ -374,7 +374,7 @@ export const ObsidianSplitTemplate: React.FC<{ profile: ProfileRenderData }> = (
         {d.businessHours.length > 0 && (
           <section className="pt-5 border-t border-[#27272A] space-y-2.5">
             <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#A3E635]">
-              {nextNum()} // Business Hours
+              {nextNum()} Business Hours
             </h2>
             <dl className="divide-y divide-[#18181B] text-[13px]">
               {d.businessHours.map((h, idx) => (
@@ -393,7 +393,7 @@ export const ObsidianSplitTemplate: React.FC<{ profile: ProfileRenderData }> = (
         {(d.gstNumber || d.industry || d.foundedYear) && (
           <section className="pt-5 border-t border-[#27272A] space-y-2.5">
             <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#A3E635]">
-              {nextNum()} // Registration
+              {nextNum()} Registration
             </h2>
             <dl className="divide-y divide-[#18181B] text-[13px]">
               {d.gstNumber && (

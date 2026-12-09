@@ -34,7 +34,7 @@ export const LANDING_FALLBACK_PRODUCTS: LandingProduct[] = [
     description: 'Lightweight everyday matte black PVC card engineered for instant contactless sharing.',
     imageUrl: '/products/pvc-black.svg',
     variants: [
-      { id: 'var_pvc_black', name: 'Black', color: '#000000', finish: 'solid-matte', price: 1499, imageUrl: '/products/pvc-black.svg' },
+      { id: 'var_pvc_black', name: 'Black', color: '#202C3F', finish: 'solid-matte', price: 1499, imageUrl: '/products/pvc-black.svg' },
     ],
   },
   {
@@ -60,7 +60,7 @@ export const LANDING_FALLBACK_PRODUCTS: LandingProduct[] = [
     description: 'Anodized matte black metal construction with substantial weight and precision finish.',
     imageUrl: '/products/metal-black.svg',
     variants: [
-      { id: 'var_metal_black', name: 'Black', color: '#000000', finish: 'anodized-matte', price: 2499, imageUrl: '/products/metal-black.svg' },
+      { id: 'var_metal_black', name: 'Black', color: '#202C3F', finish: 'anodized-matte', price: 2499, imageUrl: '/products/metal-black.svg' },
     ],
   },
   {
