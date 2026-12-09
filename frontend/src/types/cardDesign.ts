@@ -25,6 +25,7 @@ export interface CardDesignFront {
   casing: CardCasing;
   spacing: CardSpacing;
   foil: CardFoilFinish;
+  textColor?: string;
   name: string;
   title: string;
   extra: string;

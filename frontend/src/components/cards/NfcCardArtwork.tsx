@@ -182,6 +182,9 @@ export const NfcCardArtwork: React.FC<NfcCardArtworkProps> = ({
   const titleLen = design.front.title.trim().length;
   const titleFontSize = titleLen > 35 ? 20 : titleLen > 24 ? 22 : 24;
 
+  const primaryTextColor = design.front.textColor || resolvedTheme.primaryText;
+  const secondaryTextColor = design.front.textColor || resolvedTheme.secondaryText;
+
   const isSignature = design.front.template === 'signature-identity';
   const brandWord = `${defaultBrandConfig.name.toLowerCase()}.`;
 
@@ -284,7 +287,7 @@ export const NfcCardArtwork: React.FC<NfcCardArtworkProps> = ({
 
               <h2
                 style={{
-                  color: resolvedTheme.primaryText,
+                  color: primaryTextColor,
                   fontFamily: design.front.fontFamily,
                   fontSize: `${nameFontSize}px`,
                   lineHeight: 1.15,
@@ -298,7 +301,7 @@ export const NfcCardArtwork: React.FC<NfcCardArtworkProps> = ({
               {design.front.title && (
                 <p
                   style={{
-                    color: resolvedTheme.secondaryText,
+                    color: secondaryTextColor,
                     fontFamily: design.front.fontFamily,
                     fontSize: `${titleFontSize}px`,
                     textTransform: isUpper ? 'uppercase' : 'none',
@@ -312,7 +315,7 @@ export const NfcCardArtwork: React.FC<NfcCardArtworkProps> = ({
               {design.front.extra && (
                 <p
                   style={{
-                    color: resolvedTheme.secondaryText,
+                    color: secondaryTextColor,
                     fontFamily: design.front.fontFamily,
                     fontSize: '21px',
                     letterSpacing: '0.12em',
@@ -401,7 +404,7 @@ export const NfcCardArtwork: React.FC<NfcCardArtworkProps> = ({
             {/* Back Bottom: Subtle brand mark */}
             <div className="relative z-10 w-full flex items-center justify-center h-[36px]">
               <span
-                style={{ color: resolvedTheme.secondaryText }}
+                style={{ color: secondaryTextColor }}
                 className="text-[24px] font-medium tracking-[-0.03em] lowercase opacity-65"
               >
                 {brandWord}

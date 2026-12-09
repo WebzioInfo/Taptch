@@ -52,6 +52,36 @@ const FOIL_OPTIONS: Array<{ id: CardFoilFinish; label: string }> = [
   { id: 'rose-gold', label: 'Rose Gold' },
 ];
 
+const TEXT_COLOUR_PRESETS: Array<{ label: string; hex: string }> = [
+  { label: 'Black', hex: '#111111' },
+  { label: 'White', hex: '#FFFFFF' },
+  { label: 'Charcoal', hex: '#333333' },
+  { label: 'Gold', hex: '#C6A15B' },
+  { label: 'Silver', hex: '#A7A9AC' },
+  { label: 'Navy', hex: '#172B4D' },
+  { label: 'Maroon', hex: '#702D3A' },
+  { label: 'Royal Blue', hex: '#2457C5' },
+];
+
+function parseHexLuminance(hex: string): number | null {
+  const clean = hex.trim().replace(/^#/, '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const toLinear = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+function getContrastRatio(hexA: string, hexB: string): number {
+  const l1 = parseHexLuminance(hexA);
+  const l2 = parseHexLuminance(hexB);
+  if (l1 === null || l2 === null) return 21;
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 interface SimpleCardStudioProps {
   product?: any;
   selectedVariant?: any;
@@ -87,6 +117,7 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
   const [templateStyle, setTemplateStyle] = useState<'executive-minimal' | 'signature-identity'>('executive-minimal');
   const [selectedFont, setSelectedFont] = useState<string>(BUSINESS_CARD_FONTS[0].family);
   const [foilFinish, setFoilFinish] = useState<CardFoilFinish>(variantTheme.defaultFoil);
+  const [textColor, setTextColor] = useState<string>('');
   const [name, setName] = useState('ALEX VANCE');
   const [title, setTitle] = useState('FOUNDER & MANAGING DIRECTOR');
   const [extra, setExtra] = useState('+91 98765 43210');
@@ -146,6 +177,7 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
     setIsUpperCase(restored.front.casing === 'uppercase');
     setTrackingMode(restored.front.spacing);
     setFoilFinish(restored.front.foil);
+    setTextColor(restored.front.textColor || '');
   }, [product?.id, urlDraftId]);
 
   useEffect(() => {
@@ -174,6 +206,7 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
         casing: isUpperCase ? 'uppercase' : 'title',
         spacing: trackingMode,
         foil: foilFinish,
+        textColor: textColor || undefined,
         name,
         title,
         extra,
@@ -204,6 +237,7 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
       isUpperCase,
       trackingMode,
       foilFinish,
+      textColor,
       name,
       title,
       extra,
@@ -263,6 +297,7 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
     setTemplateStyle('executive-minimal');
     setSelectedFont(BUSINESS_CARD_FONTS[0].family);
     setFoilFinish(variantTheme.defaultFoil);
+    setTextColor('');
     setIsUpperCase(true);
     setTrackingMode('wide');
     setActiveSide('front');
@@ -610,10 +645,80 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
             </div>
           </div>
 
+          <div className="py-6 space-y-3 border-b border-[#e1e3e4]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#5f5e61]">
+                03 · Text Colour
+              </span>
+              {textColor && (
+                <button
+                  type="button"
+                  onClick={() => setTextColor('')}
+                  className="text-[11px] font-medium text-[#5f5e61] hover:text-[#202C3F] underline underline-offset-2 cursor-pointer"
+                >
+                  Reset to Default
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              {TEXT_COLOUR_PRESETS.map((preset) => {
+                const effective = (textColor || variantTheme.primaryText).toUpperCase();
+                const isSelected = effective === preset.hex.toUpperCase();
+                return (
+                  <button
+                    key={preset.hex}
+                    type="button"
+                    title={`${preset.label} (${preset.hex})`}
+                    aria-label={`${preset.label} ${preset.hex}`}
+                    aria-pressed={isSelected}
+                    onClick={() => setTextColor(preset.hex)}
+                    className={`w-7 h-7 rounded-full border transition-transform cursor-pointer flex items-center justify-center ${
+                      isSelected
+                        ? 'ring-2 ring-[#202C3F] ring-offset-2 scale-105 border-[#202C3F]/40'
+                        : 'border-black/20 hover:scale-105'
+                    }`}
+                    style={{ backgroundColor: preset.hex }}
+                  >
+                    {isSelected && (
+                      <Check
+                        className={`w-3.5 h-3.5 ${
+                          preset.hex.toUpperCase() === '#FFFFFF' || preset.hex.toUpperCase() === '#A7A9AC'
+                            ? 'text-[#111111]'
+                            : 'text-white'
+                        }`}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+
+              <label
+                className="inline-flex items-center gap-2 rounded-full border border-[#e1e3e4] bg-white px-2.5 py-1 text-[11px] font-mono text-[#191c1d] cursor-pointer hover:border-[#202C3F]"
+                title="Pick custom HEX colour"
+              >
+                <input
+                  type="color"
+                  aria-label="Custom text colour picker"
+                  value={(textColor || variantTheme.primaryText).slice(0, 7)}
+                  onChange={(e) => setTextColor(e.target.value.toUpperCase())}
+                  className="w-4 h-4 p-0 border-0 bg-transparent cursor-pointer"
+                />
+                <span>{(textColor || variantTheme.primaryText).toUpperCase()}</span>
+              </label>
+            </div>
+
+            {getContrastRatio(textColor || variantTheme.primaryText, variantTheme.background) < 3 && (
+              <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                Low contrast against this card surface — text may be harder to read.
+              </p>
+            )}
+          </div>
+
           <div className="py-6 space-y-4">
             <div>
               <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#5f5e61] block mb-1">
-                03 · Cardholder
+                04 · Cardholder
               </span>
               <h3 className="text-base font-medium text-[#000000]">Laser debossed details</h3>
             </div>
