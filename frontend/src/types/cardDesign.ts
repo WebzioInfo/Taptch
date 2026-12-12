@@ -540,3 +540,51 @@ export function parseOrderSnapshotToCardDesign(source: any): CardDesign | null {
 
   return null;
 }
+
+/**
+ * Strict parser for order snapshots that NEVER invents a default placeholder card
+ * when an order item has no saved design data.
+ */
+export function parseSavedOrderSnapshotToCardDesign(source: any): CardDesign | null {
+  if (!source) return null;
+  const rawJson =
+    source.designSnapshotJson ??
+    source.designSnapshot ??
+    source.customDesign ??
+    source.frontCanvasJson;
+
+  let parsed = rawJson;
+  if (typeof rawJson === 'string') {
+    try {
+      parsed = JSON.parse(rawJson);
+    } catch {
+      parsed = null;
+    }
+  }
+
+  if (parsed && typeof parsed === 'object') {
+    const obj = parsed as Record<string, unknown>;
+    if (!obj.front && !obj.simpleCard && typeof obj.frontCanvasJson === 'string' && obj.frontCanvasJson.trim().length > 2) {
+      try {
+        const inner = JSON.parse(obj.frontCanvasJson);
+        if (inner && typeof inner === 'object') {
+          const innerDesign = normalizeLegacySimpleDraft(inner);
+          if (innerDesign) return innerDesign;
+        }
+      } catch {
+        // Ignore invalid inner frontCanvasJson
+      }
+    }
+    const hasRealContent = Boolean(
+      obj.front ||
+        obj.simpleCard ||
+        (typeof obj.frontCanvasJson === 'string' && obj.frontCanvasJson.trim().length > 2) ||
+        (typeof obj.cardName === 'string' && obj.cardName.trim().length > 0),
+    );
+    if (!hasRealContent) return null;
+  } else {
+    return null;
+  }
+
+  return normalizeLegacySimpleDraft(parsed);
+}

@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run build",
     "test": "vitest run",
-    "migrate:uploads": "ts-node -r tsconfig-paths/register src/scripts/migrate-local-uploads-to-cloudinary.ts"
+    "migrate:uploads": "ts-node -r tsconfig-paths/register src/scripts/migrate-local-uploads-to-cloudinary.ts",
+    "backfill:order-snapshots": "ts-node -r tsconfig-paths/register src/scripts/backfill-order-design-snapshots.ts",
+    "migrate:product-images": "ts-node -r tsconfig-paths/register src/scripts/migrate-product-images.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.16",

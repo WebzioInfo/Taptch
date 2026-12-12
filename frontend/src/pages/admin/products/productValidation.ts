@@ -1,31 +1,21 @@
 import type { ProductFormValues } from './types';
 
-const HEX_REGEX = /^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/;
-
-export function normalizeHexColor(val: string): string {
-  const trimmed = val.trim();
-  if (trimmed.length === 4) {
-    return (
-      '#' +
-      trimmed[1] +
-      trimmed[1] +
-      trimmed[2] +
-      trimmed[2] +
-      trimmed[3] +
-      trimmed[3]
-    ).toUpperCase();
-  }
-  return trimmed.toUpperCase();
-}
+export const PRODUCT_IMAGE_MAX_COUNT = 8;
+export const PRODUCT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+export const PRODUCT_IMAGE_ALLOWED_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+]);
 
 export function isValidProductImageUrl(val: string): boolean {
   const trimmed = val.trim();
-  if (!trimmed) return true;
+  if (!trimmed) return false;
   const lower = trimmed.toLowerCase();
   if (lower.startsWith('javascript:') || lower.startsWith('data:')) {
     return false;
   }
-  if (trimmed.startsWith('/products/')) {
+  if (trimmed.startsWith('/products/') || trimmed.startsWith('/assets/')) {
     return trimmed.length > '/products/'.length;
   }
   try {
@@ -59,16 +49,6 @@ export function validateProductForm(values: ProductFormValues): Record<string, s
     errors.basePrice = 'Price must be at most ₹10,00,000.';
   }
 
-  if (!values.colorName.trim()) {
-    errors.colorName = 'Colour name is required.';
-  } else if (values.colorName.trim().length > 64) {
-    errors.colorName = 'Colour name must be at most 64 characters.';
-  }
-
-  if (!HEX_REGEX.test(values.color.trim())) {
-    errors.color = 'Colour hex must be #RRGGBB or #RGB.';
-  }
-
   const desc = values.description.trim();
   if (desc.length < 2) {
     errors.description = 'Description must be at least 2 characters.';
@@ -76,8 +56,10 @@ export function validateProductForm(values: ProductFormValues): Record<string, s
     errors.description = 'Description must be at most 2000 characters.';
   }
 
-  if (!isValidProductImageUrl(values.imageUrl)) {
-    errors.imageUrl = 'Image URL must be a valid http(s) URL or /products/ path.';
+  if (values.images.length > PRODUCT_IMAGE_MAX_COUNT) {
+    errors.images = `At most ${PRODUCT_IMAGE_MAX_COUNT} images allowed per product.`;
+  } else if (values.images.some((img) => !isValidProductImageUrl(img.url))) {
+    errors.images = 'One or more image URLs are invalid.';
   }
 
   return errors;

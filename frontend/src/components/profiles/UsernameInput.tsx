@@ -116,20 +116,17 @@ export function UsernameInput({
       </div>
 
       <div
-        className={`flex items-center justify-between rounded-full px-4 min-h-[44px] transition-all ${
+        className={`flex items-center justify-between rounded-lg px-3 h-9 ${
           isLocked
             ? 'bg-[#e7e8e9] opacity-80'
             : hasError || status === 'unavailable'
-              ? 'bg-[#ffdad6]/30 ring-1 ring-[#ba1a1a]'
+              ? 'bg-[#ffdad6]/30 border border-[#ba1a1a]'
               : status === 'available'
-                ? 'bg-[#ffffff] ring-1 ring-[#166534]/40'
-                : 'bg-[#ffffff] ring-1 ring-[#CBD5E1] focus-within:ring-2 focus-within:ring-[#202C3F]'
+                ? 'bg-[#ffffff] border border-[#166534]/40'
+                : 'bg-[#ffffff] border border-[#CBD5E1]'
         }`}
       >
         <div className="flex items-center w-full min-w-0">
-          <span className="text-[15px] text-[#4B4B4B] font-mono select-none shrink-0">
-            taptch.com/
-          </span>
           <input
             type="text"
             value={value}
@@ -142,7 +139,7 @@ export function UsernameInput({
             }}
             placeholder={placeholder}
             aria-label="Profile Username"
-            className="w-full px-1 py-2.5 text-[15px] font-medium text-[#202C3F] bg-transparent border-0 shadow-none focus:outline-none focus:ring-0 focus:shadow-none disabled:cursor-not-allowed"
+            className="w-full py-1 text-[13px] font-medium text-[#202C3F] bg-transparent border-0 shadow-none focus:outline-none focus:ring-0 focus:shadow-none disabled:cursor-not-allowed"
           />
         </div>
         <div className="flex items-center shrink-0 ml-2">
@@ -153,12 +150,9 @@ export function UsernameInput({
         </div>
       </div>
 
-      {/* Live Public URL Preview & Availability */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
-        <span className="font-mono text-[#4B4B4B] truncate">
-          Public URL: <strong className="text-[#202C3F] font-medium">{publicUrl}</strong>
-        </span>
-        {feedback && (
+      {/* Availability Feedback */}
+      {feedback && (
+        <div className="flex items-center justify-end px-1 text-xs">
           <span
             className={
               status === 'unavailable'
@@ -170,8 +164,8 @@ export function UsernameInput({
           >
             {feedback}
           </span>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

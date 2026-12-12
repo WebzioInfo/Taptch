@@ -14,6 +14,10 @@ import { buildCardUrl } from '../cards/card-serializer';
 import { normalizeAccountType, resolveUserAccountType } from '../auth/account-type';
 import { resolveCanonicalCardNfcUrl } from '../auth/personal-nfc';
 import {
+  extractOrderItemDesign,
+  hasRealDesignSnapshotJson,
+} from './order-design-snapshot.util';
+import {
   compileProfileTemplate,
   assertValidCompiledTemplate,
 } from '../templates/template-compiler';
@@ -23,9 +27,11 @@ import {
 } from '../templates/templates.service';
 import { RedisService } from '../../database/redis.service';
 import { ActivityLogService } from './activity-log.service';
+import { CloudinaryStorageService } from '../uploads/cloudinary-storage.service';
+import { ProductsService } from '../products/products.service';
 import { getPermissionsForRole, hasRolePermission } from '../../common/rbac/permissions';
 import * as schema from '../../database/schema';
-import { eq, desc, sql, or, ilike, and, inArray, ne, isNull } from 'drizzle-orm';
+import { eq, desc, asc, sql, or, ilike, and, inArray, ne, isNull } from 'drizzle-orm';
 import type { ActorContext, PlanTier } from '../../common/types';
 import * as crypto from 'crypto';
 import {
@@ -135,6 +141,8 @@ export class AdminService {
     private dbService: DatabaseService,
     @Optional() private redisService?: RedisService,
     @Optional() private activityLogService?: ActivityLogService,
+    @Optional() private cloudinaryStorage?: CloudinaryStorageService,
+    @Optional() private productsService?: ProductsService,
   ) { }
 
   async getPlatformStats() {
@@ -1032,8 +1040,36 @@ export class AdminService {
         };
       });
 
+    // Batch-fetch linked card_designs ONLY for legacy items missing a real snapshot
+    const fallbackDesignIds = Array.from(
+      new Set(
+        rawItems
+          .filter((it) => it.designId && !hasRealDesignSnapshotJson(it.designSnapshotJson))
+          .map((it) => it.designId)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    );
+    const fallbackDesignsMap = new Map<string, typeof schema.cardDesigns.$inferSelect>();
+    if (fallbackDesignIds.length > 0) {
+      const designs = await this.dbService.db
+        .select()
+        .from(schema.cardDesigns)
+        .where(inArray(schema.cardDesigns.id, fallbackDesignIds));
+      for (const d of designs) {
+        fallbackDesignsMap.set(d.id, d);
+      }
+    }
+
     const items = rawItems.map((it) => {
       const prod = productsMap.get(it.productId) || null;
+      const linkedDesign = it.designId ? fallbackDesignsMap.get(it.designId) || null : null;
+      const extracted = extractOrderItemDesign({
+        orderItem: it,
+        linkedDesign,
+        product: prod,
+        orderMaterial: order.material,
+      });
+
       let parsedSnapshot: Record<string, unknown> | null = null;
       if (it.designSnapshotJson) {
         try {
@@ -1056,6 +1092,10 @@ export class AdminService {
         imageUrl: it.previewFrontUrl || it.designPreviewUrl || prod?.imageUrl || null,
         attachedProfile: it.profileId ? profilesMap.get(it.profileId) || null : null,
         cards: itemCards,
+        hasSavedDesign: extracted.hasSavedDesign,
+        designSnapshot: extracted.designSnapshot,
+        enteredFields: extracted.enteredFields,
+        assets: extracted.assets,
         customization: parsedSnapshot
           ? {
             cardName: typeof parsedSnapshot.cardName === 'string' ? parsedSnapshot.cardName : null,
@@ -3837,13 +3877,104 @@ export class AdminService {
     else if (options?.sort === 'price-desc') orderByClause = desc(schema.cardProducts.basePrice);
     else if (options?.sort === 'name-asc') orderByClause = schema.cardProducts.name;
 
-    const items = await this.dbService.db
+    const rows = await this.dbService.db
       .select()
       .from(schema.cardProducts)
       .where(whereClause)
       .orderBy(orderByClause);
 
+    const productIds = rows.map((p) => p.id);
+    const imagesByProduct = new Map<
+      string,
+      Array<{ id: string; url: string; storageKey: string | null; position: number; isPrimary: boolean }>
+    >();
+    if (productIds.length > 0) {
+      const allImgs = await this.dbService.db
+        .select()
+        .from(schema.productImages)
+        .where(inArray(schema.productImages.productId, productIds))
+        .orderBy(asc(schema.productImages.position));
+      for (const img of allImgs) {
+        const list = imagesByProduct.get(img.productId) || [];
+        list.push({
+          id: img.id,
+          url: img.url,
+          storageKey: img.storageKey ?? null,
+          position: img.position,
+          isPrimary: img.isPrimary,
+        });
+        imagesByProduct.set(img.productId, list);
+      }
+    }
+
+    const items = rows.map((p) => {
+      const imgs = imagesByProduct.get(p.id) || [];
+      return {
+        ...p,
+        imageUrl: imgs[0]?.url || p.imageUrl || null,
+        images: imgs,
+      };
+    });
+
     return { items, total: items.length };
+  }
+
+  private async validateProductImageOwnership(
+    tx: any,
+    images: Array<{ url: string; storageKey?: string | null }>,
+    actor: ActorContext,
+    existingProductImages: Array<{ storageKey: string | null }> = [],
+  ) {
+    const existingKeys = new Set(
+      existingProductImages.map((img) => img.storageKey).filter((k): k is string => Boolean(k)),
+    );
+    const keysToVerify = Array.from(
+      new Set(
+        images
+          .map((img) => img.storageKey)
+          .filter((k): k is string => Boolean(k) && !existingKeys.has(k)),
+      ),
+    );
+    if (keysToVerify.length === 0) return;
+
+    const assets = await tx
+      .select({
+        storageKey: schema.mediaAssets.storageKey,
+        ownerId: schema.mediaAssets.ownerId,
+      })
+      .from(schema.mediaAssets)
+      .where(inArray(schema.mediaAssets.storageKey, keysToVerify));
+
+    const assetMap = new Map<string, string>();
+    for (const a of assets) {
+      if (a.storageKey) assetMap.set(a.storageKey, a.ownerId);
+    }
+
+    for (const key of keysToVerify) {
+      const ownerId = assetMap.get(key);
+      if (ownerId && ownerId !== actor.userId && actor.role !== 'super_admin' && actor.role !== 'admin') {
+        throw new ForbiddenException('You do not own one or more uploaded image keys.');
+      }
+    }
+  }
+
+  private async cleanupUnreferencedProductImages(storageKeys: string[]) {
+    if (!this.cloudinaryStorage || storageKeys.length === 0) return;
+    for (const key of Array.from(new Set(storageKeys))) {
+      if (!key) continue;
+      try {
+        const [stillUsedInProductImages] = await this.dbService.db
+          .select({ id: schema.productImages.id })
+          .from(schema.productImages)
+          .where(eq(schema.productImages.storageKey, key))
+          .limit(1);
+        if (stillUsedInProductImages) continue;
+
+        await this.cloudinaryStorage.deleteByPublicId(key);
+      } catch {
+        // Best-effort cleanup only
+      }
+    }
   }
 
   async createProductAdmin(
@@ -3851,289 +3982,415 @@ export class AdminService {
       name: string;
       material: 'pvc' | 'metal';
       finish?: string;
-      colorName: string;
-      color: string;
+      colorName?: string | null;
+      color?: string | null;
       basePrice: number;
       description: string;
-      imageUrl?: string;
+      imageUrl?: string | null;
+      images?: Array<{ id?: string; url: string; storageKey?: string | null }>;
       stockStatus?: 'IN_STOCK' | 'OUT_OF_STOCK';
       isActive?: boolean;
     },
     actor: ActorContext,
   ) {
-    return this.dbService.db.transaction(async (tx: any) => {
-      const id = `prod_${crypto.randomUUID().slice(0, 8)}`;
-      const slug = `${body.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${id.slice(-4)}`;
-      const [created] = await tx
-        .insert(schema.cardProducts)
-        .values({
-          id,
-          name: body.name.trim(),
-          slug,
-          description: body.description.trim(),
-          basePrice: body.basePrice,
-          material: body.material,
+      const result = await this.dbService.db.transaction(async (tx: any) => {
+        const id = `prod_${crypto.randomUUID().slice(0, 8)}`;
+        const slug = `${body.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${id.slice(-4)}`;
+
+        const normalizedImages =
+          Array.isArray(body.images) && body.images.length > 0
+            ? body.images.slice(0, 8).map((img, idx) => ({
+              id: img.id || `pimg_${crypto.randomUUID().slice(0, 12)}`,
+              productId: id,
+              url: img.url.trim(),
+              storageKey: img.storageKey?.trim() || null,
+              position: idx,
+              isPrimary: idx === 0,
+            }))
+            : body.imageUrl?.trim()
+              ? [
+                {
+                  id: `pimg_${crypto.randomUUID().slice(0, 12)}`,
+                  productId: id,
+                  url: body.imageUrl.trim(),
+                  storageKey: null,
+                  position: 0,
+                  isPrimary: true,
+                },
+              ]
+              : [];
+
+        await this.validateProductImageOwnership(tx, normalizedImages, actor);
+
+        const primaryImageUrl = normalizedImages[0]?.url || null;
+        const fallbackVariantName =
+          body.colorName?.trim() || body.finish?.trim() || body.name.trim();
+
+        const [created] = await tx
+          .insert(schema.cardProducts)
+          .values({
+            id,
+            name: body.name.trim(),
+            slug,
+            description: body.description.trim(),
+            basePrice: body.basePrice,
+            material: body.material,
+            finish: body.finish || 'solid-matte',
+            colorName: body.colorName?.trim() || null,
+            color: body.color?.trim() || null,
+            imageUrl: primaryImageUrl,
+            stockStatus: body.stockStatus || 'IN_STOCK',
+            isActive: body.isActive !== undefined ? body.isActive : true,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          })
+          .returning();
+
+        if (normalizedImages.length > 0) {
+          await tx.insert(schema.productImages).values(normalizedImages);
+        }
+
+        // Auto-create a default 1:1 variant so newly created products work seamlessly in variant-aware flows
+        await tx.insert(schema.cardProductVariants).values({
+          id: `var_${id.replace(/^prod_/, '')}`,
+          productId: id,
+          name: fallbackVariantName,
+          color: body.color?.trim() || null,
           finish: body.finish || 'solid-matte',
-          colorName: body.colorName.trim(),
-          color: body.color.trim(),
-          imageUrl: body.imageUrl?.trim() || null,
-          stockStatus: body.stockStatus || 'IN_STOCK',
-          isActive: body.isActive !== undefined ? body.isActive : true,
+          price: body.basePrice,
+          imageUrl: primaryImageUrl,
           createdAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .returning();
+        }).onConflictDoNothing();
 
-      // Auto-create a default 1:1 variant so newly created products work seamlessly in variant-aware flows
-      await tx.insert(schema.cardProductVariants).values({
-        id: `var_${id.replace(/^prod_/, '')}`,
-        productId: id,
-        name: body.colorName.trim(),
-        color: body.color.trim(),
-        finish: body.finish || 'solid-matte',
-        price: body.basePrice,
-        imageUrl: body.imageUrl?.trim() || null,
-        createdAt: new Date(),
-      }).onConflictDoNothing();
+        if (this.activityLogService) {
+          await this.activityLogService.record(
+            {
+              actorId: actor.userId,
+              actorRole: actor.role,
+              action: 'admin:product_create',
+              resourceType: 'card_product',
+              resourceId: id,
+              after: { ...created, images: normalizedImages },
+            },
+            tx,
+          );
+        }
 
-      if (this.activityLogService) {
-        await this.activityLogService.record(
-          {
-            actorId: actor.userId,
-            actorRole: actor.role,
-            action: 'admin:product_create',
-            resourceType: 'card_product',
-            resourceId: id,
-            after: created,
-          },
-          tx,
-        );
-      }
+        return { ...created, images: normalizedImages };
+      });
 
-      return created;
-    });
-  }
+      this.productsService?.invalidateCache();
+      return result;
+    }
 
   async updateProductAdmin(
-    productId: string,
-    body: {
+      productId: string,
+      body: {
       name?: string;
       material?: 'pvc' | 'metal';
       finish?: string;
-      colorName?: string;
-      color?: string;
+      colorName?: string | null;
+      color?: string | null;
       basePrice?: number;
       description?: string;
       imageUrl?: string | null;
+      images?: Array<{ id?: string; url: string; storageKey?: string | null }>;
       stockStatus?: 'IN_STOCK' | 'OUT_OF_STOCK';
       isActive?: boolean;
     },
-    actor: ActorContext,
-  ) {
-    return this.dbService.db.transaction(async (tx: any) => {
-      const [existing] = await tx
-        .select()
-        .from(schema.cardProducts)
-        .where(eq(schema.cardProducts.id, productId))
-        .limit(1);
+      actor: ActorContext,
+    ) {
+        let removedStorageKeys: string[] = [];
+        const result = await this.dbService.db.transaction(async (tx: any) => {
+          const [existing] = await tx
+            .select()
+            .from(schema.cardProducts)
+            .where(eq(schema.cardProducts.id, productId))
+            .limit(1);
 
-      if (!existing) {
-        throw new NotFoundException(`Product ${productId} not found.`);
+          if (!existing) {
+            throw new NotFoundException(`Product ${productId} not found.`);
+          }
+
+          const existingImages = await tx
+            .select()
+            .from(schema.productImages)
+            .where(eq(schema.productImages.productId, productId))
+            .orderBy(asc(schema.productImages.position));
+
+          let finalImages = existingImages.map((img: any) => ({
+            id: img.id,
+            productId: img.productId,
+            url: img.url,
+            storageKey: img.storageKey ?? null,
+            position: img.position,
+            isPrimary: img.isPrimary,
+          }));
+
+          let nextImageUrl: string | null = existing.imageUrl;
+
+          if (body.images !== undefined) {
+            const nextList = body.images.slice(0, 8).map((img, idx) => ({
+              id: img.id || `pimg_${crypto.randomUUID().slice(0, 12)}`,
+              productId,
+              url: img.url.trim(),
+              storageKey: img.storageKey?.trim() || null,
+              position: idx,
+              isPrimary: idx === 0,
+            }));
+
+            await this.validateProductImageOwnership(tx, nextList, actor, existingImages);
+
+            const nextKeys = new Set(
+              nextList.map((img) => img.storageKey).filter((k): k is string => Boolean(k)),
+            );
+            removedStorageKeys = existingImages
+              .map((img: any) => img.storageKey)
+              .filter((k: unknown): k is string => typeof k === 'string' && Boolean(k) && !nextKeys.has(k));
+
+            await tx.delete(schema.productImages).where(eq(schema.productImages.productId, productId));
+            if (nextList.length > 0) {
+              await tx.insert(schema.productImages).values(nextList);
+            }
+
+            finalImages = nextList;
+            nextImageUrl = nextList[0]?.url || null;
+          } else if (body.imageUrl !== undefined) {
+            nextImageUrl = body.imageUrl;
+          }
+
+          const [updated] = await tx
+            .update(schema.cardProducts)
+            .set({
+              name: body.name !== undefined ? body.name.trim() : existing.name,
+              material: body.material ?? existing.material,
+              finish: body.finish ?? existing.finish,
+              colorName:
+                body.colorName !== undefined
+                  ? (body.colorName ? body.colorName.trim() : null)
+                  : existing.colorName,
+              color:
+                body.color !== undefined
+                  ? (body.color ? body.color.trim() : null)
+                  : existing.color,
+              basePrice: body.basePrice !== undefined ? body.basePrice : existing.basePrice,
+              description: body.description !== undefined ? body.description.trim() : existing.description,
+              imageUrl: nextImageUrl,
+              stockStatus: body.stockStatus ?? existing.stockStatus,
+              isActive: body.isActive !== undefined ? body.isActive : existing.isActive,
+              updatedAt: new Date(),
+            })
+            .where(eq(schema.cardProducts.id, productId))
+            .returning();
+
+          if (this.activityLogService) {
+            await this.activityLogService.record(
+              {
+                actorId: actor.userId,
+                actorRole: actor.role,
+                action: 'admin:product_update',
+                resourceType: 'card_product',
+                resourceId: productId,
+                after: { ...updated, images: finalImages },
+              },
+              tx,
+            );
+          }
+
+          return { ...updated, images: finalImages };
+        });
+
+        await this.cleanupUnreferencedProductImages(removedStorageKeys);
+        this.productsService?.invalidateCache();
+        return result;
       }
-
-      const [updated] = await tx
-        .update(schema.cardProducts)
-        .set({
-          name: body.name !== undefined ? body.name.trim() : existing.name,
-          material: body.material ?? existing.material,
-          finish: body.finish ?? existing.finish,
-          colorName: body.colorName !== undefined ? body.colorName.trim() : existing.colorName,
-          color: body.color !== undefined ? body.color.trim() : existing.color,
-          basePrice: body.basePrice !== undefined ? body.basePrice : existing.basePrice,
-          description: body.description !== undefined ? body.description.trim() : existing.description,
-          imageUrl: body.imageUrl !== undefined ? body.imageUrl : existing.imageUrl,
-          stockStatus: body.stockStatus ?? existing.stockStatus,
-          isActive: body.isActive !== undefined ? body.isActive : existing.isActive,
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.cardProducts.id, productId))
-        .returning();
-
-      if (this.activityLogService) {
-        await this.activityLogService.record(
-          {
-            actorId: actor.userId,
-            actorRole: actor.role,
-            action: 'admin:product_update',
-            resourceType: 'card_product',
-            resourceId: productId,
-            after: updated,
-          },
-          tx,
-        );
-      }
-
-      return updated;
-    });
-  }
 
   async getProductByIdAdmin(productId: string) {
-    const [existing] = await this.dbService.db
-      .select()
-      .from(schema.cardProducts)
-      .where(eq(schema.cardProducts.id, productId))
-      .limit(1);
+        const [existing] = await this.dbService.db
+          .select()
+          .from(schema.cardProducts)
+          .where(eq(schema.cardProducts.id, productId))
+          .limit(1);
 
-    if (!existing) {
-      throw new NotFoundException(`Product ${productId} not found.`);
-    }
+        if(!existing) {
+          throw new NotFoundException(`Product ${productId} not found.`);
+        }
 
-    return existing;
-  }
+        const imgs = await this.dbService.db
+          .select()
+          .from(schema.productImages)
+          .where(eq(schema.productImages.productId, productId))
+          .orderBy(asc(schema.productImages.position));
+
+        return {
+          ...existing,
+          imageUrl: imgs[0]?.url || existing.imageUrl || null,
+          images: imgs.map((img) => ({
+            id: img.id,
+            url: img.url,
+            storageKey: img.storageKey ?? null,
+            position: img.position,
+            isPrimary: img.isPrimary,
+          })),
+        };
+      }
 
   async deleteProductAdmin(productId: string, actor: ActorContext) {
-    return this.dbService.db.transaction(async (tx: any) => {
-      const [existing] = await tx
-        .select()
-        .from(schema.cardProducts)
-        .where(eq(schema.cardProducts.id, productId))
-        .limit(1);
+          let removedStorageKeys: string[] = [];
+          const result = await this.dbService.db.transaction(async (tx: any) => {
+            const [existing] = await tx
+              .select()
+              .from(schema.cardProducts)
+              .where(eq(schema.cardProducts.id, productId))
+              .limit(1);
 
-      if (!existing) {
-        throw new NotFoundException(`Product ${productId} not found.`);
+            if (!existing) {
+              throw new NotFoundException(`Product ${productId} not found.`);
+            }
+
+            const [linkedOrderItem] = await tx
+              .select({ id: schema.orderItems.id })
+              .from(schema.orderItems)
+              .where(eq(schema.orderItems.productId, productId))
+              .limit(1);
+
+            const [linkedCard] = await tx
+              .select({ id: schema.cards.id })
+              .from(schema.cards)
+              .where(eq(schema.cards.id, productId))
+              .limit(1);
+
+            if (linkedOrderItem || linkedCard) {
+              throw new ConflictException(
+                'Cannot delete product because it has existing orders or issued NFC cards. Hide it from the shop instead.',
+              );
+            }
+
+            const existingImages = await tx
+              .select({ storageKey: schema.productImages.storageKey })
+              .from(schema.productImages)
+              .where(eq(schema.productImages.productId, productId));
+            removedStorageKeys = existingImages
+              .map((img: any) => img.storageKey)
+              .filter((k: unknown): k is string => typeof k === 'string' && Boolean(k));
+
+            await tx.delete(schema.cardProducts).where(eq(schema.cardProducts.id, productId));
+
+            if (this.activityLogService) {
+              await this.activityLogService.record(
+                {
+                  actorId: actor.userId,
+                  actorRole: actor.role,
+                  action: 'admin:product_delete',
+                  resourceType: 'card_product',
+                  resourceId: productId,
+                  before: { name: existing.name },
+                },
+                tx,
+              );
+            }
+
+            return { success: true, id: productId };
+          });
+
+          await this.cleanupUnreferencedProductImages(removedStorageKeys);
+          this.productsService?.invalidateCache();
+          return result;
+        }
+
+  async getAllPaymentsAdmin(options ?: { status?: string; page?: number; pageSize?: number }) {
+          const page = Math.max(1, Number(options?.page || 1));
+          const pageSize = Math.min(100, Math.max(1, Number(options?.pageSize || 25)));
+          const offset = (page - 1) * pageSize;
+
+          const conditions = [];
+          if(options?.status && options.status !== 'ALL') {
+        conditions.push(eq(schema.payments.status, options.status as any));
       }
-
-      const [linkedOrderItem] = await tx
-        .select({ id: schema.orderItems.id })
-        .from(schema.orderItems)
-        .where(eq(schema.orderItems.productId, productId))
-        .limit(1);
-
-      const [linkedCard] = await tx
-        .select({ id: schema.cards.id })
-        .from(schema.cards)
-        .where(eq(schema.cards.id, productId))
-        .limit(1);
-
-      if (linkedOrderItem || linkedCard) {
-        throw new ConflictException(
-          'Cannot delete product because it has existing orders or issued NFC cards. Hide it from the shop instead.',
-        );
-      }
-
-      await tx.delete(schema.cardProducts).where(eq(schema.cardProducts.id, productId));
-
-      if (this.activityLogService) {
-        await this.activityLogService.record(
-          {
-            actorId: actor.userId,
-            actorRole: actor.role,
-            action: 'admin:product_delete',
-            resourceType: 'card_product',
-            resourceId: productId,
-            before: { name: existing.name },
-          },
-          tx,
-        );
-      }
-
-      return { success: true, id: productId };
-    });
-  }
-
-  async getAllPaymentsAdmin(options?: { status?: string; page?: number; pageSize?: number }) {
-    const page = Math.max(1, Number(options?.page || 1));
-    const pageSize = Math.min(100, Math.max(1, Number(options?.pageSize || 25)));
-    const offset = (page - 1) * pageSize;
-
-    const conditions = [];
-    if (options?.status && options.status !== 'ALL') {
-      conditions.push(eq(schema.payments.status, options.status as any));
-    }
     const whereClause = conditions.length > 0 ? sql`${sql.join(conditions, sql` AND `)}` : undefined;
 
-    const [countRow] = await this.dbService.db
-      .select({ total: sql<number>`count(*)` })
-      .from(schema.payments)
-      .where(whereClause);
+      const [countRow] = await this.dbService.db
+        .select({ total: sql<number>`count(*)` })
+        .from(schema.payments)
+        .where(whereClause);
 
-    const items = await this.dbService.db
-      .select({
-        id: schema.payments.id,
-        orderId: schema.payments.orderId,
-        userId: schema.payments.userId,
-        paymentMethod: schema.payments.paymentMethod,
-        amount: schema.payments.amount,
-        currency: schema.payments.currency,
-        status: schema.payments.status,
-        gatewayOrderId: schema.payments.gatewayOrderId,
-        gatewayPaymentId: schema.payments.gatewayPaymentId,
-        createdAt: schema.payments.createdAt,
-      })
-      .from(schema.payments)
-      .where(whereClause)
-      .orderBy(desc(schema.payments.createdAt))
-      .limit(pageSize)
-      .offset(offset);
+      const items = await this.dbService.db
+        .select({
+          id: schema.payments.id,
+          orderId: schema.payments.orderId,
+          userId: schema.payments.userId,
+          paymentMethod: schema.payments.paymentMethod,
+          amount: schema.payments.amount,
+          currency: schema.payments.currency,
+          status: schema.payments.status,
+          gatewayOrderId: schema.payments.gatewayOrderId,
+          gatewayPaymentId: schema.payments.gatewayPaymentId,
+          createdAt: schema.payments.createdAt,
+        })
+        .from(schema.payments)
+        .where(whereClause)
+        .orderBy(desc(schema.payments.createdAt))
+        .limit(pageSize)
+        .offset(offset);
 
-    return {
-      items: items.map((p) => ({
-        ...p,
-        isSimulated: Boolean(p.gatewayPaymentId?.startsWith('SIM_TEST_')),
-      })),
-      total: Number(countRow?.total || 0),
-      page,
-      pageSize,
-    };
-  }
+      return {
+        items: items.map((p) => ({
+          ...p,
+          isSimulated: Boolean(p.gatewayPaymentId?.startsWith('SIM_TEST_')),
+        })),
+        total: Number(countRow?.total || 0),
+        page,
+        pageSize,
+      };
+    }
 
   async getAnalyticsOverview() {
-    const [orderAgg] = await this.dbService.db
-      .select({
-        totalOrders: sql<number>`count(*)`,
-        paidOrders: sql<number>`count(*) filter (where ${schema.orders.paymentStatus} = 'PAID' and (${schema.orders.paymentReference} is null or ${schema.orders.paymentReference} not like 'SIM_TEST_%'))`,
-        simulatedOrders: sql<number>`count(*) filter (where ${schema.orders.paymentReference} like 'SIM_TEST_%')`,
-        realRevenue: sql<number>`coalesce(sum(${schema.orders.totalAmount}) filter (where ${schema.orders.paymentStatus} = 'PAID' and ${schema.orders.orderStatus} <> 'CANCELLED' and (${schema.orders.paymentReference} is null or ${schema.orders.paymentReference} not like 'SIM_TEST_%')), 0)`,
-      })
-      .from(schema.orders);
+      const [orderAgg] = await this.dbService.db
+        .select({
+          totalOrders: sql<number>`count(*)`,
+          paidOrders: sql<number>`count(*) filter (where ${schema.orders.paymentStatus} = 'PAID' and (${schema.orders.paymentReference} is null or ${schema.orders.paymentReference} not like 'SIM_TEST_%'))`,
+          simulatedOrders: sql<number>`count(*) filter (where ${schema.orders.paymentReference} like 'SIM_TEST_%')`,
+          realRevenue: sql<number>`coalesce(sum(${schema.orders.totalAmount}) filter (where ${schema.orders.paymentStatus} = 'PAID' and ${schema.orders.orderStatus} <> 'CANCELLED' and (${schema.orders.paymentReference} is null or ${schema.orders.paymentReference} not like 'SIM_TEST_%')), 0)`,
+        })
+        .from(schema.orders);
 
-    return {
-      totalOrders: Number(orderAgg?.totalOrders || 0),
-      paidOrders: Number(orderAgg?.paidOrders || 0),
-      simulatedOrders: Number(orderAgg?.simulatedOrders || 0),
-      realRevenue: Number(orderAgg?.realRevenue || 0),
-      timestamp: new Date().toISOString(),
-    };
-  }
+      return {
+        totalOrders: Number(orderAgg?.totalOrders || 0),
+        paidOrders: Number(orderAgg?.paidOrders || 0),
+        simulatedOrders: Number(orderAgg?.simulatedOrders || 0),
+        realRevenue: Number(orderAgg?.realRevenue || 0),
+        timestamp: new Date().toISOString(),
+      };
+    }
 
   async getPlatformSettings() {
-    const [row] = await this.dbService.db
-      .select()
-      .from(schema.systemSettings)
-      .where(eq(schema.systemSettings.id, 'default'))
-      .limit(1);
+      const [row] = await this.dbService.db
+        .select()
+        .from(schema.systemSettings)
+        .where(eq(schema.systemSettings.id, 'default'))
+        .limit(1);
 
-    return {
-      paymentSimulatorEnabled:
-        process.env.NODE_ENV !== 'production' || process.env.ALLOW_PAYMENT_SIMULATOR === 'true',
-      environment: process.env.NODE_ENV || 'development',
-      razorpayConfigured: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
-      brandName: row?.brandName ?? 'TAPTCH',
-      brandTagline: row?.brandTagline ?? 'Intelligent Digital Identity & Smart Networking',
-      contactEmail: row?.contactEmail ?? 'support@taptch.com',
-      customDomainCname: row?.customDomainCname ?? 'domains.taptch.com',
-      featuresEnabled: row?.featuresEnabled ?? {
-        enablePublicRegistration: true,
-        enableGoogleAuth: false,
-        enablePhoneOtp: true,
-        enableWalletPasses: false,
-        enableCustomDomains: true,
-      },
-    };
-  }
+      return {
+        paymentSimulatorEnabled:
+          process.env.NODE_ENV !== 'production' || process.env.ALLOW_PAYMENT_SIMULATOR === 'true',
+        environment: process.env.NODE_ENV || 'development',
+        razorpayConfigured: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
+        brandName: row?.brandName ?? 'TAPTCH',
+        brandTagline: row?.brandTagline ?? 'Intelligent Digital Identity & Smart Networking',
+        contactEmail: row?.contactEmail ?? 'support@taptch.com',
+        customDomainCname: row?.customDomainCname ?? 'domains.taptch.com',
+        featuresEnabled: row?.featuresEnabled ?? {
+          enablePublicRegistration: true,
+          enableGoogleAuth: false,
+          enablePhoneOtp: true,
+          enableWalletPasses: false,
+          enableCustomDomains: true,
+        },
+      };
+    }
 
   async updatePlatformSettings(
-    body: {
+      body: {
       brandName?: string;
       brandTagline?: string;
       contactEmail?: string;
@@ -4146,141 +4403,141 @@ export class AdminService {
         enableCustomDomains: boolean;
       };
     },
-    actor: ActorContext,
-  ) {
-    return this.dbService.db.transaction(async (tx: any) => {
-      const [existing] = await tx
-        .select()
-        .from(schema.systemSettings)
-        .where(eq(schema.systemSettings.id, 'default'))
-        .limit(1);
+      actor: ActorContext,
+    ) {
+      return this.dbService.db.transaction(async (tx: any) => {
+        const [existing] = await tx
+          .select()
+          .from(schema.systemSettings)
+          .where(eq(schema.systemSettings.id, 'default'))
+          .limit(1);
 
-      const nextValues = {
-        brandName: body.brandName ?? existing?.brandName ?? 'TAPTCH',
-        brandTagline: body.brandTagline ?? existing?.brandTagline ?? 'Intelligent Digital Identity & Smart Networking',
-        contactEmail: body.contactEmail ?? existing?.contactEmail ?? 'support@taptch.com',
-        customDomainCname: body.customDomainCname ?? existing?.customDomainCname ?? 'domains.taptch.com',
-        featuresEnabled: body.featuresEnabled ?? existing?.featuresEnabled ?? {
-          enablePublicRegistration: true,
-          enableGoogleAuth: false,
-          enablePhoneOtp: true,
-          enableWalletPasses: false,
-          enableCustomDomains: true,
-        },
-        updatedAt: new Date(),
-      };
-
-      if (existing) {
-        await tx
-          .update(schema.systemSettings)
-          .set(nextValues)
-          .where(eq(schema.systemSettings.id, 'default'));
-      } else {
-        await tx.insert(schema.systemSettings).values({
-          id: 'default',
-          ...nextValues,
-        });
-      }
-
-      if (this.activityLogService) {
-        await this.activityLogService.record(
-          {
-            actorId: actor.userId,
-            actorRole: actor.role,
-            action: 'admin:settings_update',
-            resourceType: 'system_settings',
-            resourceId: 'default',
-            after: nextValues,
+        const nextValues = {
+          brandName: body.brandName ?? existing?.brandName ?? 'TAPTCH',
+          brandTagline: body.brandTagline ?? existing?.brandTagline ?? 'Intelligent Digital Identity & Smart Networking',
+          contactEmail: body.contactEmail ?? existing?.contactEmail ?? 'support@taptch.com',
+          customDomainCname: body.customDomainCname ?? existing?.customDomainCname ?? 'domains.taptch.com',
+          featuresEnabled: body.featuresEnabled ?? existing?.featuresEnabled ?? {
+            enablePublicRegistration: true,
+            enableGoogleAuth: false,
+            enablePhoneOtp: true,
+            enableWalletPasses: false,
+            enableCustomDomains: true,
           },
-          tx,
-        );
-      }
+          updatedAt: new Date(),
+        };
 
-      return this.getPlatformSettings();
-    });
-  }
+        if (existing) {
+          await tx
+            .update(schema.systemSettings)
+            .set(nextValues)
+            .where(eq(schema.systemSettings.id, 'default'));
+        } else {
+          await tx.insert(schema.systemSettings).values({
+            id: 'default',
+            ...nextValues,
+          });
+        }
+
+        if (this.activityLogService) {
+          await this.activityLogService.record(
+            {
+              actorId: actor.userId,
+              actorRole: actor.role,
+              action: 'admin:settings_update',
+              resourceType: 'system_settings',
+              resourceId: 'default',
+              after: nextValues,
+            },
+            tx,
+          );
+        }
+
+        return this.getPlatformSettings();
+      });
+    }
 
   async getOverviewStats() {
-    const [userAgg] = await this.dbService.db
-      .select({
-        total: sql<number>`count(*)`,
-        active: sql<number>`count(*) filter (where ${schema.users.status} = 'active')`,
-      })
-      .from(schema.users);
+      const [userAgg] = await this.dbService.db
+        .select({
+          total: sql<number>`count(*)`,
+          active: sql<number>`count(*) filter (where ${schema.users.status} = 'active')`,
+        })
+        .from(schema.users);
 
-    const [orderAgg] = await this.dbService.db
-      .select({
-        total: sql<number>`count(*)`,
-        pending: sql<number>`count(*) filter (where ${schema.orders.orderStatus} in ('ORDER_PLACED', 'PAYMENT_PENDING', 'ORDER_CONFIRMED', 'DESIGN_REVIEW', 'CARD_PRODUCTION', 'CARD_READY'))`,
-        revenue: sql<number>`coalesce(sum(${schema.orders.totalAmount}) filter (where ${schema.orders.paymentStatus} in ('PAID', 'COD_COLLECTED') and ${schema.orders.orderStatus} <> 'CANCELLED' and (${schema.orders.paymentReference} is null or ${schema.orders.paymentReference} not like 'SIM_TEST_%')), 0)`,
-      })
-      .from(schema.orders);
+      const [orderAgg] = await this.dbService.db
+        .select({
+          total: sql<number>`count(*)`,
+          pending: sql<number>`count(*) filter (where ${schema.orders.orderStatus} in ('ORDER_PLACED', 'PAYMENT_PENDING', 'ORDER_CONFIRMED', 'DESIGN_REVIEW', 'CARD_PRODUCTION', 'CARD_READY'))`,
+          revenue: sql<number>`coalesce(sum(${schema.orders.totalAmount}) filter (where ${schema.orders.paymentStatus} in ('PAID', 'COD_COLLECTED') and ${schema.orders.orderStatus} <> 'CANCELLED' and (${schema.orders.paymentReference} is null or ${schema.orders.paymentReference} not like 'SIM_TEST_%')), 0)`,
+        })
+        .from(schema.orders);
 
-    const [cardAgg] = await this.dbService.db
-      .select({
-        total: sql<number>`count(*)`,
-        active: sql<number>`count(*) filter (where upper(${schema.purchasedCards.status}) = 'ACTIVE')`,
-      })
-      .from(schema.purchasedCards);
+      const [cardAgg] = await this.dbService.db
+        .select({
+          total: sql<number>`count(*)`,
+          active: sql<number>`count(*) filter (where upper(${schema.purchasedCards.status}) = 'ACTIVE')`,
+        })
+        .from(schema.purchasedCards);
 
-    const [ticketAgg] = await this.dbService.db
-      .select({
-        open: sql<number>`count(*) filter (where ${schema.supportTickets.status} in ('open', 'in_progress'))`,
-      })
-      .from(schema.supportTickets)
-      .catch(() => [{ open: 0 }]);
+      const [ticketAgg] = await this.dbService.db
+        .select({
+          open: sql<number>`count(*) filter (where ${schema.supportTickets.status} in ('open', 'in_progress'))`,
+        })
+        .from(schema.supportTickets)
+        .catch(() => [{ open: 0 }]);
 
-    const recentOrders = await this.dbService.db
-      .select({
-        id: schema.orders.id,
-        orderNumber: schema.orders.orderNumber,
-        orderStatus: schema.orders.orderStatus,
-        paymentStatus: schema.orders.paymentStatus,
-        totalAmount: schema.orders.totalAmount,
-        createdAt: schema.orders.createdAt,
-        userName: schema.users.name,
-        userEmail: schema.users.email,
-      })
-      .from(schema.orders)
-      .leftJoin(schema.users, eq(schema.orders.userId, schema.users.id))
-      .orderBy(desc(schema.orders.createdAt))
-      .limit(5);
+      const recentOrders = await this.dbService.db
+        .select({
+          id: schema.orders.id,
+          orderNumber: schema.orders.orderNumber,
+          orderStatus: schema.orders.orderStatus,
+          paymentStatus: schema.orders.paymentStatus,
+          totalAmount: schema.orders.totalAmount,
+          createdAt: schema.orders.createdAt,
+          userName: schema.users.name,
+          userEmail: schema.users.email,
+        })
+        .from(schema.orders)
+        .leftJoin(schema.users, eq(schema.orders.userId, schema.users.id))
+        .orderBy(desc(schema.orders.createdAt))
+        .limit(5);
 
-    const recentUsers = await this.dbService.db
-      .select({
-        id: schema.users.id,
-        name: schema.users.name,
-        email: schema.users.email,
-        systemRole: schema.users.systemRole,
-        status: schema.users.status,
-        createdAt: schema.users.createdAt,
-      })
-      .from(schema.users)
-      .orderBy(desc(schema.users.createdAt))
-      .limit(5);
+      const recentUsers = await this.dbService.db
+        .select({
+          id: schema.users.id,
+          name: schema.users.name,
+          email: schema.users.email,
+          systemRole: schema.users.systemRole,
+          status: schema.users.status,
+          createdAt: schema.users.createdAt,
+        })
+        .from(schema.users)
+        .orderBy(desc(schema.users.createdAt))
+        .limit(5);
 
-    return {
-      users: Number(userAgg?.total || 0),
-      activeUsers: Number(userAgg?.active || 0),
-      orders: Number(orderAgg?.total || 0),
-      pendingOrders: Number(orderAgg?.pending || 0),
-      cards: Number(cardAgg?.total || 0),
-      activeCards: Number(cardAgg?.active || 0),
-      revenue: Number(orderAgg?.revenue || 0),
-      openTickets: Number(ticketAgg?.open || 0),
-      recentOrders,
-      recentUsers,
-      timestamp: new Date().toISOString(),
-    };
-  }
+      return {
+        users: Number(userAgg?.total || 0),
+        activeUsers: Number(userAgg?.active || 0),
+        orders: Number(orderAgg?.total || 0),
+        pendingOrders: Number(orderAgg?.pending || 0),
+        cards: Number(cardAgg?.total || 0),
+        activeCards: Number(cardAgg?.active || 0),
+        revenue: Number(orderAgg?.revenue || 0),
+        openTickets: Number(ticketAgg?.open || 0),
+        recentOrders,
+        recentUsers,
+        timestamp: new Date().toISOString(),
+      };
+    }
 
-  async getBatches(options?: { q?: string; material?: string; page?: number; pageSize?: number }) {
-    const page = Math.max(1, options?.page || 1);
-    const pageSize = Math.min(100, Math.max(1, options?.pageSize || 20));
-    const offset = (page - 1) * pageSize;
+  async getBatches(options ?: { q?: string; material?: string; page?: number; pageSize?: number }) {
+      const page = Math.max(1, options?.page || 1);
+      const pageSize = Math.min(100, Math.max(1, options?.pageSize || 20));
+      const offset = (page - 1) * pageSize;
 
-    const conditions: any[] = [];
-    if (options?.q?.trim()) {
+      const conditions: any[] = [];
+      if(options?.q?.trim()) {
       const q = `%${options.q.trim()}%`;
       conditions.push(ilike(schema.cardBatches.batchCode, q));
     }

@@ -20,12 +20,12 @@ export function normalizeHexColor(val: string): string {
 
 export function isValidProductImageUrl(val: string): boolean {
   const trimmed = val.trim();
-  if (!trimmed) return true;
+  if (!trimmed) return false;
   const lower = trimmed.toLowerCase();
   if (lower.startsWith('javascript:') || lower.startsWith('data:')) {
     return false;
   }
-  if (trimmed.startsWith('/products/')) {
+  if (trimmed.startsWith('/products/') || trimmed.startsWith('/assets/')) {
     return trimmed.length > '/products/'.length;
   }
   try {
@@ -50,6 +50,12 @@ const imageUrlSchema = z
     message: 'Image URL must be a valid http(s) URL or /products/ path.',
   });
 
+export const productImageInputSchema = z.object({
+  id: z.string().trim().max(64).optional(),
+  url: imageUrlSchema,
+  storageKey: z.string().trim().max(256).nullable().optional(),
+});
+
 export const createAdminProductSchema = z.object({
   name: z
     .string()
@@ -58,8 +64,8 @@ export const createAdminProductSchema = z.object({
     .max(128, 'Product name must be at most 128 characters.'),
   material: z.enum(['pvc', 'metal']),
   finish: z.string().trim().max(64).optional(),
-  colorName: z.string().trim().min(1, 'Colour name is required.').max(64),
-  color: colorHexSchema,
+  colorName: z.string().trim().max(64).nullable().optional(),
+  color: colorHexSchema.nullable().optional(),
   basePrice: z.coerce
     .number()
     .finite('Price must be a valid number.')
@@ -70,7 +76,11 @@ export const createAdminProductSchema = z.object({
     .trim()
     .min(2, 'Description must be at least 2 characters.')
     .max(2000),
-  imageUrl: imageUrlSchema.optional(),
+  imageUrl: imageUrlSchema.nullable().optional(),
+  images: z
+    .array(productImageInputSchema)
+    .max(8, 'A product can have at most 8 images.')
+    .optional(),
   stockStatus: z.enum(['IN_STOCK', 'OUT_OF_STOCK']).optional(),
   isActive: z.boolean().optional(),
 });
@@ -84,8 +94,8 @@ export const updateAdminProductSchema = z.object({
     .optional(),
   material: z.enum(['pvc', 'metal']).optional(),
   finish: z.string().trim().max(64).optional(),
-  colorName: z.string().trim().min(1, 'Colour name is required.').max(64).optional(),
-  color: colorHexSchema.optional(),
+  colorName: z.string().trim().max(64).nullable().optional(),
+  color: colorHexSchema.nullable().optional(),
   basePrice: z.coerce
     .number()
     .finite('Price must be a valid number.')
@@ -99,6 +109,10 @@ export const updateAdminProductSchema = z.object({
     .max(2000)
     .optional(),
   imageUrl: imageUrlSchema.nullable().optional(),
+  images: z
+    .array(productImageInputSchema)
+    .max(8, 'A product can have at most 8 images.')
+    .optional(),
   stockStatus: z.enum(['IN_STOCK', 'OUT_OF_STOCK']).optional(),
   isActive: z.boolean().optional(),
 });

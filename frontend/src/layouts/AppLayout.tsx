@@ -7,7 +7,6 @@ import { brandConfig } from '../config/brand';
 import { useSession, performCompleteLogout } from '../lib/auth/client';
 import { ProtectedRoute } from '../components/auth/ProtectedRoute';
 import { UserModal } from '../components/user/UserPrimitives';
-import { PersonalNfcUrlBanner } from '../components/user/PersonalNfcUrlBanner';
 import {
   LayoutDashboard,
   CreditCard,
@@ -183,13 +182,13 @@ export function AppLayout() {
   const visibleNavItems = isAdminRole
     ? ADMIN_NAV_ITEMS.filter((item) => !item.allowedRoles || item.allowedRoles.includes(userRole))
     : isBusinessAccount
-    ? [
-      USER_NAV_ITEMS[0],
-      { to: '/dashboard/company', label: 'Company', mobileLabel: 'Company', icon: Building2 },
-      { to: '/dashboard/teams', label: 'Teams', mobileLabel: 'Teams', icon: Users },
-      ...USER_NAV_ITEMS.slice(1),
-    ]
-    : USER_NAV_ITEMS;
+      ? [
+        USER_NAV_ITEMS[0],
+        { to: '/dashboard/company', label: 'Company', mobileLabel: 'Company', icon: Building2 },
+        { to: '/dashboard/teams', label: 'Teams', mobileLabel: 'Teams', icon: Users },
+        ...USER_NAV_ITEMS.slice(1),
+      ]
+      : USER_NAV_ITEMS;
 
   const primaryMobileNavItems = isBusinessAccount ? visibleNavItems.slice(0, 4) : visibleNavItems;
   const secondaryMobileNavItems = isBusinessAccount ? visibleNavItems.slice(4) : [];
@@ -455,7 +454,6 @@ export function AppLayout() {
               data-scroll-container="true"
               className="flex-1 min-w-0 overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12"
             >
-              {session?.user?.accountType !== 'business' && <PersonalNfcUrlBanner />}
               <Outlet />
             </main>
           </div>
@@ -465,52 +463,52 @@ export function AppLayout() {
             aria-label="Mobile bottom navigation"
             className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#181c22] pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(0,0,0,0.18)]"
           >
-              <div className="grid grid-cols-5 min-h-[60px] py-1.5 px-1">
-                {
-                    primaryMobileNavItems.map((item) => {
-                      const Icon = item.icon;
-                      const isActive = isNavItemActive(item.to);
-                      return (
-                        <Link
-                          key={item.to}
-                          to={item.to}
-                          onClick={() => setMobileMoreOpen(false)}
-                          aria-current={isActive ? 'page' : undefined}
+            <div className="grid grid-cols-5 min-h-[60px] py-1.5 px-1">
+              {
+                primaryMobileNavItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = isNavItemActive(item.to);
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setMobileMoreOpen(false)}
+                      aria-current={isActive ? 'page' : undefined}
                       className={`relative min-w-0 flex flex-col items-center justify-center min-h-[44px] gap-1 transition-colors ${isActive ? 'text-[#F3F4F6] font-medium' : 'text-[#80848b] hover:text-[#F3F4F6]'
-                            }`}
-                        >
-                            <Icon className="w-[18px] h-[18px] sm:w-[20px] sm:h-[20px] shrink-0" />
-                            <span className="font-label-caps text-[10px] leading-none uppercase tracking-wider whitespace-nowrap truncate max-w-full px-0.5">
-                              {item.mobileLabel || item.label}
-                            </span>
-                            {isActive && (
+                        }`}
+                    >
+                      <Icon className="w-[18px] h-[18px] sm:w-[20px] sm:h-[20px] shrink-0" />
+                      <span className="font-label-caps text-[10px] leading-none uppercase tracking-wider whitespace-nowrap truncate max-w-full px-0.5">
+                        {item.mobileLabel || item.label}
+                      </span>
+                      {isActive && (
                         <span className="absolute bottom-0.5 w-1 h-1 rounded-full bg-[#F3F4F6]" />
-                            )}
-                        </Link>
-                      );
-                    })
-                  }
-              { isBusinessAccount && secondaryMobileNavItems.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setMobileMoreOpen((prev) => !prev)}
-                        aria-expanded={mobileMoreOpen}
-                        aria-label="More navigation"
-                        className={`relative min-w-0 flex flex-col items-center justify-center min-h-[44px] gap-1 transition-colors cursor-pointer ${isMoreActive || mobileMoreOpen
-                          ? 'text-[#F3F4F6] font-medium'
-                          : 'text-[#80848b] hover:text-[#F3F4F6]'
-                          }`}
-                      >
-                        <MoreHorizontal className="w-[18px] h-[18px] sm:w-[20px] sm:h-[20px] shrink-0" />
-                        <span className="font-label-caps text-[10px] leading-none uppercase tracking-wider whitespace-nowrap truncate max-w-full px-0.5">
-                          More
-                        </span>
-                        {(isMoreActive || mobileMoreOpen) && (
-                          <span className="absolute bottom-0.5 w-1 h-1 rounded-full bg-[#F3F4F6]" />
-                        )}
-                      </button>
-                    )}
-              </div>
+                      )}
+                    </Link>
+                  );
+                })
+              }
+              {isBusinessAccount && secondaryMobileNavItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setMobileMoreOpen((prev) => !prev)}
+                  aria-expanded={mobileMoreOpen}
+                  aria-label="More navigation"
+                  className={`relative min-w-0 flex flex-col items-center justify-center min-h-[44px] gap-1 transition-colors cursor-pointer ${isMoreActive || mobileMoreOpen
+                    ? 'text-[#F3F4F6] font-medium'
+                    : 'text-[#80848b] hover:text-[#F3F4F6]'
+                    }`}
+                >
+                  <MoreHorizontal className="w-[18px] h-[18px] sm:w-[20px] sm:h-[20px] shrink-0" />
+                  <span className="font-label-caps text-[10px] leading-none uppercase tracking-wider whitespace-nowrap truncate max-w-full px-0.5">
+                    More
+                  </span>
+                  {(isMoreActive || mobileMoreOpen) && (
+                    <span className="absolute bottom-0.5 w-1 h-1 rounded-full bg-[#F3F4F6]" />
+                  )}
+                </button>
+              )}
+            </div>
           </nav>
 
           {/* Business Mobile Secondary Navigation Sheet */}

@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 @layer base {
+
   *,
   *::before,
   *::after {
@@ -19,6 +20,7 @@
   }
 
   @media (max-width: 767px) {
+
     input,
     textarea,
     select {
@@ -60,10 +62,9 @@
   textarea:focus,
   select:focus {
     color: var(--ink) !important;
-    background-color: var(--bg-raised) !important;
-    border-color: var(--border-strong) !important;
     outline: none !important;
-    box-shadow: 0 0 0 2px var(--accent) !important;
+    box-shadow: none !important;
+    box-shadow: none !important;
   }
 
   /* Focus visible accessibility state (2px monochrome ring with 2px offset) */

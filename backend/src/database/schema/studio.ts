@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, varchar, integer, boolean, real, jsonb, uniqueIndex } from 'drizzle-orm/pg-core';
+import { pgTable, text, timestamp, varchar, integer, boolean, real, jsonb, uniqueIndex, index } from 'drizzle-orm/pg-core';
 import { users } from './auth';
 import { orders } from './orders';
 import { profiles } from './profiles';
@@ -24,6 +24,8 @@ export const cardProducts = pgTable('card_products', {
   material: varchar('material', { length: 32 }).notNull().default('pvc'),
   colorName: varchar('color_name', { length: 64 }).notNull().default('Black'),
   color: varchar('color', { length: 32 }).notNull().default('#000000'),
+  colorName: varchar('color_name', { length: 64 }),
+  color: varchar('color', { length: 32 }),
   finish: varchar('finish', { length: 64 }).default('solid-matte'),
   stockStatus: varchar('stock_status', { length: 32 }).notNull().default('IN_STOCK'), // 'IN_STOCK' | 'OUT_OF_STOCK'
   themeConfig: jsonb('theme_config').$type<{
@@ -50,6 +52,7 @@ export const cardProductVariants = pgTable('card_product_variants', {
     .references(() => cardProducts.id, { onDelete: 'cascade' }),
   name: varchar('name', { length: 128 }).notNull(),
   color: varchar('color', { length: 32 }).notNull().default('#000000'),
+  color: varchar('color', { length: 32 }),
   finish: varchar('finish', { length: 64 }).notNull().default('solid-matte'),
   price: real('price').notNull().default(1499),
   sku: varchar('sku', { length: 64 }),
@@ -64,6 +67,27 @@ export const cardProductVariants = pgTable('card_product_variants', {
   }>(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
+
+/**
+ * Card Design Templates Table
+ * Stores master vector layout compositions (front and back Fabric.js JSON)
+ */
+/**
+ * Product Images Table (Ordered multi-image gallery per product)
+ */
+export const productImages = pgTable('product_images', {
+  id: varchar('id', { length: 64 }).primaryKey(),
+  productId: varchar('product_id', { length: 64 })
+    .notNull()
+    .references(() => cardProducts.id, { onDelete: 'cascade' }),
+  url: text('url').notNull(),
+  storageKey: varchar('storage_key', { length: 256 }),
+  position: integer('position').notNull().default(0),
+  isPrimary: boolean('is_primary').notNull().default(false),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+}, (table) => ({
+  productPosIdx: index('idx_product_images_product_pos').on(table.productId, table.position),
+}));
 
 /**
  * Card Design Templates Table
@@ -181,7 +205,10 @@ export const orderItems = pgTable('order_items', {
     onDelete: 'set null',
   }),
   createdAt: timestamp('created_at').notNull().defaultNow(),
-});
+}, (table) => ({
+  orderIdIdx: index('idx_order_items_order_id').on(table.orderId),
+  designIdIdx: index('idx_order_items_design_id').on(table.designId),
+}));
 
 /**
  * Customer Purchase Journeys Table

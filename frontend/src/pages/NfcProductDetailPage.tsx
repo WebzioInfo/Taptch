@@ -59,6 +59,7 @@ export interface ProductDetail {
   supportedSides?: string;
   mockupType?: string;
   imageUrl?: string | null;
+  images?: Array<{ id?: string; url: string; position?: number; isPrimary?: boolean }>;
   isActive?: boolean;
   category?: string;
   material?: 'pvc' | 'metal' | 'wood' | 'matte';
@@ -189,6 +190,7 @@ export function NfcProductDetailPage() {
   const [selectedVariantId, setSelectedVariantId] = useState<string>('');
   const [quantity, setQuantity] = useState<number>(1);
   const [activeSlideIndex, setActiveSlideIndex] = useState<number>(0);
+  const [selectedImageIndex, setSelectedImageIndex] = useState<number>(0);
   const [isZoomOpen, setIsZoomOpen] = useState<boolean>(false);
   const [notifyConfirmed, setNotifyConfirmed] = useState<boolean>(false);
 
@@ -349,7 +351,15 @@ export function NfcProductDetailPage() {
       borderColor: '#27272A',
       qrColor: '#0C0C0D',
     };
-    const variantImage = activeVariant?.imageUrl || product.imageUrl;
+    const productGallery =
+      product.images && product.images.length > 0
+        ? product.images.map((img) => img.url)
+        : [];
+    const variantImage =
+      productGallery[selectedImageIndex] ||
+      productGallery[0] ||
+      activeVariant?.imageUrl ||
+      product.imageUrl;
 
     if (slide.type === 'front' && variantImage) {
       return (
@@ -498,6 +508,40 @@ export function NfcProductDetailPage() {
                 );
               })}
             </div>
+
+            {product.images && product.images.length > 1 && (
+              <div
+                role="list"
+                aria-label="Product image gallery"
+                className="mt-3 flex flex-wrap items-center justify-center gap-2 lg:justify-start"
+              >
+                {product.images.map((img, idx) => {
+                  const selected = idx === selectedImageIndex && activeSlideIndex === 0;
+                  return (
+                    <button
+                      key={img.id || img.url}
+                      type="button"
+                      onClick={() => {
+                        setSelectedImageIndex(idx);
+                        setActiveSlideIndex(0);
+                      }}
+                      aria-label={`View ${product.name} image ${idx + 1}`}
+                      aria-current={selected ? 'true' : undefined}
+                      className={`h-14 w-20 overflow-hidden rounded-lg border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202C3F] ${selected
+                          ? 'border-[#202C3F] ring-1 ring-[#202C3F]'
+                          : 'border-[#DCE2EA] opacity-80 hover:opacity-100'
+                        }`}
+                    >
+                      <img
+                        src={img.url}
+                        alt={`${product.name} thumbnail ${idx + 1}`}
+                        className="h-full w-full object-cover"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Right Column: Typographic & Order Assembly */}

@@ -842,7 +842,7 @@ export function BuilderPage() {
           </div>
         </header>
 
-        <main className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-20 py-4 lg:py-6 flex flex-col gap-6">
+        <main className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 xl:px-20 py-4 lg:py-6 flex flex-col gap-4">
           <div className="flex flex-col gap-3">
             <div className="grid grid-cols-4 gap-3">
               <div className="h-1.5 rounded-full bg-[#d9dadb] animate-pulse" />
@@ -859,7 +859,7 @@ export function BuilderPage() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            <div className="lg:col-span-7 max-w-[680px] w-full flex flex-col gap-6">
+            <div className="lg:col-span-7 max-w-[680px] w-full flex flex-col gap-4">
               <div className="space-y-2.5">
                 <div className="h-8 w-72 max-w-full rounded-full bg-[#e7e8e9] animate-pulse" />
                 <div className="h-4 w-96 max-w-full rounded-full bg-[#E5E7EB] animate-pulse" />
@@ -1094,12 +1094,12 @@ export function BuilderPage() {
           {/* Context Line */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 lg:pb-5">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="text-[14px] font-medium text-[#202C3F]">
+              {/* <span className="text-[14px] font-medium text-[#202C3F]">
                 {profileType === 'business' ? 'Business Profile Studio' : 'Personal Visiting Card Studio'}
-              </span>
-              <span className="px-3 py-1 rounded-full bg-[#e7e8e9] text-[#4B4B4B] text-xs font-medium uppercase tracking-[0.04em]">
+              </span> */}
+              {/* <span className="px-3 py-1 rounded-full bg-[#e7e8e9] text-[#4B4B4B] text-xs font-medium uppercase tracking-[0.04em]">
                 {profileType === 'business' ? 'Business Account' : 'Personal Account'}
-              </span>
+              </span> */}
               {profileType === 'business' && (
                 <Link
                   to="/dashboard/company"
@@ -1264,7 +1264,33 @@ export function BuilderPage() {
           {/* Main Two-Column Layout */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             {/* Left Column: Form & Controls */}
-            <div className="lg:col-span-7 max-w-[680px] w-full flex flex-col gap-6 pb-28 lg:pb-8">
+            <div className="lg:col-span-7 max-w-[680px] w-full flex flex-col gap-4 pb-10 lg:pb-6">
+              {/* Step Top Navigation (Back / Next) */}
+              <div className="flex items-center justify-end gap-2">
+                {prevTab && (
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => setActiveTab(prevTab.id as any)}
+                    className="inline-flex items-center gap-2 min-h-[40px] px-4 rounded-full border border-[#DCE2EA] bg-white text-sm font-medium text-[#3B475B] hover:text-[#202C3F] hover:bg-[#F3F4F6] transition-colors disabled:opacity-50 cursor-pointer"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>Back</span>
+                  </button>
+                )}
+
+                {nextTab && (
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => setActiveTab(nextTab.id as any)}
+                    className="inline-flex items-center gap-2 min-h-[40px] px-6 rounded-full bg-[#202C3F] hover:bg-[#151E2C] text-sm font-medium text-white transition-colors disabled:opacity-50 cursor-pointer"
+                  >
+                    <span>Next</span>
+                  </button>
+                )}
+              </div>
+
               {/* Validation Summary Banner */}
               {hasValidationErrors && (
                 <div
@@ -1280,14 +1306,12 @@ export function BuilderPage() {
 
               {/* STEP 1: THEME & STYLE */}
               {activeTab === 'theme' && (
-                <div className="flex flex-col gap-6">
+                <div className="flex flex-col gap-4">
                   <div className="flex flex-col gap-1.5">
                     <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#202C3F]">
                       Step 1 — Select Visual Identity Template
                     </h2>
-                    <p className="text-[14px] sm:text-[15px] text-[#4B4B4B] leading-relaxed">
-                      Select your architectural layout. Every theme automatically adapts your contact details and products, immediately visible in the live smartphone simulator.
-                    </p>
+
                   </div>
 
                   {/* Compact Colour-Combo Swatch Picker: 3 in a row on desktop, horizontal scroll with peek on mobile */}
@@ -1432,18 +1456,6 @@ export function BuilderPage() {
                             </div>
                           ) : (
                             <>
-                              {/* 4-Block Real Palette Swatch Strip */}
-                              <div className="w-full h-14 rounded-lg overflow-hidden grid grid-cols-4">
-                                <div
-                                  className="h-full flex items-center justify-center text-xs font-semibold"
-                                  style={{ backgroundColor: bgColor, color: textColor }}
-                                >
-                                  Aa
-                                </div>
-                                <div className="h-full" style={{ backgroundColor: surfaceColor }} />
-                                <div className="h-full" style={{ backgroundColor: accentColor }} />
-                                <div className="h-full" style={{ backgroundColor: textColor }} />
-                              </div>
                               <TemplatePaletteSwatch
                                 templateId={tpl.id}
                                 slug={tpl.slug}
@@ -1463,9 +1475,9 @@ export function BuilderPage() {
                                   </span>
                                 </div>
                                 <div className="flex items-center gap-1.5 text-xs text-[#4B4B4B] min-w-0">
-                                  <span className="capitalize font-medium shrink-0">{tpl.category}</span>
-                                  <span aria-hidden="true">·</span>
-                                  <span className="truncate">{tpl.description}</span>
+                                  {/* <span className="capitalize font-medium shrink-0">{tpl.category}</span> */}
+                                  {/* <span aria-hidden="true">·</span> */}
+                                  {/* <span className="truncate">{tpl.description}</span> */}
                                 </div>
                               </div>
                             </>
@@ -1481,21 +1493,21 @@ export function BuilderPage() {
                       <h3 className="text-[18px] leading-snug font-semibold tracking-[-0.01em] text-[#202C3F]">
                         Profile Display Settings
                       </h3>
-                      <p className="text-[14px] text-[#4B4B4B] mt-0.5">
+                      {/* <p className="text-[14px] text-[#4B4B4B] mt-0.5">
                         Control optional visual sections on your public profile. Empty sections are hidden automatically.
-                      </p>
+                      </p> */}
                     </div>
 
                     <div className="flex flex-col divide-y divide-[#DCE2EA]">
                       {[
                         ...(profileType === 'personal'
                           ? [
-                            {
-                              label: 'Cinematic Intro Curtain',
-                              desc: 'Animated arrival sequence on first tap',
-                              checked: showIntroOverlay,
-                              setter: setShowIntroOverlay,
-                            },
+                            // {
+                            //   label: 'Cinematic Intro Curtain',
+                            //   desc: 'Animated arrival sequence on first tap',
+                            //   checked: showIntroOverlay,
+                            //   setter: setShowIntroOverlay,
+                            // },
                           ]
                           : []),
                         {
@@ -1568,17 +1580,15 @@ export function BuilderPage() {
 
               {/* STEP 2: BUSINESS EMPLOYEE IDENTITY */}
               {activeTab === 'identity' && profileType === 'business' && (
-                <div className="flex flex-col gap-6">
+                <div className="flex flex-col gap-4">
                   <div className="flex flex-col gap-1.5">
-                    <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                      02 / Employee Identity
-                    </span>
+
                     <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#202C3F]">
                       Assign team member &amp; identity
                     </h2>
-                    <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
+                    {/* <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
                       Company details are shared automatically from your Company Profile.
-                    </p>
+                    </p> */}
                   </div>
 
                   <div className="flex flex-col gap-4">
@@ -1721,17 +1731,13 @@ export function BuilderPage() {
 
               {/* STEP 3: BUSINESS EMPLOYEE CONTACT */}
               {activeTab === 'contact' && profileType === 'business' && (
-                <div className="flex flex-col gap-6">
+                <div className="flex flex-col gap-4">
                   <div className="flex flex-col gap-1.5">
-                    <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                      03 / Direct Contact
-                    </span>
+
                     <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#202C3F]">
                       Employee contact channels
                     </h2>
-                    <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
-                      Provide at least one of direct phone, WhatsApp, or work email to publish.
-                    </p>
+
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1814,7 +1820,7 @@ export function BuilderPage() {
 
               {/* STEP 5: BUSINESS EMPLOYEE VISIBILITY */}
               {activeTab === 'visibility' && profileType === 'business' && (
-                <div className="flex flex-col gap-6">
+                <div className="flex flex-col gap-4">
                   <div className="flex flex-col gap-1.5">
                     <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
                       05 / Company Section Visibility
@@ -1934,17 +1940,17 @@ export function BuilderPage() {
 
               {/* STEP 2: IDENTITY & BASIC CONTACT (Personal Profile) */}
               {activeTab === 'identity' && profileType === 'personal' && (
-                <div className="flex flex-col gap-6">
+                <div className="flex flex-col gap-4">
                   <div className="flex flex-col gap-1.5">
-                    <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                    {/* <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
                       02 / Physical &amp; Digital Persona
-                    </span>
+                    </span> */}
                     <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#202C3F]">
                       Define your signature presence.
                     </h2>
-                    <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
-                      Every detail below shapes both your NFC card’s digital handshake and your live visiting profile.
-                    </p>
+                    {/* <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
+                        Every detail below shapes both your NFC card’s digital handshake and your live visiting profile.
+                      </p> */}
                   </div>
 
                   <div className="flex flex-col gap-4">
@@ -1963,7 +1969,7 @@ export function BuilderPage() {
                           }}
                           aria-invalid={Boolean(fieldErrors.displayName)}
                           placeholder="e.g. Alex Morgan"
-                          className={`min-h-[44px] rounded-xl px-4 text-[15px] text-[#202C3F] ${fieldErrors.displayName
+                          className={`h-9 rounded-lg px-3 text-[13px] text-[#202C3F] ${fieldErrors.displayName
                             ? 'bg-[#ffdad6]/25 border-[#ba1a1a]'
                             : 'bg-[#ffffff] border-[#CBD5E1]'
                             }`}
@@ -2201,20 +2207,16 @@ export function BuilderPage() {
 
               {/* STEP 3: SOCIAL CHANNELS */}
               {activeTab === 'socials' && (
-                <div className="flex flex-col gap-6">
+                <div className="flex flex-col gap-4">
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                        {profileType === 'business' ? '04 — Personal Links & Bio' : '03 — Network Presence'}
-                      </span>
+                      {/* <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                          {profileType === 'business' ? '04 — Personal Links & Bio' : '03 — Network Presence'}
+                        </span> */}
                       <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#202C3F]">
                         {profileType === 'business' ? 'Personal Links & Bio' : 'Social & Channel Links'}
                       </h2>
-                      <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
-                        {profileType === 'business'
-                          ? 'Add your short bio, optional location override, and up to 8 personal socials.'
-                          : 'Display high-impact icons for your network channels'}
-                      </p>
+
                     </div>
                     <button
                       type="button"
@@ -2356,18 +2358,18 @@ export function BuilderPage() {
 
               {/* STEP 4: VENTURES & COMPANIES (Personal Only) */}
               {activeTab === 'businesses' && profileType === 'personal' && (
-                <div className="flex flex-col gap-6">
+                <div className="flex flex-col gap-4">
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+                      {/* <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
                         04 / Portfolio
-                      </span>
+                      </span> */}
                       <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#202C3F]">
                         Ventures &amp; Companies
                       </h2>
-                      <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
+                      {/* <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
                         Add, reorder, or edit ventures displayed in your profile
-                      </p>
+                      </p> */}
                     </div>
                     <button
                       type="button"
@@ -2580,7 +2582,7 @@ export function BuilderPage() {
 
               {/* STEP 5: PRODUCTS & CATALOGUE (Moved to Company Profile) */}
               {false && activeTab === 'catalogue' && (
-                <div className="flex flex-col gap-6">
+                <div className="flex flex-col gap-4">
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                     <div className="flex flex-col gap-1.5">
                       <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
@@ -2734,33 +2736,6 @@ export function BuilderPage() {
                 </div>
               )}
 
-              {/* Step Footer Navigation (Back / Next) */}
-              <div className="flex items-center justify-between pt-4 border-t border-[#DCE2EA]">
-                {prevTab ? (
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => setActiveTab(prevTab.id as any)}
-                    className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-full text-sm font-medium text-[#4B4B4B] hover:text-[#202C3F] hover:bg-[#e7e8e9] transition-colors disabled:opacity-50 cursor-pointer"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                    <span>Back</span>
-                  </button>
-                ) : (
-                  <div />
-                )}
-
-                {nextTab && (
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => setActiveTab(nextTab.id as any)}
-                    className="inline-flex items-center gap-2 min-h-[44px] px-6 rounded-full bg-[#e7e8e9] hover:bg-[#DCE2EA] text-sm font-medium text-[#202C3F] transition-colors disabled:opacity-50 cursor-pointer"
-                  >
-                    <span>Next</span>
-                  </button>
-                )}
-              </div>
             </div>
 
             {/* Right Column: Sticky Live Smartphone Preview (Desktop >= lg) */}

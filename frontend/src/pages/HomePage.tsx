@@ -9,9 +9,10 @@ import {
   IdCard,
   Share2,
   UserPlus,
-  Wifi,
 } from 'lucide-react';
+import { HeroCarousel } from '@/components/landing/HeroCarousel';
 import { TaptchNfcHeroAnimation } from '@/components/landing/TaptchNfcHeroAnimation';
+import { PhoneProfilePreview } from '@/components/landing/PhoneProfilePreview';
 import { LandingWalletShowcase } from '@/components/taptch/WalletShowcase/LandingWalletShowcase';
 
 type CollectionFilter = 'all' | 'pvc' | 'metal';
@@ -161,62 +162,43 @@ export function HomePage() {
       <section
         id="hero"
         data-dark-section="true"
-        className="relative min-h-[calc(100vh-4.5rem)] flex items-center bg-[#202C3F] text-[#FFFFFF] overflow-hidden border-b border-[#3B475B]"
+        className="relative min-h-[calc(100svh-4.5rem)] flex items-stretch bg-[#0F1C2E] text-[#FFFFFF] overflow-hidden border-b border-[#3B475B]"
+      >
+        <HeroCarousel />
+      </section>
+
+      {/* SECTION 01B — DEDICATED NFC EXPERIENCE (RESTORED PHONE-TAP ANIMATION) */}
+      <section
+        id="nfc-experience"
+        data-dark-section="true"
+        className="relative bg-[#202C3F] text-[#FFFFFF] overflow-hidden border-b border-[#3B475B] py-16 lg:py-24"
       >
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'radial-gradient(circle at 72% 48%, rgba(164, 175, 194, 0.12) 0%, rgba(15, 28, 46, 0.55) 65%, #0F1C2E 100%)',
+              'radial-gradient(circle at 72% 50%, rgba(164, 175, 194, 0.1) 0%, rgba(15, 28, 46, 0.55) 65%, #0F1C2E 100%)',
           }}
         />
-
-        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 py-14 lg:py-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-          {/* LEFT — TYPOGRAPHY & CTAS */}
-          <div className="lg:col-span-6 flex flex-col items-start gap-6">
-            <div className="flex flex-col gap-4">
-              <p className="font-stitch-mono text-[12px] text-[#A4AFC2] uppercase tracking-[0.14em]">
-                MEET TAPTCH
-              </p>
-              <h1 className="font-stitch-display text-[34px] leading-[1.15] sm:text-[48px] sm:leading-[1.12] tracking-[-0.025em] text-[#FFFFFF]">
-                <span className="font-medium text-[#EBF1FF]">Connections,</span>
-                <br />
-                <span className="font-semibold text-[#FFFFFF]">made effortless.</span>
-              </h1>
-              <p className="font-stitch-body text-[16px] sm:text-[18px] leading-[1.55] text-[#A4AFC2] max-w-lg">
-                One tap brings your professional identity to life. Share your details, connect instantly and make every introduction count.
-              </p>
-            </div>
-
-            <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
-              <Link
-                to="/nfc-cards"
-                className="group min-h-[44px] inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-[6px] bg-[#FFFFFF] text-[#202C3F] text-[14px] font-semibold hover:bg-[#EBF1FF] transition-colors duration-200"
-              >
-                <span>Explore Cards</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform duration-200" aria-hidden="true" />
-              </Link>
-              <a
-                href="#how-it-works"
-                className="min-h-[44px] inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-[6px] border border-[#3B475B] text-[#FFFFFF] text-[14px] font-semibold hover:border-[#A4AFC2] hover:bg-[#253144] transition-colors duration-200"
-              >
-                <span>See How It Works</span>
-              </a>
-            </div>
-
-            <p className="w-full sm:w-auto text-center sm:text-left text-[13px] text-[#A4AFC2]">
-              No app required. Just tap and connect.
+        <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+          <div className="lg:col-span-6 min-w-0 flex flex-col items-start gap-4">
+            <p className="font-stitch-mono text-[12px] text-[#A4AFC2] uppercase tracking-[0.14em]">
+              NFC EXPERIENCE
+            </p>
+            <h2 className="font-stitch-display text-[30px] sm:text-[44px] lg:text-[48px] leading-[1.12] tracking-[-0.02em] font-semibold text-[#FFFFFF]">
+              One tap. That&apos;s all it takes.
+            </h2>
+            <p className="font-stitch-body text-[16px] sm:text-[18px] leading-[1.55] text-[#A4AFC2] max-w-lg">
+              Bring your professional identity to life. Simply tap your TapTch NFC card against a smartphone and instantly share your digital profile.
             </p>
           </div>
-
-          {/* RIGHT — REAL NFC CARD-TO-PHONE ANIMATION */}
-          <div className="lg:col-span-6 flex items-center justify-center py-2">
+          <div className="lg:col-span-6 min-w-0 w-full flex items-center justify-center py-2">
             <TaptchNfcHeroAnimation />
           </div>
         </div>
       </section>
 
-      {/* SECTION 02 — TAPTCH COLLECTION (INTERACTIVE 3D WALLET SHOWCASE) */}
+      {/* SECTION 02 — TAPTCH COLLECTION (INTERACTIVE BIFOLD LEATHER WALLET) */}
       <LandingWalletShowcase />
 
       {/* SECTION 03 — PRODUCT DISCOVERY (PVC & METAL COLLECTIONS) */}
@@ -248,11 +230,10 @@ export function HomePage() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setCollectionFilter(tab.id)}
-                    className={`px-4 py-2 rounded-[6px] text-[14px] font-semibold transition-colors duration-200 cursor-pointer ${
-                      active
-                        ? 'bg-[#202C3F] text-[#FFFFFF]'
-                        : 'border border-[#DCE2EA] bg-[#FFFFFF] text-[#202C3F] hover:border-[#202C3F]'
-                    }`}
+                    className={`px-4 py-2 rounded-[6px] text-[14px] font-semibold transition-colors duration-200 cursor-pointer ${active
+                      ? 'bg-[#202C3F] text-[#FFFFFF]'
+                      : 'border border-[#DCE2EA] bg-[#FFFFFF] text-[#202C3F] hover:border-[#202C3F]'
+                      }`}
                   >
                     {tab.label}
                   </button>
@@ -435,83 +416,15 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* Portrait Smartphone Showcase */}
-          <div className="lg:col-span-7 relative flex items-center justify-center py-6 lg:py-8">
-            <div className="hidden sm:block absolute right-6 top-6 bottom-6 left-16 bg-[#A4AFC2]/30 border border-[#DCE2EA] rounded-[16px]" />
-
-            <div className="hidden md:flex absolute left-4 bottom-12 z-20 bg-[#202C3F] text-[#FFFFFF] border border-[#3B475B] rounded-[12px] p-4 shadow-xl items-center gap-3.5 max-w-xs">
-              <div className="w-10 h-10 rounded-[6px] bg-[#253144] flex items-center justify-center shrink-0">
-                <Wifi className="w-5 h-5 rotate-90 text-[#A4AFC2]" aria-hidden="true" />
-              </div>
-              <div>
-                <p className="text-[14px] font-semibold text-[#FFFFFF]">NFC Profile Opened</p>
-                <p className="text-[13px] text-[#A4AFC2]">taptch.com/abdhullah</p>
-              </div>
-            </div>
-
-            <div className="relative z-10 w-full max-w-sm bg-[#202C3F] rounded-[16px] p-3 shadow-2xl border border-[#3B475B]">
-              <div className="bg-[#FFFFFF] rounded-[12px] overflow-hidden flex flex-col">
-                <div className="bg-[#202C3F] px-6 pt-8 pb-6 text-[#FFFFFF] flex flex-col items-center text-center gap-2.5">
-                  <img
-                    src="/images/stitch/stitch_asset_7.jpg"
-                    alt="Abdhullah Rikhash profile portrait"
-                    loading="lazy"
-                    className="w-20 h-20 rounded-full object-cover border-2 border-[#A4AFC2]"
-                  />
-                  <div>
-                    <h3 className="font-stitch-display text-[20px] font-semibold text-[#FFFFFF]">
-                      Abdhullah Rikhash
-                    </h3>
-                    <p className="text-[13px] text-[#A4AFC2]">Creative Professional</p>
-                  </div>
-                  <p className="text-[12px] font-medium text-[#EBF1FF]">Taptch</p>
-                </div>
-
-                <div className="p-6 flex flex-col gap-4">
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-[6px] bg-[#202C3F] text-[#FFFFFF] text-[14px] font-semibold">
-                      <UserPlus className="w-4 h-4" aria-hidden="true" />
-                      <span>Save Contact</span>
-                    </div>
-                    <div className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-[6px] border border-[#DCE2EA] bg-[#FFFFFF] text-[#202C3F] text-[14px] font-semibold">
-                      <Share2 className="w-4 h-4" aria-hidden="true" />
-                      <span>Share Profile</span>
-                    </div>
-                  </div>
-
-                  <div className="border-t border-[#DCE2EA] pt-4 flex flex-col gap-2">
-                    <div className="flex items-center justify-between py-1.5 border-b border-[#DCE2EA]/60">
-                      <span className="text-[12px] font-medium text-[#657082]">Email</span>
-                      <span className="text-[13px] text-[#202C3F]">abdhullah@taptch.com</span>
-                    </div>
-                    <div className="flex items-center justify-between py-1.5 border-b border-[#DCE2EA]/60">
-                      <span className="text-[12px] font-medium text-[#657082]">Phone</span>
-                      <span className="text-[13px] text-[#202C3F] tabular-nums">+971 50 482 1904</span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-[12px] font-medium text-[#657082]">Links</span>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {['LinkedIn', 'Instagram', 'Behance'].map((social) => (
-                        <span
-                          key={social}
-                          className="text-center py-2 rounded-[6px] bg-[#F3F4F6] border border-[#DCE2EA] text-[12px] font-medium text-[#202C3F]"
-                        >
-                          {social}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
+            {/* Portrait Smartphone Live Profile Showcase */}
+            <div className="lg:col-span-7 flex items-center justify-center">
+              <PhoneProfilePreview />
             </div>
           </div>
-        </div>
       </section>
 
       {/* SECTION 06 — FOR BUSINESS */}
-      <section id="for-business" className="bg-[#FFFFFF] border-t border-[#DCE2EA] py-16 lg:py-28">
+      {/* <section id="for-business" className="bg-[#FFFFFF] border-t border-[#DCE2EA] py-16 lg:py-28">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col gap-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
             <div className="lg:col-span-7 flex flex-col gap-3">
@@ -559,7 +472,7 @@ export function HomePage() {
             </div>
           </div>
         </div>
-      </section>
+      </section> */}
 
       {/* SECTION 07 — FINAL CTA */}
       <section

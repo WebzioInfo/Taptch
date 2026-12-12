@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.service';
 import * as schema from '../../database/schema';
-import { eq, or, and } from 'drizzle-orm';
+import { eq, or, and, asc } from 'drizzle-orm';
 
 export interface VariantThemeConfig {
   background: string;
@@ -327,7 +327,11 @@ export class ProductsService {
     this.productByIdCache.clear();
   }
 
-  private enrichProduct<T extends Record<string, any>>(product: T, variants: any[] = []) {
+  private enrichProduct<T extends Record<string, any>>(
+    product: T,
+    variants: any[] = [],
+    images: Array<{ id: string; url: string; storageKey: string | null; position: number; isPrimary: boolean }> = [],
+  ) {
     const slugOrId = `${product.slug || ''} ${product.id || ''} ${product.name || ''}`.toLowerCase();
     const resolvedMaterial: 'pvc' | 'metal' =
       product.material === 'metal' ||
@@ -347,8 +351,12 @@ export class ProductsService {
     const supportedSidesLabel =
       product.supportedSides === 'FRONT_ONLY' ? 'Front Side Only' : 'Front & Back Custom Print';
 
+    const primaryImageUrl = images[0]?.url || product.imageUrl || null;
+
     return {
       ...product,
+      imageUrl: primaryImageUrl,
+      images,
       variants,
       category,
       material,
@@ -395,10 +403,29 @@ export class ProductsService {
           allVariants = [];
         }
 
+        let allImages: any[] = [];
+        try {
+          allImages = await this.dbService.db
+            .select()
+            .from(schema.productImages)
+            .orderBy(asc(schema.productImages.position));
+        } catch {
+          allImages = [];
+        }
+
         const result = rows.map((p) =>
           this.enrichProduct(
             p,
             allVariants.filter((v) => v.productId === p.id),
+            allImages
+              .filter((img) => img.productId === p.id)
+              .map((img) => ({
+                id: img.id,
+                url: img.url,
+                storageKey: img.storageKey ?? null,
+                position: img.position,
+                isPrimary: img.isPrimary,
+              })),
           ),
         );
         this.allProductsCache = { data: result, expiresAt: now + this.CACHE_TTL_MS };
@@ -430,12 +457,30 @@ export class ProductsService {
         .limit(1);
 
       if (product) {
-        const variants = await this.dbService.db
-          .select()
-          .from(schema.cardProductVariants)
-          .where(eq(schema.cardProductVariants.productId, product.id));
+        const [variants, prodImages] = await Promise.all([
+          this.dbService.db
+            .select()
+            .from(schema.cardProductVariants)
+            .where(eq(schema.cardProductVariants.productId, product.id)),
+          this.dbService.db
+            .select()
+            .from(schema.productImages)
+            .where(eq(schema.productImages.productId, product.id))
+            .orderBy(asc(schema.productImages.position))
+            .catch(() => []),
+        ]);
 
-        const enriched = this.enrichProduct(product, variants);
+        const enriched = this.enrichProduct(
+          product,
+          variants,
+          prodImages.map((img) => ({
+            id: img.id,
+            url: img.url,
+            storageKey: img.storageKey ?? null,
+            position: img.position,
+            isPrimary: img.isPrimary,
+          })),
+        );
         this.productByIdCache.set(idOrSlug, { data: enriched, expiresAt: now + this.CACHE_TTL_MS });
         return enriched;
       }

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, ArrowUpRight, RefreshCw, ShoppingBag } from 'lucide-react';
+import { AlertCircle, RefreshCw, ShoppingBag } from 'lucide-react';
 import { ApiClient } from '../services/api';
 import {
   type CardProduct,
@@ -39,13 +39,23 @@ export function NfcCardsPage() {
     retry: 1,
   });
 
-  const catalogProducts = useMemo(() => {
+  const orderedAllProducts = useMemo(() => {
     const nonTest = products.filter(
       (p) => !(p.name.toLowerCase().includes('test') && Number(p.basePrice ?? 0) <= 10),
     );
     const source = nonTest.length > 0 ? nonTest : products;
+    return [...source].sort((a, b) => {
+      const matA = getCardMaterial(a);
+      const matB = getCardMaterial(b);
+      if (matA !== matB) return matA === 'PVC' ? -1 : 1;
+      const idxA = FINISH_ORDER.indexOf(getCardFinish(a));
+      const idxB = FINISH_ORDER.indexOf(getCardFinish(b));
+      return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
+    });
+  }, [products]);
 
-    const filtered = source.filter((p) => {
+  const catalogProducts = useMemo(() => {
+    const filtered = orderedAllProducts.filter((p) => {
       if (filter === 'all') return true;
       return getCardMaterial(p).toLowerCase() === filter;
     });
@@ -57,14 +67,9 @@ export function NfcCardsPage() {
       if (sortOrder === 'price-desc') {
         return getCardPrice(b) - getCardPrice(a);
       }
-      const matA = getCardMaterial(a);
-      const matB = getCardMaterial(b);
-      if (matA !== matB) return matA === 'PVC' ? -1 : 1;
-      const idxA = FINISH_ORDER.indexOf(getCardFinish(a));
-      const idxB = FINISH_ORDER.indexOf(getCardFinish(b));
-      return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
+      return 0;
     });
-  }, [products, filter, sortOrder]);
+  }, [orderedAllProducts, filter, sortOrder]);
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-[#F3F4F6] text-[#202C3F] font-stitch-body">
@@ -105,11 +110,10 @@ export function NfcCardsPage() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setFilter(tab.id)}
-                    className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                      active
-                        ? 'bg-[#202C3F] text-[#FFFFFF]'
-                        : 'text-[#3B475B] hover:bg-[#F3F4F6] hover:text-[#202C3F]'
-                    }`}
+                    className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${active
+                      ? 'bg-[#202C3F] text-[#FFFFFF]'
+                      : 'text-[#3B475B] hover:bg-[#F3F4F6] hover:text-[#202C3F]'
+                      }`}
                   >
                     {tab.label}
                   </button>
@@ -181,7 +185,8 @@ export function NfcCardsPage() {
               return (
                 <article
                   key={product.id}
-                  className="group flex flex-col justify-between rounded-2xl border border-[#DCE2EA] bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#202C3F]/30 hover:shadow-[0_14px_30px_rgba(32,44,63,0.08)]"
+                  onClick={() => navigate(`/nfc-cards/${product.slug}`)}
+                  className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-[#DCE2EA] bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#202C3F]/30 hover:shadow-[0_14px_30px_rgba(32,44,63,0.08)]"
                 >
                   <div>
                     {/* Product Visual */}
@@ -226,23 +231,17 @@ export function NfcCardsPage() {
                     )}
                   </div>
 
-                  {/* Shopping Actions */}
-                  <div className="mt-5 flex items-center gap-2.5 pt-3 border-t border-[#DCE2EA]">
-                    <Link
-                      to={`/nfc-cards/${product.slug}`}
-                      className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#DCE2EA] px-3 py-2 text-xs font-semibold text-[#202C3F] transition-colors hover:bg-[#F3F4F6]"
-                    >
-                      <span>View Details</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </Link>
+                  {/* Shopping Action */}
+                  <div className="mt-5 pt-3 border-t border-[#DCE2EA]">
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={(e) => {
+                        e.stopPropagation();
                         navigate(
-                          `/checkout?productId=${product.id}&finish=${encodeURIComponent(finish)}&qty=1`,
-                        )
-                      }
-                      className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#202C3F] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#151E2C]"
+                          `/studio/${product.id}?finish=${encodeURIComponent(finish)}&qty=1`,
+                        );
+                      }}
+                      className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#202C3F] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#151E2C]"
                     >
                       <ShoppingBag className="h-3.5 w-3.5" />
                       <span>Buy Now</span>

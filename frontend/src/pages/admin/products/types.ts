@@ -1,14 +1,23 @@
+export interface ProductImageItem {
+  id?: string;
+  url: string;
+  storageKey?: string | null;
+  position?: number;
+  isPrimary?: boolean;
+}
+
 export interface AdminProductRow {
   id: string;
   name: string;
   slug?: string;
   material: 'pvc' | 'metal';
   finish: string | null;
-  colorName: string;
-  color: string;
+  colorName?: string | null;
+  color?: string | null;
   basePrice: number | string;
   description: string;
   imageUrl: string | null;
+  images?: ProductImageItem[];
   stockStatus: 'IN_STOCK' | 'OUT_OF_STOCK';
   isActive: boolean;
   createdAt?: string;
@@ -20,10 +29,8 @@ export interface ProductFormValues {
   material: 'pvc' | 'metal';
   basePrice: string;
   finish: string;
-  colorName: string;
-  color: string;
   description: string;
-  imageUrl: string;
+  images: ProductImageItem[];
   stockStatus: 'IN_STOCK' | 'OUT_OF_STOCK';
   isActive: boolean;
 }

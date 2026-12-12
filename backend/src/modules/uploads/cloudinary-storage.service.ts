@@ -6,6 +6,7 @@ export interface CloudinaryUploadOptions {
   publicId: string;
   maxWidth?: number;
   maxHeight?: number;
+  preserveOriginal?: boolean;
 }
 
 export interface CloudinaryUploadResult {
@@ -63,10 +64,14 @@ export class CloudinaryStorageService {
       overwrite: true,
       invalidate: true,
       resource_type: 'image',
-      transformation: [
-        { width: maxWidth, height: maxHeight, crop: 'limit' },
-        { quality: 'auto', fetch_format: 'auto' },
-      ],
+      ...(options.preserveOriginal
+        ? {}
+        : {
+            transformation: [
+              { width: maxWidth, height: maxHeight, crop: 'limit' },
+              { quality: 'auto', fetch_format: 'auto' },
+            ],
+          }),
     });
 
     const secureUrl = result.secure_url || result.url;

@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
   Eye,
+  Image as ImageIcon,
   Package,
   Pencil,
   Plus,
@@ -57,6 +58,28 @@ const ProductListItem = memo(function ProductListItem({
             style={{ backgroundColor: product.color || '#111111' }}
           />
         )}
+        {(() => {
+          const primaryUrl = product.images?.[0]?.url || product.imageUrl;
+          const extraCount = product.images && product.images.length > 1 ? product.images.length - 1 : 0;
+          return primaryUrl ? (
+            <div className="relative h-12 w-12 shrink-0">
+              <img
+                src={primaryUrl}
+                alt={product.name}
+                className="h-12 w-12 rounded-xl bg-[#F3F4F6] object-cover"
+              />
+              {extraCount > 0 && (
+                <span className="absolute -bottom-1 -right-1 rounded-md bg-[#111111] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-white">
+                  +{extraCount}
+                </span>
+              )}
+            </div>
+          ) : (
+            <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#e2e4e8] bg-[#f7f7f5] text-[#9ca3af]">
+              <ImageIcon className="h-5 w-5" aria-hidden="true" />
+            </span>
+          );
+        })()}
 
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">

@@ -5,6 +5,7 @@ import {
   getInitials,
   downloadBusinessVCard,
 } from './businessProfileUtils';
+import { CorporateBlueVenturesRow } from './CorporateBlueVenturesRow';
 
 export const CorporateBlueTemplate: React.FC<{ profile: ProfileRenderData }> = ({ profile }) => {
   const d = normalizeBusinessProfile(profile);
@@ -256,36 +257,7 @@ export const CorporateBlueTemplate: React.FC<{ profile: ProfileRenderData }> = (
           )}
 
           {/* VENTURES / PORTFOLIO */}
-          {d.ventures.length > 0 && (
-            <section className="space-y-3">
-              <h2
-                className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#1D4ED8]"
-                style={{ fontFamily: "'Outfit', sans-serif" }}
-              >
-                Ventures
-              </h2>
-              <div className="flex gap-2.5 overflow-x-auto pb-1">
-                {d.ventures.map((v, idx) => (
-                  <div key={v.id || idx} className="min-w-[168px] rounded-xl bg-[#EFF6FF] p-3 shrink-0 space-y-2">
-                    <div
-                      className="w-8 h-8 rounded-lg bg-[#1D4ED8] text-white flex items-center justify-center text-[12px] font-bold overflow-hidden"
-                      style={{ fontFamily: "'Outfit', sans-serif" }}
-                    >
-                      {v.logoUrl ? (
-                        <img src={v.logoUrl} alt={v.name} className="w-full h-full object-cover" />
-                      ) : (
-                        getInitials(v.name)
-                      )}
-                    </div>
-                    <div>
-                      <p className="text-[14px] font-semibold text-[#0F172A] leading-tight">{v.name}</p>
-                      {v.role && <p className="text-[12px] text-[#475569] mt-0.5">{v.role}</p>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+          {d.ventures.length > 0 && <CorporateBlueVenturesRow ventures={d.ventures} />}
 
           {/* PRODUCTS & CATALOGUE */}
           {d.catalogue.length > 0 && (

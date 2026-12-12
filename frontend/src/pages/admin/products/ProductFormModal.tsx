@@ -1,13 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { AlertCircle, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { ApiClient } from '../../../services/api';
 import { Modal } from '../../../components/ui/modal';
+import { formatInrPrice, validateProductForm } from './productValidation';
 import {
-  formatInrPrice,
-  normalizeHexColor,
-  validateProductForm,
-} from './productValidation';
+  ProductImagesUploader,
+  cleanupUnsavedProductUploads,
+  createInitialTilesFromProduct,
+  type UploadTileState,
+} from './ProductImagesUploader';
 import type { AdminProductRow, ProductFormValues } from './types';
 
 interface ProductFormModalProps {
@@ -24,23 +26,25 @@ function getInitialValues(product: AdminProductRow | null): ProductFormValues {
       material: 'pvc',
       basePrice: '',
       finish: '',
-      colorName: '',
-      color: '#111111',
       description: '',
-      imageUrl: '',
+      images: [],
       stockStatus: 'IN_STOCK',
       isActive: true,
     };
   }
+  const initialImages =
+    product.images && product.images.length > 0
+      ? product.images
+      : product.imageUrl
+        ? [{ url: product.imageUrl, storageKey: null, position: 0, isPrimary: true }]
+        : [];
   return {
     name: product.name || '',
     material: product.material === 'metal' ? 'metal' : 'pvc',
     basePrice: String(product.basePrice ?? ''),
     finish: product.finish || '',
-    colorName: product.colorName || '',
-    color: product.color || '#111111',
     description: product.description || '',
-    imageUrl: product.imageUrl || '',
+    images: initialImages,
     stockStatus: product.stockStatus === 'OUT_OF_STOCK' ? 'OUT_OF_STOCK' : 'IN_STOCK',
     isActive: Boolean(product.isActive),
   };
@@ -54,28 +58,79 @@ export function ProductFormModal({
 }: ProductFormModalProps) {
   const initialValues = useMemo(() => getInitialValues(editingProduct), [editingProduct]);
   const [values, setValues] = useState<ProductFormValues>(initialValues);
+  const [tiles, setTiles] = useState<UploadTileState[]>(() =>
+    createInitialTilesFromProduct(initialValues.images),
+  );
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
+  // Fetch full product details in Edit mode so existing ordered images are always fresh
+  const detailQuery = useQuery<AdminProductRow>({
+    queryKey: ['admin-product-detail', editingProduct?.id],
+    enabled: Boolean(open && editingProduct?.id),
+    queryFn: () => ApiClient.get<AdminProductRow>(`/api/v1/admin/products/${editingProduct!.id}`),
+  });
+
   useEffect(() => {
-    if (open) {
-      setValues(getInitialValues(editingProduct));
-      setTouched({});
-      setServerFieldErrors({});
-      setServerError(null);
-      setConfirmDiscard(false);
-    }
+    if (!open) return;
+    const nextInit = getInitialValues(editingProduct);
+    setValues(nextInit);
+    setTiles(createInitialTilesFromProduct(nextInit.images));
+    setTouched({});
+    setServerFieldErrors({});
+    setServerError(null);
+    setConfirmDiscard(false);
   }, [open, editingProduct]);
 
-  const isDirty = useMemo(
-    () => JSON.stringify(values) !== JSON.stringify(initialValues),
-    [values, initialValues],
+  useEffect(() => {
+    if (!open || !editingProduct || !detailQuery.data) return;
+    const fetchedImages =
+      detailQuery.data.images && detailQuery.data.images.length > 0
+        ? detailQuery.data.images
+        : detailQuery.data.imageUrl
+          ? [{ url: detailQuery.data.imageUrl, storageKey: null, position: 0, isPrimary: true }]
+          : [];
+    // Sync only if user hasn't started adding/reordering tiles yet
+    setTiles((prev) => {
+      const hasNew = prev.some((t) => t.isNewUpload);
+      if (hasNew) return prev;
+      return createInitialTilesFromProduct(fetchedImages);
+    });
+  }, [open, editingProduct, detailQuery.data]);
+
+  // Keep values.images synchronized with completed tiles
+  useEffect(() => {
+    const doneImages = tiles
+      .filter((t) => t.status === 'done' && t.url)
+      .map((t, idx) => ({
+        id: t.id,
+        url: t.url,
+        storageKey: t.storageKey ?? null,
+        position: idx,
+        isPrimary: idx === 0,
+      }));
+    setValues((prev) => ({ ...prev, images: doneImages }));
+  }, [tiles]);
+
+  const hasUploadingOrQueued = useMemo(
+    () => tiles.some((t) => t.status === 'uploading' || t.status === 'queued'),
+    [tiles],
+  );
+  const hasFailedUploads = useMemo(
+    () => tiles.some((t) => t.status === 'error'),
+    [tiles],
   );
 
+  const isDirty = useMemo(() => {
+    if (tiles.some((t) => t.isNewUpload)) return true;
+    return JSON.stringify(values) !== JSON.stringify(initialValues);
+  }, [values, initialValues, tiles]);
+
   const clientErrors = useMemo(() => validateProductForm(values), [values]);
-  const isValid = Object.keys(clientErrors).length === 0;
+  const isValid =
+    Object.keys(clientErrors).length === 0 && !hasUploadingOrQueued && !hasFailedUploads;
 
   const saveMutation = useMutation({
     mutationFn: () => {
@@ -84,10 +139,12 @@ export function ProductFormModal({
         material: values.material,
         basePrice: Number(values.basePrice),
         finish: values.finish.trim() || undefined,
-        colorName: values.colorName.trim(),
-        color: normalizeHexColor(values.color),
         description: values.description.trim(),
-        imageUrl: values.imageUrl.trim() || (editingProduct ? null : undefined),
+        images: values.images.map((img) => ({
+          id: img.id,
+          url: img.url,
+          storageKey: img.storageKey ?? null,
+        })),
         stockStatus: values.stockStatus,
         isActive: values.isActive,
       };
@@ -116,10 +173,16 @@ export function ProductFormModal({
 
   const handleRequestClose = () => {
     if (saveMutation.isPending) return;
-    if (isDirty && !confirmDiscard) {
+    if ((isDirty || hasUploadingOrQueued) && !confirmDiscard) {
       setConfirmDiscard(true);
       return;
     }
+    void cleanupUnsavedProductUploads(tiles);
+    onClose();
+  };
+
+  const handleConfirmDiscard = () => {
+    void cleanupUnsavedProductUploads(tiles);
     onClose();
   };
 
@@ -129,10 +192,8 @@ export function ProductFormModal({
       name: true,
       material: true,
       basePrice: true,
-      colorName: true,
-      color: true,
       description: true,
-      imageUrl: true,
+      images: true,
     });
     if (!isValid || saveMutation.isPending) return;
     setServerError(null);
@@ -143,9 +204,8 @@ export function ProductFormModal({
   const getFieldError = (field: string) =>
     serverFieldErrors[field] || (touched[field] ? clientErrors[field] : undefined);
 
-  const previewHex = /^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/.test(values.color.trim())
-    ? values.color.trim()
-    : '#111111';
+  const primaryTile = tiles[0];
+  const primaryPreviewSrc = primaryTile ? primaryTile.previewUrl || primaryTile.url : null;
 
   return (
     <Modal
@@ -164,10 +224,17 @@ export function ProductFormModal({
           {/* Live Preview Strip */}
           <div className="flex items-center justify-between gap-3 rounded-xl bg-[#f7f7f5] p-3.5">
             <div className="flex min-w-0 items-center gap-3">
-              <span
-                className="h-9 w-9 shrink-0 rounded-lg border border-black/10"
-                style={{ backgroundColor: previewHex }}
-              />
+              {primaryPreviewSrc ? (
+                <img
+                  src={primaryPreviewSrc}
+                  alt={values.name.trim() || 'Product primary preview'}
+                  className="h-9 w-9 shrink-0 rounded-lg border border-black/10 bg-white object-cover"
+                />
+              ) : (
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#e2e4e8] bg-white text-[#9ca3af]">
+                  <ImageIcon className="h-4 w-4" aria-hidden="true" />
+                </span>
+              )}
               <div className="min-w-0">
                 <div className="truncate text-sm font-semibold text-[#111111]">
                   {values.name.trim() || 'Product Name'}
@@ -175,7 +242,6 @@ export function ProductFormModal({
                 <div className="truncate text-[11px] text-[#3B475B]">
                   {values.material.toUpperCase()}
                   {values.finish.trim() ? ` · ${values.finish.trim()}` : ''}
-                  {values.colorName.trim() ? ` · ${values.colorName.trim()}` : ''}
                 </div>
               </div>
             </div>
@@ -202,7 +268,11 @@ export function ProductFormModal({
 
           {confirmDiscard && (
             <div className="flex items-center justify-between gap-3 rounded-xl bg-[#fef3c7] px-3.5 py-2.5 text-xs text-[#92400e]">
-              <span>You have unsaved changes. Discard them?</span>
+              <span>
+                {hasUploadingOrQueued
+                  ? 'Uploads are still in progress. Discard and clean up unsaved uploads?'
+                  : 'You have unsaved changes. Discard them?'}
+              </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -213,7 +283,7 @@ export function ProductFormModal({
                 </button>
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={handleConfirmDiscard}
                   className="rounded-md bg-[#111111] px-2.5 py-1 font-medium text-white"
                 >
                   Discard
@@ -311,93 +381,7 @@ export function ProductFormModal({
               />
             </div>
 
-            {/* 5. Colour Name */}
-            <div>
-              <label htmlFor="prod-color-name" className="block text-xs font-medium text-[#111111]">
-                Colour Name
-              </label>
-              <input
-                id="prod-color-name"
-                type="text"
-                disabled={saveMutation.isPending}
-                value={values.colorName}
-                onBlur={() => setTouched((t) => ({ ...t, colorName: true }))}
-                onChange={(e) => setValues((v) => ({ ...v, colorName: e.target.value }))}
-                placeholder="e.g. Obsidian Black"
-                className="mt-1.5 h-10 w-full rounded-xl bg-[#f7f7f5] px-3 text-sm text-[#111111] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111] disabled:opacity-60"
-              />
-              {getFieldError('colorName') && (
-                <p className="mt-1 text-xs text-[#991b1b]">{getFieldError('colorName')}</p>
-              )}
-            </div>
-
-            {/* 6. Colour Hex */}
-            <div>
-              <label htmlFor="prod-color-hex" className="block text-xs font-medium text-[#111111]">
-                Colour Hex
-              </label>
-              <div className="mt-1.5 flex items-center gap-2">
-                <span
-                  className="h-10 w-10 shrink-0 rounded-xl border border-black/10"
-                  style={{ backgroundColor: previewHex }}
-                />
-                <input
-                  id="prod-color-hex"
-                  type="text"
-                  disabled={saveMutation.isPending}
-                  value={values.color}
-                  onBlur={() => setTouched((t) => ({ ...t, color: true }))}
-                  onChange={(e) => setValues((v) => ({ ...v, color: e.target.value }))}
-                  placeholder="#111111"
-                  className="h-10 w-full rounded-xl bg-[#f7f7f5] px-3 font-mono text-sm text-[#111111] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111] disabled:opacity-60"
-                />
-              </div>
-              {getFieldError('color') && (
-                <p className="mt-1 text-xs text-[#991b1b]">{getFieldError('color')}</p>
-              )}
-            </div>
-
-            {/* 7. Image URL (optional) */}
-            <div>
-              <label htmlFor="prod-image-url" className="block text-xs font-medium text-[#111111]">
-                Image URL (optional)
-              </label>
-              <input
-                id="prod-image-url"
-                type="text"
-                disabled={saveMutation.isPending}
-                value={values.imageUrl}
-                onBlur={() => setTouched((t) => ({ ...t, imageUrl: true }))}
-                onChange={(e) => setValues((v) => ({ ...v, imageUrl: e.target.value }))}
-                placeholder="/products/matte-black.png"
-                className="mt-1.5 h-10 w-full rounded-xl bg-[#f7f7f5] px-3 font-mono text-xs text-[#111111] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111] disabled:opacity-60"
-              />
-              {getFieldError('imageUrl') && (
-                <p className="mt-1 text-xs text-[#991b1b]">{getFieldError('imageUrl')}</p>
-              )}
-            </div>
-
-            {/* 8. Description */}
-            <div className="sm:col-span-2">
-              <label htmlFor="prod-desc" className="block text-xs font-medium text-[#111111]">
-                Description
-              </label>
-              <textarea
-                id="prod-desc"
-                rows={3}
-                disabled={saveMutation.isPending}
-                value={values.description}
-                onBlur={() => setTouched((t) => ({ ...t, description: true }))}
-                onChange={(e) => setValues((v) => ({ ...v, description: e.target.value }))}
-                placeholder="Describe the card finish, durability, and NFC compatibility..."
-                className="mt-1.5 w-full rounded-xl bg-[#f7f7f5] p-3 text-sm text-[#111111] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111] disabled:opacity-60"
-              />
-              {getFieldError('description') && (
-                <p className="mt-1 text-xs text-[#991b1b]">{getFieldError('description')}</p>
-              )}
-            </div>
-
-            {/* 9. Stock Status */}
+            {/* 5. Stock Status */}
             <div>
               <label htmlFor="prod-stock" className="block text-xs font-medium text-[#111111]">
                 Stock Status
@@ -419,8 +403,8 @@ export function ProductFormModal({
               </select>
             </div>
 
-            {/* 10. Shop Visibility */}
-            <div>
+            {/* 6. Shop Visibility */}
+            <div className="sm:col-span-2">
               <label htmlFor="prod-visibility" className="block text-xs font-medium text-[#111111]">
                 Shop Visibility
               </label>
@@ -436,6 +420,38 @@ export function ProductFormModal({
                 <option value="VISIBLE">Visible in Shop</option>
                 <option value="HIDDEN">Hidden from Shop</option>
               </select>
+            </div>
+
+            {/* 7. Multi-Image Uploader */}
+            <ProductImagesUploader
+              productName={values.name}
+              tiles={tiles}
+              onTilesChange={setTiles}
+              disabled={saveMutation.isPending}
+              isLoadingExisting={Boolean(editingProduct && detailQuery.isLoading && tiles.length === 0)}
+            />
+            {getFieldError('images') && (
+              <p className="sm:col-span-2 text-xs text-[#991b1b]">{getFieldError('images')}</p>
+            )}
+
+            {/* 8. Description */}
+            <div className="sm:col-span-2">
+              <label htmlFor="prod-desc" className="block text-xs font-medium text-[#111111]">
+                Description
+              </label>
+              <textarea
+                id="prod-desc"
+                rows={3}
+                disabled={saveMutation.isPending}
+                value={values.description}
+                onBlur={() => setTouched((t) => ({ ...t, description: true }))}
+                onChange={(e) => setValues((v) => ({ ...v, description: e.target.value }))}
+                placeholder="Describe the card finish, durability, and NFC compatibility..."
+                className="mt-1.5 w-full rounded-xl bg-[#f7f7f5] p-3 text-sm text-[#111111] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#111111] disabled:opacity-60"
+              />
+              {getFieldError('description') && (
+                <p className="mt-1 text-xs text-[#991b1b]">{getFieldError('description')}</p>
+              )}
             </div>
           </div>
 
@@ -454,7 +470,11 @@ export function ProductFormModal({
               className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#111111] px-5 text-xs font-medium text-white hover:bg-[#2a2a2d] disabled:opacity-40"
             >
               {saveMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              {saveMutation.isPending ? 'Saving...' : 'Save Product'}
+              {saveMutation.isPending
+                ? 'Saving...'
+                : hasUploadingOrQueued
+                  ? 'Uploading...'
+                  : 'Save Product'}
             </button>
           </div>
         </form>

@@ -249,6 +249,7 @@ export class UploadsService {
       publicId: assetId,
       maxWidth: cfg.maxWidth,
       maxHeight: cfg.maxHeight,
+      preserveOriginal: category === 'product',
     });
 
     await this.dbService.withActor(actor, async (tx) => {

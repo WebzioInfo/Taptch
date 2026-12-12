@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, Paintbrush, Pencil } from 'lucide-react';
+import { AlertCircle, Image as ImageIcon, Paintbrush, Pencil } from 'lucide-react';
 import { ApiClient } from '../../../services/api';
 import { Modal } from '../../../components/ui/modal';
 import { formatInrPrice } from './productValidation';
@@ -37,7 +37,7 @@ export function ProductDetailsModal({
       title={product?.name || 'Product Details'}
       subtitle={
         product
-          ? `${product.material.toUpperCase()}${product.finish ? ` · ${product.finish}` : ''} · ${product.colorName}`
+          ? `${product.material.toUpperCase()}${product.finish ? ` · ${product.finish}` : ''}${product.colorName ? ` · ${product.colorName}` : ''}`
           : undefined
       }
       size="md"
@@ -74,17 +74,16 @@ export function ProductDetailsModal({
         <div className="space-y-5">
           <div className="flex items-center justify-between gap-4 rounded-xl bg-[#f7f7f5] p-4">
             <div className="flex items-center gap-3.5">
-              {product.imageUrl ? (
+              {product.images?.[0]?.url || product.imageUrl ? (
                 <img
-                  src={product.imageUrl}
+                  src={product.images?.[0]?.url || product.imageUrl || ''}
                   alt={product.name}
-                  className="h-14 w-14 rounded-xl object-cover bg-white"
+                  className="h-14 w-14 rounded-xl bg-white object-cover"
                 />
               ) : (
-                <span
-                  className="h-14 w-14 rounded-xl border border-black/10"
-                  style={{ backgroundColor: product.color || '#111111' }}
-                />
+                <span className="inline-flex h-14 w-14 items-center justify-center rounded-xl border border-[#e2e4e8] bg-white text-[#9ca3af]">
+                  <ImageIcon className="h-5 w-5" aria-hidden="true" />
+                </span>
               )}
               <div>
                 <div className="font-mono text-lg font-semibold text-[#111111]">

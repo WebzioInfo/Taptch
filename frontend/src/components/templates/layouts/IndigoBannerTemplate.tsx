@@ -6,6 +6,7 @@ import {
   Globe,
   UserPlus,
   GraduationCap,
+  ChevronRight,
   ArrowUpRight,
   Copy,
   Check,
@@ -83,24 +84,49 @@ export function IndigoBannerTemplate({ profile, onDownloadVCard }: TemplateLayou
     setActiveSlide(Math.max(0, Math.min(businesses.length - 1, idx)));
   };
 
-  const contactTiles: Array<{ label: string; value: string; href?: string; external?: boolean; icon: React.ReactNode }> = [];
+  const contactTiles: Array<{
+    label: string;
+    value: string;
+    href?: string;
+    external?: boolean;
+    ariaLabel?: string;
+    icon: React.ReactNode;
+  }> = [];
   if (phone && telHref) {
-    contactTiles.push({ label: 'Phone', value: phone, href: telHref, icon: <Phone className="w-4 h-4 text-[#4338CA]" /> });
+    contactTiles.push({
+      label: 'Phone',
+      value: phone,
+      href: telHref,
+      ariaLabel: `Call ${phone}`,
+      icon: <Phone className="h-4 w-4 text-[#4338CA]" aria-hidden="true" />,
+    });
   }
   if (email) {
-    contactTiles.push({ label: 'Email', value: email, href: `mailto:${email}`, icon: <Mail className="w-4 h-4 text-[#4338CA]" /> });
+    contactTiles.push({
+      label: 'Email',
+      value: email,
+      href: `mailto:${email}`,
+      ariaLabel: `Email ${email}`,
+      icon: <Mail className="h-4 w-4 text-[#4338CA]" aria-hidden="true" />,
+    });
   }
   if (normalizedWebsite) {
+    const displayWebsite = website.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
     contactTiles.push({
       label: 'Website',
-      value: website.replace(/^https?:\/\//i, '').replace(/\/+$/, ''),
+      value: displayWebsite,
       href: normalizedWebsite,
       external: true,
-      icon: <Globe className="w-4 h-4 text-[#4338CA]" />,
+      ariaLabel: `Open website ${displayWebsite}`,
+      icon: <Globe className="h-4 w-4 text-[#4338CA]" aria-hidden="true" />,
     });
   }
   if (locationText) {
-    contactTiles.push({ label: 'Location', value: locationText, icon: <MapPin className="w-4 h-4 text-[#4338CA]" /> });
+    contactTiles.push({
+      label: 'Location',
+      value: locationText,
+      icon: <MapPin className="h-4 w-4 text-[#4338CA]" aria-hidden="true" />,
+    });
   }
 
   const handleCopyUpi = async () => {
@@ -302,38 +328,61 @@ export function IndigoBannerTemplate({ profile, onDownloadVCard }: TemplateLayou
             </section>
           )}
 
-          {/* Direct Contact 2x2 Grid */}
+          {/* Direct Contact Full-Width Rows */}
           {contactTiles.length > 0 && (
             <section className="flex flex-col gap-3">
               <h2 className="text-[12px] font-bold uppercase tracking-wider text-[#5F6178]">
                 Direct Contact
               </h2>
-              <div className="grid grid-cols-2 gap-3">
+              <ul className="m-0 list-none divide-y divide-[#14142B]/10 overflow-hidden rounded-[14px] bg-[#F1F1FA] p-0">
                 {contactTiles.map((tile) => {
-                  const TileTag: any = tile.href ? 'a' : 'div';
-                  const tileProps = tile.href
-                    ? {
-                        href: tile.href,
-                        ...(tile.external ? { target: '_blank', rel: 'noreferrer' } : {}),
-                      }
-                    : {};
-                  return (
-                    <TileTag
-                      key={tile.label}
-                      {...tileProps}
-                      className="min-h-[88px] rounded-[14px] bg-[#F1F1FA] p-3.5 flex flex-col justify-between gap-2"
-                    >
-                      {tile.icon}
-                      <div className="flex flex-col min-w-0">
-                        <span className="text-[12px] font-medium text-[#5F6178]">{tile.label}</span>
-                        <span className="text-[14px] font-semibold text-[#14142B] truncate">
+                  const rowContent = (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-white text-[#4338CA]"
+                      >
+                        {tile.icon}
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="text-[12px] font-medium leading-[16px] text-[#5F6178]">
+                          {tile.label}
+                        </span>
+                        <span className="text-[15px] font-medium leading-[21px] text-[#14142B] break-words [overflow-wrap:anywhere]">
                           {tile.value}
                         </span>
-                      </div>
-                    </TileTag>
+                      </span>
+                      {tile.href && (
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="h-4 w-4 shrink-0 text-[#5F6178] rtl:rotate-180"
+                        />
+                      )}
+                    </>
+                  );
+
+                  return (
+                    <li key={tile.label}>
+                      {tile.href ? (
+                        <a
+                          href={tile.href}
+                          aria-label={tile.ariaLabel}
+                          {...(tile.external
+                            ? { target: '_blank', rel: 'noopener noreferrer' }
+                            : {})}
+                          className="flex min-h-[56px] w-full items-center gap-3 px-3.5 py-3 text-start transition-colors active:bg-[#4338CA]/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#4338CA]"
+                        >
+                          {rowContent}
+                        </a>
+                      ) : (
+                        <div className="flex min-h-[56px] w-full items-center gap-3 px-3.5 py-3 text-start">
+                          {rowContent}
+                        </div>
+                      )}
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             </section>
           )}
 

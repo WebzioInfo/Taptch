@@ -1,491 +1,752 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import {
-  ArrowRight,
-  Building2,
-  Check,
-  CreditCard,
-  Download,
-  Globe,
-  Layers,
-  Link2,
-  MapPin,
-  Phone,
-  Share2,
-  Smartphone,
-  UserCheck,
-  Users,
-  Wifi,
-} from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useSession } from '../lib/auth/client';
-import { WalletCard } from '../components/taptch/WalletShowcase/WalletCard';
 
-const PVC_MODELS = [
-  { name: 'Matte Black PVC', finish: 'Black' },
-  { name: 'Chalk White PVC', finish: 'White' },
+interface CardFinish {
+  id: string;
+  name: string;
+  category: 'PVC' | 'METAL';
+  materialLabel: string;
+  bgColor: string;
+  textColor: string;
+}
+
+const CARD_FINISHES: readonly CardFinish[] = [
+  {
+    id: 'matte-black',
+    name: 'Matte Black',
+    category: 'PVC',
+    materialLabel: 'MATTE PVC',
+    bgColor: '#181B20',
+    textColor: '#F3F4F6',
+  },
+  {
+    id: 'chalk-white',
+    name: 'Chalk White',
+    category: 'PVC',
+    materialLabel: 'CHALK PVC',
+    bgColor: '#F5F6F8',
+    textColor: '#202C3F',
+  },
+  {
+    id: 'brushed-black',
+    name: 'Brushed Black',
+    category: 'METAL',
+    materialLabel: 'BRUSHED METAL',
+    bgColor: '#222730',
+    textColor: '#F3F4F6',
+  },
+  {
+    id: 'brushed-silver',
+    name: 'Brushed Silver',
+    category: 'METAL',
+    materialLabel: 'BRUSHED METAL',
+    bgColor: '#D4DAE3',
+    textColor: '#202C3F',
+  },
+  {
+    id: 'brushed-gold',
+    name: 'Brushed Gold',
+    category: 'METAL',
+    materialLabel: 'BRUSHED METAL',
+    bgColor: '#C7A86D',
+    textColor: '#202C3F',
+  },
+  {
+    id: 'rose-gold',
+    name: 'Rose Gold',
+    category: 'METAL',
+    materialLabel: 'BRUSHED METAL',
+    bgColor: '#C99F95',
+    textColor: '#202C3F',
+  },
 ] as const;
 
-const METAL_MODELS = [
-  { name: 'Brushed Black Metal', finish: 'Black' },
-  { name: 'Brushed Silver Metal', finish: 'Silver' },
-  { name: 'Brushed Gold Metal', finish: 'Gold' },
-  { name: 'Rose Gold Metal', finish: 'Rose Gold' },
+const PROFILE_FIELDS = [
+  'Profile picture & cover',
+  'Name & designation',
+  'About & bio',
+  'Phone & email',
+  'Social links',
+  'Website & custom links',
+  'Custom username & URL',
+  'Themes & visibility',
 ] as const;
 
-const REVEAL = {
-  initial: { opacity: 0, y: 18 },
-  whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, amount: 0.15 },
-  transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] as const },
-};
+interface ComparisonRow {
+  label: string;
+  personal: string;
+  business: string;
+  isMono?: boolean;
+}
+
+const COMPARISON_ROWS: readonly ComparisonRow[] = [
+  { label: 'For', personal: 'Individuals', business: 'Teams and companies' },
+  {
+    label: 'Profile',
+    personal: 'Title, bio, details',
+    business: 'Business description, locations',
+  },
+  {
+    label: 'Create',
+    personal: 'Personal profiles',
+    business: 'Business profiles and ventures',
+  },
+  {
+    label: 'Share',
+    personal: 'Contact and social links',
+    business: 'Website, contact, catalogue',
+  },
+  {
+    label: 'NFC card',
+    personal: 'Connect to your profile',
+    business: 'Connect to your business profile',
+  },
+  {
+    label: 'Link',
+    personal: '/p/your-name',
+    business: '/b/your-business',
+    isMono: true,
+  },
+] as const;
+
+const TAP_STEPS = [
+  { step: '01', label: 'Tap the card' },
+  { step: '02', label: 'Profile opens' },
+  { step: '03', label: 'Save Contact or Exchange Info' },
+  { step: '04', label: 'Lead appears in your dashboard' },
+] as const;
+
+const CONTACT_BULLETS = [
+  'One-tap Save Contact (vCard)',
+  'Two-way contact exchange',
+  'Lead directory in your dashboard',
+  'Notes and CSV export',
+] as const;
+
+const CARD_MANAGEMENT_BULLETS = [
+  'All your purchased cards in one place',
+  'Attach or disconnect profiles anytime',
+  'Tap opens the connected profile instantly',
+] as const;
+
+function ContactlessIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      className={className}
+      aria-hidden="true"
+    >
+      <path
+        d="M8.5 15.5C10.2 13.8 10.2 10.2 8.5 8.5"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 17.5C14.8 14.7 14.8 9.3 12 6.5"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M15.5 19.5C19.5 15.5 19.5 8.5 15.5 4.5"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+const FOCUS_ON_LIGHT =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202C3F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F3F4F6]';
+const FOCUS_ON_DARK =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F3F4F6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#202C3F]';
 
 export function FeaturesPage() {
   const { data: session } = useSession();
   const accountHref = session?.user ? '/dashboard' : '/register';
-  const accountLabel = session?.user ? 'Open Dashboard' : 'Get Started';
+
+  const [selectedFinishId, setSelectedFinishId] = useState<string>('brushed-gold');
+  const [comparisonTab, setComparisonTab] = useState<'personal' | 'business'>('personal');
+  const [destinationMode, setDestinationMode] = useState<'personal' | 'business'>('personal');
+
+  const activeFinish =
+    CARD_FINISHES.find((finish) => finish.id === selectedFinishId) ?? CARD_FINISHES[4];
+  const pvcFinishes = CARD_FINISHES.filter((finish) => finish.category === 'PVC');
+  const metalFinishes = CARD_FINISHES.filter((finish) => finish.category === 'METAL');
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-[#F3F4F6] text-[#202C3F] font-stitch-body">
-      {/* HERO SECTION */}
-      <section className="border-b border-[#DCE2EA] bg-[#F3F4F6] pt-12 pb-16 sm:pt-16 sm:pb-24">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12">
-          <div className="flex flex-col items-start lg:col-span-6">
-            <span className="font-stitch-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#64748B]">
+    <div className="min-h-screen bg-[#F3F4F6] font-['Geist',sans-serif] text-[#202C3F] antialiased selection:bg-[#202C3F] selection:text-[#F3F4F6]">
+      {/* HERO (Flat #F3F4F6) */}
+      <section className="border-b border-[#A4AFC2] bg-[#F3F4F6] pb-16 pt-[136px] lg:pb-24 lg:pt-[168px]">
+        <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-8 px-6 md:grid-cols-12 md:px-8 lg:px-[80px]">
+          <div className="flex flex-col gap-6 md:col-span-7">
+            <span className="font-['Geist_Mono',monospace] text-[12px] font-medium uppercase leading-[16px] tracking-[1.4px] text-[#535F74]">
               TAPTCH FEATURES
             </span>
-            <h1 className="font-stitch-display mt-3 text-3xl font-semibold tracking-[-0.03em] text-[#202C3F] sm:text-5xl sm:leading-[1.08]">
-              Everything you need to make every connection count.
+            <h1 className="text-[32px] font-medium leading-[36px] tracking-[-0.9px] text-[#202C3F] md:text-[60px] md:leading-[64px] md:tracking-[-1.8px]">
+              Everything you need to make every{' '}
+              <span className="underline decoration-[#A4AFC2] decoration-1 underline-offset-4">
+                connection
+              </span>{' '}
+              count.
             </h1>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#3B475B] sm:text-base">
-              From premium NFC cards to your personalized digital identity, Taptch brings your
-              professional presence together in one simple experience.
+            <p className="max-w-prose text-[16px] font-normal leading-[24px] text-[#535F74]">
+              Premium NFC cards and a digital identity, in one place.
             </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-6 pt-2">
               <Link
                 to="/nfc-cards"
-                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#202C3F] px-6 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#151E2C]"
+                className={`inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#202C3F] px-6 py-3 text-[14px] font-medium leading-[20px] text-[#F3F4F6] transition-colors duration-150 ease-out hover:bg-[#2A384F] active:bg-[#202C3F] ${FOCUS_ON_LIGHT}`}
               >
-                <span>Explore NFC Cards</span>
-                <ArrowRight className="h-4 w-4" />
+                Explore NFC Cards
               </Link>
               <Link
                 to={accountHref}
-                className="inline-flex min-h-[46px] items-center justify-center rounded-full border border-[#DCE2EA] bg-white px-6 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#202C3F] transition-colors hover:bg-[#F8FAFC]"
+                className={`inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium leading-[20px] text-[#202C3F] transition-colors duration-150 hover:text-[#535F74] ${FOCUS_ON_LIGHT}`}
               >
-                {accountLabel}
+                <span>Open Dashboard</span>
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
               </Link>
             </div>
           </div>
 
-          {/* Physical NFC Card + Smartphone Digital Profile Composition */}
-          <div className="lg:col-span-6">
-            <div className="relative mx-auto flex max-w-[460px] flex-col items-center rounded-3xl border border-[#DCE2EA] bg-white p-6 shadow-sm sm:p-8">
-              <div className="w-full max-w-[270px] -mb-6 relative z-10 shadow-xl rounded-[10px]">
-                <WalletCard material="Metal" finish="Black" />
+          {/* Hero Visual: ONE flat navy NFC card only, slightly angled */}
+          <div className="flex justify-center md:col-span-5">
+            <div className="flex aspect-[1.586/1] w-full max-w-[380px] -rotate-2 flex-col justify-between rounded-[12px] bg-[#202C3F] p-8 text-[#F3F4F6]">
+              <div className="flex items-center justify-between">
+                <span className="font-['Geist_Mono',monospace] text-[12px] font-medium uppercase leading-[16px] tracking-[1.4px] text-[#F3F4F6]">
+                  TAPTCH
+                </span>
+                <ContactlessIcon className="h-6 w-6 text-[#A4AFC2]" />
               </div>
-
-              <div className="my-2 flex items-center gap-2 rounded-full border border-[#DCE2EA] bg-[#F3F4F6] px-3 py-1 text-[11px] font-medium text-[#3B475B] z-20">
-                <Wifi className="h-3.5 w-3.5 text-[#202C3F]" />
-                <span>Instant NFC Tap</span>
-              </div>
-
-              <div className="w-full max-w-[290px] rounded-2xl border border-[#DCE2EA] bg-[#F8FAFC] p-4 pt-5 shadow-inner">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#202C3F] text-xs font-semibold text-white">
-                    AV
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-[#202C3F]">Alex Vance</p>
-                    <p className="text-xs text-[#64748B]">Founder &amp; Managing Director</p>
-                  </div>
-                </div>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <div className="rounded-lg bg-[#202C3F] py-2 text-center text-[11px] font-semibold text-white">
-                    Save Contact
-                  </div>
-                  <div className="rounded-lg border border-[#DCE2EA] bg-white py-2 text-center text-[11px] font-semibold text-[#202C3F]">
-                    Exchange Info
-                  </div>
-                </div>
+              <div className="flex items-center justify-between">
+                <span className="font-['Geist_Mono',monospace] text-[12px] font-medium uppercase leading-[16px] tracking-[1.4px] text-[#A4AFC2]">
+                  NFC CARD
+                </span>
+                <div className="h-6 w-8 rounded-[4px] border border-[#A4AFC2]/40" />
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* FEATURE 01 — PREMIUM NFC CARDS */}
-      <motion.section {...REVEAL} className="border-b border-[#DCE2EA] bg-white py-16 sm:py-24">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <span className="font-stitch-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#64748B]">
-              01 · PREMIUM NFC CARDS
+      {/* 01 · NFC CARDS (Flat Navy #202C3F) */}
+      <section
+        id="nfc-cards"
+        data-dark-section="true"
+        className="border-b border-[#A4AFC2]/30 bg-[#202C3F] py-16 text-[#F3F4F6] lg:py-24"
+      >
+        <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-8 px-6 md:grid-cols-12 md:px-8 lg:px-[80px]">
+          <div className="flex flex-col gap-6 md:col-span-6">
+            <span className="font-['Geist_Mono',monospace] text-[12px] font-medium uppercase leading-[16px] tracking-[1.4px] text-[#A4AFC2]">
+              01 · NFC CARDS
             </span>
-            <h2 className="font-stitch-display mt-2 text-2xl font-semibold tracking-[-0.025em] text-[#202C3F] sm:text-4xl">
-              One tap. A lasting impression.
+            <h2 className="text-[30px] font-medium leading-[34px] tracking-[-0.75px] text-[#F3F4F6] md:text-[44px] md:leading-[48px] md:tracking-[-1.2px]">
+              One tap. A <span className="text-[#A4AFC2]">lasting</span> impression.
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#3B475B] sm:text-base">
-              Share your professional identity instantly with premium NFC business cards.
+            <p className="text-[16px] font-normal leading-[24px] text-[#A4AFC2]">
+              Matte PVC and brushed metal finishes.
             </p>
-
-            <ul className="mt-6 space-y-2.5 text-sm text-[#3B475B]">
-              {[
-                'NFC-enabled physical cards with instant profile access',
-                'Cards connected directly to your digital profiles',
-                'Permanent card destination links you control anytime',
-                'Available in matte PVC and brushed stainless steel finishes',
-              ].map((item) => (
-                <li key={item} className="flex items-start gap-2.5">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#202C3F]" />
-                  <span>{item}</span>
-                </li>
-              ))}
+            <ul className="flex flex-col divide-y divide-[#A4AFC2]/30 border-b border-t border-[#A4AFC2]/30">
+              <li className="py-4 text-[15px] font-normal leading-[24px] text-[#F3F4F6]">
+                Instant profile access on tap
+              </li>
+              <li className="py-4 text-[15px] font-normal leading-[24px] text-[#F3F4F6]">
+                Connected directly to your digital profile
+              </li>
+              <li className="py-4 text-[15px] font-normal leading-[24px] text-[#F3F4F6]">
+                Permanent card link you control anytime
+              </li>
+              <li className="py-4 text-[15px] font-normal leading-[24px] text-[#F3F4F6]">
+                Matte PVC and brushed stainless steel
+              </li>
             </ul>
-
-            <Link
-              to="/nfc-cards"
-              className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#202C3F] px-6 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#151E2C]"
-            >
-              <span>Explore NFC Cards</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+            <div className="pt-1">
+              <Link
+                to="/nfc-cards"
+                className={`inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium leading-[20px] text-[#F3F4F6] transition-colors duration-150 hover:text-[#A4AFC2] ${FOCUS_ON_DARK}`}
+              >
+                <span>Explore NFC Cards</span>
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
 
-          <div className="lg:col-span-7 flex flex-col gap-6">
-            <div>
-              <p className="font-stitch-mono mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#64748B]">
-                PVC Collection
-              </p>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {PVC_MODELS.map((card) => (
-                  <div
-                    key={card.name}
-                    className="rounded-2xl border border-[#DCE2EA] bg-[#F3F4F6] p-4"
-                  >
-                    <WalletCard material="PVC" finish={card.finish} compact />
-                    <p className="mt-3 text-xs font-semibold text-[#202C3F]">{card.name}</p>
-                  </div>
-                ))}
+          {/* Large Card Preview + Single Row of 6 Round Swatches */}
+          <div className="flex flex-col items-center gap-6 md:col-span-6">
+            <div
+              className="flex aspect-[1.586/1] w-full max-w-[440px] flex-col justify-between rounded-[12px] p-8 transition-colors duration-150"
+              style={{
+                backgroundColor: activeFinish.bgColor,
+                color: activeFinish.textColor,
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[20px] font-medium leading-[28px] tracking-widest">
+                  TAPTCH
+                </span>
+                <ContactlessIcon className="h-6 w-6" />
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="font-['Geist_Mono',monospace] text-[12px] font-medium uppercase leading-[16px] tracking-[1.4px]">
+                  {activeFinish.materialLabel}
+                </span>
+                <div className="h-7 w-10 rounded-[4px] border border-current opacity-40" />
               </div>
             </div>
 
-            <div>
-              <p className="font-stitch-mono mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#64748B]">
-                Metal Collection
-              </p>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {METAL_MODELS.map((card) => (
-                  <div
-                    key={card.name}
-                    className="rounded-2xl border border-[#DCE2EA] bg-[#F3F4F6] p-4"
-                  >
-                    <WalletCard material="Metal" finish={card.finish} compact />
-                    <p className="mt-3 text-xs font-semibold text-[#202C3F]">{card.name}</p>
-                  </div>
-                ))}
+            <div className="flex w-full max-w-[440px] flex-col items-center gap-4">
+              <div className="flex w-full items-center justify-between px-2">
+                <span className="font-['Geist_Mono',monospace] text-[12px] font-medium uppercase leading-[16px] tracking-[1.4px] text-[#A4AFC2]">
+                  PVC
+                </span>
+                <span className="font-['Geist_Mono',monospace] text-[12px] font-medium uppercase leading-[16px] tracking-[1.4px] text-[#A4AFC2]">
+                  METAL
+                </span>
               </div>
+
+              <div
+                className="flex max-w-full items-center justify-start gap-4 overflow-x-auto px-2 py-2 sm:justify-center"
+                role="group"
+                aria-label="Card finishes"
+              >
+                {pvcFinishes.map((finish) => {
+                  const isActive = finish.id === activeFinish.id;
+                  return (
+                    <button
+                      key={finish.id}
+                      type="button"
+                      aria-label={finish.name}
+                      aria-pressed={isActive}
+                      onClick={() => setSelectedFinishId(finish.id)}
+                      className={`h-8 w-8 shrink-0 rounded-full transition-transform duration-150 ${FOCUS_ON_DARK} ${
+                        isActive
+                          ? 'ring-2 ring-[#F3F4F6] ring-offset-2 ring-offset-[#202C3F]'
+                          : 'border border-[#A4AFC2]/60 hover:scale-105'
+                      }`}
+                      style={{ backgroundColor: finish.bgColor }}
+                    />
+                  );
+                })}
+
+                <span className="h-5 w-px shrink-0 bg-[#A4AFC2]/30" aria-hidden="true" />
+
+                {metalFinishes.map((finish) => {
+                  const isActive = finish.id === activeFinish.id;
+                  return (
+                    <button
+                      key={finish.id}
+                      type="button"
+                      aria-label={finish.name}
+                      aria-pressed={isActive}
+                      onClick={() => setSelectedFinishId(finish.id)}
+                      className={`h-8 w-8 shrink-0 rounded-full transition-transform duration-150 ${FOCUS_ON_DARK} ${
+                        isActive
+                          ? 'ring-2 ring-[#F3F4F6] ring-offset-2 ring-offset-[#202C3F]'
+                          : 'border border-[#A4AFC2]/60 hover:scale-105'
+                      }`}
+                      style={{ backgroundColor: finish.bgColor }}
+                    />
+                  );
+                })}
+              </div>
+
+              <p className="font-['Geist_Mono',monospace] text-[12px] font-medium uppercase leading-[16px] tracking-[1.4px] text-[#A4AFC2]">
+                {activeFinish.name}
+              </p>
             </div>
           </div>
         </div>
-      </motion.section>
+      </section>
 
-      {/* FEATURE 02 — DIGITAL IDENTITY PROFILES */}
-      <motion.section {...REVEAL} className="border-b border-[#DCE2EA] bg-[#F3F4F6] py-16 sm:py-24">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12">
-          {/* Mockup Left */}
-          <div className="order-2 lg:order-1 lg:col-span-6">
-            <div className="mx-auto max-w-[340px] rounded-[28px] border border-[#DCE2EA] bg-white p-4 shadow-sm">
-              <div className="h-24 rounded-2xl bg-[#202C3F] p-4 flex items-end">
-                <span className="font-stitch-mono text-[10px] uppercase tracking-[0.18em] text-white/75">
-                  taptch.com/alexvance
+      {/* 02 · DIGITAL PROFILE (Flat #F3F4F6) */}
+      <section id="digital-profiles" className="border-b border-[#A4AFC2] bg-[#F3F4F6] py-16 lg:py-24">
+        <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-8 px-6 md:grid-cols-12 md:px-8 lg:px-[80px]">
+          {/* Phone-width Sample Profile */}
+          <div className="flex justify-center md:col-span-5 md:justify-start">
+            <article className="w-full max-w-[340px] overflow-hidden rounded-[8px] border border-[#A4AFC2] bg-[#FFFFFF] text-[#202C3F]">
+              <div className="flex h-20 items-start justify-end bg-[#202C3F] p-4">
+                <span className="font-['Geist_Mono',monospace] text-[12px] font-medium uppercase leading-[16px] tracking-[1.4px] text-[#A4AFC2]">
+                  SAMPLE
                 </span>
               </div>
-              <div className="px-2 pb-2">
-                <div className="-mt-7 mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border-4 border-white bg-[#202C3F] text-sm font-semibold text-white shadow-sm">
-                  AV
+              <div className="-mt-7 flex flex-col gap-4 px-6 pb-6">
+                <div className="flex h-14 w-14 items-center justify-center rounded-full border-4 border-[#FFFFFF] bg-[#202C3F] text-[#F3F4F6]">
+                  <span className="text-[14px] font-medium leading-[20px]">AV</span>
                 </div>
-                <h3 className="text-base font-semibold text-[#202C3F]">Alex Vance</h3>
-                <p className="text-xs text-[#64748B]">Product Architect · Bengaluru</p>
-                <p className="mt-2 text-xs leading-relaxed text-[#3B475B]">
-                  Designing connected physical-to-digital identity experiences for modern teams.
+                <div>
+                  <h3 className="text-[20px] font-medium leading-[28px] tracking-[-0.25px] text-[#202C3F]">
+                    Alex Vance
+                  </h3>
+                  <p className="text-[13px] font-normal leading-[20px] text-[#535F74]">
+                    Product Architect · Bengaluru
+                  </p>
+                </div>
+                <div className="divide-y divide-[#A4AFC2] border-t border-[#A4AFC2]">
+                  <div className="flex items-center justify-between py-4">
+                    <span className="text-[14px] font-medium leading-[20px] text-[#202C3F]">
+                      Phone &amp; Email
+                    </span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-[#535F74]" aria-hidden="true" />
+                  </div>
+                  <div className="flex items-center justify-between py-4">
+                    <span className="text-[14px] font-medium leading-[20px] text-[#202C3F]">
+                      Website &amp; Social Links
+                    </span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-[#535F74]" aria-hidden="true" />
+                  </div>
+                </div>
+                <p className="border-t border-[#A4AFC2] pt-4 font-['Geist_Mono',monospace] text-[12px] font-medium leading-[16px] tracking-[1.4px] text-[#535F74]">
+                  taptch.com/alexvance
                 </p>
-
-                <div className="mt-4 space-y-2">
-                  <div className="flex items-center justify-between rounded-xl border border-[#DCE2EA] bg-[#F8FAFC] px-3 py-2 text-xs">
-                    <span className="flex items-center gap-2 text-[#202C3F] font-medium">
-                      <Phone className="h-3.5 w-3.5 text-[#64748B]" /> Direct Phone &amp; Email
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5 text-[#64748B]" />
-                  </div>
-                  <div className="flex items-center justify-between rounded-xl border border-[#DCE2EA] bg-[#F8FAFC] px-3 py-2 text-xs">
-                    <span className="flex items-center gap-2 text-[#202C3F] font-medium">
-                      <Globe className="h-3.5 w-3.5 text-[#64748B]" /> Website &amp; Social Links
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5 text-[#64748B]" />
-                  </div>
-                </div>
               </div>
-            </div>
+            </article>
           </div>
 
-          {/* Text Right */}
-          <div className="order-1 lg:order-2 lg:col-span-6">
-            <span className="font-stitch-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#64748B]">
-              02 · DIGITAL IDENTITY PROFILES
+          <div className="flex flex-col gap-6 md:col-span-7">
+            <span className="font-['Geist_Mono',monospace] text-[12px] font-medium uppercase leading-[16px] tracking-[1.4px] text-[#535F74]">
+              02 · DIGITAL PROFILE
             </span>
-            <h2 className="font-stitch-display mt-2 text-2xl font-semibold tracking-[-0.025em] text-[#202C3F] sm:text-4xl">
-              Your professional identity, beautifully presented.
+            <h2 className="text-[30px] font-medium leading-[34px] tracking-[-0.75px] text-[#202C3F] md:text-[44px] md:leading-[48px] md:tracking-[-1.2px]">
+              Your professional identity,{' '}
+              <span className="underline decoration-[#A4AFC2] decoration-1 underline-offset-4">
+                in one link.
+              </span>
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#3B475B] sm:text-base">
-              Create a personalized digital profile that brings your professional information
-              together in one place.
-            </p>
 
-            <div className="mt-6 grid grid-cols-1 gap-2.5 text-sm text-[#3B475B] sm:grid-cols-2">
-              {[
-                'Profile picture & cover image',
-                'Name & professional designation',
-                'About section & bio',
-                'Contact phone & email',
-                'Social media links',
-                'Website & custom links',
-                'Custom username & personal URL',
-                'Profile themes & visibility control',
-              ].map((cap) => (
-                <div key={cap} className="flex items-center gap-2">
-                  <Check className="h-4 w-4 shrink-0 text-[#202C3F]" />
-                  <span>{cap}</span>
+            <div className="grid grid-cols-1 border-t border-[#A4AFC2] sm:grid-cols-2">
+              {PROFILE_FIELDS.map((field, index) => (
+                <div
+                  key={field}
+                  className={`border-b border-[#A4AFC2] py-4 text-[15px] font-normal leading-[24px] text-[#202C3F] ${
+                    index % 2 === 0 ? 'sm:pr-6' : 'sm:pl-6'
+                  }`}
+                >
+                  {field}
                 </div>
               ))}
             </div>
 
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div className="flex flex-wrap items-center gap-6 pt-1">
               <Link
                 to={accountHref}
-                className="inline-flex items-center gap-2 rounded-full bg-[#202C3F] px-6 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#151E2C]"
+                className={`inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium leading-[20px] text-[#202C3F] transition-colors duration-150 hover:text-[#535F74] ${FOCUS_ON_LIGHT}`}
               >
                 <span>Explore Taptch</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
               </Link>
               <Link
                 to="/templates"
-                className="inline-flex items-center gap-2 rounded-full border border-[#DCE2EA] bg-white px-6 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#202C3F] transition-colors hover:bg-[#F8FAFC]"
+                className={`inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium leading-[20px] text-[#535F74] transition-colors duration-150 hover:text-[#202C3F] ${FOCUS_ON_LIGHT}`}
               >
-                <Layers className="h-3.5 w-3.5" />
                 <span>Browse Themes</span>
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
               </Link>
             </div>
           </div>
         </div>
-      </motion.section>
+      </section>
 
-      {/* FEATURE 03 — PERSONAL & BUSINESS PROFILES */}
-      <motion.section {...REVEAL} className="border-b border-[#DCE2EA] bg-white py-16 sm:py-24">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="max-w-2xl">
-            <span className="font-stitch-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#64748B]">
-              03 · PERSONAL &amp; BUSINESS PROFILES
+      {/* 03 · PERSONAL VS BUSINESS (Flat #F3F4F6 — Clean Hairline Table on Desktop, 2-Segment Toggle on Mobile/Tablet) */}
+      <section
+        id="personal-vs-business"
+        className="border-b border-[#A4AFC2] bg-[#F3F4F6] py-16 lg:py-24"
+      >
+        <div className="mx-auto flex max-w-[1280px] flex-col gap-8 px-6 md:px-8 lg:px-[80px]">
+          <div className="flex flex-col gap-4">
+            <span className="font-['Geist_Mono',monospace] text-[12px] font-medium uppercase leading-[16px] tracking-[1.4px] text-[#535F74]">
+              03 · PERSONAL VS BUSINESS
             </span>
-            <h2 className="font-stitch-display mt-2 text-2xl font-semibold tracking-[-0.025em] text-[#202C3F] sm:text-4xl">
-              One platform. Different ways to connect.
+            <h2 className="text-[30px] font-medium leading-[34px] tracking-[-0.75px] text-[#202C3F] md:text-[44px] md:leading-[48px] md:tracking-[-1.2px]">
+              Personal or business. <span className="text-[#535F74]">Same card.</span>
             </h2>
           </div>
 
-          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div className="rounded-2xl border border-[#DCE2EA] bg-[#F3F4F6] p-6 sm:p-8">
-              <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#202C3F] text-white">
-                <UserCheck className="h-5 w-5" />
-              </div>
-              <h3 className="font-stitch-display mt-4 text-xl font-semibold text-[#202C3F]">
+          {/* Mobile & Tablet (< 1024px): Two-segment Personal | Business toggle showing one plain list at a time */}
+          <div className="flex flex-col gap-6 lg:hidden">
+            <div
+              role="tablist"
+              aria-label="Profile comparison mode"
+              className="grid w-full max-w-[360px] grid-cols-2 rounded-full border border-[#A4AFC2] p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={comparisonTab === 'personal'}
+                onClick={() => setComparisonTab('personal')}
+                className={`min-h-[40px] rounded-full px-4 py-2 text-[14px] font-medium leading-[20px] transition-colors duration-150 ${FOCUS_ON_LIGHT} ${
+                  comparisonTab === 'personal'
+                    ? 'bg-[#202C3F] text-[#F3F4F6]'
+                    : 'text-[#535F74] hover:text-[#202C3F]'
+                }`}
+              >
                 Personal
-              </h3>
-              <ul className="mt-4 space-y-2.5 text-sm text-[#3B475B]">
-                {[
-                  'Create and manage personal digital profiles',
-                  'Connect purchased NFC cards directly to your profile',
-                  'Manage your title, bio, and professional details',
-                  'Share personal contact details and social links in one tap',
-                ].map((item) => (
-                  <li key={item} className="flex items-start gap-2.5">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#202C3F]" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={comparisonTab === 'business'}
+                onClick={() => setComparisonTab('business')}
+                className={`min-h-[40px] rounded-full px-4 py-2 text-[14px] font-medium leading-[20px] transition-colors duration-150 ${FOCUS_ON_LIGHT} ${
+                  comparisonTab === 'business'
+                    ? 'bg-[#202C3F] text-[#F3F4F6]'
+                    : 'text-[#535F74] hover:text-[#202C3F]'
+                }`}
+              >
+                Business
+              </button>
             </div>
 
-            <div className="rounded-2xl border border-[#DCE2EA] bg-[#F3F4F6] p-6 sm:p-8">
-              <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#202C3F] text-white">
-                <Building2 className="h-5 w-5" />
-              </div>
-              <h3 className="font-stitch-display mt-4 text-xl font-semibold text-[#202C3F]">
-                Business
-              </h3>
-              <ul className="mt-4 space-y-2.5 text-sm text-[#3B475B]">
-                {[
-                  'Manage business identity from your workspace',
-                  'Create and manage business ventures',
-                  'Display business descriptions and locations',
-                  'Add website, contact details, and catalogue product/service layouts',
-                ].map((item) => (
-                  <li key={item} className="flex items-start gap-2.5">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#202C3F]" />
-                    <span>{item}</span>
-                  </li>
+            <dl className="divide-y divide-[#A4AFC2] border-b border-t border-[#A4AFC2]">
+              {COMPARISON_ROWS.map((row) => {
+                const value = comparisonTab === 'personal' ? row.personal : row.business;
+                return (
+                  <div key={row.label} className="flex flex-col gap-1 py-4">
+                    <dt className="font-['Geist_Mono',monospace] text-[12px] font-medium uppercase leading-[16px] tracking-[1.4px] text-[#535F74]">
+                      {row.label}
+                    </dt>
+                    <dd
+                      className={
+                        row.isMono
+                          ? "font-['Geist_Mono',monospace] text-[12px] font-medium leading-[16px] tracking-[1.4px] text-[#202C3F]"
+                          : 'text-[15px] font-normal leading-[24px] text-[#202C3F]'
+                      }
+                    >
+                      {value}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </div>
+
+          {/* Desktop (>= 1024px): Clean Hairline Table */}
+          <div className="hidden lg:block">
+            <table className="w-full border-collapse border-b border-t border-[#A4AFC2] text-left">
+              <thead>
+                <tr className="border-b border-[#A4AFC2]">
+                  <th scope="col" className="w-[20%] py-4 pr-6" />
+                  <th scope="col" className="w-[40%] px-6 py-4">
+                    <span className="text-[20px] font-medium leading-[28px] tracking-[-0.25px] text-[#202C3F]">
+                      Personal
+                    </span>
+                  </th>
+                  <th scope="col" className="w-[40%] py-4 pl-6">
+                    <span className="text-[20px] font-medium leading-[28px] tracking-[-0.25px] text-[#202C3F]">
+                      Business
+                    </span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#A4AFC2]">
+                {COMPARISON_ROWS.map((row) => (
+                  <tr key={row.label}>
+                    <td className="py-4 pr-6">
+                      <span className="font-['Geist_Mono',monospace] text-[12px] font-medium uppercase leading-[16px] tracking-[1.4px] text-[#535F74]">
+                        {row.label}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span
+                        className={
+                          row.isMono
+                            ? "font-['Geist_Mono',monospace] text-[12px] font-medium leading-[16px] tracking-[1.4px] text-[#202C3F]"
+                            : 'text-[15px] font-normal leading-[24px] text-[#202C3F]'
+                        }
+                      >
+                        {row.personal}
+                      </span>
+                    </td>
+                    <td className="py-4 pl-6">
+                      <span
+                        className={
+                          row.isMono
+                            ? "font-['Geist_Mono',monospace] text-[12px] font-medium leading-[16px] tracking-[1.4px] text-[#202C3F]"
+                            : 'text-[15px] font-normal leading-[24px] text-[#202C3F]'
+                        }
+                      >
+                        {row.business}
+                      </span>
+                    </td>
+                  </tr>
                 ))}
-              </ul>
-            </div>
+              </tbody>
+            </table>
           </div>
         </div>
-      </motion.section>
+      </section>
 
-      {/* FEATURE 04 — CONTACT SHARING & LEAD MANAGEMENT */}
-      <motion.section {...REVEAL} className="border-b border-[#DCE2EA] bg-[#F3F4F6] py-16 sm:py-24">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12">
-          <div className="lg:col-span-6">
-            <span className="font-stitch-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#64748B]">
-              04 · CONTACT SHARING &amp; LEADS
+      {/* 04 · CONTACTS & LEADS (Flat Navy #202C3F) */}
+      <section
+        id="contact-sharing"
+        data-dark-section="true"
+        className="border-b border-[#A4AFC2]/30 bg-[#202C3F] py-16 text-[#F3F4F6] lg:py-24"
+      >
+        <div className="mx-auto flex max-w-[1280px] flex-col gap-8 px-6 md:px-8 lg:px-[80px]">
+          <div className="flex flex-col gap-4">
+            <span className="font-['Geist_Mono',monospace] text-[12px] font-medium uppercase leading-[16px] tracking-[1.4px] text-[#A4AFC2]">
+              04 · CONTACTS &amp; LEADS
             </span>
-            <h2 className="font-stitch-display mt-2 text-2xl font-semibold tracking-[-0.025em] text-[#202C3F] sm:text-4xl">
-              Turn introductions into connections.
+            <h2 className="text-[30px] font-medium leading-[34px] tracking-[-0.75px] text-[#F3F4F6] md:text-[44px] md:leading-[48px] md:tracking-[-1.2px]">
+              Turn introductions into <span className="text-[#A4AFC2]">contacts.</span>
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#3B475B] sm:text-base">
-              Make it easier to share professional information and manage the contacts you receive.
-            </p>
-            <ul className="mt-6 space-y-2.5 text-sm text-[#3B475B]">
-              {[
-                'Digital contact sharing & one-tap Save Contact (vCard)',
-                'Two-way contact exchange directly from your public profile',
-                'Lead & contact directory inside your dashboard',
-                'Contact notes & CSV export for your records',
-              ].map((item) => (
-                <li key={item} className="flex items-start gap-2.5">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#202C3F]" />
-                  <span>{item}</span>
+          </div>
+
+          {/* 4-step flow: vertical on mobile, horizontal on desktop */}
+          <ol className="grid grid-cols-1 gap-6 border-b border-t border-[#A4AFC2]/30 py-6 md:grid-cols-4">
+            {TAP_STEPS.map((item) => (
+              <li key={item.step} className="flex items-baseline gap-2">
+                <span className="font-['Geist_Mono',monospace] text-[12px] font-medium leading-[16px] tracking-[1.4px] text-[#A4AFC2]">
+                  {item.step}
+                </span>
+                <span className="text-[15px] font-normal leading-[24px] text-[#F3F4F6]">
+                  {item.label}
+                </span>
+              </li>
+            ))}
+          </ol>
+
+          {/* Plain 4-line list */}
+          <ul className="max-w-xl divide-y divide-[#A4AFC2]/30 border-b border-[#A4AFC2]/30">
+            {CONTACT_BULLETS.map((bullet) => (
+              <li
+                key={bullet}
+                className="py-4 text-[15px] font-normal leading-[24px] text-[#F3F4F6]"
+              >
+                {bullet}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* 05 · CARD MANAGEMENT (Flat #F3F4F6) */}
+      <section id="card-management" className="border-b border-[#A4AFC2] bg-[#F3F4F6] py-16 lg:py-24">
+        <div className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-8 px-6 md:grid-cols-12 md:px-8 lg:px-[80px]">
+          <div className="flex flex-col gap-6 md:col-span-6">
+            <span className="font-['Geist_Mono',monospace] text-[12px] font-medium uppercase leading-[16px] tracking-[1.4px] text-[#535F74]">
+              05 · CARD MANAGEMENT
+            </span>
+            <h2 className="text-[30px] font-medium leading-[34px] tracking-[-0.75px] text-[#202C3F] md:text-[44px] md:leading-[48px] md:tracking-[-1.2px]">
+              Change where a card points.{' '}
+              <span className="text-[#535F74]">No reprinting.</span>
+            </h2>
+            <ul className="divide-y divide-[#A4AFC2] border-b border-t border-[#A4AFC2]">
+              {CARD_MANAGEMENT_BULLETS.map((bullet) => (
+                <li
+                  key={bullet}
+                  className="py-4 text-[15px] font-normal leading-[24px] text-[#202C3F]"
+                >
+                  {bullet}
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="lg:col-span-6">
-            <div className="rounded-2xl border border-[#DCE2EA] bg-white p-5 shadow-sm sm:p-6">
-              <div className="flex items-center justify-between border-b border-[#DCE2EA] pb-3">
-                <div className="flex items-center gap-2">
-                  <Users className="h-4 w-4 text-[#202C3F]" />
-                  <span className="text-sm font-semibold text-[#202C3F]">Captured Leads</span>
-                </div>
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE2EA] bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-semibold text-[#202C3F]">
-                  <Download className="h-3 w-3" /> Export CSV
+          {/* Thin Diagram with Personal / Business switch */}
+          <div className="flex flex-col gap-6 md:col-span-6">
+            <div className="flex items-center gap-2">
+              <div
+                role="tablist"
+                aria-label="Destination profile"
+                className="inline-flex items-center gap-1 rounded-full border border-[#A4AFC2] p-1"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={destinationMode === 'personal'}
+                  onClick={() => setDestinationMode('personal')}
+                  className={`min-h-[36px] rounded-full px-4 py-1.5 text-[12px] font-medium leading-[16px] tracking-[0.2px] transition-colors duration-150 ${FOCUS_ON_LIGHT} ${
+                    destinationMode === 'personal'
+                      ? 'bg-[#202C3F] text-[#F3F4F6]'
+                      : 'text-[#535F74] hover:text-[#202C3F]'
+                  }`}
+                >
+                  Personal
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={destinationMode === 'business'}
+                  onClick={() => setDestinationMode('business')}
+                  className={`min-h-[36px] rounded-full px-4 py-1.5 text-[12px] font-medium leading-[16px] tracking-[0.2px] transition-colors duration-150 ${FOCUS_ON_LIGHT} ${
+                    destinationMode === 'business'
+                      ? 'bg-[#202C3F] text-[#F3F4F6]'
+                      : 'text-[#535F74] hover:text-[#202C3F]'
+                  }`}
+                >
+                  Business
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4 border-b border-t border-[#A4AFC2] py-6">
+              <div className="flex aspect-[1.586/1] w-28 shrink-0 flex-col justify-between rounded-[4px] bg-[#202C3F] p-2 text-[#F3F4F6]">
+                <span className="font-['Geist_Mono',monospace] text-[12px] font-medium leading-[16px] tracking-[1.4px] text-[#F3F4F6]">
+                  TAPTCH
+                </span>
+                <ContactlessIcon className="h-4 w-4 self-end text-[#A4AFC2]" />
+              </div>
+
+              <div className="relative flex flex-1 items-center">
+                <div className="h-px w-full bg-[#A4AFC2]" />
+                <span
+                  aria-hidden="true"
+                  className={`absolute h-2 w-2 rounded-full bg-[#202C3F] transition-all duration-150 ease-out ${
+                    destinationMode === 'personal' ? 'left-0' : 'right-0'
+                  }`}
+                />
+              </div>
+
+              <div className="flex flex-col gap-2 text-right">
+                <span
+                  className={`text-[16px] leading-[22px] tracking-[-0.25px] transition-colors duration-150 sm:text-[20px] sm:leading-[28px] ${
+                    destinationMode === 'personal'
+                      ? 'font-medium text-[#202C3F]'
+                      : 'font-normal text-[#A4AFC2]'
+                  }`}
+                >
+                  Personal Profile
+                </span>
+                <span
+                  className={`text-[16px] leading-[22px] tracking-[-0.25px] transition-colors duration-150 sm:text-[20px] sm:leading-[28px] ${
+                    destinationMode === 'business'
+                      ? 'font-medium text-[#202C3F]'
+                      : 'font-normal text-[#A4AFC2]'
+                  }`}
+                >
+                  Business Profile
                 </span>
               </div>
-              <div className="mt-3 space-y-2.5">
-                {[
-                  { name: 'Riya Menon', role: 'Design Lead · Studio K', note: 'Met at Design Summit' },
-                  { name: 'Karthik Nair', role: 'Operations · Velo', note: 'Requested team card details' },
-                ].map((lead) => (
-                  <div
-                    key={lead.name}
-                    className="rounded-xl border border-[#DCE2EA] bg-[#F8FAFC] p-3"
-                  >
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs font-semibold text-[#202C3F]">{lead.name}</p>
-                      <Share2 className="h-3.5 w-3.5 text-[#64748B]" />
-                    </div>
-                    <p className="text-[11px] text-[#64748B]">{lead.role}</p>
-                    <p className="mt-1.5 text-[11px] text-[#3B475B]">Note: {lead.note}</p>
-                  </div>
-                ))}
-              </div>
             </div>
           </div>
         </div>
-      </motion.section>
+      </section>
 
-      {/* FEATURE 05 — CARD & PROFILE MANAGEMENT */}
-      <motion.section {...REVEAL} className="border-b border-[#DCE2EA] bg-white py-16 sm:py-24">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12">
-          <div className="order-2 lg:order-1 lg:col-span-6">
-            <div className="rounded-2xl border border-[#DCE2EA] bg-[#F3F4F6] p-5 sm:p-6">
-              <div className="flex items-center justify-between border-b border-[#DCE2EA] pb-3">
-                <div className="flex items-center gap-2">
-                  <CreditCard className="h-4 w-4 text-[#202C3F]" />
-                  <span className="text-sm font-semibold text-[#202C3F]">My NFC Cards</span>
-                </div>
-                <span className="font-stitch-mono text-[11px] text-[#64748B]">ACTIVE LINK</span>
-              </div>
-              <div className="mt-4 space-y-3">
-                <div className="flex items-center justify-between rounded-xl border border-[#DCE2EA] bg-white p-3.5">
-                  <div>
-                    <p className="text-xs font-semibold text-[#202C3F]">Brushed Black Metal</p>
-                    <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#64748B]">
-                      <Link2 className="h-3 w-3" /> Connected to Personal Profile
-                    </p>
-                  </div>
-                  <span className="rounded-lg bg-[#202C3F] px-2.5 py-1 text-[11px] font-semibold text-white">
-                    Linked
-                  </span>
-                </div>
-                <div className="flex items-center justify-between rounded-xl border border-[#DCE2EA] bg-white p-3.5">
-                  <div>
-                    <p className="text-xs font-semibold text-[#202C3F]">Matte Black PVC</p>
-                    <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#64748B]">
-                      <MapPin className="h-3 w-3" /> Connected to Business Profile
-                    </p>
-                  </div>
-                  <span className="rounded-lg border border-[#DCE2EA] px-2.5 py-1 text-[11px] font-semibold text-[#202C3F]">
-                    Switch
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="order-1 lg:order-2 lg:col-span-6">
-            <span className="font-stitch-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#64748B]">
-              05 · CARD &amp; PROFILE MANAGEMENT
-            </span>
-            <h2 className="font-stitch-display mt-2 text-2xl font-semibold tracking-[-0.025em] text-[#202C3F] sm:text-4xl">
-              Stay in control of your digital identity.
-            </h2>
-            <ul className="mt-5 space-y-2.5 text-sm text-[#3B475B]">
-              {[
-                'View all your purchased NFC cards in one place',
-                'Connect cards to any of your digital profiles',
-                'Attach or disconnect profiles from cards anytime',
-                'Manage card destination links without reprinting',
-                'Access the associated digital profile instantly via NFC tap',
-              ].map((item) => (
-                <li key={item} className="flex items-start gap-2.5">
-                  <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-[#202C3F]" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </motion.section>
-
-      {/* FINAL CTA SECTION */}
-      <section className="bg-[#202C3F] py-16 text-white sm:py-24">
-        <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
-          <h2 className="font-stitch-display text-3xl font-semibold tracking-[-0.03em] sm:text-5xl">
-            Make your next introduction unforgettable.
+      {/* FINAL CTA (Flat Navy #202C3F) */}
+      <section data-dark-section="true" className="bg-[#202C3F] py-16 text-[#F3F4F6] lg:py-24">
+        <div className="mx-auto flex max-w-[1280px] flex-col items-start gap-6 px-6 md:px-8 lg:px-[80px]">
+          <h2 className="max-w-2xl text-[30px] font-medium leading-[34px] tracking-[-0.75px] text-[#F3F4F6] md:text-[44px] md:leading-[48px] md:tracking-[-1.2px]">
+            Make your next introduction <span className="text-[#A4AFC2]">unforgettable.</span>
           </h2>
-          <p className="mt-3 text-sm text-[#DCE2EA] sm:text-base">
-            Your identity deserves more than an ordinary business card.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <div className="flex flex-wrap items-center gap-6 pt-1">
             <Link
               to="/nfc-cards"
-              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-white px-7 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#202C3F] transition-colors hover:bg-[#F3F4F6]"
+              className={`inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#F3F4F6] px-6 py-3 text-[14px] font-medium leading-[20px] text-[#202C3F] transition-colors duration-150 ease-out hover:bg-[#FFFFFF] ${FOCUS_ON_DARK}`}
             >
-              <span>Explore NFC Cards</span>
-              <ArrowRight className="h-4 w-4" />
+              Explore NFC Cards
             </Link>
             <Link
               to={accountHref}
-              className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-white/25 px-7 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-white/10"
+              className={`inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium leading-[20px] text-[#F3F4F6] transition-colors duration-150 hover:text-[#A4AFC2] ${FOCUS_ON_DARK}`}
             >
-              {accountLabel}
+              <span>Open Dashboard</span>
+              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </Link>
           </div>
         </div>
