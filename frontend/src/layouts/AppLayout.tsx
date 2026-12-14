@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiClient } from '../services/api';
+import { useQueryClient } from '@tanstack/react-query';
 import { BrandLogo } from '../components/brand';
 import { brandConfig } from '../config/brand';
 import { useSession, performCompleteLogout } from '../lib/auth/client';
 import { ProtectedRoute } from '../components/auth/ProtectedRoute';
 import { UserModal } from '../components/user/UserPrimitives';
+import { ProfileDropdown, UserAvatarCircle } from '../components/common/ProfileDropdown';
+import { NotificationProvider } from '../components/notifications/NotificationProvider';
+import { NotificationBell } from '../components/notifications/NotificationBell';
 import {
   LayoutDashboard,
   CreditCard,
@@ -24,7 +26,6 @@ import {
   LayoutTemplate,
   BarChart3,
   IdCard,
-  Bell,
   Ticket,
   Truck,
   Receipt,
@@ -139,38 +140,10 @@ export function AppLayout() {
   const queryClient = useQueryClient();
   const { data: session } = useSession();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
-  const [avatarSheetOpen, setAvatarSheetOpen] = useState(false);
   const [adminQuickSearch, setAdminQuickSearch] = useState('');
 
   const userRole = session?.user?.systemRole || 'user';
   const isAdminRole = ADMIN_SIDEBAR_ROLES.includes(userRole);
-
-  const { data: notifications = [], refetch: refetchNotifications } = useQuery<
-    Array<{
-      id: string;
-      title: string;
-      message: string;
-      isRead: boolean;
-      createdAt: string;
-    }>
-  >({
-    queryKey: ['user-notifications'],
-    queryFn: () => ApiClient.get('/api/v1/notifications'),
-    enabled: Boolean(session?.user?.id) && !isAdminRole,
-    refetchOnWindowFocus: true,
-    refetchInterval: 30_000,
-  });
-  const unreadCount = notifications.filter((n) => !n.isRead).length;
-
-  const markNotificationRead = async (id: string) => {
-    try {
-      await ApiClient.patch(`/api/v1/notifications/${encodeURIComponent(id)}/read`, {});
-      refetchNotifications();
-    } catch {
-      // ignore
-    }
-  };
 
   const handleLogout = () => {
     performCompleteLogout(queryClient, navigate, '/');
@@ -240,13 +213,14 @@ export function AppLayout() {
   if (!isAdminRole) {
     return (
       <ProtectedRoute>
+        <NotificationProvider>
         <div className="taptch-landing min-h-screen flex flex-col md:flex-row bg-[#F3F4F6] text-[#202C3F] overflow-x-clip">
           {/* Desktop 232px Solid Black Sidebar (>= 768px) */}
           <aside className="hidden md:flex w-[232px] bg-[#202C3F] text-[#ffffff] flex-col justify-between p-4 shrink-0 sticky top-0 h-screen">
             <div className="overflow-y-auto">
               <div className="px-3 pt-4 pb-8">
                 <Link
-                  to="/dashboard"
+                  to="/"
                   className="text-[24px] font-medium tracking-[-0.03em] lowercase text-[#ffffff] hover:opacity-85 transition-opacity"
                 >
                   {brandWord}
@@ -286,9 +260,12 @@ export function AppLayout() {
             <div className="pt-4 mt-4 border-t border-white/10 shrink-0">
               <div className="flex items-center justify-between gap-2 px-1">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-full bg-[#181c22] text-[#F3F4F6] flex items-center justify-center text-xs font-medium shrink-0">
-                    {userInitials}
-                  </div>
+                  <UserAvatarCircle
+                    name={session?.user?.name}
+                    image={session?.user?.image}
+                    sizeClassName="w-8 h-8"
+                    fallbackClassName="bg-[#181c22] text-[#F3F4F6]"
+                  />
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-[#ffffff] truncate">
                       {session?.user?.name || 'My Account'}
@@ -316,138 +293,44 @@ export function AppLayout() {
             {/* Mobile Top Bar (< 768px) */}
             <header className="md:hidden sticky top-0 z-40 h-16 px-5 bg-[#F3F4F6]/90 backdrop-blur-md flex items-center justify-between">
               <Link
-                to="/dashboard"
+                to="/"
                 className="text-[24px] font-medium tracking-[-0.03em] lowercase text-[#202C3F]"
               >
                 {brandWord}
               </Link>
 
               <div className="flex items-center gap-2">
-                <div className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setNotifOpen((v) => !v)}
-                    aria-label="Notifications"
-                    className="relative w-11 h-11 rounded-full hover:bg-[#E5E7EB] flex items-center justify-center text-[#202C3F] transition-colors cursor-pointer"
-                  >
-                    <Bell className="w-4 h-4" />
-                    {unreadCount > 0 && (
-                      <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#202C3F]" />
-                    )}
-                  </button>
-                  {notifOpen && (
-                    <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-2xl bg-[#ffffff] border border-[#DCE2EA] shadow-xl z-50 p-4 space-y-2">
-                      <div className="flex items-center justify-between pb-2 border-b border-[#DCE2EA]">
-                        <span className="text-xs font-semibold text-[#202C3F]">Notifications</span>
-                        {unreadCount > 0 && (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await ApiClient.patch('/api/v1/notifications/read-all', {});
-                              refetchNotifications();
-                            }}
-                            className="text-[11px] font-medium text-[#202C3F] underline underline-offset-2"
-                          >
-                            Mark all read
-                          </button>
-                        )}
-                      </div>
-                      {notifications.length === 0 ? (
-                        <p className="text-xs text-[#3B475B] py-3 text-center">
-                          No notifications yet.
-                        </p>
-                      ) : (
-                        <div className="max-h-64 overflow-y-auto divide-y divide-[#DCE2EA]">
-                          {notifications.map((n) => (
-                            <button
-                              key={n.id}
-                              type="button"
-                              onClick={() => markNotificationRead(n.id)}
-                              className={`w-full text-left py-2.5 px-1.5 rounded hover:bg-[#F3F4F6] ${n.isRead ? 'opacity-65' : ''}`}
-                            >
-                              <div className="text-xs font-semibold text-[#202C3F]">{n.title}</div>
-                              <div className="text-[11px] text-[#3B475B] mt-0.5">{n.message}</div>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                <NotificationBell buttonClassName="relative w-11 h-11 rounded-full hover:bg-[#E5E7EB] flex items-center justify-center text-[#202C3F] transition-colors cursor-pointer" />
 
-                <button
-                  type="button"
-                  onClick={() => setAvatarSheetOpen(true)}
-                  aria-label="Open account menu"
-                  className="w-11 h-11 rounded-full bg-[#202C3F] text-[#ffffff] flex items-center justify-center text-xs font-medium cursor-pointer"
-                >
-                  {userInitials}
-                </button>
+                <ProfileDropdown
+                  user={{
+                    name: session?.user?.name,
+                    email: session?.user?.email,
+                    image: session?.user?.image,
+                  }}
+                  onLogout={handleLogout}
+                  profileLabel="Go to Profile"
+                  triggerAriaLabel="Open account menu"
+                  triggerSizeClassName="w-11 h-11"
+                />
               </div>
             </header>
 
             {/* Desktop Top-Right Utility Row */}
             <div className="hidden md:flex items-center justify-end gap-2 px-8 lg:px-12 pt-5 pb-1">
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setNotifOpen((v) => !v)}
-                  aria-label="Notifications"
-                  className="relative w-10 h-10 rounded-full hover:bg-[#E5E7EB] flex items-center justify-center text-[#202C3F] transition-colors cursor-pointer"
-                >
-                  <Bell className="w-4 h-4" />
-                  {unreadCount > 0 && (
-                    <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#202C3F]" />
-                  )}
-                </button>
-                {notifOpen && (
-                  <div className="absolute right-0 mt-2 w-80 rounded-2xl bg-[#ffffff] border border-[#DCE2EA] shadow-xl z-50 p-4 space-y-2">
-                    <div className="flex items-center justify-between pb-2 border-b border-[#DCE2EA]">
-                      <span className="text-xs font-semibold text-[#202C3F]">Notifications</span>
-                      {unreadCount > 0 && (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await ApiClient.patch('/api/v1/notifications/read-all', {});
-                            refetchNotifications();
-                          }}
-                          className="text-[11px] font-medium text-[#202C3F] underline underline-offset-2"
-                        >
-                          Mark all read
-                        </button>
-                      )}
-                    </div>
-                    {notifications.length === 0 ? (
-                      <p className="text-xs text-[#3B475B] py-3 text-center">
-                        No notifications yet.
-                      </p>
-                    ) : (
-                      <div className="max-h-64 overflow-y-auto divide-y divide-[#DCE2EA]">
-                        {notifications.map((n) => (
-                          <button
-                            key={n.id}
-                            type="button"
-                            onClick={() => markNotificationRead(n.id)}
-                            className={`w-full text-left py-2.5 px-1.5 rounded hover:bg-[#F3F4F6] ${n.isRead ? 'opacity-65' : ''}`}
-                          >
-                            <div className="text-xs font-semibold text-[#202C3F]">{n.title}</div>
-                            <div className="text-[11px] text-[#3B475B] mt-0.5">{n.message}</div>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+              <NotificationBell buttonClassName="relative w-10 h-10 rounded-full hover:bg-[#E5E7EB] flex items-center justify-center text-[#202C3F] transition-colors cursor-pointer" />
 
-              <button
-                type="button"
-                onClick={() => setAvatarSheetOpen(true)}
-                aria-label="Account details"
-                className="w-9 h-9 rounded-full bg-[#202C3F] text-[#ffffff] flex items-center justify-center text-xs font-medium cursor-pointer"
-              >
-                {userInitials}
-              </button>
+              <ProfileDropdown
+                user={{
+                  name: session?.user?.name,
+                  email: session?.user?.email,
+                  image: session?.user?.image,
+                }}
+                onLogout={handleLogout}
+                profileLabel="Go to Profile"
+                triggerAriaLabel="Account details"
+                triggerSizeClassName="w-9 h-9"
+              />
             </div>
 
             <main
@@ -544,38 +427,15 @@ export function AppLayout() {
             </UserModal>
           )}
 
-          {/* Avatar Account Sheet */}
-          <UserModal
-            open={avatarSheetOpen}
-            onClose={() => setAvatarSheetOpen(false)}
-            title={session?.user?.name || 'My Account'}
-            subtitle={session?.user?.email || undefined}
-            maxWidthClass="max-w-[420px]"
-          >
-            <div className="space-y-5">
-              <div className="flex items-center justify-between py-3 border-y border-[#DCE2EA] text-sm">
-                <span className="text-[#3B475B]">Account type</span>
-                <span className="font-medium text-[#202C3F] capitalize">
-                  {session?.user?.accountType || 'Personal'}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="w-full py-3.5 px-6 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium flex items-center justify-center gap-2 hover:bg-[#151E2C] transition-colors cursor-pointer"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>Sign out</span>
-              </button>
-            </div>
-          </UserModal>
         </div>
+        </NotificationProvider>
       </ProtectedRoute>
     );
   }
 
   return (
     <ProtectedRoute>
+      <NotificationProvider>
       <div
         data-theme="light"
         className="min-h-screen flex flex-col lg:flex-row bg-[#F3F4F6] text-[#202C3F] font-body selection:bg-[#202C3F] selection:text-white overflow-x-clip"
@@ -605,64 +465,21 @@ export function AppLayout() {
             )}
           </div>
           <div className="flex items-center gap-2">
-            {!isAdminRole && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setNotifOpen((v) => !v)}
-                  aria-label="Notifications"
-                  className="relative min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-[#3A3A36] hover:bg-[var(--bg-raised)]"
-                >
-                  <Bell className="w-4 h-4" />
-                  {unreadCount > 0 && (
-                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FF6A00]" />
-                  )}
-                </button>
-                {notifOpen && (
-                  <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-xl bg-white border border-[var(--border)] shadow-xl z-50 p-3 space-y-2">
-                    <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
-                      <span className="text-xs font-bold text-[var(--ink)]">Notifications</span>
-                      {unreadCount > 0 && (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await ApiClient.patch('/api/v1/notifications/read-all', {});
-                            refetchNotifications();
-                          }}
-                          className="text-[11px] font-semibold text-[#FF6A00] hover:underline"
-                        >
-                          Mark all read
-                        </button>
-                      )}
-                    </div>
-                    {notifications.length === 0 ? (
-                      <p className="text-xs text-[var(--ink-muted)] py-3 text-center">
-                        No notifications yet.
-                      </p>
-                    ) : (
-                      <div className="max-h-64 overflow-y-auto divide-y divide-[var(--border)]">
-                        {notifications.map((n) => (
-                          <button
-                            key={n.id}
-                            type="button"
-                            onClick={() => markNotificationRead(n.id)}
-                            className={`w-full text-left py-2 px-1.5 rounded hover:bg-[var(--bg-raised)] ${n.isRead ? 'opacity-65' : ''}`}
-                          >
-                            <div className="text-xs font-semibold text-[var(--ink)]">{n.title}</div>
-                            <div className="text-[11px] text-[var(--ink-muted)] mt-0.5">
-                              {n.message}
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+            <NotificationBell buttonClassName="relative min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full text-[#3A3A36] hover:bg-[#F3F4F6] transition-colors cursor-pointer" />
             <span className="text-xs font-medium text-[var(--ink-muted)] hidden sm:inline truncate max-w-[160px]">
               {session?.user?.name}
             </span>
+            <ProfileDropdown
+              user={{
+                name: session?.user?.name,
+                email: session?.user?.email,
+                image: session?.user?.image,
+              }}
+              onLogout={handleLogout}
+              profileLabel="Go to Profile"
+              triggerAriaLabel="Admin account menu"
+              triggerSizeClassName="w-9 h-9"
+            />
           </div>
         </header>
 
@@ -757,9 +574,12 @@ export function AppLayout() {
           <div className="border-t border-[#DCE2EA]/70 pt-4 mt-4 shrink-0">
             <div className="flex items-center justify-between px-1.5">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-full bg-[#202C3F] text-[#ffffff] flex items-center justify-center font-semibold text-xs shrink-0">
-                  {userInitials}
-                </div>
+                <UserAvatarCircle
+                  name={session?.user?.name}
+                  image={session?.user?.image}
+                  sizeClassName="w-8 h-8"
+                  textClassName="font-semibold text-xs"
+                />
                 <div className="truncate">
                   <p className="text-xs font-semibold text-[#202C3F] truncate">
                     {session?.user?.name || 'Admin'}
@@ -810,14 +630,7 @@ export function AppLayout() {
               </form>
             </div>
             <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => navigate('/admin/tickets')}
-                aria-label="Support & Alerts"
-                className="w-9 h-9 rounded-full flex items-center justify-center text-[#3B475B] hover:bg-[#E5E7EB] hover:text-[#202C3F] transition-colors"
-              >
-                <Bell className="w-4 h-4" />
-              </button>
+              <NotificationBell buttonClassName="relative w-9 h-9 rounded-full flex items-center justify-center text-[#3B475B] hover:bg-[#E5E7EB] hover:text-[#202C3F] transition-colors cursor-pointer" />
               <button
                 type="button"
                 onClick={() => navigate('/admin/roles')}
@@ -826,9 +639,17 @@ export function AppLayout() {
               >
                 <HelpCircle className="w-4 h-4" />
               </button>
-              <div className="w-8 h-8 rounded-full bg-[#E5E7EB] text-[#202C3F] flex items-center justify-center text-xs font-semibold ml-1">
-                {userInitials}
-              </div>
+              <ProfileDropdown
+                user={{
+                  name: session?.user?.name,
+                  email: session?.user?.email,
+                  image: session?.user?.image,
+                }}
+                onLogout={handleLogout}
+                profileLabel="Go to Profile"
+                triggerAriaLabel="Admin account menu"
+                triggerSizeClassName="w-8 h-8 ml-1"
+              />
             </div>
           </header>
 
@@ -873,6 +694,7 @@ export function AppLayout() {
           </nav>
         )}
       </div>
+      </NotificationProvider>
     </ProtectedRoute>
   );
 }

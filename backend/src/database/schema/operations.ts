@@ -132,15 +132,64 @@ export const userNotifications = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+    recipientRole: varchar('recipient_role', { length: 32 }).notNull().default('user'),
     type: varchar('type', { length: 64 }).notNull(),
+    category: varchar('category', { length: 32 }).notNull().default('system'),
     title: varchar('title', { length: 255 }).notNull(),
     message: text('message').notNull(),
     resourceType: varchar('resource_type', { length: 64 }),
     resourceId: varchar('resource_id', { length: 64 }),
+    actionUrl: text('action_url'),
+    dedupeKey: varchar('dedupe_key', { length: 191 }),
     isRead: boolean('is_read').notNull().default(false),
+    readAt: timestamp('read_at'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   (table) => ({
     userIdx: index('idx_user_notifications_user').on(table.userId, table.isRead),
+    userCreatedIdx: index('idx_user_notifications_user_created').on(table.userId, table.createdAt),
+    dedupeIdx: uniqueIndex('idx_user_notifications_dedupe').on(table.userId, table.dedupeKey),
   }),
 );
+
+export const pushSubscriptions = pgTable(
+  'push_subscriptions',
+  {
+    id: varchar('id', { length: 64 }).primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    endpoint: text('endpoint').notNull(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    deviceName: varchar('device_name', { length: 160 }),
+    userAgent: text('user_agent'),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at').notNull().defaultNow(),
+    lastUsedAt: timestamp('last_used_at'),
+  },
+  (table) => ({
+    userIdx: index('idx_push_subscriptions_user').on(table.userId, table.isActive),
+    userEndpointIdx: uniqueIndex('idx_push_subscriptions_user_endpoint').on(
+      table.userId,
+      table.endpoint,
+    ),
+  }),
+);
+
+export const notificationPreferences = pgTable('notification_preferences', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  pushEnabled: boolean('push_enabled').notNull().default(true),
+  inAppOrders: boolean('in_app_orders').notNull().default(true),
+  inAppPayments: boolean('in_app_payments').notNull().default(true),
+  inAppSupport: boolean('in_app_support').notNull().default(true),
+  inAppAccount: boolean('in_app_account').notNull().default(true),
+  pushOrders: boolean('push_orders').notNull().default(true),
+  pushPayments: boolean('push_payments').notNull().default(true),
+  pushSupport: boolean('push_support').notNull().default(true),
+  pushAccount: boolean('push_account').notNull().default(true),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});

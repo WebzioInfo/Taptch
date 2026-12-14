@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  Optional,
 } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.service';
 import { activeProfiles } from '../../database/scopes';
@@ -10,10 +11,14 @@ import * as schema from '../../database/schema';
 import { eq, desc, or, ilike, sql, and, inArray, asc } from 'drizzle-orm';
 import type { ActorContext } from '../../common/types';
 import * as crypto from 'crypto';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
 export class SupportService {
-  constructor(private dbService: DatabaseService) { }
+  constructor(
+    private dbService: DatabaseService,
+    @Optional() private notificationsService?: NotificationsService,
+  ) { }
 
   async getDashboardStats(actor: ActorContext) {
     this.assertSupportAccess(actor);
@@ -247,27 +252,33 @@ export class SupportService {
         createdAt: now,
       });
 
-      // Notify support/admin staff
-      const admins = await tx
-        .select({ id: schema.users.id })
-        .from(schema.users)
-        .where(inArray(schema.users.systemRole, ['super_admin', 'admin', 'support_admin']))
-        .limit(10);
-
-      for (const adm of admins) {
-        await tx.insert(schema.userNotifications).values({
-          id: crypto.randomUUID(),
-          userId: adm.id,
-          type: 'support_ticket_created',
-          title: `New Support Ticket ${ticketNumber}`,
+      return { ticket };
+    }).then(async (res) => {
+      if (this.notificationsService && res?.ticket) {
+        const t = res.ticket;
+        await this.notificationsService.emitToUser({
+          userId: actor.userId,
+          type: 'TICKET_CREATED',
+          category: 'support',
+          title: 'Support Ticket Created',
+          message: `Ticket ${t.ticketNumber} has been received by our support team.`,
+          resourceType: 'support_ticket',
+          resourceId: t.id,
+          actionUrl: `/support/${t.id}`,
+          dedupeKey: `ticket_created:${t.id}`,
+        });
+        await this.notificationsService.emitToAdminsByPermission('tickets.view', {
+          type: 'ADMIN_NEW_TICKET',
+          category: 'support',
+          title: `New Support Ticket ${t.ticketNumber}`,
           message: input.subject.trim(),
           resourceType: 'support_ticket',
-          resourceId: ticketId,
-          isRead: false,
+          resourceId: t.id,
+          actionUrl: '/admin/tickets',
+          dedupeKey: `admin_new_ticket:${t.id}`,
         });
       }
-
-      return { ticket };
+      return res;
     });
   }
 
@@ -457,30 +468,37 @@ return {
       .where(eq(schema.supportTickets.id, ticketId))
       .returning();
 
-    const notifyTargets = ticket.assignedTo
-      ? [ticket.assignedTo]
-      : (
-        await tx
-          .select({ id: schema.users.id })
-          .from(schema.users)
-          .where(inArray(schema.users.systemRole, ['super_admin', 'admin', 'support_admin']))
-          .limit(10)
-      ).map((u: { id: string }) => u.id);
-
-    for (const uid of notifyTargets) {
-      await tx.insert(schema.userNotifications).values({
-        id: crypto.randomUUID(),
-        userId: uid,
-        type: 'support_ticket_customer_reply',
-        title: `Customer replied on ${ticket.ticketNumber}`,
-        message: trimmed.slice(0, 140),
-        resourceType: 'support_ticket',
-        resourceId: ticketId,
-        isRead: false,
-      });
-    }
-
     return { message: msg, ticket: updatedTicket };
+  }).then(async (res) => {
+    if (this.notificationsService && res?.ticket && res?.message) {
+      const t = res.ticket;
+      if (t.assignedTo) {
+        await this.notificationsService.emitToUser({
+          userId: t.assignedTo,
+          recipientRole: 'support_admin',
+          type: 'ADMIN_TICKET_REPLY',
+          category: 'support',
+          title: `Customer replied on ${t.ticketNumber}`,
+          message: res.message.message.slice(0, 140),
+          resourceType: 'support_ticket',
+          resourceId: t.id,
+          actionUrl: '/admin/tickets',
+          dedupeKey: `admin_ticket_reply:${res.message.id}`,
+        });
+      } else {
+        await this.notificationsService.emitToAdminsByPermission('tickets.manage', {
+          type: 'ADMIN_TICKET_REPLY',
+          category: 'support',
+          title: `Customer replied on ${t.ticketNumber}`,
+          message: res.message.message.slice(0, 140),
+          resourceType: 'support_ticket',
+          resourceId: t.id,
+          actionUrl: '/admin/tickets',
+          dedupeKey: `admin_ticket_reply:${res.message.id}`,
+        });
+      }
+    }
+    return res;
   });
 }
 

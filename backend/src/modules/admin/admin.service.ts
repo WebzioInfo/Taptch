@@ -29,6 +29,7 @@ import { RedisService } from '../../database/redis.service';
 import { ActivityLogService } from './activity-log.service';
 import { CloudinaryStorageService } from '../uploads/cloudinary-storage.service';
 import { ProductsService } from '../products/products.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { getPermissionsForRole, hasRolePermission } from '../../common/rbac/permissions';
 import * as schema from '../../database/schema';
 import { eq, desc, asc, sql, or, ilike, and, inArray, ne, isNull } from 'drizzle-orm';
@@ -143,6 +144,7 @@ export class AdminService {
     @Optional() private activityLogService?: ActivityLogService,
     @Optional() private cloudinaryStorage?: CloudinaryStorageService,
     @Optional() private productsService?: ProductsService,
+    @Optional() private notificationsService?: NotificationsService,
   ) { }
 
   async getPlatformStats() {
@@ -1327,6 +1329,23 @@ export class AdminService {
       }
 
       return updatedOrder;
+    }).then(async (updatedOrder) => {
+      if (this.notificationsService && updatedOrder?.userId) {
+        const label = updatedOrder.orderNumber || updatedOrder.id;
+        const statusStr = String(updatedOrder.orderStatus || '');
+        await this.notificationsService.emitToUser({
+          userId: updatedOrder.userId,
+          type: `ORDER_${statusStr}`,
+          category: 'orders',
+          title: `Order ${statusStr.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}`,
+          message: `Your order ${label} status is now ${statusStr.replace(/_/g, ' ')}.`,
+          resourceType: 'order',
+          resourceId: updatedOrder.id,
+          actionUrl: `/orders/${updatedOrder.id}/track`,
+          dedupeKey: `order_fulfillment:${updatedOrder.id}:${statusStr}`,
+        });
+      }
+      return updatedOrder;
     });
   }
 
@@ -1500,6 +1519,23 @@ export class AdminService {
       }
 
       return updatedOrder;
+    }).then(async (updatedOrder) => {
+      if (this.notificationsService && updatedOrder?.userId && data.paymentStatus === 'PAID') {
+        const label = updatedOrder.orderNumber || updatedOrder.id;
+        await this.notificationsService.emitToUser({
+          userId: updatedOrder.userId,
+          type: 'PAYMENT_SUCCESS',
+          category: 'payments',
+          title: 'Payment Confirmed',
+          message: `Payment for order ${label} has been confirmed.`,
+          resourceType: 'order',
+          resourceId: updatedOrder.id,
+          actionUrl: `/orders/${updatedOrder.id}/track`,
+          dedupeKey: `payment_success:${updatedOrder.id}`,
+          isCritical: true,
+        });
+      }
+      return updatedOrder;
     });
   }
 
@@ -1630,6 +1666,22 @@ export class AdminService {
         }
       }
 
+      return updated;
+    }).then(async (updated) => {
+      if (this.notificationsService && updated?.userId) {
+        const label = updated.orderNumber || updated.id;
+        await this.notificationsService.emitToUser({
+          userId: updated.userId,
+          type: `ORDER_${status}`,
+          category: 'orders',
+          title: `Order ${status.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}`,
+          message: `Your order ${label} has been updated to ${status.replace(/_/g, ' ')}.`,
+          resourceType: 'order',
+          resourceId: updated.id,
+          actionUrl: `/orders/${updated.id}/track`,
+          dedupeKey: `order_status:${updated.id}:${status}`,
+        });
+      }
       return updated;
     });
   }
@@ -1767,6 +1819,22 @@ export class AdminService {
         });
       }
 
+      return cancelledOrder;
+    }).then(async (cancelledOrder) => {
+      if (this.notificationsService && cancelledOrder?.userId) {
+        const label = cancelledOrder.orderNumber || cancelledOrder.id;
+        await this.notificationsService.emitToUser({
+          userId: cancelledOrder.userId,
+          type: 'ORDER_CANCELLED',
+          category: 'orders',
+          title: 'Order Cancelled',
+          message: `Your order ${label} was cancelled by our team.`,
+          resourceType: 'order',
+          resourceId: cancelledOrder.id,
+          actionUrl: `/orders/${cancelledOrder.id}/track`,
+          dedupeKey: `order_cancelled:${cancelledOrder.id}`,
+        });
+      }
       return cancelledOrder;
     });
   }
@@ -6606,19 +6674,21 @@ export class AdminService {
         })
         .where(eq(schema.supportTickets.id, ticketId));
 
-      if (ticket.userId) {
-        await tx.insert(schema.userNotifications).values({
-          id: crypto.randomUUID(),
+      return { msg, ticket };
+    }).then(async ({ msg, ticket }) => {
+      if (this.notificationsService && ticket?.userId) {
+        await this.notificationsService.emitToUser({
           userId: ticket.userId,
-          type: 'support_ticket_reply',
+          type: 'TICKET_ADMIN_REPLY',
+          category: 'support',
           title: `Support replied to ${ticket.ticketNumber}`,
           message: message.trim().slice(0, 140),
           resourceType: 'support_ticket',
           resourceId: ticketId,
-          isRead: false,
+          actionUrl: `/support/${ticketId}`,
+          dedupeKey: `ticket_admin_reply:${msg.id}`,
         });
       }
-
       return msg;
     });
   }
@@ -6645,19 +6715,6 @@ export class AdminService {
         .where(eq(schema.supportTickets.id, ticketId))
         .returning();
 
-      if (status === 'resolved' && ticket.userId) {
-        await tx.insert(schema.userNotifications).values({
-          id: crypto.randomUUID(),
-          userId: ticket.userId,
-          type: 'support_ticket_resolved',
-          title: `Ticket ${ticket.ticketNumber} resolved`,
-          message: `Your support ticket "${ticket.subject}" has been marked as resolved.`,
-          resourceType: 'support_ticket',
-          resourceId: ticketId,
-          isRead: false,
-        });
-      }
-
       if (this.activityLogService) {
         await this.activityLogService.record(
           {
@@ -6673,6 +6730,29 @@ export class AdminService {
         );
       }
 
+      return updated;
+    }).then(async (updated) => {
+      if (this.notificationsService && updated?.userId) {
+        const titleMap: Record<string, string> = {
+          awaiting_customer: `Action needed on ${updated.ticketNumber}`,
+          resolved: `Ticket ${updated.ticketNumber} resolved`,
+          closed: `Ticket ${updated.ticketNumber} closed`,
+        };
+        await this.notificationsService.emitToUser({
+          userId: updated.userId,
+          type: `TICKET_${status.toUpperCase()}`,
+          category: 'support',
+          title: titleMap[status] || `Ticket ${updated.ticketNumber} updated`,
+          message:
+            status === 'awaiting_customer'
+              ? `Support requested additional information on "${updated.subject}".`
+              : `Your support ticket "${updated.subject}" status is now ${status.replace(/_/g, ' ')}.`,
+          resourceType: 'support_ticket',
+          resourceId: ticketId,
+          actionUrl: `/support/${ticketId}`,
+          dedupeKey: `ticket_status:${ticketId}:${status}`,
+        });
+      }
       return updated;
     });
   }

@@ -28,6 +28,7 @@ import { TeamsModule } from './modules/teams/teams.module';
 import { CompaniesModule } from './modules/companies/companies.module';
 import { ShippingModule } from './modules/shipping/shipping.module';
 import { TaxModule } from './modules/tax/tax.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 
 const envSchema = z
   .object({
@@ -94,6 +95,7 @@ function validateEnv(config: Record<string, unknown>) {
     CompaniesModule,
     ShippingModule,
     TaxModule,
+    NotificationsModule,
   ],
   providers: [
     {

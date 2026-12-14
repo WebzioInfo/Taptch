@@ -20,6 +20,7 @@ import { resolveCanonicalCardNfcUrl } from '../auth/personal-nfc';
 import { CouponsService, calculateDiscountedOrderPricing } from '../coupons/coupons.service';
 import { DEFAULT_SHIPPING_SETTINGS, ShippingService } from '../shipping/shipping.service';
 import { DEFAULT_TAX_SETTINGS, TaxService } from '../tax/tax.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import * as schema from '../../database/schema';
 import { eq, and, desc, asc, or, sql, inArray } from 'drizzle-orm';
 import type { ActorContext } from '../../common/types';
@@ -74,6 +75,7 @@ export class OrdersService {
     @Optional() private couponsService?: CouponsService,
     @Optional() private shippingService?: ShippingService,
     @Optional() private taxService?: TaxService,
+    @Optional() private notificationsService?: NotificationsService,
   ) { }
 
   /**
@@ -778,6 +780,32 @@ export class OrdersService {
         amount: totalAmount,
         isDuplicate: false,
       };
+    }).then(async (createdOrder) => {
+      if (createdOrder && !createdOrder.isDuplicate && this.notificationsService) {
+        const orderLabel = createdOrder.orderNumber || createdOrder.id;
+        await this.notificationsService.emitToUser({
+          userId: actor.userId,
+          type: 'ORDER_PLACED',
+          category: 'orders',
+          title: 'Order Placed',
+          message: `Your order ${orderLabel} has been placed successfully.`,
+          resourceType: 'order',
+          resourceId: createdOrder.id,
+          actionUrl: `/orders/${createdOrder.id}/track`,
+          dedupeKey: `order_placed:${createdOrder.id}`,
+        });
+        await this.notificationsService.emitToAdminsByPermission('orders.view', {
+          type: 'ADMIN_NEW_ORDER',
+          category: 'orders',
+          title: 'New Customer Order',
+          message: `Order ${orderLabel} was placed (${String(createdOrder.paymentMethod || 'online').toUpperCase()}).`,
+          resourceType: 'order',
+          resourceId: createdOrder.id,
+          actionUrl: '/admin/orders',
+          dedupeKey: `admin_new_order:${createdOrder.id}`,
+        });
+      }
+      return createdOrder;
     });
   }
 
@@ -1479,6 +1507,48 @@ export class OrdersService {
       }
 
       throw new BadRequestException('Unsupported payment method for verification.');
+    }).then(async (updatedOrder) => {
+      if (this.notificationsService && updatedOrder) {
+        const label = updatedOrder.orderNumber || updatedOrder.id;
+        if (updatedOrder.paymentStatus === 'PAID') {
+          await this.notificationsService.emitToUser({
+            userId: updatedOrder.userId,
+            type: 'PAYMENT_SUCCESS',
+            category: 'payments',
+            title: 'Payment Confirmed',
+            message: `Payment for order ${label} is confirmed.`,
+            resourceType: 'order',
+            resourceId: updatedOrder.id,
+            actionUrl: `/orders/${updatedOrder.id}/track`,
+            dedupeKey: `payment_success:${updatedOrder.id}`,
+            isCritical: true,
+          });
+          await this.notificationsService.emitToAdminsByPermission('finance.view', {
+            type: 'ADMIN_PAYMENT_SUCCESS',
+            category: 'payments',
+            title: 'Payment Received',
+            message: `Payment confirmed for order ${label}.`,
+            resourceType: 'order',
+            resourceId: updatedOrder.id,
+            actionUrl: '/admin/orders',
+            dedupeKey: `admin_payment_success:${updatedOrder.id}`,
+          });
+        } else if (updatedOrder.paymentStatus === 'FAILED') {
+          await this.notificationsService.emitToUser({
+            userId: updatedOrder.userId,
+            type: 'PAYMENT_FAILED',
+            category: 'payments',
+            title: 'Payment Failed',
+            message: `Payment for order ${label} could not be completed.`,
+            resourceType: 'order',
+            resourceId: updatedOrder.id,
+            actionUrl: `/orders/${updatedOrder.id}/track`,
+            dedupeKey: `payment_failed:${updatedOrder.id}:${Date.now()}`,
+            isCritical: true,
+          });
+        }
+      }
+      return updatedOrder;
     });
   }
 
@@ -1795,6 +1865,30 @@ export class OrdersService {
       });
     }
 
+    if (this.notificationsService) {
+      await this.notificationsService.emitToUser({
+        userId: actor.userId,
+        type: 'ORDER_CANCELLED',
+        category: 'orders',
+        title: 'Order Cancelled',
+        message: `Order ${prep.cancelledOrder.orderNumber || orderId} has been cancelled.`,
+        resourceType: 'order',
+        resourceId: orderId,
+        actionUrl: `/orders/${orderId}/track`,
+        dedupeKey: `order_cancelled:${orderId}`,
+      });
+      await this.notificationsService.emitToAdminsByPermission('orders.manage', {
+        type: 'ADMIN_ORDER_CANCELLED',
+        category: 'orders',
+        title: 'Order Cancelled by Customer',
+        message: `Order ${prep.cancelledOrder.orderNumber || orderId} was cancelled.${prep.requiresAutoRefund ? ' Refund initiated.' : ''}`,
+        resourceType: 'order',
+        resourceId: orderId,
+        actionUrl: '/admin/orders',
+        dedupeKey: `admin_order_cancelled:${orderId}`,
+      });
+    }
+
     return this.findOneForActor(orderId, actor);
   }
 
@@ -2000,6 +2094,24 @@ export class OrdersService {
         updatedBy: 'system:razorpay-refund',
       });
     });
+
+    if (this.notificationsService) {
+      const isDone = mappedStatus === 'PROCESSED';
+      await this.notificationsService.emitToUser({
+        userId: actor.userId,
+        type: isDone ? 'REFUND_COMPLETED' : 'REFUND_INITIATED',
+        category: 'payments',
+        title: isDone ? 'Refund Completed' : 'Refund Initiated',
+        message: isDone
+          ? `Your refund for order ${params.orderId} has been processed.`
+          : `Your refund for order ${params.orderId} has been initiated.`,
+        resourceType: 'order',
+        resourceId: params.orderId,
+        actionUrl: `/orders/${params.orderId}/track`,
+        dedupeKey: `${isDone ? 'refund_completed' : 'refund_initiated'}:${params.orderId}`,
+        isCritical: true,
+      });
+    }
   }
 
   private async recordRefundFailure(
@@ -2040,6 +2152,32 @@ export class OrdersService {
         updatedBy: 'system:razorpay-refund',
       });
     });
+
+    if (this.notificationsService) {
+      await this.notificationsService.emitToUser({
+        userId: actor.userId,
+        type: 'REFUND_FAILED',
+        category: 'payments',
+        title: 'Refund Issue',
+        message: `We could not complete the refund for order ${params.orderId}. Support has been notified.`,
+        resourceType: 'order',
+        resourceId: params.orderId,
+        actionUrl: `/orders/${params.orderId}/track`,
+        dedupeKey: `refund_failed:${params.orderId}`,
+        isCritical: true,
+      });
+      await this.notificationsService.emitToAdminsByPermission('finance.view', {
+        type: 'ADMIN_REFUND_FAILED',
+        category: 'payments',
+        title: 'Refund Failed',
+        message: `Refund failed for order ${params.orderId}: ${params.failureReason}`,
+        resourceType: 'order',
+        resourceId: params.orderId,
+        actionUrl: '/admin/orders',
+        dedupeKey: `admin_refund_failed:${params.orderId}`,
+        isCritical: true,
+      });
+    }
   }
 
   /**
@@ -2149,6 +2287,39 @@ export class OrdersService {
         paymentReference: simPaymentId,
         order: updatedOrder,
       };
+    }).then(async (simRes) => {
+      if (this.notificationsService && simRes?.order) {
+        const ord = simRes.order;
+        const label = ord.orderNumber || ord.id;
+        if (outcome === 'success') {
+          await this.notificationsService.emitToUser({
+            userId: ord.userId,
+            type: 'PAYMENT_SUCCESS',
+            category: 'payments',
+            title: 'Payment Confirmed',
+            message: `Payment for order ${label} is confirmed.`,
+            resourceType: 'order',
+            resourceId: ord.id,
+            actionUrl: `/orders/${ord.id}/track`,
+            dedupeKey: `payment_success:${ord.id}`,
+            isCritical: true,
+          });
+        } else if (outcome === 'failed') {
+          await this.notificationsService.emitToUser({
+            userId: ord.userId,
+            type: 'PAYMENT_FAILED',
+            category: 'payments',
+            title: 'Payment Failed',
+            message: `Payment for order ${label} failed. You can retry checkout.`,
+            resourceType: 'order',
+            resourceId: ord.id,
+            actionUrl: `/orders/${ord.id}/track`,
+            dedupeKey: `payment_failed:${ord.id}:${simRes.paymentReference}`,
+            isCritical: true,
+          });
+        }
+      }
+      return simRes;
     });
   }
 

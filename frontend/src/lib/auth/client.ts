@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useNavigate, type NavigateFunction } from 'react-router-dom';
 import { ApiClient } from '../../services/api';
@@ -8,6 +8,7 @@ export interface UserSession {
     id: string;
     email: string;
     name: string;
+    image?: string | null;
     systemRole: string;
     accountType?: 'personal' | 'business' | null;
     business?: string | null;
@@ -16,6 +17,22 @@ export interface UserSession {
     token: string;
     expiresAt: string;
   } | null;
+}
+
+export function syncSessionUser(
+  queryClient: QueryClient,
+  patch: Partial<NonNullable<UserSession['user']>>,
+) {
+  queryClient.setQueryData<UserSession>(['auth', 'session'], (prev) => {
+    if (!prev?.user) return prev;
+    return {
+      ...prev,
+      user: {
+        ...prev.user,
+        ...patch,
+      },
+    };
+  });
 }
 
 export type AuthState = 'INITIALIZING' | 'AUTHENTICATED' | 'UNAUTHENTICATED';
@@ -27,6 +44,29 @@ export function getAuthState(session: UserSession | undefined, isPending: boolea
 
 const LOGOUT_EVENT_KEY = 'taptch_auth_logout_event';
 const inflightExchangePromises = new Map<string, Promise<UserSession | null>>();
+let isLoggingOutState = false;
+const logoutListeners = new Set<() => void>();
+
+function setLoggingOut(next: boolean) {
+  if (isLoggingOutState === next) return;
+  isLoggingOutState = next;
+  logoutListeners.forEach((listener) => listener());
+}
+
+function subscribeLogoutState(listener: () => void) {
+  logoutListeners.add(listener);
+  return () => {
+    logoutListeners.delete(listener);
+  };
+}
+
+function getLogoutSnapshot() {
+  return isLoggingOutState;
+}
+
+export function useIsLoggingOut(): boolean {
+  return useSyncExternalStore(subscribeLogoutState, getLogoutSnapshot, () => false);
+}
 
 function exchangeAuthCodeOnce(authCode: string): Promise<UserSession | null> {
   const existing = inflightExchangePromises.get(authCode);
@@ -236,29 +276,36 @@ export async function performCompleteLogout(
   navigate?: NavigateFunction,
   redirectTo = '/',
 ) {
-  await signOut();
+  if (isLoggingOutState) return;
+  setLoggingOut(true);
 
-  if (queryClient) {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    queryClient.setQueryData(['auth', 'session'], { user: null, session: null });
-  }
+  try {
+    await signOut();
 
-  if (typeof window !== 'undefined') {
-    try {
-      localStorage.setItem(LOGOUT_EVENT_KEY, String(Date.now()));
-      if ('BroadcastChannel' in window) {
-        const bc = new BroadcastChannel('taptch_auth');
-        bc.postMessage({ type: 'LOGOUT' });
-        bc.close();
-      }
-    } catch {
-      // Ignore
+    if (queryClient) {
+      await queryClient.cancelQueries();
+      queryClient.clear();
+      queryClient.setQueryData(['auth', 'session'], { user: null, session: null });
     }
-  }
 
-  if (navigate) {
-    navigate(redirectTo, { replace: true });
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(LOGOUT_EVENT_KEY, String(Date.now()));
+        if ('BroadcastChannel' in window) {
+          const bc = new BroadcastChannel('taptch_auth');
+          bc.postMessage({ type: 'LOGOUT' });
+          bc.close();
+        }
+      } catch {
+        // Ignore
+      }
+    }
+
+    if (navigate) {
+      navigate(redirectTo, { replace: true });
+    }
+  } finally {
+    setLoggingOut(false);
   }
 }
 

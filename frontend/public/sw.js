@@ -1,4 +1,4 @@
-const CACHE_NAME = 'taptch-static-v2';
+const CACHE_NAME = 'taptch-static-v3';
 const STATIC_ASSETS = [
   '/',
   '/manifest.webmanifest',
@@ -80,5 +80,61 @@ self.addEventListener('fetch', (event) => {
       })
     );
   }
+});
+
+// Web Push Event: Always display native OS/device notification (required for userVisibleOnly: true)
+self.addEventListener('push', (event) => {
+  if (!event.data) return;
+
+  let payload = {};
+  try {
+    payload = event.data.json();
+  } catch {
+    payload = { title: 'Taptch Notification', body: event.data.text() };
+  }
+
+  const title = payload.title || 'Taptch';
+  const options = {
+    body: payload.body || '',
+    icon: payload.icon || '/assets/brand/icon-192.png',
+    badge: payload.badge || '/favicon-32x32.png',
+    tag: payload.tag || 'taptch-notification',
+    renotify: true,
+    data: {
+      url: (payload.data && payload.data.url) || '/notifications',
+      notificationId: payload.data && payload.data.notificationId,
+      category: payload.data && payload.data.category,
+    },
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+// Notification Click Event: Close notification and focus or open target Taptch route
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+
+  const rawUrl = (event.notification.data && event.notification.data.url) || '/notifications';
+  const targetUrl = rawUrl.startsWith('/') ? `${self.location.origin}${rawUrl}` : rawUrl;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      for (const client of windowClients) {
+        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+          if ('navigate' in client) {
+            return client
+              .navigate(targetUrl)
+              .then((navigated) => (navigated ? navigated.focus() : client.focus()))
+              .catch(() => self.clients.openWindow(targetUrl));
+          }
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    }),
+  );
 });
 

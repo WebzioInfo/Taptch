@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { User } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { BrandLogo } from '../brand';
-import { useSession } from '../../lib/auth/client';
+import { useSession, performCompleteLogout } from '../../lib/auth/client';
+import { ProfileDropdown } from '../common/ProfileDropdown';
 
 const NAV_LINKS = [
   { label: 'NFC Cards', to: '/nfc-cards', num: '01' },
@@ -101,7 +102,20 @@ function sampleBackgroundIsDark(
 
 export function SiteNavbar() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { data: session, isPending } = useSession();
+
+  const handleLogout = useCallback(() => {
+    performCompleteLogout(queryClient, navigate, '/');
+  }, [queryClient, navigate]);
+
+  const dashboardDestination =
+    session?.user?.systemRole === 'super_admin' || session?.user?.systemRole === 'admin'
+      ? '/admin'
+      : session?.user?.systemRole === 'support_admin'
+        ? '/admin/tickets'
+        : '/dashboard';
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [panelMounted, setPanelMounted] = useState(false);
@@ -326,18 +340,25 @@ export function SiteNavbar() {
           ) : session?.user ? (
             <div className="flex shrink-0 items-center gap-2">
               <Link
-                to="/dashboard"
+                to={dashboardDestination}
                 className={`inline-flex items-center justify-center whitespace-nowrap rounded-[10px] px-4 py-1.5 text-[14px] font-medium leading-[20px] transition-opacity duration-150 ${primaryBtnClass} ${focusRingClass}`}
               >
                 Dashboard
               </Link>
-              <Link
-                to="/dashboard"
-                aria-label="Profile"
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors duration-150 ${profileRingClass} ${focusRingClass}`}
-              >
-                <User className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              </Link>
+              <ProfileDropdown
+                user={{
+                  name: session.user.name,
+                  email: session.user.email,
+                  image: session.user.image,
+                }}
+                onLogout={handleLogout}
+                showDashboardItem
+                dashboardTo={dashboardDestination}
+                profileLabel="Profile"
+                triggerAriaLabel="Profile menu"
+                triggerSizeClassName="h-8 w-8"
+                triggerClassName={`inline-flex items-center justify-center rounded-full border transition-colors duration-150 ${profileRingClass} ${focusRingClass} cursor-pointer`}
+              />
             </div>
           ) : (
             <div className="flex shrink-0 items-center gap-4">
@@ -408,27 +429,36 @@ export function SiteNavbar() {
               <BrandLogo theme={inverted ? 'light' : 'dark'} className="h-5 w-auto" />
             </Link>
 
-            {/* Middle slot: direct Dashboard / Sign in in closed state, cross-fades out when open */}
-            <div
-              aria-hidden={mobileOpen}
-              className={`flex shrink-0 items-center transition-opacity duration-150 motion-reduce:duration-[120ms] ${
-                mobileOpen ? 'pointer-events-none opacity-0' : 'opacity-100'
-              }`}
-            >
+            {/* Right-side group: profile/sign-in next to menu bars */}
+            <div className="flex shrink-0 items-center gap-2.5">
+              <div
+                aria-hidden={mobileOpen}
+                className={`flex shrink-0 items-center transition-opacity duration-150 motion-reduce:duration-[120ms] ${
+                  mobileOpen ? 'pointer-events-none opacity-0' : 'opacity-100'
+                }`}
+              >
               {isPending ? (
                 <div
                   aria-hidden="true"
                   className="h-7 w-14 animate-pulse rounded-[6px] bg-[#A4AFC2]/30"
                 />
               ) : session?.user ? (
-                <Link
-                  to="/dashboard"
-                  tabIndex={mobileOpen ? -1 : undefined}
-                  aria-label="Open dashboard"
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors duration-150 ${profileRingClass} ${focusRingClass}`}
-                >
-                  <User className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                </Link>
+                <div className={mobileOpen ? 'pointer-events-none' : undefined}>
+                  <ProfileDropdown
+                    user={{
+                      name: session.user.name,
+                      email: session.user.email,
+                      image: session.user.image,
+                    }}
+                    onLogout={handleLogout}
+                    showDashboardItem
+                    dashboardTo={dashboardDestination}
+                    profileLabel="Profile"
+                    triggerAriaLabel="Open profile menu"
+                    triggerSizeClassName="h-8 w-8"
+                    triggerClassName={`inline-flex items-center justify-center rounded-full border transition-colors duration-150 ${profileRingClass} ${focusRingClass} cursor-pointer`}
+                  />
+                </div>
               ) : (
                 <Link
                   to="/login"
@@ -467,6 +497,7 @@ export function SiteNavbar() {
                 }`}
               />
             </button>
+            </div>
           </div>
 
           {/* EXPANDABLE CONTENT WRAPPER (grid-template-rows 0fr -> 1fr) */}
@@ -563,25 +594,7 @@ export function SiteNavbar() {
                         aria-hidden="true"
                         className="h-11 w-full animate-pulse rounded-[10px] bg-[#A4AFC2]/30"
                       />
-                    ) : session?.user ? (
-                      <div className="flex items-center gap-2">
-                        <Link
-                          to="/dashboard"
-                          onClick={() => closeMobileMenu(false)}
-                          aria-label="Open dashboard"
-                          className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${profileRingClass} ${focusRingClass}`}
-                        >
-                          <User className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                        </Link>
-                        <Link
-                          to="/dashboard"
-                          onClick={() => closeMobileMenu(false)}
-                          className={`inline-flex h-11 flex-1 items-center justify-center rounded-[10px] text-[14px] font-medium leading-[20px] transition-opacity duration-150 ${primaryBtnClass} ${focusRingClass}`}
-                        >
-                          Dashboard
-                        </Link>
-                      </div>
-                    ) : (
+                    ) : session?.user ? null : (
                       <div className="flex items-center gap-3">
                         <Link
                           to="/login"

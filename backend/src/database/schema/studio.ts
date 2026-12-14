@@ -22,8 +22,6 @@ export const cardProducts = pgTable('card_products', {
   supportedSides: varchar('supported_sides', { length: 32 }).notNull().default('FRONT_AND_BACK'), // 'FRONT_ONLY' | 'FRONT_AND_BACK'
   mockupType: varchar('mockup_type', { length: 32 }).notNull().default('CARD_3D'),
   material: varchar('material', { length: 32 }).notNull().default('pvc'),
-  colorName: varchar('color_name', { length: 64 }).notNull().default('Black'),
-  color: varchar('color', { length: 32 }).notNull().default('#000000'),
   colorName: varchar('color_name', { length: 64 }),
   color: varchar('color', { length: 32 }),
   finish: varchar('finish', { length: 64 }).default('solid-matte'),
@@ -51,7 +49,6 @@ export const cardProductVariants = pgTable('card_product_variants', {
     .notNull()
     .references(() => cardProducts.id, { onDelete: 'cascade' }),
   name: varchar('name', { length: 128 }).notNull(),
-  color: varchar('color', { length: 32 }).notNull().default('#000000'),
   color: varchar('color', { length: 32 }),
   finish: varchar('finish', { length: 64 }).notNull().default('solid-matte'),
   price: real('price').notNull().default(1499),

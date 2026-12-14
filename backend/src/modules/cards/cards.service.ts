@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  Optional,
 } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.service';
 import { activeProfiles } from '../../database/scopes';
@@ -12,6 +13,7 @@ import * as crypto from 'crypto';
 import type { ActorContext } from '../../common/types';
 import { resolveActiveTemplateId } from '../profiles/profiles.service';
 import { resolveCanonicalCardNfcUrl } from '../auth/personal-nfc';
+import { NotificationsService } from '../notifications/notifications.service';
 import {
   assertCardNotLocked,
   buildCardUrl,
@@ -45,7 +47,10 @@ function buildNfcUrl(params: {
 
 @Injectable()
 export class CardsService {
-  constructor(private dbService: DatabaseService) { }
+  constructor(
+    private dbService: DatabaseService,
+    @Optional() private notificationsService?: NotificationsService,
+  ) { }
 
   // ─── Purchased Cards ─────────────────────────────────────────────────────────
 
@@ -419,6 +424,21 @@ export class CardsService {
       }
 
       return { ...updated, profile: { ...profile, usernameLocked: profile.usernameLocked } };
+    }).then(async (res) => {
+      if (this.notificationsService && res?.id) {
+        await this.notificationsService.emitToUser({
+          userId: actor.userId,
+          type: 'CARD_ACTIVATED',
+          category: 'cards',
+          title: 'NFC Card Linked & Active',
+          message: `Your NFC card is now linked to ${res.profile?.slug || 'your profile'}.`,
+          resourceType: 'purchased_card',
+          resourceId: res.id,
+          actionUrl: '/dashboard/my-nfc-cards',
+          dedupeKey: `card_activated:${res.id}:${res.profileId || ''}`,
+        });
+      }
+      return res;
     });
   }
 
@@ -1273,6 +1293,22 @@ export class CardsService {
 
       return res;
     });
+
+    if (this.notificationsService && updated?.id) {
+      await this.notificationsService.emitToUser({
+        userId: actor.userId,
+        type: 'CARD_ACTIVATED',
+        category: 'cards',
+        title: isUnclaimed ? 'NFC Card Activated' : 'NFC Card Linked',
+        message: isUnclaimed
+          ? 'Your physical NFC card has been activated and linked to your profile.'
+          : 'Your NFC card destination profile has been updated.',
+        resourceType: 'card',
+        resourceId: updated.id,
+        actionUrl: '/dashboard/my-nfc-cards',
+        dedupeKey: `physical_card_link:${updated.id}:${profileId}:${isUnclaimed ? 'claim' : 'reassign'}`,
+      });
+    }
 
     return updated;
   }

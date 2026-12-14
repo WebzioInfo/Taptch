@@ -23,8 +23,9 @@ export class ApiClient {
     }
 
     const localToken = typeof window !== 'undefined' ? localStorage.getItem('taptch_session_token') : null;
+    const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
     const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       Accept: 'application/json',
       ...(localToken ? { Authorization: `Bearer ${localToken}` } : {}),
       ...((options.headers as Record<string, string>) || {}),
@@ -115,6 +116,18 @@ export class ApiClient {
     return this.request<T>(endpoint, {
       method: 'PUT',
       body: body ? JSON.stringify(body) : undefined,
+      headers,
+    });
+  }
+
+  static postFormData<T>(
+    endpoint: string,
+    formData: FormData,
+    headers?: Record<string, string>,
+  ): Promise<T> {
+    return this.request<T>(endpoint, {
+      method: 'POST',
+      body: formData,
       headers,
     });
   }

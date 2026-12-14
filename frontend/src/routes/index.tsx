@@ -28,6 +28,10 @@ const ResetPasswordPage = lazy(() =>
   import('../pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })),
 );
 const DashboardPage = lazy(() => import('../pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const ProfilePage = lazy(() => import('../pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+const NotificationsPage = lazy(() =>
+  import('../pages/NotificationsPage').then((m) => ({ default: m.NotificationsPage })),
+);
 const TeamsPage = lazy(() => import('../pages/dashboard/TeamsPage').then((m) => ({ default: m.TeamsPage })));
 const CompanyPage = lazy(() => import('../pages/dashboard/CompanyPage').then((m) => ({ default: m.CompanyPage })));
 const PublicProfilePage = lazy(() =>
@@ -219,6 +223,8 @@ export const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { path: '/dashboard', element: <DashboardPage /> },
+          { path: '/profile', element: <ProfilePage /> },
+          { path: '/notifications', element: <NotificationsPage /> },
           { path: '/dashboard/teams', element: <TeamsPage /> },
           { path: '/dashboard/company', element: <CompanyPage /> },
           { path: '/dashboard/nfc-shop', element: <DashboardShopPage /> },

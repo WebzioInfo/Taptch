@@ -149,29 +149,3 @@ export class UserTicketsController {
   }
 }
 
-@ApiTags('User Notifications')
-@Controller('api/v1/notifications')
-@UseGuards(AuthGuard)
-@ApiBearerAuth()
-export class UserNotificationsController {
-  constructor(private supportService: SupportService) { }
-
-  @Get()
-  @ApiOperation({ summary: 'List in-app notifications for the current user' })
-  async list(@CurrentActor() actor: ActorContext) {
-    return this.supportService.getNotificationsForActor(actor);
-  }
-
-  @Patch('read-all')
-  @ApiOperation({ summary: 'Mark all notifications as read' })
-  async markAllRead(@CurrentActor() actor: ActorContext) {
-    return this.supportService.markAllNotificationsRead(actor);
-  }
-
-  @Patch(':id/read')
-  @ApiOperation({ summary: 'Mark a notification as read' })
-  async markRead(@Param('id') id: string, @CurrentActor() actor: ActorContext) {
-    return this.supportService.markNotificationRead(actor, id);
-  }
-}
-

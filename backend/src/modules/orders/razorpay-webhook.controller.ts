@@ -21,6 +21,7 @@ import {
   verifyRazorpayWebhookSignature,
 } from './razorpay.client';
 import { OrdersService } from './orders.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @ApiTags('Payments')
 @Controller('api/payments/razorpay')
@@ -31,6 +32,7 @@ export class RazorpayWebhookController {
   constructor(
     private readonly dbService: DatabaseService,
     @Optional() private readonly ordersService?: OrdersService,
+    @Optional() private readonly notificationsService?: NotificationsService,
   ) { }
 
   @Public()
@@ -49,6 +51,17 @@ export class RazorpayWebhookController {
 
     const rawBody: Buffer | string = req.rawBody || JSON.stringify(req.body || {});
     if (!signature || !verifyRazorpayWebhookSignature(rawBody, signature, webhookSecret)) {
+      if (this.notificationsService) {
+        await this.notificationsService.emitToAdminsByPermission('finance.view', {
+          type: 'ADMIN_PAYMENT_MISMATCH',
+          category: 'payments',
+          title: 'Payment Webhook Signature Mismatch',
+          message: 'A Razorpay webhook failed signature verification and was rejected.',
+          resourceType: 'payment',
+          actionUrl: '/admin/orders',
+          isCritical: true,
+        });
+      }
       throw new UnauthorizedException('Invalid Razorpay webhook signature.');
     }
 
@@ -261,6 +274,105 @@ return { received: true, event };
 if (dedupeKey) {
   this.processedEventIds.add(dedupeKey);
 }
+
+if (this.notificationsService && result && 'orderId' in result && result.orderId) {
+  const orderId = String(result.orderId);
+  const [ord] = await this.dbService.db
+    .select({ id: schema.orders.id, userId: schema.orders.userId, orderNumber: schema.orders.orderNumber })
+    .from(schema.orders)
+    .where(eq(schema.orders.id, orderId))
+    .limit(1);
+
+  if (ord) {
+    const label = ord.orderNumber || ord.id;
+    if ('status' in result && result.status === 'PAID') {
+      await this.notificationsService.emitToUser({
+        userId: ord.userId,
+        type: 'PAYMENT_SUCCESS',
+        category: 'payments',
+        title: 'Payment Confirmed',
+        message: `Payment for order ${label} has been confirmed.`,
+        resourceType: 'order',
+        resourceId: ord.id,
+        actionUrl: `/orders/${ord.id}/track`,
+        dedupeKey: `payment_success:${ord.id}`,
+        isCritical: true,
+      });
+      await this.notificationsService.emitToAdminsByPermission('finance.view', {
+        type: 'ADMIN_PAYMENT_SUCCESS',
+        category: 'payments',
+        title: 'Payment Received',
+        message: `Payment confirmed for order ${label}.`,
+        resourceType: 'order',
+        resourceId: ord.id,
+        actionUrl: '/admin/orders',
+        dedupeKey: `admin_payment_success:${ord.id}`,
+      });
+    } else if ('status' in result && result.status === 'FAILED') {
+      await this.notificationsService.emitToUser({
+        userId: ord.userId,
+        type: 'PAYMENT_FAILED',
+        category: 'payments',
+        title: 'Payment Failed',
+        message: `Payment for order ${label} failed. You can retry from your order page.`,
+        resourceType: 'order',
+        resourceId: ord.id,
+        actionUrl: `/orders/${ord.id}/track`,
+        dedupeKey: `payment_failed:${ord.id}:${dedupeKey}`,
+        isCritical: true,
+      });
+      await this.notificationsService.emitToAdminsByPermission('finance.view', {
+        type: 'ADMIN_PAYMENT_FAILED',
+        category: 'payments',
+        title: 'Payment Failed',
+        message: `Payment failed for order ${label} and may need attention.`,
+        resourceType: 'order',
+        resourceId: ord.id,
+        actionUrl: '/admin/orders',
+        dedupeKey: `admin_payment_failed:${ord.id}:${dedupeKey}`,
+        isCritical: true,
+      });
+    } else if ('event' in result && result.event === 'refund.processed') {
+      await this.notificationsService.emitToUser({
+        userId: ord.userId,
+        type: 'REFUND_COMPLETED',
+        category: 'payments',
+        title: 'Refund Completed',
+        message: `Your refund for order ${label} has been processed.`,
+        resourceType: 'order',
+        resourceId: ord.id,
+        actionUrl: `/orders/${ord.id}/track`,
+        dedupeKey: `refund_completed:${ord.id}`,
+        isCritical: true,
+      });
+    } else if ('event' in result && result.event === 'refund.failed') {
+      await this.notificationsService.emitToUser({
+        userId: ord.userId,
+        type: 'REFUND_FAILED',
+        category: 'payments',
+        title: 'Refund Issue',
+        message: `Refund for order ${label} could not be completed.`,
+        resourceType: 'order',
+        resourceId: ord.id,
+        actionUrl: `/orders/${ord.id}/track`,
+        dedupeKey: `refund_failed:${ord.id}`,
+        isCritical: true,
+      });
+      await this.notificationsService.emitToAdminsByPermission('finance.view', {
+        type: 'ADMIN_REFUND_FAILED',
+        category: 'payments',
+        title: 'Refund Failed',
+        message: `Razorpay refund failed for order ${label}.`,
+        resourceType: 'order',
+        resourceId: ord.id,
+        actionUrl: '/admin/orders',
+        dedupeKey: `admin_refund_failed:${ord.id}`,
+        isCritical: true,
+      });
+    }
+  }
+}
+
 return result;
   }
 }
