@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React, { act } from 'react';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRoot } from 'react-dom/client';
 import { IndigoBannerTemplate } from '../components/templates/layouts/IndigoBannerTemplate';
 
@@ -88,5 +88,53 @@ describe('IndigoBannerTemplate — Direct Contact full-width rows', () => {
     });
 
     expect(container.textContent).not.toContain('Direct Contact');
+  });
+
+  it('renders a working Share profile button in the action bar (native share or copy link fallback)', async () => {
+    const onCopyLink = vi.fn();
+
+    act(() => {
+      root.render(
+        <IndigoBannerTemplate
+          {...noopProps}
+          onCopyLink={onCopyLink}
+          profile={{
+            id: 'p-3',
+            slug: 'alex-morgan',
+            displayName: 'Alex Morgan',
+            headline: 'Creative Director',
+            templateId: 'indigo-banner',
+          } as any}
+        />,
+      );
+    });
+
+    const shareBtn = container.querySelector('button[aria-label="Share profile"]') as HTMLButtonElement | null;
+    expect(shareBtn).toBeTruthy();
+
+    await act(async () => {
+      shareBtn?.click();
+    });
+
+    expect(onCopyLink).toHaveBeenCalledTimes(1);
+    expect(container.textContent).toContain('Profile link copied to clipboard');
+
+    const shareSpy = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: shareSpy,
+    });
+
+    await act(async () => {
+      shareBtn?.click();
+    });
+
+    expect(shareSpy).toHaveBeenCalledWith({
+      title: 'Alex Morgan',
+      text: 'Alex Morgan — Creative Director',
+      url: `${window.location.origin}/alex-morgan`,
+    });
+
+    delete (navigator as { share?: unknown }).share;
   });
 });

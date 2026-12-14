@@ -38,26 +38,18 @@ describe('PhoneProfilePreview', () => {
     vi.useRealTimers();
   });
 
-  it('uses /rikhash constant and lazy-mounts the sandboxed iframe when nearing viewport', () => {
+  it('uses /rikhash constant and eagerly mounts the sandboxed iframe immediately on page open', () => {
     expect(PHONE_PREVIEW_PROFILE_PATH).toBe('/rikhash');
 
     act(() => {
       root.render(<PhoneProfilePreview />);
     });
 
-    // Before intersection, iframe is not mounted yet
-    expect(container.querySelector('iframe')).toBeNull();
-
-    // Trigger IntersectionObserver
-    act(() => {
-      observerCallback?.([{ isIntersecting: true }]);
-    });
-
     const iframe = container.querySelector('iframe');
     expect(iframe).toBeTruthy();
     expect(iframe?.getAttribute('src')).toBe('/rikhash?embed=1');
     expect(iframe?.getAttribute('title')).toBe('Live Taptch profile preview');
-    expect(iframe?.getAttribute('loading')).toBe('lazy');
+    expect(iframe?.getAttribute('loading')).toBe('eager');
     expect(iframe?.getAttribute('tabindex')).toBe('0');
     expect(iframe?.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin');
     expect(iframe?.getAttribute('sandbox')).toBe(
@@ -65,24 +57,38 @@ describe('PhoneProfilePreview', () => {
     );
   });
 
-  it('shows Preview unavailable + Retry after 10s timeout if iframe does not load', () => {
+  it('renders fallback interactive profile instead of an error screen when iframe times out or fails', () => {
     vi.useFakeTimers();
 
     act(() => {
       root.render(<PhoneProfilePreview />);
     });
+
     act(() => {
-      observerCallback?.([{ isIntersecting: true }]);
+      vi.advanceTimersByTime(4_501);
+    });
+
+    expect(container.textContent).not.toContain('Preview unavailable');
+    expect(container.textContent).not.toContain('Unable to connect');
+    expect(container.querySelector('[data-testid="phone-preview-fallback"]')).toBeTruthy();
+    expect(container.textContent).toContain('Alex Morgan');
+  });
+
+  it('switches to fallback profile when iframe posts taptch-embed-error', () => {
+    act(() => {
+      root.render(<PhoneProfilePreview />);
     });
 
     act(() => {
-      vi.advanceTimersByTime(10_001);
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: window.location.origin,
+          data: { type: 'taptch-embed-error' },
+        }),
+      );
     });
 
-    expect(container.textContent).toContain('Preview unavailable');
-    const retryBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Retry'),
-    );
-    expect(retryBtn).toBeTruthy();
+    expect(container.querySelector('[data-testid="phone-preview-fallback"]')).toBeTruthy();
+    expect(container.querySelector('iframe')).toBeNull();
   });
 });

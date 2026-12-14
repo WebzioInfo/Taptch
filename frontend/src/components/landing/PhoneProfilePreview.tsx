@@ -1,7 +1,31 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, RefreshCw, Wifi } from 'lucide-react';
+import { ChevronDown, Wifi } from 'lucide-react';
+import { ProfileRenderer, type ProfileRenderData } from '../templates/ProfileRenderer';
+import { TEMPLATE_PREVIEW_PLACEHOLDER } from '../../modules/templates/constants';
 
 export const PHONE_PREVIEW_PROFILE_PATH = '/rikhash';
+
+const FALLBACK_PREVIEW_PROFILE: ProfileRenderData = {
+  id: 'landing-phone-preview',
+  slug: 'rikhash',
+  displayName: TEMPLATE_PREVIEW_PLACEHOLDER.displayName,
+  headline: TEMPLATE_PREVIEW_PLACEHOLDER.headline,
+  bio: TEMPLATE_PREVIEW_PLACEHOLDER.bio,
+  avatarUrl: TEMPLATE_PREVIEW_PLACEHOLDER.avatarUrl,
+  profileType: 'PERSONAL',
+  templateId: 'dark-premium',
+  businesses: TEMPLATE_PREVIEW_PLACEHOLDER.businesses,
+  publishedJson: {
+    phone: TEMPLATE_PREVIEW_PLACEHOLDER.phone,
+    whatsapp: TEMPLATE_PREVIEW_PLACEHOLDER.whatsapp,
+    email: TEMPLATE_PREVIEW_PLACEHOLDER.email,
+    location: TEMPLATE_PREVIEW_PLACEHOLDER.location,
+    socialLinks: [
+      { platform: 'instagram', url: 'https://instagram.com/alexmorgan' },
+      { platform: 'linkedin', url: 'https://linkedin.com/in/alexmorgan' },
+    ],
+  },
+};
 
 function formatLocalTime(date: Date): string {
   const hours = date.getHours();
@@ -12,9 +36,7 @@ function formatLocalTime(date: Date): string {
 
 export function PhoneProfilePreview() {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [shouldMountIframe, setShouldMountIframe] = useState(false);
   const [loadState, setLoadState] = useState<'loading' | 'loaded' | 'error'>('loading');
-  const [retryNonce, setRetryNonce] = useState(0);
   const [hasScrolledInside, setHasScrolledInside] = useState(false);
   const [isTopDark, setIsTopDark] = useState(true);
   const [currentTime, setCurrentTime] = useState(() => formatLocalTime(new Date()));
@@ -28,38 +50,16 @@ export function PhoneProfilePreview() {
     return () => window.clearInterval(intervalId);
   }, []);
 
-  // Lazy-mount iframe when section nears viewport (300px rootMargin)
+  // 4.5s timeout fallback if iframe fails to load (e.g. offline/backend down)
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    if (typeof IntersectionObserver === 'undefined') {
-      setShouldMountIframe(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setShouldMountIframe(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '300px' },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  // 10s timeout fallback if iframe fails to fire onLoad
-  useEffect(() => {
-    if (!shouldMountIframe || loadState !== 'loading') return;
+    if (loadState !== 'loading') return;
     const timer = window.setTimeout(() => {
       setLoadState((prev) => (prev === 'loading' ? 'error' : prev));
-    }, 10_000);
+    }, 4_500);
     return () => window.clearTimeout(timer);
-  }, [shouldMountIframe, loadState, retryNonce]);
+  }, [loadState]);
 
-  // Listen for scroll & contrast messages from same-origin ?embed=1 iframe
+  // Listen for scroll, contrast & error messages from same-origin ?embed=1 iframe
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin) return;
@@ -69,16 +69,13 @@ export function PhoneProfilePreview() {
         setHasScrolledInside(true);
       } else if (data.type === 'taptch-embed-contrast' && typeof data.isDark === 'boolean') {
         setIsTopDark(data.isDark);
+      } else if (data.type === 'taptch-embed-error') {
+        setLoadState('error');
       }
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, []);
-
-  const handleRetry = () => {
-    setLoadState('loading');
-    setRetryNonce((n) => n + 1);
-  };
 
   const statusTextClass = isTopDark ? 'text-[#F3F4F6]' : 'text-[#202C3F]';
   const statusBgClass = isTopDark ? 'bg-[#202C3F]/85' : 'bg-[#F3F4F6]/85';
@@ -191,32 +188,27 @@ export function PhoneProfilePreview() {
               </div>
             )}
 
-            {/* Error State */}
+            {/* Fallback Interactive Profile Preview when live iframe is unreachable */}
             {loadState === 'error' && (
-              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#202C3F] px-6 text-center text-[#F3F4F6]">
-                <p className="text-sm font-medium">Preview unavailable</p>
-                <button
-                  type="button"
-                  onClick={handleRetry}
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#F3F4F6] px-4 py-2 text-xs font-medium text-[#202C3F] transition-opacity hover:opacity-90"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Retry</span>
-                </button>
+              <div
+                data-testid="phone-preview-fallback"
+                onScroll={() => setHasScrolledInside(true)}
+                className="relative z-10 h-full w-full overflow-y-auto bg-[#0A0A0C] pt-[40px] pb-[24px]"
+              >
+                <ProfileRenderer profile={FALLBACK_PREVIEW_PROFILE} />
               </div>
             )}
 
-            {/* Live Embedded Profile Iframe */}
-            {shouldMountIframe && (
+            {/* Live Embedded Profile Iframe (eagerly loaded on page open) */}
+            {loadState !== 'error' && (
               <iframe
-                key={`${embedSrc}-${retryNonce}`}
                 src={embedSrc}
                 title="Live Taptch profile preview"
-                loading="lazy"
+                loading="eager"
                 tabIndex={0}
                 sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads"
                 referrerPolicy="strict-origin-when-cross-origin"
-                onLoad={() => setLoadState('loaded')}
+                onLoad={() => setLoadState((prev) => (prev === 'error' ? 'error' : 'loaded'))}
                 onError={() => setLoadState('error')}
                 className="h-full w-full border-0 bg-[#202C3F]"
               />

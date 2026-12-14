@@ -177,6 +177,17 @@ export function PublicProfilePage({ slugOverride }: PublicProfilePageProps = {})
     };
   }, [isEmbed, renderData]);
 
+  useEffect(() => {
+    if (!isEmbed || typeof window === 'undefined') return;
+    if (isReserved || isError || (!isLoading && !profile)) {
+      try {
+        window.parent?.postMessage({ type: 'taptch-embed-error' }, window.location.origin);
+      } catch {
+        // Ignore cross-origin postMessage restrictions
+      }
+    }
+  }, [isEmbed, isReserved, isError, isLoading, profile]);
+
   const handleEmbedLinkClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!isEmbed) return;
     const anchor = (e.target as HTMLElement | null)?.closest('a');
@@ -210,6 +221,9 @@ export function PublicProfilePage({ slugOverride }: PublicProfilePageProps = {})
 
   // 2. Network / 5xx Error (distinct from confirmed 404)
   if (isError && !isConfirmedNotFoundError(error)) {
+    if (isEmbed) {
+      return <div className="min-h-screen bg-[#202C3F]" aria-hidden="true" />;
+    }
     return (
       <div className="min-h-screen bg-[#F8F9FB] text-[#171717] flex flex-col items-center justify-center px-4 text-center font-body">
         <div className="mb-5">

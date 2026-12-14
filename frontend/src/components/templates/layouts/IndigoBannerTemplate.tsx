@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
   Copy,
   Check,
+  Share2,
 } from 'lucide-react';
 import { WhatsAppIcon, getSocialPlatformIcon } from '@/lib/social-icons';
 import { resolveMediaUrl } from '@/lib/media-url';
@@ -25,7 +26,12 @@ import {
 } from './template-helpers';
 import './indigo-banner.css';
 
-export function IndigoBannerTemplate({ profile, onDownloadVCard }: TemplateLayoutProps) {
+export function IndigoBannerTemplate({
+  profile,
+  onDownloadVCard,
+  copiedUrl,
+  onCopyLink,
+}: TemplateLayoutProps) {
   useTemplateFont(
     'manrope',
     'https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap',
@@ -70,6 +76,7 @@ export function IndigoBannerTemplate({ profile, onDownloadVCard }: TemplateLayou
   const showUpi = custom.showUpi !== false && hasValidUpi;
   const upiQrDataUrl = useUpiQrDataUrl(showUpi ? upiId : '', upiPayeeName);
   const [copiedUpi, setCopiedUpi] = React.useState(false);
+  const [copiedShare, setCopiedShare] = React.useState(false);
 
   const rawSocialLinks = (profile.socialLinks || []) as Array<{ platform: string; url?: string; username?: string }>;
   const socialLinks = rawSocialLinks.filter((l) => l && (l.url?.trim() || l.username?.trim()));
@@ -137,6 +144,38 @@ export function IndigoBannerTemplate({ profile, onDownloadVCard }: TemplateLayou
       window.setTimeout(() => setCopiedUpi(false), 1800);
     } catch {
       // ignore
+    }
+  };
+
+  const handleShareProfile = async () => {
+    if (typeof window === 'undefined') return;
+    const shareUrl = profile.slug
+      ? `${window.location.origin}/${profile.slug}`
+      : window.location.href;
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: primaryName,
+          text: headline ? `${primaryName} — ${headline}` : primaryName,
+          url: shareUrl,
+        });
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      if (onCopyLink) {
+        onCopyLink();
+      } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(shareUrl);
+      }
+      setCopiedShare(true);
+      window.setTimeout(() => setCopiedShare(false), 2000);
+    } catch {
+      // ignore clipboard errors
     }
   };
 
@@ -217,36 +256,58 @@ export function IndigoBannerTemplate({ profile, onDownloadVCard }: TemplateLayou
               </div>
             )}
 
-            {/* Single-Row Action Bar */}
-            <div className="w-full flex items-center gap-2.5 pt-1">
+            {/* Two-Row Action Bar */}
+            <div className="w-full flex flex-col gap-2.5 pt-1">
+              <div className="w-full flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={onDownloadVCard}
+                  className="flex-1 h-12 rounded-[14px] bg-[#4338CA] text-white font-semibold text-[15px] whitespace-nowrap flex items-center justify-center gap-2 hover:opacity-95 transition-opacity cursor-pointer"
+                >
+                  <UserPlus className="w-4 h-4 shrink-0" />
+                  <span>Save Contact</span>
+                </button>
+                {telHref && (
+                  <a
+                    href={telHref}
+                    aria-label="Call"
+                    className="w-12 h-12 rounded-[14px] bg-[#F1F1FA] text-[#4338CA] flex items-center justify-center shrink-0 hover:opacity-90 transition-opacity"
+                  >
+                    <Phone className="w-5 h-5" />
+                  </a>
+                )}
+                {waHref && (
+                  <a
+                    href={waHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="WhatsApp"
+                    className="w-12 h-12 rounded-[14px] bg-[#F1F1FA] text-[#4338CA] flex items-center justify-center shrink-0 hover:opacity-90 transition-opacity"
+                  >
+                    <WhatsAppIcon className="w-5 h-5" />
+                  </a>
+                )}
+              </div>
+
               <button
                 type="button"
-                onClick={onDownloadVCard}
-                className="flex-1 h-12 rounded-[14px] bg-[#4338CA] text-white font-semibold text-[15px] flex items-center justify-center gap-2 hover:opacity-95 transition-opacity cursor-pointer"
+                onClick={handleShareProfile}
+                aria-label="Share profile"
+                title="Share profile"
+                className="w-full h-11 rounded-[14px] bg-[#F1F1FA] text-[#4338CA] border border-[#4338CA]/15 font-semibold text-[14px] flex items-center justify-center gap-2 hover:bg-[#E5E4F7] transition-colors cursor-pointer"
               >
-                <UserPlus className="w-4 h-4 shrink-0" />
-                <span>Save Contact</span>
+                {copiedShare || copiedUrl ? (
+                  <>
+                    <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Profile link copied to clipboard</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Share Profile</span>
+                  </>
+                )}
               </button>
-              {telHref && (
-                <a
-                  href={telHref}
-                  aria-label="Call"
-                  className="w-12 h-12 rounded-[14px] bg-[#F1F1FA] text-[#4338CA] flex items-center justify-center shrink-0 hover:opacity-90 transition-opacity"
-                >
-                  <Phone className="w-5 h-5" />
-                </a>
-              )}
-              {waHref && (
-                <a
-                  href={waHref}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="WhatsApp"
-                  className="w-12 h-12 rounded-[14px] bg-[#F1F1FA] text-[#4338CA] flex items-center justify-center shrink-0 hover:opacity-90 transition-opacity"
-                >
-                  <WhatsAppIcon className="w-5 h-5" />
-                </a>
-              )}
             </div>
 
             {bioText && (
