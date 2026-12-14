@@ -258,14 +258,21 @@ export class AuthController {
           ? Buffer.from(JSON.stringify({ returnTo: targetOrigin, redirectPath })).toString('base64url')
           : 'taptch_auth_state';
 
-      const url = this.authService.getGoogleAuthUrl(statePayload);
-      const fallbackFrontend = this.resolveConfiguredFrontendUrl();
-
-      if (!url) {
-        const redirectBase = targetOrigin || fallbackFrontend;
-        return res.redirect(`${redirectBase}/login?error=google_not_configured`);
+      const fallbackFrontend = targetOrigin || this.resolveConfiguredFrontendUrl();
+      try {
+        const url = this.authService.getGoogleAuthUrl(statePayload);
+        if (!url) {
+          this.logger.warn('[OAuth] Google OAuth initiation skipped: GOOGLE_CLIENT_ID not configured.');
+          return res.redirect(`${fallbackFrontend}/login?error=google_not_configured`);
+        }
+        return res.redirect(url);
+      } catch (err: any) {
+        this.logger.error(
+          `[OAuth] Google OAuth initiation failed: ${err?.message || 'unknown_error'}`,
+          err?.stack,
+        );
+        return res.redirect(`${fallbackFrontend}/login?error=google_oauth_unavailable`);
       }
-      return res.redirect(url);
     }
 
     @Public()

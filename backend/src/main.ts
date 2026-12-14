@@ -153,11 +153,17 @@ let initPromise: Promise<any> | null = null;
 async function getServerlessExpressApp() {
   if (cachedExpressApp) return cachedExpressApp;
   if (!initPromise) {
-    initPromise = createConfiguredApp().then(async ({ app }) => {
-      await app.init();
-      cachedExpressApp = app.getHttpAdapter().getInstance();
-      return cachedExpressApp;
-    });
+    initPromise = createConfiguredApp()
+      .then(async ({ app }) => {
+        await app.init();
+        cachedExpressApp = app.getHttpAdapter().getInstance();
+        return cachedExpressApp;
+      })
+      .catch((err) => {
+        initPromise = null;
+        console.error('[TaptchBackendBootstrap] Serverless initialization failed:', err?.message || err);
+        throw err;
+      });
   }
   return initPromise;
 }
