@@ -100,7 +100,7 @@ export function mapOrderStatus(statusRaw?: string | null): {
     return { label: 'Cancelled', tone: 'red', step: 0, isCancelled: true };
   }
   if (s === 'delivered') {
-    return { label: 'Delivered', tone: 'green', step: 4, isCancelled: false };
+    return { label: 'Delivered', tone: 'green', step: 5, isCancelled: false };
   }
   if (
     s === 'shipped' ||
@@ -108,19 +108,27 @@ export function mapOrderStatus(statusRaw?: string | null): {
     s === 'in_transit' ||
     s === 'out_for_delivery'
   ) {
-    return { label: 'Shipped', tone: 'amber', step: 3, isCancelled: false };
+    return { label: 'Shipped', tone: 'amber', step: 4, isCancelled: false };
+  }
+  if (s === 'card_ready' || s === 'ready_for_dispatch') {
+    return { label: 'Ready for Dispatch', tone: 'amber', step: 3, isCancelled: false };
   }
   if (
     s === 'packed' ||
     s === 'processing' ||
     s === 'encoding' ||
     s === 'card_production' ||
-    s === 'card_ready' ||
     s === 'design_review'
   ) {
-    return { label: 'Packed', tone: 'black', step: 2, isCancelled: false };
+    return { label: 'Processing', tone: 'black', step: 2, isCancelled: false };
   }
-  return { label: 'Order confirmed', tone: 'black', step: 1, isCancelled: false };
+  if (s === 'payment_pending' || s === 'pending' || s === 'on_hold') {
+    return { label: 'Payment pending', tone: 'amber', step: 0, isCancelled: false };
+  }
+  if (s === 'order_placed') {
+    return { label: 'Order placed', tone: 'black', step: 0, isCancelled: false };
+  }
+  return { label: 'Confirmed', tone: 'black', step: 1, isCancelled: false };
 }
 
 export function mapCardStatus(statusRaw?: string | null): {

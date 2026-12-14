@@ -12,6 +12,7 @@ import {
 import { ApiClient } from '@/services/api';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ImageCropModal } from './ImageCropModal';
 
 export interface ImageUploadFieldProps {
   label: string;
@@ -20,6 +21,10 @@ export interface ImageUploadFieldProps {
   category?: 'avatar' | 'logo' | 'cover' | 'product';
   placeholder?: string;
   compact?: boolean;
+  enableCrop?: boolean;
+  cropAspectRatio?: number;
+  cropAspectLabel?: string;
+  cropMaxDimension?: number;
 }
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -83,9 +88,15 @@ export function ImageUploadField({
   category = 'avatar',
   placeholder = 'https://images.unsplash.com/photo-...',
   compact = false,
+  enableCrop,
+  cropAspectRatio = 1,
+  cropAspectLabel = '1:1 Square',
+  cropMaxDimension = 1024,
 }: ImageUploadFieldProps) {
+  const shouldCrop = enableCrop ?? category === 'avatar';
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const objectUrlRef = React.useRef<string | null>(null);
+  const cropUrlRef = React.useRef<string | null>(null);
   const copyTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [isUploading, setIsUploading] = React.useState(false);
@@ -95,6 +106,11 @@ export function ImageUploadField({
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [copied, setCopied] = React.useState(false);
   const [copyError, setCopyError] = React.useState<string | null>(null);
+  const [pendingCrop, setPendingCrop] = React.useState<{
+    src: string;
+    fileName: string;
+    mimeType: string;
+  } | null>(null);
 
   // Sync external value changes when not actively showing a temporary local preview
   React.useEffect(() => {
@@ -112,6 +128,10 @@ export function ImageUploadField({
         URL.revokeObjectURL(objectUrlRef.current);
         objectUrlRef.current = null;
       }
+      if (cropUrlRef.current) {
+        URL.revokeObjectURL(cropUrlRef.current);
+        cropUrlRef.current = null;
+      }
       if (copyTimerRef.current) {
         clearTimeout(copyTimerRef.current);
       }
@@ -125,25 +145,14 @@ export function ImageUploadField({
     }
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-
-    setUrlError(null);
-    setLoadError(null);
-    setCopyError(null);
-
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      setUrlError('Unsupported file type. Please choose a JPG, JPEG, PNG, or WebP image.');
-      return;
+  const revokeCropUrl = () => {
+    if (cropUrlRef.current) {
+      URL.revokeObjectURL(cropUrlRef.current);
+      cropUrlRef.current = null;
     }
+  };
 
-    if (file.size > MAX_FILE_BYTES) {
-      setUrlError('Image exceeds the 5 MB size limit.');
-      return;
-    }
-
+  const uploadImageFile = async (file: File) => {
     revokeTempUrl();
     const tempObjectUrl = URL.createObjectURL(file);
     objectUrlRef.current = tempObjectUrl;
@@ -183,6 +192,51 @@ export function ImageUploadField({
       setIsUploading(false);
       setUploadProgress(0);
     }
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setUrlError(null);
+    setLoadError(null);
+    setCopyError(null);
+
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      setUrlError('Unsupported file type. Please choose a JPG, JPEG, PNG, or WebP image.');
+      return;
+    }
+
+    if (file.size > MAX_FILE_BYTES) {
+      setUrlError('Image exceeds the 5 MB size limit.');
+      return;
+    }
+
+    if (shouldCrop) {
+      revokeCropUrl();
+      const cropSrc = URL.createObjectURL(file);
+      cropUrlRef.current = cropSrc;
+      setPendingCrop({
+        src: cropSrc,
+        fileName: file.name,
+        mimeType: file.type,
+      });
+      return;
+    }
+
+    await uploadImageFile(file);
+  };
+
+  const handleCancelCrop = () => {
+    revokeCropUrl();
+    setPendingCrop(null);
+  };
+
+  const handleApplyCrop = async (croppedFile: File) => {
+    revokeCropUrl();
+    setPendingCrop(null);
+    await uploadImageFile(croppedFile);
   };
 
   const handleUrlInputChange = (nextRaw: string) => {
@@ -378,6 +432,20 @@ export function ImageUploadField({
             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
             <span>{activeError}</span>
           </div>
+        )}
+
+        {shouldCrop && (
+          <ImageCropModal
+            open={Boolean(pendingCrop)}
+            imageSrc={pendingCrop?.src ?? null}
+            fileName={pendingCrop?.fileName ?? 'avatar.jpg'}
+            mimeType={pendingCrop?.mimeType ?? 'image/jpeg'}
+            aspectRatio={cropAspectRatio}
+            aspectLabel={cropAspectLabel}
+            maxDimension={cropMaxDimension}
+            onCancel={handleCancelCrop}
+            onApply={handleApplyCrop}
+          />
         )}
       </div>
       );

@@ -19,7 +19,12 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Textarea } from '../../components/ui/textarea';
-import { SOCIAL_PLATFORMS } from '../../modules/social/platforms';
+import {
+  SOCIAL_PLATFORMS,
+  buildSocialProfileUrl,
+  extractSocialUsername,
+  getSocialPlatform,
+} from '../../modules/social/platforms';
 import {
   extractApiFieldErrors,
   normalizeHttpUrl,
@@ -52,7 +57,13 @@ interface CompanyResponse {
 }
 
 const INPUT_CLASS =
-  'min-h-[44px] bg-[#f3f3f5] rounded-lg px-3.5 text-[15px] text-[#0B0B0C] border-0 border-b-2 border-transparent focus:border-[#0B0B0C] focus-visible:ring-0';
+  'min-h-[44px] bg-white rounded-xl px-3.5 text-[15px] text-[#202C3F] placeholder:text-[#94A3B8] border border-[#CBD5E1] hover:border-[#94A3B8] focus:border-[#202C3F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202C3F]/10 transition-colors';
+
+const TEXTAREA_CLASS =
+  'bg-white rounded-xl p-3.5 text-[15px] text-[#202C3F] placeholder:text-[#94A3B8] border border-[#CBD5E1] hover:border-[#94A3B8] focus:border-[#202C3F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202C3F]/10 transition-colors';
+
+const SELECT_CLASS =
+  'min-h-[44px] bg-white rounded-xl px-3 text-[15px] text-[#202C3F] border border-[#CBD5E1] hover:border-[#94A3B8] focus:border-[#202C3F] focus:outline-none focus:ring-2 focus:ring-[#202C3F]/10 transition-colors';
 
 export function CompanyPage() {
   const queryClient = useQueryClient();
@@ -149,7 +160,17 @@ export function CompanyPage() {
       setCountry(c.country || 'India');
       setGstNumber(c.gstNumber || '');
       setBusinessHours(Array.isArray(c.businessHours) ? c.businessHours : []);
-      setSocialLinks(Array.isArray(c.socialLinks) ? c.socialLinks : []);
+      setSocialLinks(
+        Array.isArray(c.socialLinks)
+          ? c.socialLinks.map((item: { platform?: string; url?: string }) => {
+            const platform = item?.platform || 'linkedin';
+            return {
+              platform,
+              url: extractSocialUsername(platform, item?.url || ''),
+            };
+          })
+          : [],
+      );
     }
     setBranches(Array.isArray(res.branches) ? res.branches : []);
     setVentures(Array.isArray(res.ventures) ? res.ventures : []);
@@ -223,7 +244,21 @@ export function CompanyPage() {
         country: country.trim() || 'India',
         gstNumber: gstNumber.trim().toUpperCase() || null,
         businessHours,
-        socialLinks,
+        socialLinks: socialLinks
+          .map((item) => {
+            const username = extractSocialUsername(item.platform, item.url);
+            if (!username) return null;
+            const built = buildSocialProfileUrl(item.platform, username);
+            if (built) {
+              return { platform: item.platform, url: built.url };
+            }
+            const cfg = getSocialPlatform(item.platform);
+            return {
+              platform: item.platform,
+              url: cfg ? `${cfg.urlPrefix}${encodeURIComponent(username)}${cfg.urlSuffix}` : username,
+            };
+          })
+          .filter((item): item is { platform: string; url: string } => Boolean(item)),
         branches: branches.map((b) => ({
           id: b.id,
           name: b.name,
@@ -458,11 +493,10 @@ export function CompanyPage() {
       {statusBanner && (
         <div
           role="status"
-          className={`mt-5 rounded-xl px-4 py-3 text-[13px] font-medium flex items-center gap-2 ${
-            statusBanner.type === 'success'
-              ? 'bg-[#ECFDF5] text-[#15803D]'
-              : 'bg-[#FEF2F2] text-[#DC2626]'
-          }`}
+          className={`mt-5 rounded-xl px-4 py-3 text-[13px] font-medium flex items-center gap-2 ${statusBanner.type === 'success'
+            ? 'bg-[#ECFDF5] text-[#15803D]'
+            : 'bg-[#FEF2F2] text-[#DC2626]'
+            }`}
         >
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{statusBanner.text}</span>
@@ -481,11 +515,10 @@ export function CompanyPage() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`min-h-[44px] px-3 lg:px-3.5 flex items-center gap-1.5 text-[13px] whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
-                isActive
-                  ? 'font-semibold text-[#202C3F] border-[#202C3F]'
-                  : 'font-medium text-[#5A5D65] border-transparent hover:text-[#202C3F]'
-              }`}
+              className={`min-h-[44px] px-3 lg:px-3.5 flex items-center gap-1.5 text-[13px] whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${isActive
+                ? 'font-semibold text-[#202C3F] border-[#202C3F]'
+                : 'font-medium text-[#5A5D65] border-transparent hover:text-[#202C3F]'
+                }`}
             >
               <span>{tab.label}</span>
               {tab.count && (
@@ -510,7 +543,7 @@ export function CompanyPage() {
                 setName(e.target.value);
                 markDirty();
               }}
-              placeholder="e.g. Acme Technologies Pvt Ltd"
+              placeholder="e.g. Your Company"
               className={INPUT_CLASS}
             />
             {fieldErrors.name && <p className="text-xs text-[#DC2626]">{fieldErrors.name}</p>}
@@ -635,7 +668,7 @@ export function CompanyPage() {
                 markDirty();
               }}
               maxLength={1000}
-              className="bg-[#f3f3f5] rounded-lg p-3.5 text-[15px] text-[#0B0B0C] border-0 border-b-2 border-transparent focus:border-[#0B0B0C] focus-visible:ring-0"
+              className={TEXTAREA_CLASS}
             />
             {fieldErrors.about && <p className="text-xs text-[#DC2626]">{fieldErrors.about}</p>}
           </div>
@@ -1097,7 +1130,7 @@ export function CompanyPage() {
             />
             <Textarea
               placeholder="Description"
-              className="sm:col-span-2 bg-[#f3f3f5] rounded-lg p-3.5 text-[15px] text-[#0B0B0C] border-0"
+              className={`sm:col-span-2 ${TEXTAREA_CLASS}`}
               value={newVenture.description}
               onChange={(e) => setNewVenture({ ...newVenture, description: e.target.value })}
             />
@@ -1203,7 +1236,7 @@ export function CompanyPage() {
             <select
               value={newItem.type}
               onChange={(e) => setNewItem({ ...newItem, type: e.target.value as 'product' | 'service' })}
-              className="min-h-[44px] rounded-lg bg-[#f3f3f5] px-3 text-[15px] text-[#0B0B0C]"
+              className={SELECT_CLASS}
             >
               <option value="product">Product</option>
               <option value="service">Service</option>
@@ -1225,7 +1258,7 @@ export function CompanyPage() {
             />
             <Textarea
               placeholder="Description (max 300)"
-              className="sm:col-span-2 bg-[#f3f3f5] rounded-lg p-3.5 text-[15px] text-[#0B0B0C] border-0"
+              className={`sm:col-span-2 ${TEXTAREA_CLASS}`}
               maxLength={300}
               value={newItem.description}
               onChange={(e) => setNewItem({ ...newItem, description: e.target.value })}
@@ -1284,52 +1317,68 @@ export function CompanyPage() {
             </div>
           ) : (
             <div className="space-y-3">
-              {socialLinks.map((s, idx) => (
-                <div
-                  key={idx}
-                  className="grid grid-cols-1 sm:grid-cols-[180px_1fr_auto] gap-2.5 items-center"
-                >
-                  <select
-                    value={s.platform}
-                    onChange={(e) => {
-                      const next = [...socialLinks];
-                      next[idx] = { ...s, platform: e.target.value };
-                      setSocialLinks(next);
-                      markDirty();
-                    }}
-                    className="min-h-[44px] rounded-lg bg-[#f3f3f5] px-3 text-[14px] text-[#0B0B0C]"
+              {socialLinks.map((s, idx) => {
+                const platformCfg = getSocialPlatform(s.platform);
+                return (
+                  <div
+                    key={idx}
+                    className="grid grid-cols-1 sm:grid-cols-[180px_1fr_auto] gap-2.5 items-center"
                   >
-                    {SOCIAL_PLATFORMS.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                  <Input
-                    value={s.url}
-                    onChange={(e) => {
-                      const next = [...socialLinks];
-                      next[idx] = { ...s, url: e.target.value };
-                      setSocialLinks(next);
-                      markDirty();
-                    }}
-                    placeholder="https://..."
-                    className={INPUT_CLASS}
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="min-h-[44px] min-w-[44px]"
-                    onClick={() => {
-                      setSocialLinks(socialLinks.filter((_, i) => i !== idx));
-                      markDirty();
-                    }}
-                    aria-label="Remove social"
-                  >
-                    <Trash2 className="w-4 h-4 text-[#DC2626]" />
-                  </Button>
-                </div>
-              ))}
+                    <select
+                      value={s.platform}
+                      onChange={(e) => {
+                        const nextPlatform = e.target.value;
+                        const cleanUsername = extractSocialUsername(nextPlatform, s.url);
+                        const next = [...socialLinks];
+                        next[idx] = { platform: nextPlatform, url: cleanUsername };
+                        setSocialLinks(next);
+                        markDirty();
+                      }}
+                      className={SELECT_CLASS}
+                    >
+                      {SOCIAL_PLATFORMS.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                    <Input
+                      value={s.url}
+                      onChange={(e) => {
+                        const next = [...socialLinks];
+                        next[idx] = { ...s, url: e.target.value };
+                        setSocialLinks(next);
+                        markDirty();
+                      }}
+                      onBlur={() => {
+                        const cleanUsername = extractSocialUsername(s.platform, s.url);
+                        if (cleanUsername !== s.url) {
+                          const next = [...socialLinks];
+                          next[idx] = { ...s, url: cleanUsername };
+                          setSocialLinks(next);
+                        }
+                      }}
+                      placeholder={
+                        platformCfg?.displayAtPrefix ? '@username' : 'username'
+                      }
+                      aria-label={`${platformCfg?.name || s.platform} username`}
+                      className={INPUT_CLASS}
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="min-h-[44px] min-w-[44px]"
+                      onClick={() => {
+                        setSocialLinks(socialLinks.filter((_, i) => i !== idx));
+                        markDirty();
+                      }}
+                      aria-label="Remove social"
+                    >
+                      <Trash2 className="w-4 h-4 text-[#DC2626]" />
+                    </Button>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

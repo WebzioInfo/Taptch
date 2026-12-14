@@ -13,35 +13,43 @@ const NAV_LINKS = [
 
 const MOBILE_MENU_ID = 'mobile-notch-menu';
 
-function NotchFlareLeft({ className }: { className?: string }) {
+function NotchFlareLeft({
+  className,
+  color,
+}: {
+  className?: string;
+  color: string;
+}) {
   return (
-    <svg
-      className={`pointer-events-none absolute top-0 ${className ?? ''}`}
-      style={{ left: '-12px' }}
-      width="12"
-      height="12"
-      viewBox="0 0 12 12"
-      fill="none"
+    <span
       aria-hidden="true"
+      className={`pointer-events-none absolute -left-[18px] block h-[18px] w-[18px] overflow-hidden ${className ?? ''}`}
     >
-      <path d="M12 0H0C6.62742 0 12 5.37258 12 12V0Z" fill="currentColor" />
-    </svg>
+      <span
+        className="block h-full w-full rounded-tr-[18px]"
+        style={{ boxShadow: `8px -8px 0 8px ${color}` }}
+      />
+    </span>
   );
 }
 
-function NotchFlareRight({ className }: { className?: string }) {
+function NotchFlareRight({
+  className,
+  color,
+}: {
+  className?: string;
+  color: string;
+}) {
   return (
-    <svg
-      className={`pointer-events-none absolute top-0 ${className ?? ''}`}
-      style={{ right: '-12px' }}
-      width="12"
-      height="12"
-      viewBox="0 0 12 12"
-      fill="none"
+    <span
       aria-hidden="true"
+      className={`pointer-events-none absolute -right-[18px] block h-[18px] w-[18px] overflow-hidden ${className ?? ''}`}
     >
-      <path d="M0 0H12C5.37258 0 0 5.37258 0 12V0Z" fill="currentColor" />
-    </svg>
+      <span
+        className="block h-full w-full rounded-tl-[18px]"
+        style={{ boxShadow: `-8px -8px 0 8px ${color}` }}
+      />
+    </span>
   );
 }
 
@@ -119,7 +127,8 @@ export function SiteNavbar() {
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [panelMounted, setPanelMounted] = useState(false);
-  const [inverted, setInverted] = useState(false);
+  const [inverted, setInverted] = useState(() => location.pathname === '/');
+  const [atTopOfPage, setAtTopOfPage] = useState(true);
 
   const desktopHeaderRef = useRef<HTMLElement | null>(null);
   const mobileHeaderRef = useRef<HTMLElement | null>(null);
@@ -231,6 +240,7 @@ export function SiteNavbar() {
 
     const evaluateTheme = () => {
       rafId = 0;
+      setAtTopOfPage(window.scrollY <= 4);
       const isDark = sampleBackgroundIsDark([
         desktopHeaderRef.current,
         mobileHeaderRef.current,
@@ -247,12 +257,22 @@ export function SiteNavbar() {
 
     evaluateTheme();
     const settleTimer = window.setTimeout(evaluateTheme, 120);
+    const settleTimer2 = window.setTimeout(evaluateTheme, 450);
+
+    const mainEl = document.querySelector('main');
+    const observer =
+      mainEl && typeof MutationObserver !== 'undefined'
+        ? new MutationObserver(scheduleEvaluation)
+        : null;
+    observer?.observe(mainEl!, { childList: true, subtree: false });
 
     window.addEventListener('scroll', scheduleEvaluation, { passive: true });
     window.addEventListener('resize', scheduleEvaluation, { passive: true });
 
     return () => {
       window.clearTimeout(settleTimer);
+      window.clearTimeout(settleTimer2);
+      observer?.disconnect();
       window.removeEventListener('scroll', scheduleEvaluation);
       window.removeEventListener('resize', scheduleEvaluation);
       if (rafId) window.cancelAnimationFrame(rafId);
@@ -262,21 +282,27 @@ export function SiteNavbar() {
   const isItemActive = (to: string): boolean =>
     location.pathname === to || location.pathname.startsWith(`${to}/`);
 
-  // Palette-strict theme classes (#202C3F, #F3F4F6, #A4AFC2 only)
-  const shellColorClass = inverted
-    ? 'bg-[#F3F4F6] text-[#202C3F]'
-    : 'bg-[#202C3F] text-[#F3F4F6]';
+  const isHomeFramed = location.pathname === '/' && atTopOfPage && inverted;
+  const flareTopClass = isHomeFramed ? 'top-[7px] sm:top-[11px] lg:top-[13px]' : 'top-0';
+  const flareFillColor = isHomeFramed ? '#FFFFFF' : inverted ? '#F3F4F6' : '#202C3F';
+
+  // Palette-strict theme classes (#202C3F, #F3F4F6/#FFFFFF, #A4AFC2)
+  const shellColorClass = isHomeFramed
+    ? 'bg-white text-[#202C3F]'
+    : inverted
+      ? 'bg-[#F3F4F6] text-[#202C3F]'
+      : 'bg-[#202C3F] text-[#F3F4F6]';
   const flareColorClass = inverted ? 'text-[#F3F4F6]' : 'text-[#202C3F]';
   const activeTextClass = inverted ? 'text-[#202C3F]' : 'text-[#F3F4F6]';
   const activeDotClass = inverted ? 'bg-[#202C3F]' : 'bg-[#F3F4F6]';
   const inactiveLinkClass = inverted
-    ? 'text-[#A4AFC2] hover:text-[#202C3F]'
+    ? 'text-[#475569] hover:text-[#202C3F]'
     : 'text-[#A4AFC2] hover:text-[#F3F4F6]';
   const primaryBtnClass = inverted
     ? 'bg-[#202C3F] text-[#F3F4F6] hover:opacity-90'
     : 'bg-[#F3F4F6] text-[#202C3F] hover:opacity-90';
   const profileRingClass = inverted
-    ? 'border-[#A4AFC2] text-[#202C3F] hover:border-[#202C3F]'
+    ? 'border-[#202C3F]/25 text-[#202C3F] hover:border-[#202C3F]'
     : 'border-[#A4AFC2]/40 text-[#F3F4F6] hover:border-[#F3F4F6]';
   const focusRingClass = inverted
     ? 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202C3F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F3F4F6]'
@@ -294,10 +320,12 @@ export function SiteNavbar() {
           className={`relative inline-flex min-h-[calc(52px+env(safe-area-inset-top))] items-center gap-6 rounded-b-[20px] px-6 pt-[env(safe-area-inset-top)] transition-colors duration-200 motion-reduce:transition-none ${shellColorClass}`}
         >
           <NotchFlareLeft
-            className={`transition-colors duration-200 motion-reduce:transition-none ${flareColorClass}`}
+            color={flareFillColor}
+            className={`${flareTopClass} transition-colors duration-200 motion-reduce:transition-none ${flareColorClass}`}
           />
           <NotchFlareRight
-            className={`transition-colors duration-200 motion-reduce:transition-none ${flareColorClass}`}
+            color={flareFillColor}
+            className={`${flareTopClass} transition-colors duration-200 motion-reduce:transition-none ${flareColorClass}`}
           />
 
           <Link
@@ -408,10 +436,12 @@ export function SiteNavbar() {
           } ${shellColorClass}`}
         >
           <NotchFlareLeft
-            className={`transition-colors duration-200 motion-reduce:transition-none ${flareColorClass}`}
+            color={flareFillColor}
+            className={`${flareTopClass} transition-colors duration-200 motion-reduce:transition-none ${flareColorClass}`}
           />
           <NotchFlareRight
-            className={`transition-colors duration-200 motion-reduce:transition-none ${flareColorClass}`}
+            color={flareFillColor}
+            className={`${flareTopClass} transition-colors duration-200 motion-reduce:transition-none ${flareColorClass}`}
           />
 
           {/* TOP ROW (52px high — identical height in closed & open states) */}
@@ -465,7 +495,7 @@ export function SiteNavbar() {
                   tabIndex={mobileOpen ? -1 : undefined}
                   className={`whitespace-nowrap rounded-[4px] text-[14px] font-medium leading-[20px] transition-colors duration-150 ${
                     inverted
-                      ? 'text-[#202C3F] hover:text-[#A4AFC2]'
+                      ? 'text-[#202C3F] hover:text-[#475569]'
                       : 'text-[#F3F4F6] hover:text-[#A4AFC2]'
                   } ${focusRingClass}`}
                 >
@@ -553,7 +583,7 @@ export function SiteNavbar() {
                             >
                               <span
                                 className={`relative text-[24px] font-medium leading-[28px] tracking-[-0.4px] ${
-                                  active ? activeTextClass : 'text-[#A4AFC2]'
+                                  active ? activeTextClass : inactiveLinkClass
                                 }`}
                               >
                                 {item.label}
@@ -566,7 +596,7 @@ export function SiteNavbar() {
                               </span>
                               <span
                                 className={`font-['Geist_Mono',monospace] text-[12px] font-medium leading-[16px] tracking-[1.4px] ${
-                                  active ? activeTextClass : 'text-[#A4AFC2]'
+                                  active ? activeTextClass : inactiveLinkClass
                                 }`}
                               >
                                 {item.num}

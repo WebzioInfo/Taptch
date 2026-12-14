@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Check, CheckCircle2, Loader2, Lock } from 'lucide-react';
 import { ApiClient } from '../../../services/api';
 import { Modal } from '../../../components/ui/modal';
@@ -21,12 +21,28 @@ export function UpdateFulfillmentModal({
   onClose,
   onUpdated,
 }: UpdateFulfillmentModalProps) {
+  const queryClient = useQueryClient();
   const [confirmed, setConfirmed] = useState(false);
   const [courierName, setCourierName] = useState('');
   const [trackingNumber, setTrackingNumber] = useState('');
   const [trackingUrl, setTrackingUrl] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [successStage, setSuccessStage] = useState<FulfillmentStage | null>(null);
+
+  const {
+    data: authoritativeOrder,
+    isLoading: loadingLatestOrder,
+    isFetching: refreshingLatestOrder,
+    refetch: refetchLatestOrder,
+  } = useQuery({
+    queryKey: ['admin-order-detail', order?.id],
+    queryFn: () => ApiClient.get<AdminOrderRow>(`/api/v1/admin/orders/${order!.id}`),
+    enabled: Boolean(order?.id),
+    staleTime: 0,
+    refetchOnMount: 'always',
+  });
+
+  const activeOrder = authoritativeOrder ?? order;
 
   useEffect(() => {
     setConfirmed(false);
@@ -37,7 +53,7 @@ export function UpdateFulfillmentModal({
     setSuccessStage(null);
   }, [order?.id]);
 
-  const currentStatus = (order?.orderStatus || 'ORDER_CONFIRMED').toUpperCase();
+  const currentStatus = (activeOrder?.orderStatus || 'ORDER_CONFIRMED').toUpperCase();
   const currentIdx = FULFILLMENT_STAGES.indexOf(currentStatus as FulfillmentStage);
   const nextStage: FulfillmentStage | null =
     currentIdx === -1
@@ -51,8 +67,8 @@ export function UpdateFulfillmentModal({
 
   const mutation = useMutation({
     mutationFn: () => {
-      if (!order || !nextStage) throw new Error('No next stage available.');
-      return ApiClient.patch(`/api/v1/admin/orders/${order.id}/fulfillment`, {
+      if (!activeOrder || !nextStage) throw new Error('No next stage available.');
+      return ApiClient.patch(`/api/v1/admin/orders/${activeOrder.id}/fulfillment`, {
         orderStatus: nextStage,
         expectedCurrentStatus: currentStatus,
         ...(isShippingStep
@@ -67,9 +83,23 @@ export function UpdateFulfillmentModal({
     onSuccess: () => {
       setFormError(null);
       setSuccessStage(nextStage);
-      onUpdated(`Order #${order?.orderNumber} updated to ${formatOrderStatusLabel(nextStage)}.`);
+      if (activeOrder?.id) {
+        void queryClient.invalidateQueries({ queryKey: ['admin-order-detail', activeOrder.id] });
+      }
+      void queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+      onUpdated(`Order #${activeOrder?.orderNumber} updated to ${formatOrderStatusLabel(nextStage)}.`);
     },
     onError: (err) => {
+      const statusCode = (err as Error & { statusCode?: number }).statusCode;
+      if (statusCode === 409) {
+        setConfirmed(false);
+        void refetchLatestOrder();
+        void queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+        setFormError(
+          "This order was updated elsewhere. We've refreshed the latest order status. Please review and try again.",
+        );
+        return;
+      }
       setFormError(err instanceof Error ? err.message : 'Failed to update fulfillment.');
     },
   });
@@ -252,13 +282,17 @@ export function UpdateFulfillmentModal({
             {!isDelivered && nextStage && (
               <button
                 type="submit"
-                disabled={!confirmed || mutation.isPending}
+                disabled={!confirmed || mutation.isPending || loadingLatestOrder || refreshingLatestOrder}
                 className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#111111] px-5 text-xs font-medium text-white hover:bg-[#2a2a2d] disabled:opacity-40"
               >
-                {mutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {(mutation.isPending || loadingLatestOrder || refreshingLatestOrder) && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                )}
                 {mutation.isPending
                   ? 'Updating...'
-                  : `Move to ${formatOrderStatusLabel(nextStage)}`}
+                  : loadingLatestOrder || refreshingLatestOrder
+                    ? 'Syncing status...'
+                    : `Move to ${formatOrderStatusLabel(nextStage)}`}
               </button>
             )}
           </div>

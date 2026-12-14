@@ -30,6 +30,10 @@ import { ActivityLogService } from './activity-log.service';
 import { CloudinaryStorageService } from '../uploads/cloudinary-storage.service';
 import { ProductsService } from '../products/products.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import {
+  getOrderStatusLabel,
+  getOrderStatusNotificationCopy,
+} from '../orders/order-status.util';
 import { getPermissionsForRole, hasRolePermission } from '../../common/rbac/permissions';
 import * as schema from '../../database/schema';
 import { eq, desc, asc, sql, or, ilike, and, inArray, ne, isNull } from 'drizzle-orm';
@@ -1202,9 +1206,13 @@ export class AdminService {
       }
 
       if (data.expectedCurrentStatus && data.expectedCurrentStatus !== order.orderStatus) {
-        throw new ConflictException(
-          `Order status has changed (expected ${data.expectedCurrentStatus}, current ${order.orderStatus}). Refresh and try again.`,
-        );
+        throw new ConflictException({
+          message:
+            "This order was updated elsewhere. We've refreshed the latest order status. Please review and try again.",
+          code: 'ORDER_STATUS_CONFLICT',
+          currentOrderStatus: order.orderStatus,
+          order,
+        });
       }
 
       const nextStatus = data.orderStatus || order.orderStatus;
@@ -1216,12 +1224,12 @@ export class AdminService {
         }
         if (TERMINAL_ORDER_STATUSES.has(order.orderStatus)) {
           throw new BadRequestException(
-            `Order is in terminal status ${order.orderStatus} and cannot be updated.`,
+            `Order is already ${getOrderStatusLabel(order.orderStatus)} and cannot be updated.`,
           );
         }
         if (data.orderStatus === order.orderStatus) {
           throw new BadRequestException(
-            `Order is already in status ${order.orderStatus}.`,
+            `Order is already ${getOrderStatusLabel(order.orderStatus)}.`,
           );
         }
         const allowed = ORDER_STATUS_TRANSITIONS[order.orderStatus] || [];
@@ -1229,8 +1237,8 @@ export class AdminService {
           const expectedNext = allowed[0];
           throw new BadRequestException(
             expectedNext
-              ? `Invalid order status transition from ${order.orderStatus} to ${data.orderStatus}. Next permitted stage is ${expectedNext}.`
-              : `Invalid order status transition from ${order.orderStatus} to ${data.orderStatus}.`,
+              ? `Cannot move order from ${getOrderStatusLabel(order.orderStatus)} to ${getOrderStatusLabel(data.orderStatus)}. Next permitted stage is ${getOrderStatusLabel(expectedNext)}.`
+              : `Cannot move order from ${getOrderStatusLabel(order.orderStatus)} to ${getOrderStatusLabel(data.orderStatus)}.`,
           );
         }
         if (PRODUCTION_OR_FULFILLMENT_STATUSES.has(data.orderStatus)) {
@@ -1272,13 +1280,13 @@ export class AdminService {
       }
       const [updatedOrder] = updatedRows;
 
-      const historyTitle = data.title || `Status updated to ${nextStatus}`;
+      const historyTitle = data.title || `Status updated to ${getOrderStatusLabel(nextStatus)}`;
       let historyDesc = data.description || '';
       if (!historyDesc) {
         if (effectiveTracking) {
           historyDesc = `Dispatched with ${effectiveCourier || 'Courier'}. Tracking #${effectiveTracking}${data.trackingUrl ? ` (${data.trackingUrl})` : ''}.`;
         } else {
-          historyDesc = `Fulfillment status changed from ${order.orderStatus} to ${nextStatus}.`;
+          historyDesc = `Fulfillment status changed from ${getOrderStatusLabel(order.orderStatus)} to ${getOrderStatusLabel(nextStatus)}.`;
         }
       }
 
@@ -1333,12 +1341,13 @@ export class AdminService {
       if (this.notificationsService && updatedOrder?.userId) {
         const label = updatedOrder.orderNumber || updatedOrder.id;
         const statusStr = String(updatedOrder.orderStatus || '');
+        const copy = getOrderStatusNotificationCopy(statusStr, label);
         await this.notificationsService.emitToUser({
           userId: updatedOrder.userId,
           type: `ORDER_${statusStr}`,
           category: 'orders',
-          title: `Order ${statusStr.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}`,
-          message: `Your order ${label} status is now ${statusStr.replace(/_/g, ' ')}.`,
+          title: copy.title,
+          message: copy.message,
           resourceType: 'order',
           resourceId: updatedOrder.id,
           actionUrl: `/orders/${updatedOrder.id}/track`,
@@ -1635,8 +1644,8 @@ export class AdminService {
           id: crypto.randomUUID(),
           orderId,
           status,
-          title: `Order status updated to ${status}`,
-          description: `Status changed from ${existing.orderStatus} to ${status}.`,
+          title: `Order status updated to ${getOrderStatusLabel(status)}`,
+          description: `Status changed from ${getOrderStatusLabel(existing.orderStatus)} to ${getOrderStatusLabel(status)}.`,
           updatedBy: actor.userId,
         });
 
@@ -1670,12 +1679,13 @@ export class AdminService {
     }).then(async (updated) => {
       if (this.notificationsService && updated?.userId) {
         const label = updated.orderNumber || updated.id;
+        const copy = getOrderStatusNotificationCopy(status, label);
         await this.notificationsService.emitToUser({
           userId: updated.userId,
           type: `ORDER_${status}`,
           category: 'orders',
-          title: `Order ${status.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}`,
-          message: `Your order ${label} has been updated to ${status.replace(/_/g, ' ')}.`,
+          title: copy.title,
+          message: copy.message,
           resourceType: 'order',
           resourceId: updated.id,
           actionUrl: `/orders/${updated.id}/track`,
@@ -1713,9 +1723,13 @@ export class AdminService {
       }
 
       if (data.expectedCurrentStatus && data.expectedCurrentStatus !== order.orderStatus) {
-        throw new ConflictException(
-          `Order status has changed (expected ${data.expectedCurrentStatus}, current ${order.orderStatus}). Refresh and try again.`,
-        );
+        throw new ConflictException({
+          message:
+            "This order was updated elsewhere. We've refreshed the latest order status. Please review and try again.",
+          code: 'ORDER_STATUS_CONFLICT',
+          currentOrderStatus: order.orderStatus,
+          order,
+        });
       }
 
       if (order.orderStatus === 'CANCELLED') {

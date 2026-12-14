@@ -67,8 +67,11 @@ describe('User Module Redesign & Status Mapping', () => {
     expect(mapPaymentStatus('PENDING', 'upi', 1499).label).toBe('Payment pending');
 
     expect(mapOrderStatus('DELIVERED').label).toBe('Delivered');
+    expect(mapOrderStatus('DISPATCHED').label).toBe('Shipped');
     expect(mapOrderStatus('SHIPPED').label).toBe('Shipped');
-    expect(mapOrderStatus('CARD_PRODUCTION').label).toBe('Packed');
+    expect(mapOrderStatus('CARD_READY').label).toBe('Ready for Dispatch');
+    expect(mapOrderStatus('CARD_PRODUCTION').label).toBe('Processing');
+    expect(mapOrderStatus('ORDER_CONFIRMED').label).toBe('Confirmed');
     expect(mapOrderStatus('CANCELLED').label).toBe('Cancelled');
 
     expect(mapCardStatus('SUSPENDED').isLocked).toBe(true);

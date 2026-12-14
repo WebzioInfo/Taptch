@@ -14,6 +14,7 @@ import { HeroCarousel } from '@/components/landing/HeroCarousel';
 import { TaptchNfcHeroAnimation } from '@/components/landing/TaptchNfcHeroAnimation';
 import { PhoneProfilePreview } from '@/components/landing/PhoneProfilePreview';
 import { LandingWalletShowcase } from '@/components/taptch/WalletShowcase/LandingWalletShowcase';
+import { PersonalVsBusinessComparisonSection } from '@/components/landing/PersonalVsBusinessComparisonSection';
 
 type CollectionFilter = 'all' | 'pvc' | 'metal';
 
@@ -473,6 +474,12 @@ export function HomePage() {
           </div>
         </div>
       </section> */}
+
+      {/* PERSONAL VS BUSINESS COMPARISON */}
+      <PersonalVsBusinessComparisonSection
+        eyebrow="PERSONAL VS BUSINESS"
+        withBottomBorder={false}
+      />
 
       {/* SECTION 07 — FINAL CTA */}
       <section

@@ -97,6 +97,11 @@ const AdminTemplatesPage = lazy(() =>
     default: m.AdminTemplatesPage,
   })),
 );
+const AdminTemplatePreviewFramePage = lazy(() =>
+  import('../pages/admin/AdminTemplatePreviewFramePage').then((m) => ({
+    default: m.AdminTemplatePreviewFramePage,
+  })),
+);
 const AdminTicketsPage = lazy(() =>
   import('../pages/admin/AdminTicketsPage').then((m) => ({
     default: m.AdminTicketsPage,
@@ -260,6 +265,10 @@ export const router = createBrowserRouter([
               { path: '/admin/users', element: <AdminUsersPage /> },
               { path: '/admin/plans', element: <AdminPlansPage /> },
               { path: '/admin/templates', element: <AdminTemplatesPage /> },
+              {
+                path: '/admin/templates/preview-frame/:id',
+                element: <AdminTemplatePreviewFramePage />,
+              },
               { path: '/admin/tickets', element: <AdminTicketsPage /> },
             ],
           },

@@ -30,8 +30,9 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // 1. NEVER CACHE API CALLS, AUTH SESSIONS, LEADS, OR SENSITIVE DATA
+  // 1. NEVER CACHE NON-HTTP(S), API CALLS, AUTH SESSIONS, LEADS, OR SENSITIVE DATA
   if (
+    (url.protocol !== 'http:' && url.protocol !== 'https:') ||
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/dq/') ||
     url.pathname.startsWith('/admin') ||

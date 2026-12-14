@@ -33,9 +33,10 @@ import {
 } from '../components/user/UserPrimitives';
 
 const TIMELINE_STEPS = [
-  { key: 'CONFIRMED', label: 'Order confirmed', desc: 'Order verified & placed in production' },
-  { key: 'PACKED', label: 'Packed & inspected', desc: 'NFC chip encoded & packaged' },
-  { key: 'SHIPPED', label: 'Shipped', desc: 'In transit with express courier partner' },
+  { key: 'ORDER_CONFIRMED', label: 'Confirmed', desc: 'Order verified & queued for production' },
+  { key: 'CARD_PRODUCTION', label: 'Processing', desc: 'NFC card personalization & encoding' },
+  { key: 'CARD_READY', label: 'Ready for Dispatch', desc: 'Quality checked & packed for pickup' },
+  { key: 'DISPATCHED', label: 'Shipped', desc: 'In transit with express courier partner' },
   { key: 'DELIVERED', label: 'Delivered', desc: 'Delivered to your address' },
 ];
 
@@ -97,7 +98,7 @@ export function OrderTrackingPage() {
     refetchOnWindowFocus: true,
     refetchInterval: (query) => {
       const st = mapOrderStatus((query.state.data as any)?.orderStatus);
-      return st.isCancelled || st.step >= 4 ? false : 30_000;
+      return st.isCancelled || st.step >= 5 ? false : 30_000;
     },
     refetchIntervalInBackground: false,
   });
@@ -211,19 +212,38 @@ export function OrderTrackingPage() {
 
   const findStageDate = (stepIndex: number) => {
     if (fulfillment.isCancelled || stepIndex > currentTimelineIndex) return null;
-    if (stepIndex === 0) return order.createdAt ? new Date(order.createdAt) : null;
+    if (stepIndex === 0) {
+      const h = statusHistory.find((it: any) =>
+        ['ORDER_CONFIRMED', 'CONFIRMED'].includes(String(it.status || '').toUpperCase()),
+      );
+      return h?.createdAt ? new Date(h.createdAt) : order.createdAt ? new Date(order.createdAt) : null;
+    }
     if (stepIndex === 1) {
       const h = statusHistory.find((it: any) =>
-        ['CARD_READY', 'CARD_PRODUCTION', 'DESIGN_REVIEW', 'PACKED'].includes(it.status),
+        ['CARD_PRODUCTION', 'PROCESSING', 'DESIGN_REVIEW', 'PACKED'].includes(
+          String(it.status || '').toUpperCase(),
+        ),
       );
       return h?.createdAt ? new Date(h.createdAt) : null;
     }
     if (stepIndex === 2) {
-      const h = statusHistory.find((it: any) => ['DISPATCHED', 'SHIPPED'].includes(it.status));
+      const h = statusHistory.find((it: any) =>
+        ['CARD_READY', 'READY_FOR_DISPATCH'].includes(String(it.status || '').toUpperCase()),
+      );
       return h?.createdAt ? new Date(h.createdAt) : null;
     }
     if (stepIndex === 3) {
-      const h = statusHistory.find((it: any) => it.status === 'DELIVERED');
+      const h = statusHistory.find((it: any) =>
+        ['DISPATCHED', 'SHIPPED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'].includes(
+          String(it.status || '').toUpperCase(),
+        ),
+      );
+      return h?.createdAt ? new Date(h.createdAt) : null;
+    }
+    if (stepIndex === 4) {
+      const h = statusHistory.find(
+        (it: any) => String(it.status || '').toUpperCase() === 'DELIVERED',
+      );
       return h?.createdAt ? new Date(h.createdAt) : null;
     }
     return null;

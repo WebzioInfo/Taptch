@@ -190,14 +190,15 @@ export function HeroCarousel() {
     : currentSlide.desktopObjectPosition;
 
   return (
-    <div
-      role="region"
-      aria-roledescription="carousel"
-      aria-label="TapTch NFC Product Showcase"
-      onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerUp}
-      className="relative w-full h-[calc(100svh-4.5rem)] min-h-[650px] sm:min-h-[750px] max-h-[920px] flex flex-col items-center justify-center overflow-hidden isolate bg-[#050C19] select-none touch-pan-y"
-    >
+    <div className="w-full h-[100dvh] min-h-[540px] bg-white p-2 sm:p-3 lg:p-3.5">
+      <div
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="TapTch NFC Product Showcase"
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        className="relative w-full h-full rounded-[18px] sm:rounded-[22px] lg:rounded-[24px] flex flex-col items-center justify-center overflow-hidden isolate bg-[#050C19] select-none touch-pan-y"
+      >
       {/* FULL-BLEED BACKGROUND IMAGE LAYER */}
       <div className="pointer-events-none absolute inset-0 z-0 w-full h-full overflow-hidden" aria-hidden="true">
         {isCarouselActive ? (
@@ -320,6 +321,7 @@ export function HeroCarousel() {
         </div>
       )
       }
-    </div >
+      </div >
+    </div>
   );
 }

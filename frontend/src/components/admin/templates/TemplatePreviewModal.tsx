@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Smartphone,
@@ -6,18 +6,13 @@ import {
   Pencil,
   CheckCircle2,
   AlertCircle,
-  ExternalLink,
 } from 'lucide-react';
 import { Modal } from '../../ui/modal';
 import { Button } from '../../ui/button';
 import { StatusBadge } from '../../ui/status-badge';
 import { ModalContentSkeleton } from '../../ui/loading';
 import { ApiClient } from '../../../services/api';
-import { buildIsolatedPreviewSrcDoc } from '../../../lib/custom-template-renderer';
-import type {
-  AdminTemplateDetail,
-  TemplatePreviewContextResponse,
-} from './templateTypes';
+import type { AdminTemplateDetail } from './templateTypes';
 
 interface TemplatePreviewModalProps {
   templateId: string | null;
@@ -31,6 +26,7 @@ export function TemplatePreviewModal({
   onEdit,
 }: TemplatePreviewModalProps) {
   const [viewport, setViewport] = useState<'mobile' | 'desktop'>('mobile');
+  const [profileType, setProfileType] = useState<'personal' | 'business'>('personal');
 
   const {
     data: template,
@@ -42,31 +38,17 @@ export function TemplatePreviewModal({
     enabled: Boolean(templateId),
   });
 
-  const { data: previewCtx } = useQuery<TemplatePreviewContextResponse>({
-    queryKey: ['admin', 'template-preview-context'],
-    queryFn: () =>
-      ApiClient.get<TemplatePreviewContextResponse>('/api/v1/admin/templates/preview-context'),
-    enabled: Boolean(templateId),
-    staleTime: 60_000,
-  });
+  useEffect(() => {
+    if (!template) return;
+    setProfileType(template.templateType === 'BUSINESS' ? 'business' : 'personal');
+  }, [template?.id, template?.templateType]);
 
   if (!templateId) return null;
 
   const isPublished = template?.status === 'PUBLISHED' && template?.isActive;
-  const sampleProfile =
-    template?.templateType === 'BUSINESS' ? previewCtx?.business : previewCtx?.personal;
-
-  const srcDoc =
-    template?.compiledPackage && sampleProfile
-      ? buildIsolatedPreviewSrcDoc(template.compiledPackage, sampleProfile)
-      : null;
-
-  const colors = {
-    primary: template?.defaultColors?.primary || '#D4AF37',
-    background: template?.defaultColors?.background || '#0A0A0C',
-    surface: template?.defaultColors?.surface || '#121216',
-    text: template?.defaultColors?.text || '#F4F4F6',
-  };
+  const frameSrc = template
+    ? `/admin/templates/preview-frame/${encodeURIComponent(template.id)}?profileType=${profileType}`
+    : null;
 
   return (
     <Modal
@@ -75,6 +57,7 @@ export function TemplatePreviewModal({
       title={template?.name || 'Template Preview'}
       subtitle={template?.description}
       size="xl"
+      className={viewport === 'desktop' ? 'sm:max-w-[1280px]' : undefined}
       headerBadge={
         template ? (
           <div className="flex items-center gap-2">
@@ -137,17 +120,46 @@ export function TemplatePreviewModal({
       }
     >
       <div className="space-y-4">
-        {/* Viewport Switcher */}
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-medium text-zinc-500 px-2.5 py-1 rounded-md bg-zinc-100">
-            {template
-              ? template.templateType === 'BOTH'
-                ? 'Personal & Business'
-                : template.templateType === 'BUSINESS'
-                  ? 'Business'
-                  : 'Personal'
-              : 'Loading…'}
-          </span>
+        {/* Viewport & Profile Type Switcher */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-medium text-zinc-500 px-2.5 py-1 rounded-md bg-zinc-100">
+              {template
+                ? template.templateType === 'BOTH'
+                  ? 'Personal & Business'
+                  : template.templateType === 'BUSINESS'
+                    ? 'Business'
+                    : 'Personal'
+                : 'Loading…'}
+            </span>
+
+            {template?.templateType === 'BOTH' && (
+              <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setProfileType('personal')}
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                    profileType === 'personal'
+                      ? 'bg-white text-zinc-900 shadow-xs'
+                      : 'text-zinc-500 hover:text-zinc-900'
+                  }`}
+                >
+                  Personal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setProfileType('business')}
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                    profileType === 'business'
+                      ? 'bg-white text-zinc-900 shadow-xs'
+                      : 'text-zinc-500 hover:text-zinc-900'
+                  }`}
+                >
+                  Business
+                </button>
+              </div>
+            )}
+          </div>
 
           <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5">
             <button
@@ -177,98 +189,29 @@ export function TemplatePreviewModal({
           </div>
         </div>
 
-        {/* Preview Stage */}
-        <div className="rounded-xl bg-zinc-100 p-5 flex items-center justify-center min-h-[420px]">
+        {/* Preview Stage — renders the exact customer ProfileRenderer inside an isolated viewport */}
+        <div className="rounded-xl bg-zinc-100 p-4 sm:p-5 flex items-center justify-center min-h-[520px]">
           {isLoading ? (
             <div className="w-full max-w-md">
               <ModalContentSkeleton />
             </div>
-          ) : isError || !template ? (
+          ) : isError || !template || !frameSrc ? (
             <div className="text-center space-y-2">
               <AlertCircle className="w-6 h-6 text-red-500 mx-auto" />
               <p className="text-sm font-medium text-zinc-800">Unable to load template preview</p>
             </div>
-          ) : srcDoc ? (
+          ) : (
             <div
               className={`bg-zinc-950 rounded-[28px] border-[6px] border-zinc-800 shadow-xl overflow-hidden transition-all ${
-                viewport === 'mobile' ? 'w-[360px] h-[540px]' : 'w-full max-w-3xl h-[540px]'
+                viewport === 'mobile' ? 'w-[390px] h-[640px]' : 'w-full h-[640px]'
               }`}
             >
               <iframe
+                key={`${template.id}-${profileType}-${viewport}`}
                 title={`Preview of ${template.name}`}
-                srcDoc={srcDoc}
-                sandbox=""
+                src={frameSrc}
                 className="w-full h-full border-0 bg-white"
               />
-            </div>
-          ) : (
-            <div
-              className={`rounded-[28px] border-[6px] border-zinc-800 shadow-xl overflow-hidden transition-all flex flex-col justify-between p-6 ${
-                viewport === 'mobile' ? 'w-[360px] min-h-[500px]' : 'w-full max-w-2xl min-h-[440px]'
-              }`}
-              style={{ backgroundColor: colors.background, color: colors.text }}
-            >
-              <div className="space-y-5">
-                <div className="flex items-center justify-between text-[11px] opacity-70 uppercase tracking-widest">
-                  <span>{template.category}</span>
-                  <span>{template.templateType}</span>
-                </div>
-                <div className="space-y-2 pt-2">
-                  <div
-                    className="w-16 h-16 rounded-2xl flex items-center justify-center text-xl font-bold"
-                    style={{
-                      backgroundColor: colors.surface,
-                      border: `1px solid ${colors.primary}40`,
-                      color: colors.primary,
-                    }}
-                  >
-                    {(sampleProfile?.displayName || template.name).slice(0, 2).toUpperCase()}
-                  </div>
-                  <h4 className="text-2xl font-bold tracking-tight pt-2">
-                    {sampleProfile?.displayName || template.name}
-                  </h4>
-                  <p className="text-sm opacity-75">
-                    {sampleProfile?.headline || template.description}
-                  </p>
-                  {sampleProfile?.bio && (
-                    <p className="text-xs opacity-65 leading-relaxed pt-1">{sampleProfile.bio}</p>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap gap-2 pt-2">
-                  <span
-                    className="px-4 py-2 rounded-full text-xs font-semibold"
-                    style={{ backgroundColor: colors.primary, color: colors.background }}
-                  >
-                    Save Contact
-                  </span>
-                  <span
-                    className="px-4 py-2 rounded-full text-xs font-medium inline-flex items-center gap-1"
-                    style={{ backgroundColor: colors.surface, color: colors.text }}
-                  >
-                    Connect <ExternalLink className="w-3 h-3" />
-                  </span>
-                </div>
-
-                {Array.isArray(template.tags) && template.tags.length > 0 && (
-                  <div className="grid grid-cols-2 gap-2 pt-2">
-                    {template.tags.slice(0, 4).map((feat) => (
-                      <div
-                        key={feat}
-                        className="rounded-xl px-3 py-2 text-[11px] opacity-85"
-                        style={{ backgroundColor: colors.surface }}
-                      >
-                        {feat}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="pt-6 text-[11px] opacity-50 flex items-center justify-between">
-                <span>Built-in System Renderer</span>
-                <span>{template.slug}</span>
-              </div>
             </div>
           )}
         </div>

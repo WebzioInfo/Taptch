@@ -17,6 +17,7 @@ import {
 } from '../lib/toast-utils';
 import { extractApiFieldErrors } from '../lib/business-validation';
 import { ImageUploadField } from '../components/builder/ImageUploadField';
+import { getTemplateAvatarCropSpec } from '../components/builder/cropImage';
 import { SmartphoneSimulator } from '../components/builder/SmartphoneSimulator';
 import {
   STANDARD_TEMPLATES,
@@ -96,6 +97,7 @@ export function BuilderPage() {
   const [website, setWebsite] = useState('');
   const [address, setAddress] = useState('');
   const [templateId, setTemplateId] = useState('cinematic-noir');
+  const avatarCropSpec = getTemplateAvatarCropSpec(templateId);
   const [education, setEducation] = useState('');
   const [upiId, setUpiId] = useState('');
   const [upiPayeeName, setUpiPayeeName] = useState('');
@@ -1707,6 +1709,10 @@ export function BuilderPage() {
                       value={avatarUrl}
                       onChange={(url) => setAvatarUrl(url)}
                       category="avatar"
+                      enableCrop
+                      cropAspectRatio={avatarCropSpec.aspectRatio}
+                      cropAspectLabel={avatarCropSpec.label}
+                      cropMaxDimension={avatarCropSpec.maxDimension}
                     />
                     {fieldErrors.avatarUrl && (
                       <p className="text-xs text-[#ba1a1a]">{fieldErrors.avatarUrl}</p>
@@ -2037,6 +2043,10 @@ export function BuilderPage() {
                       value={avatarUrl}
                       onChange={setAvatarUrl}
                       category="avatar"
+                      enableCrop
+                      cropAspectRatio={avatarCropSpec.aspectRatio}
+                      cropAspectLabel={avatarCropSpec.label}
+                      cropMaxDimension={avatarCropSpec.maxDimension}
                       placeholder="https://images.unsplash.com/photo-..."
                     />
 
