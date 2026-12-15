@@ -326,16 +326,32 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
     navigate(`/checkout?${queryParams.toString()}`);
   };
 
+  const handleBackNavigation = () => {
+    const historyIdx =
+      typeof window !== 'undefined' && typeof window.history.state?.idx === 'number'
+        ? window.history.state.idx
+        : 0;
+    if (historyIdx > 0) {
+      navigate(-1);
+      return;
+    }
+    if (product?.slug) {
+      navigate(`/nfc-cards/${encodeURIComponent(product.slug)}`);
+      return;
+    }
+    navigate('/nfc-cards');
+  };
+
   return (
     <div className="min-h-dvh bg-[#f3f4f5] text-[#191c1d] flex flex-col select-none antialiased">
       <header className="h-16 bg-[#f8f9fa]/90 backdrop-blur-xl border-b border-[#e1e3e4] px-[clamp(16px,4vw,32px)] lg:px-12 flex items-center justify-between sticky top-0 z-30">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
-            onClick={() => navigate('/cards')}
+            onClick={handleBackNavigation}
             className="w-10 h-10 rounded-full text-[#191c1d] hover:bg-[#edeeef] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-            title="Back to Dashboard"
-            aria-label="Back to Dashboard"
+            title="Back"
+            aria-label="Go back"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
@@ -356,7 +372,7 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
             <span>{isSaved ? 'Saved' : 'Save'}</span>
           </button>
 
-          {onSwitchToAdvanced && (
+          {/* {onSwitchToAdvanced && (
             <button
               type="button"
               onClick={onSwitchToAdvanced}
@@ -365,7 +381,7 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
             >
               Advanced Studio
             </button>
-          )}
+          )} */}
         </div>
       </header>
 
@@ -673,20 +689,18 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                     aria-label={`${preset.label} ${preset.hex}`}
                     aria-pressed={isSelected}
                     onClick={() => setTextColor(preset.hex)}
-                    className={`w-7 h-7 rounded-full border transition-transform cursor-pointer flex items-center justify-center ${
-                      isSelected
+                    className={`w-7 h-7 rounded-full border transition-transform cursor-pointer flex items-center justify-center ${isSelected
                         ? 'ring-2 ring-[#202C3F] ring-offset-2 scale-105 border-[#202C3F]/40'
                         : 'border-black/20 hover:scale-105'
-                    }`}
+                      }`}
                     style={{ backgroundColor: preset.hex }}
                   >
                     {isSelected && (
                       <Check
-                        className={`w-3.5 h-3.5 ${
-                          preset.hex.toUpperCase() === '#FFFFFF' || preset.hex.toUpperCase() === '#A7A9AC'
+                        className={`w-3.5 h-3.5 ${preset.hex.toUpperCase() === '#FFFFFF' || preset.hex.toUpperCase() === '#A7A9AC'
                             ? 'text-[#111111]'
                             : 'text-white'
-                        }`}
+                          }`}
                       />
                     )}
                   </button>
@@ -880,6 +894,7 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                 design={currentDesign}
                 variant={variantTheme}
                 size="full"
+                enable3D={false}
                 allowFlip={true}
                 onFlip={setActiveSide}
               />

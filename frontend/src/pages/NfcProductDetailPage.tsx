@@ -15,6 +15,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CreditCard,
@@ -193,6 +194,7 @@ export function NfcProductDetailPage() {
   const [selectedImageIndex, setSelectedImageIndex] = useState<number>(0);
   const [isZoomOpen, setIsZoomOpen] = useState<boolean>(false);
   const [notifyConfirmed, setNotifyConfirmed] = useState<boolean>(false);
+  const [showKeyFeatures, setShowKeyFeatures] = useState<boolean>(false);
 
   useEffect(() => {
     if (variants.length > 0) {
@@ -261,10 +263,22 @@ export function NfcProductDetailPage() {
   };
 
   const handlePrevSlide = () => {
+    const imageCount = product?.images?.length ?? 0;
+    if (imageCount > 0) {
+      setSelectedImageIndex((prev) => (prev === 0 ? imageCount - 1 : prev - 1));
+      setActiveSlideIndex(0);
+      return;
+    }
     setActiveSlideIndex((prev) => (prev === 0 ? GALLERY_SLIDES.length - 1 : prev - 1));
   };
 
   const handleNextSlide = () => {
+    const imageCount = product?.images?.length ?? 0;
+    if (imageCount > 0) {
+      setSelectedImageIndex((prev) => (prev === imageCount - 1 ? 0 : prev + 1));
+      setActiveSlideIndex(0);
+      return;
+    }
     setActiveSlideIndex((prev) => (prev === GALLERY_SLIDES.length - 1 ? 0 : prev + 1));
   };
 
@@ -489,31 +503,11 @@ export function NfcProductDetailPage() {
               </button>
             </div>
 
-            {/* Slide Switcher Tabs */}
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 mt-5">
-              {GALLERY_SLIDES.map((slide, idx) => {
-                const isActive = idx === activeSlideIndex;
-                return (
-                  <button
-                    key={slide.id}
-                    type="button"
-                    onClick={() => setActiveSlideIndex(idx)}
-                    className={`min-h-[40px] px-4 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer ${isActive
-                      ? 'bg-[#202C3F] text-[#ffffff]'
-                      : 'bg-[#e7e8e9] text-[#3B475B] hover:text-[#202C3F]'
-                      }`}
-                  >
-                    {slide.label}
-                  </button>
-                );
-              })}
-            </div>
-
             {product.images && product.images.length > 1 && (
               <div
                 role="list"
                 aria-label="Product image gallery"
-                className="mt-3 flex flex-wrap items-center justify-center gap-2 lg:justify-start"
+                className="mt-4 flex flex-wrap items-center justify-center gap-2 lg:justify-start"
               >
                 {product.images.map((img, idx) => {
                   const selected = idx === selectedImageIndex && activeSlideIndex === 0;
@@ -528,8 +522,8 @@ export function NfcProductDetailPage() {
                       aria-label={`View ${product.name} image ${idx + 1}`}
                       aria-current={selected ? 'true' : undefined}
                       className={`h-14 w-20 overflow-hidden rounded-lg border transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#202C3F] ${selected
-                          ? 'border-[#202C3F] ring-1 ring-[#202C3F]'
-                          : 'border-[#DCE2EA] opacity-80 hover:opacity-100'
+                        ? 'border-[#202C3F] ring-1 ring-[#202C3F]'
+                        : 'border-[#DCE2EA] opacity-80 hover:opacity-100'
                         }`}
                     >
                       <img
@@ -547,9 +541,9 @@ export function NfcProductDetailPage() {
           {/* Right Column: Typographic & Order Assembly */}
           <div className="lg:col-span-5 min-w-0 flex flex-col">
             <div className="flex items-center justify-between gap-3 mb-3">
-              <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#3B475B] font-medium">
+              {/* <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#3B475B] font-medium">
                 {product.category || `${materialLabel} NFC Cards`}
-              </span>
+              </span> */}
               <StatusDot
                 tone={isAvailable ? 'green' : 'red'}
                 label={isAvailable ? 'In stock' : 'Out of stock'}
@@ -559,10 +553,10 @@ export function NfcProductDetailPage() {
             <h1 className="text-[32px] sm:text-[42px] font-medium tracking-[-0.025em] leading-[1.12] text-[#202C3F] mb-4 wrap-anywhere">
               {product.name}
             </h1>
-
+            {/* 
             <p className="text-base text-[#3B475B] leading-relaxed mb-6 wrap-anywhere">
               {product.description}
-            </p>
+            </p> */}
 
             {/* Price Cluster */}
             <div className="mb-6">
@@ -581,9 +575,9 @@ export function NfcProductDetailPage() {
                   </span>
                 )}
               </div>
-              <p className="text-xs text-[#3B475B] mt-1">
+              {/* <p className="text-xs text-[#3B475B] mt-1">
                 18% GST at checkout &middot; Free delivery
-              </p>
+              </p> */}
             </div>
 
             {/* Material & Variant Selection */}
@@ -676,19 +670,33 @@ export function NfcProductDetailPage() {
               </div>
             )}
 
-            {/* Key Features (Hairline, Borderless) */}
+            {/* Key Features (Collapsible, hidden by default) */}
             <div className="pt-6 border-t border-[#DCE2EA]">
-              <h2 className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#3B475B] font-medium mb-4">
-                Key features
-              </h2>
-              <ul className="space-y-3">
-                {featuresList.map((feat, idx) => (
-                  <li key={idx} className="flex items-start gap-3 text-sm text-[#202C3F]">
-                    <Check className="w-4 h-4 text-[#202C3F] shrink-0 mt-0.5" strokeWidth={2} />
-                    <span className="wrap-anywhere">{feat}</span>
-                  </li>
-                ))}
-              </ul>
+              <button
+                type="button"
+                onClick={() => setShowKeyFeatures((prev) => !prev)}
+                aria-expanded={showKeyFeatures}
+                className="w-full flex items-center justify-between text-left cursor-pointer"
+              >
+                <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#3B475B] font-medium">
+                  Key features
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-[#3B475B] transition-transform duration-200 ${showKeyFeatures ? 'rotate-180' : ''
+                    }`}
+                  aria-hidden="true"
+                />
+              </button>
+              {showKeyFeatures && (
+                <ul className="space-y-3 mt-4">
+                  {featuresList.map((feat, idx) => (
+                    <li key={idx} className="flex items-start gap-3 text-sm text-[#202C3F]">
+                      <Check className="w-4 h-4 text-[#202C3F] shrink-0 mt-0.5" strokeWidth={2} />
+                      <span className="wrap-anywhere">{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             {/* Tactile Fact Triplets */}
@@ -713,7 +721,7 @@ export function NfcProductDetailPage() {
         </section>
 
         {/* Technical Specifications Matrix (Borderless Hairline Rows) */}
-        <section className="py-16 border-t border-[#DCE2EA] grid grid-cols-1 lg:grid-cols-12 gap-8">
+        {/* <section className="py-16 border-t border-[#DCE2EA] grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-4 min-w-0">
             <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#3B475B] font-medium block mb-2">
               Specifications
@@ -735,7 +743,7 @@ export function NfcProductDetailPage() {
               </div>
             ))}
           </div>
-        </section>
+        </section> */}
 
         {/* Why Choose This Card */}
         <section className="py-16 border-t border-[#DCE2EA] grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -814,6 +822,7 @@ export function NfcProductDetailPage() {
               {relatedProducts.map((rel) => {
                 const relVariant = rel.variants?.[0];
                 const relPrice = relVariant?.price ?? rel.discountPrice ?? rel.basePrice ?? 1499;
+                const relImage = rel.images?.[0]?.url || relVariant?.imageUrl || rel.imageUrl;
                 const relBg = relVariant?.color || (rel.material === 'metal' ? '#18181b' : '#ffffff');
                 const relIsLight =
                   relBg.toUpperCase() === '#FFFFFF' ||
@@ -826,26 +835,39 @@ export function NfcProductDetailPage() {
                     to={`/nfc-cards/${encodeURIComponent(rel.slug)}`}
                     className="group block min-w-0"
                   >
-                    <div
-                      className="w-full aspect-[1.586/1] rounded-[14px] p-6 flex flex-col justify-between mb-4 shadow-[0_16px_32px_-8px_rgba(12,12,13,0.10)] group-hover:-translate-y-1 transition-transform duration-200 overflow-hidden"
-                      style={{
-                        backgroundColor: relBg,
-                        color: relIsLight ? '#0C0C0D' : '#FFFFFF',
-                      }}
-                    >
-                      <div className="flex items-center justify-between">
-                        <Wifi className="w-4 h-4 rotate-90 opacity-65" />
-                        <span className="text-sm font-medium lowercase tracking-tight">
-                          {defaultBrandConfig.name.toLowerCase()}.
-                        </span>
+                    {relImage ? (
+                      <div
+                        className="w-full aspect-[1.586/1] rounded-[14px] mb-4 shadow-[0_16px_32px_-8px_rgba(12,12,13,0.10)] group-hover:-translate-y-1 transition-transform duration-200 overflow-hidden"
+                        style={{ backgroundColor: relBg }}
+                      >
+                        <img
+                          src={relImage}
+                          alt={rel.name}
+                          className="w-full h-full object-cover"
+                        />
                       </div>
-                      <div className="flex items-end justify-between text-[11px] opacity-70">
-                        <span className="uppercase tracking-[0.14em]">
-                          {(rel.material || 'PVC').toUpperCase()}
-                        </span>
-                        <span>{relVariant?.name || 'Standard'}</span>
+                    ) : (
+                      <div
+                        className="w-full aspect-[1.586/1] rounded-[14px] p-6 flex flex-col justify-between mb-4 shadow-[0_16px_32px_-8px_rgba(12,12,13,0.10)] group-hover:-translate-y-1 transition-transform duration-200 overflow-hidden"
+                        style={{
+                          backgroundColor: relBg,
+                          color: relIsLight ? '#0C0C0D' : '#FFFFFF',
+                        }}
+                      >
+                        <div className="flex items-center justify-between">
+                          <Wifi className="w-4 h-4 rotate-90 opacity-65" />
+                          <span className="text-sm font-medium lowercase tracking-tight">
+                            {defaultBrandConfig.name.toLowerCase()}.
+                          </span>
+                        </div>
+                        <div className="flex items-end justify-between text-[11px] opacity-70">
+                          <span className="uppercase tracking-[0.14em]">
+                            {(rel.material || 'PVC').toUpperCase()}
+                          </span>
+                          <span>{relVariant?.name || 'Standard'}</span>
+                        </div>
                       </div>
-                    </div>
+                    )}
 
                     <div className="flex items-baseline justify-between gap-3">
                       <h3 className="text-base font-medium text-[#202C3F] group-hover:underline underline-offset-4 wrap-anywhere">

@@ -9,6 +9,24 @@ import {
   resolveVariantTheme,
 } from '../../types/cardDesign';
 import { defaultBrandConfig } from '../../config/brand';
+import { ProceduralCard3D, isWebGLSupported } from './ProceduralCard3D';
+
+class WebGLErrorBoundary extends React.Component<
+  { fallback: React.ReactNode; children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { fallback: React.ReactNode; children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) return this.props.fallback;
+    return this.props.children;
+  }
+}
 
 export type CardArtworkSize = 'xs' | 'sm' | 'md' | 'lg' | 'full';
 
@@ -44,6 +62,7 @@ export interface NfcCardArtworkProps {
   onFlip?: (nextSide: 'front' | 'back') => void;
   tilt?: { x: number; y: number };
   waitForFonts?: boolean;
+  enable3D?: boolean;
 }
 
 export const NfcCardArtwork: React.FC<NfcCardArtworkProps> = ({
@@ -57,6 +76,7 @@ export const NfcCardArtwork: React.FC<NfcCardArtworkProps> = ({
   onFlip,
   tilt,
   waitForFonts = true,
+  enable3D,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
@@ -199,6 +219,205 @@ export const NfcCardArtwork: React.FC<NfcCardArtworkProps> = ({
     onFlip?.(isFlipped ? 'front' : 'back');
   };
 
+  const shouldUse3D =
+    (enable3D ?? (size === 'full' || size === 'lg')) && isWebGLSupported();
+
+  const fallback2DMarkup = (
+    <div
+      style={{
+        width: '1050px',
+        height: '662px',
+        transformOrigin: 'top left',
+        transform: `scale(${scale})`,
+      }}
+      className="absolute top-0 left-0"
+    >
+      <div
+        style={{
+          width: '100%',
+          height: '100%',
+          transformOrigin: 'center center',
+          transformStyle: 'preserve-3d',
+          transform: `rotateX(${tilt?.x ?? 0}deg) rotateY(${(tilt?.y ?? 0) + (isFlipped ? 180 : 0)}deg)`,
+          transition: 'transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)',
+        }}
+        className="relative"
+      >
+        {/* ================= FRONT FACE (1050x662) ================= */}
+        <div
+          style={{
+            ...cardSurfaceStyle,
+            backfaceVisibility: 'hidden',
+            WebkitBackfaceVisibility: 'hidden',
+          }}
+          className="absolute inset-0 rounded-[44px] p-[58px] flex flex-col justify-between overflow-hidden"
+        >
+          {isSignature && (
+            <div
+              className="absolute inset-[28px] rounded-[30px] pointer-events-none"
+              style={{ border: `2px solid ${resolvedTheme.borderColor}` }}
+            />
+          )}
+
+          {/* Top Row: Contactless Wave Icon */}
+          <div className="relative z-10 flex items-center justify-end">
+            <svg
+              width="48"
+              height="48"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke={accentColor}
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10" />
+              <path d="M8 5a10.5 10.5 0 0 1 3 7 10.5 10.5 0 0 1-3 7" />
+              <path d="M4 8a5.5 5.5 0 0 1 2 4 5.5 5.5 0 0 1-2 4" />
+            </svg>
+          </div>
+
+          {/* Center: Identity Typography */}
+          <div
+            className={`relative z-10 my-auto ${isSignature ? 'text-center' : 'text-left pl-[16px]'}`}
+          >
+            {isSignature && (
+              <div
+                className="w-[84px] h-[4px] mb-[24px] mx-auto"
+                style={{ backgroundColor: accentColor }}
+              />
+            )}
+
+            <h2
+              style={{
+                color: primaryTextColor,
+                fontFamily: design.front.fontFamily,
+                fontSize: `${nameFontSize}px`,
+                lineHeight: 1.15,
+                textTransform: isUpper ? 'uppercase' : 'none',
+              }}
+              className={`font-medium ${trackingClass} max-w-full break-words`}
+            >
+              {design.front.name || 'YOUR NAME'}
+            </h2>
+
+            {design.front.title && (
+              <p
+                style={{
+                  color: secondaryTextColor,
+                  fontFamily: design.front.fontFamily,
+                  fontSize: `${titleFontSize}px`,
+                  textTransform: isUpper ? 'uppercase' : 'none',
+                }}
+                className={`mt-[16px] font-normal ${trackingClass} max-w-full break-words`}
+              >
+                {design.front.title}
+              </p>
+            )}
+
+            {design.front.extra && (
+              <p
+                style={{
+                  color: secondaryTextColor,
+                  fontFamily: design.front.fontFamily,
+                  fontSize: '21px',
+                  letterSpacing: '0.12em',
+                }}
+                className="mt-[14px] font-light font-mono max-w-full break-words"
+              >
+                {design.front.extra}
+              </p>
+            )}
+          </div>
+
+          <div className="h-[44px] pointer-events-none" />
+        </div>
+
+        {/* ================= BACK FACE (1050x662) ================= */}
+        <div
+          style={{
+            ...cardSurfaceStyle,
+            transform: 'rotateY(180deg)',
+            backfaceVisibility: 'hidden',
+            WebkitBackfaceVisibility: 'hidden',
+          }}
+          className="absolute inset-0 rounded-[44px] p-[58px] flex flex-col justify-between items-center text-center overflow-hidden"
+        >
+          {/* Back Top: Contactless Wave Icon */}
+          <div className="relative z-10 w-full flex items-center justify-between">
+            {design.back.logo.url && design.back.logo.position === 'top-left' ? (
+              <img
+                src={design.back.logo.url}
+                alt="Card Logo"
+                className="h-[44px] object-contain"
+              />
+            ) : (
+              <span />
+            )}
+            <div className="opacity-80">
+              <svg
+                width="42"
+                height="42"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke={accentColor}
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10" />
+                <path d="M8 5a10.5 10.5 0 0 1 3 7 10.5 10.5 0 0 1-3 7" />
+                <path d="M4 8a5.5 5.5 0 0 1 2 4 5.5 5.5 0 0 1-2 4" />
+              </svg>
+            </div>
+          </div>
+
+          {/* Back Center: Dynamic QR Code */}
+          <div className="relative z-10 flex flex-col items-center justify-center my-auto">
+            {design.back.qr.enabled && (
+              <div
+                className="p-[18px] rounded-[28px]"
+                style={{
+                  backgroundColor:
+                    resolvedTheme.surface === 'white'
+                      ? 'rgba(17, 24, 39, 0.04)'
+                      : 'rgba(255, 255, 255, 0.08)',
+                  border: `2px solid ${resolvedTheme.borderColor}`,
+                }}
+              >
+                {qrDataUrl ? (
+                  <img
+                    src={qrDataUrl}
+                    alt="Profile QR Code"
+                    style={{ width: '216px', height: '216px' }}
+                    className="object-contain block"
+                  />
+                ) : (
+                  <div
+                    style={{ width: '216px', height: '216px', color: resolvedTheme.secondaryText }}
+                    className="flex items-center justify-center text-[22px] font-mono opacity-60"
+                  >
+                    QR
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Back Bottom: Subtle brand mark */}
+          <div className="relative z-10 w-full flex items-center justify-center h-[36px]">
+            <span
+              style={{ color: secondaryTextColor }}
+              className="text-[24px] font-medium tracking-[-0.03em] lowercase opacity-65"
+            >
+              {brandWord}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div
       ref={containerRef}
@@ -219,200 +438,18 @@ export const NfcCardArtwork: React.FC<NfcCardArtworkProps> = ({
           style={{ backgroundColor: resolvedTheme.background, opacity: 0.25 }}
           aria-busy="true"
         />
+      ) : shouldUse3D ? (
+        <WebGLErrorBoundary fallback={fallback2DMarkup}>
+          <ProceduralCard3D
+            side={side}
+            design={design}
+            theme={resolvedTheme}
+            qrDataUrl={qrDataUrl}
+            tilt={tilt}
+          />
+        </WebGLErrorBoundary>
       ) : (
-        <div
-          style={{
-            width: '1050px',
-            height: '662px',
-            transformOrigin: 'top left',
-            transform: `scale(${scale})`,
-          }}
-          className="absolute top-0 left-0"
-        >
-          <div
-            style={{
-              width: '100%',
-              height: '100%',
-              transformOrigin: 'center center',
-              transformStyle: 'preserve-3d',
-              transform: `rotateX(${tilt?.x ?? 0}deg) rotateY(${(tilt?.y ?? 0) + (isFlipped ? 180 : 0)}deg)`,
-              transition: 'transform 0.6s cubic-bezier(0.22, 1, 0.36, 1)',
-            }}
-            className="relative"
-          >
-          {/* ================= FRONT FACE (1050x662) ================= */}
-          <div
-            style={{
-              ...cardSurfaceStyle,
-              backfaceVisibility: 'hidden',
-              WebkitBackfaceVisibility: 'hidden',
-            }}
-            className="absolute inset-0 rounded-[44px] p-[58px] flex flex-col justify-between overflow-hidden"
-          >
-            {isSignature && (
-              <div
-                className="absolute inset-[28px] rounded-[30px] pointer-events-none"
-                style={{ border: `2px solid ${resolvedTheme.borderColor}` }}
-              />
-            )}
-
-            {/* Top Row: Contactless Wave Icon */}
-            <div className="relative z-10 flex items-center justify-end">
-              <svg
-                width="48"
-                height="48"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke={accentColor}
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10" />
-                <path d="M8 5a10.5 10.5 0 0 1 3 7 10.5 10.5 0 0 1-3 7" />
-                <path d="M4 8a5.5 5.5 0 0 1 2 4 5.5 5.5 0 0 1-2 4" />
-              </svg>
-            </div>
-
-            {/* Center: Identity Typography */}
-            <div
-              className={`relative z-10 my-auto ${isSignature ? 'text-center' : 'text-left pl-[16px]'}`}
-            >
-              {isSignature && (
-                <div
-                  className="w-[84px] h-[4px] mb-[24px] mx-auto"
-                  style={{ backgroundColor: accentColor }}
-                />
-              )}
-
-              <h2
-                style={{
-                  color: primaryTextColor,
-                  fontFamily: design.front.fontFamily,
-                  fontSize: `${nameFontSize}px`,
-                  lineHeight: 1.15,
-                  textTransform: isUpper ? 'uppercase' : 'none',
-                }}
-                className={`font-medium ${trackingClass} max-w-full break-words`}
-              >
-                {design.front.name || 'YOUR NAME'}
-              </h2>
-
-              {design.front.title && (
-                <p
-                  style={{
-                    color: secondaryTextColor,
-                    fontFamily: design.front.fontFamily,
-                    fontSize: `${titleFontSize}px`,
-                    textTransform: isUpper ? 'uppercase' : 'none',
-                  }}
-                  className={`mt-[16px] font-normal ${trackingClass} max-w-full break-words`}
-                >
-                  {design.front.title}
-                </p>
-              )}
-
-              {design.front.extra && (
-                <p
-                  style={{
-                    color: secondaryTextColor,
-                    fontFamily: design.front.fontFamily,
-                    fontSize: '21px',
-                    letterSpacing: '0.12em',
-                  }}
-                  className="mt-[14px] font-light font-mono max-w-full break-words"
-                >
-                  {design.front.extra}
-                </p>
-              )}
-            </div>
-
-            <div className="h-[44px] pointer-events-none" />
-          </div>
-
-          {/* ================= BACK FACE (1050x662) ================= */}
-          <div
-            style={{
-              ...cardSurfaceStyle,
-              transform: 'rotateY(180deg)',
-              backfaceVisibility: 'hidden',
-              WebkitBackfaceVisibility: 'hidden',
-            }}
-            className="absolute inset-0 rounded-[44px] p-[58px] flex flex-col justify-between items-center text-center overflow-hidden"
-          >
-            {/* Back Top: Contactless Wave Icon */}
-            <div className="relative z-10 w-full flex items-center justify-between">
-              {design.back.logo.url && design.back.logo.position === 'top-left' ? (
-                <img
-                  src={design.back.logo.url}
-                  alt="Card Logo"
-                  className="h-[44px] object-contain"
-                />
-              ) : (
-                <span />
-              )}
-              <div className="opacity-80">
-                <svg
-                  width="42"
-                  height="42"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke={accentColor}
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10" />
-                  <path d="M8 5a10.5 10.5 0 0 1 3 7 10.5 10.5 0 0 1-3 7" />
-                  <path d="M4 8a5.5 5.5 0 0 1 2 4 5.5 5.5 0 0 1-2 4" />
-                </svg>
-              </div>
-            </div>
-
-            {/* Back Center: Dynamic QR Code */}
-            <div className="relative z-10 flex flex-col items-center justify-center my-auto">
-              {design.back.qr.enabled && (
-                <div
-                  className="p-[18px] rounded-[28px]"
-                  style={{
-                    backgroundColor:
-                      resolvedTheme.surface === 'white'
-                        ? 'rgba(17, 24, 39, 0.04)'
-                        : 'rgba(255, 255, 255, 0.08)',
-                    border: `2px solid ${resolvedTheme.borderColor}`,
-                  }}
-                >
-                  {qrDataUrl ? (
-                    <img
-                      src={qrDataUrl}
-                      alt="Profile QR Code"
-                      style={{ width: '216px', height: '216px' }}
-                      className="object-contain block"
-                    />
-                  ) : (
-                    <div
-                      style={{ width: '216px', height: '216px', color: resolvedTheme.secondaryText }}
-                      className="flex items-center justify-center text-[22px] font-mono opacity-60"
-                    >
-                      QR
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Back Bottom: Subtle brand mark */}
-            <div className="relative z-10 w-full flex items-center justify-center h-[36px]">
-              <span
-                style={{ color: secondaryTextColor }}
-                className="text-[24px] font-medium tracking-[-0.03em] lowercase opacity-65"
-              >
-                {brandWord}
-              </span>
-            </div>
-          </div>
-          </div>
-        </div>
+        fallback2DMarkup
       )}
 
       {allowFlip && showFlipHint && fontReady && (

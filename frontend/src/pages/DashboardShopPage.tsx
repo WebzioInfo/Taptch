@@ -27,6 +27,7 @@ interface ShopProduct {
   colorName?: string;
   color?: string;
   imageUrl?: string;
+  images?: Array<{ id?: string; url: string; position?: number }>;
   basePrice: number;
   discountPrice?: number | null;
   isActive?: boolean;
@@ -267,6 +268,7 @@ export function DashboardShopPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
             {filtered.map((product) => {
               const visual = getCardVisual(product);
+              const cardImage = product.images?.[0]?.url || product.variants?.[0]?.imageUrl || product.imageUrl;
               const price = Number(product.discountPrice ?? product.basePrice);
               const inStock = product.isActive !== false;
               const materialLabel = resolveMaterial(product).toUpperCase();
@@ -275,20 +277,30 @@ export function DashboardShopPage() {
               return (
                 <article key={product.id} className="flex flex-col">
                   {/* Card Visual */}
-                  <div
-                    className={`aspect-[1.586/1] w-full rounded-[18px] p-5 flex flex-col justify-between shadow-[0_14px_34px_-12px_rgba(12,12,13,0.22)] mb-4 select-none ${visual.bg}`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium tracking-tight lowercase">
-                        {brandWord}
-                      </span>
-                      <span className="text-[11px] opacity-60">&#x2248;</span>
+                  {cardImage ? (
+                    <div className="aspect-[1.586/1] w-full rounded-[18px] overflow-hidden shadow-[0_14px_34px_-12px_rgba(12,12,13,0.22)] mb-4 bg-[#E5E7EB]">
+                      <img
+                        src={cardImage}
+                        alt={product.name}
+                        className="w-full h-full object-cover"
+                      />
                     </div>
-                    <div className="flex items-center justify-between text-[10px] font-label-caps uppercase tracking-[0.14em] opacity-70">
-                      <span>{materialLabel}</span>
-                      <span>{visual.tag}</span>
+                  ) : (
+                    <div
+                      className={`aspect-[1.586/1] w-full rounded-[18px] p-5 flex flex-col justify-between shadow-[0_14px_34px_-12px_rgba(12,12,13,0.22)] mb-4 select-none ${visual.bg}`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-medium tracking-tight lowercase">
+                          {brandWord}
+                        </span>
+                        <span className="text-[11px] opacity-60">&#x2248;</span>
+                      </div>
+                      <div className="flex items-center justify-between text-[10px] font-label-caps uppercase tracking-[0.14em] opacity-70">
+                        <span>{materialLabel}</span>
+                        <span>{visual.tag}</span>
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* Title & Price */}
                   <div className="flex items-baseline justify-between gap-3">
