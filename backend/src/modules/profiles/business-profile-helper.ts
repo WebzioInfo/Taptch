@@ -52,6 +52,14 @@ export function normalizeVisibility(
         ? Boolean(src.showBusinessHours)
         : fallback.showBusinessHours,
     showGst: src.showGst !== undefined ? Boolean(src.showGst) : fallback.showGst,
+    showDepartments:
+      src.showDepartments !== undefined
+        ? Boolean(src.showDepartments)
+        : fallback.showDepartments ?? true,
+    showPeople:
+      src.showPeople !== undefined
+        ? Boolean(src.showPeople)
+        : fallback.showPeople ?? true,
   };
 }
 
@@ -371,8 +379,17 @@ export async function composePublicBusinessSnapshot(
   }
 
   const vis = normalizeVisibility(profile.visibility);
+  const isCompanyMode = profile.businessProfileType === 'company';
+  const companyOverride =
+    isCompanyMode &&
+    profile.customFields &&
+    typeof profile.customFields === 'object' &&
+    profile.customFields.companyOverride &&
+    typeof profile.customFields.companyOverride === 'object'
+      ? (profile.customFields.companyOverride as Record<string, any>)
+      : null;
 
-  const [branches, ventures, catalogueItems] = await Promise.all([
+  const [branches, ventures, catalogueItems, companyContactsRows, companyPeopleRows, teamMembersRows] = await Promise.all([
     vis.showBranches
       ? db
           .select()
@@ -412,21 +429,149 @@ export async function composePublicBusinessSnapshot(
             asc(schema.companyCatalogueItems.createdAt),
           )
       : Promise.resolve([]),
+    vis.showDepartments !== false
+      ? db
+          .select()
+          .from(schema.companyContacts)
+          .where(
+            and(
+              eq(schema.companyContacts.companyId, company.id),
+              isNull(schema.companyContacts.deletedAt),
+            ),
+          )
+          .orderBy(asc(schema.companyContacts.sortOrder), asc(schema.companyContacts.createdAt))
+      : Promise.resolve([]),
+    vis.showPeople !== false
+      ? db
+          .select()
+          .from(schema.companyPeople)
+          .where(
+            and(
+              eq(schema.companyPeople.companyId, company.id),
+              isNull(schema.companyPeople.deletedAt),
+            ),
+          )
+          .orderBy(asc(schema.companyPeople.sortOrder), asc(schema.companyPeople.createdAt))
+      : Promise.resolve([]),
+    isCompanyMode && vis.showPeople !== false
+      ? db
+          .select({
+            id: schema.teamMembers.id,
+            name: schema.teamMembers.fullName,
+            position: schema.teamMembers.designation,
+            phone: schema.teamMembers.phone,
+            email: schema.teamMembers.email,
+            photoUrl: schema.profiles.avatarUrl,
+            showOnCompanyProfile: schema.teamMembers.showOnCompanyProfile,
+          })
+          .from(schema.teamMembers)
+          .leftJoin(schema.profiles, eq(schema.teamMembers.profileId, schema.profiles.id))
+          .where(
+            and(
+              eq(schema.teamMembers.businessAccountId, company.businessAccountId),
+              eq(schema.teamMembers.status, 'ACTIVE'),
+              eq(schema.teamMembers.showOnCompanyProfile, true),
+            ),
+          )
+          .orderBy(asc(schema.teamMembers.sortOrder), asc(schema.teamMembers.createdAt))
+      : Promise.resolve([]),
   ]);
 
+  const effectiveCompanyName =
+    (isCompanyMode && (companyOverride?.name || profile.displayName)) || company.name;
+  const effectiveTagline =
+    (isCompanyMode && companyOverride?.tagline !== undefined ? companyOverride.tagline : company.tagline) || null;
+  const effectiveAbout =
+    (isCompanyMode && companyOverride?.about !== undefined ? companyOverride.about : company.about) || null;
+  const effectiveLogoUrl =
+    (isCompanyMode && (companyOverride?.logoUrl || profile.avatarUrl)) || company.logoUrl || null;
+  const effectiveCoverUrl =
+    (isCompanyMode && (companyOverride?.coverUrl || profile.coverUrl)) || company.coverUrl || null;
+  const effectiveMainPhone =
+    (isCompanyMode && companyOverride?.mainPhone !== undefined ? companyOverride.mainPhone : company.mainPhone) || null;
+  const effectiveSecondaryPhone =
+    (isCompanyMode && companyOverride?.secondaryPhone !== undefined ? companyOverride.secondaryPhone : company.secondaryPhone) || null;
+  const effectiveWhatsapp =
+    (isCompanyMode && companyOverride?.whatsapp !== undefined ? companyOverride.whatsapp : company.whatsapp) || null;
+  const effectiveGeneralEmail =
+    (isCompanyMode && companyOverride?.generalEmail !== undefined ? companyOverride.generalEmail : company.generalEmail) || null;
+  const effectiveAdditionalEmails = Array.isArray(companyOverride?.additionalEmails)
+    ? companyOverride.additionalEmails
+    : Array.isArray(company.additionalEmails)
+      ? company.additionalEmails
+      : [];
+  const effectiveWebsite =
+    (isCompanyMode && companyOverride?.website !== undefined ? companyOverride.website : company.website) || null;
+  const effectiveAddr1 =
+    (isCompanyMode && companyOverride?.addressLine1 !== undefined ? companyOverride.addressLine1 : company.addressLine1) || null;
+  const effectiveAddr2 =
+    (isCompanyMode && companyOverride?.addressLine2 !== undefined ? companyOverride.addressLine2 : company.addressLine2) || null;
+  const effectiveCity =
+    (isCompanyMode && companyOverride?.city !== undefined ? companyOverride.city : company.city) || null;
+  const effectiveState =
+    (isCompanyMode && companyOverride?.state !== undefined ? companyOverride.state : company.state) || null;
+  const effectivePincode =
+    (isCompanyMode && companyOverride?.pincode !== undefined ? companyOverride.pincode : company.pincode) || null;
+  const effectiveCountry =
+    (isCompanyMode && companyOverride?.country !== undefined ? companyOverride.country : company.country) || 'India';
+  const effectiveGst =
+    (isCompanyMode && companyOverride?.gstNumber !== undefined ? companyOverride.gstNumber : company.gstNumber) || null;
+  const effectiveBusinessHours = Array.isArray(companyOverride?.businessHours)
+    ? companyOverride.businessHours
+    : company.businessHours;
+  const effectiveSocialLinks = Array.isArray(companyOverride?.socialLinks)
+    ? companyOverride.socialLinks
+    : company.socialLinks;
+  const hiddenContactIds = new Set<string>(
+    Array.isArray((vis as any).hiddenContactIds) ? (vis as any).hiddenContactIds : [],
+  );
+  const hiddenPersonIds = new Set<string>(
+    Array.isArray((vis as any).hiddenPersonIds) ? (vis as any).hiddenPersonIds : [],
+  );
+  const hiddenBranchIds = new Set<string>(
+    Array.isArray((vis as any).hiddenBranchIds) ? (vis as any).hiddenBranchIds : [],
+  );
+  const hiddenVentureIds = new Set<string>(
+    Array.isArray((vis as any).hiddenVentureIds) ? (vis as any).hiddenVentureIds : [],
+  );
+
+  const effectiveBranches = (
+    Array.isArray(companyOverride?.branches) ? companyOverride.branches : branches
+  ).filter((b: any) => b && (!b.id || !hiddenBranchIds.has(b.id)));
+  const effectiveVentures = (
+    Array.isArray(companyOverride?.ventures) ? companyOverride.ventures : ventures
+  ).filter((v: any) => v && (!v.id || !hiddenVentureIds.has(v.id)));
+  const effectiveCatalogue = Array.isArray(companyOverride?.catalogueItems)
+    ? companyOverride.catalogueItems
+    : catalogueItems;
+  const effectiveContacts = (
+    Array.isArray(companyOverride?.contacts) ? companyOverride.contacts : companyContactsRows
+  ).filter((c: any) => c && c.isPublic !== false && (!c.id || !hiddenContactIds.has(c.id)));
+  const rawPeopleSource =
+    Array.isArray(companyOverride?.people) && companyOverride.people.length > 0
+      ? companyOverride.people
+      : companyPeopleRows;
+  const effectivePeople = rawPeopleSource.filter(
+    (p: any) => p && p.isPublic !== false && (!p.id || !hiddenPersonIds.has(p.id)),
+  );
+
   const companyAddressParts = [
-    company.addressLine1,
-    company.addressLine2,
-    company.city,
-    company.state,
-    company.pincode,
-    company.country,
+    effectiveAddr1,
+    effectiveAddr2,
+    effectiveCity,
+    effectiveState,
+    effectivePincode,
+    effectiveCountry,
   ]
     .filter((v): v is string => Boolean(v && String(v).trim()))
     .join(', ');
 
-  const effectivePhone = profile.directPhone || profile.phone || company.mainPhone || null;
-  const effectiveEmail = profile.workEmail || profile.email || company.generalEmail || null;
+  const effectivePhone = isCompanyMode
+    ? effectiveMainPhone || profile.phone || null
+    : profile.directPhone || profile.phone || company.mainPhone || null;
+  const effectiveEmail = isCompanyMode
+    ? effectiveGeneralEmail || profile.email || null
+    : profile.workEmail || profile.email || company.generalEmail || null;
   const effectiveLocation =
     profile.locationOverride || companyAddressParts || profile.location || profile.address || null;
   const personalSocials =
@@ -438,39 +583,43 @@ export async function composePublicBusinessSnapshot(
 
   // Build public-safe company payload (never include businessAccountId or internal IDs)
   const publicCompany: Record<string, unknown> = {
-    name: company.name,
-    tagline: company.tagline || null,
+    name: effectiveCompanyName,
+    tagline: effectiveTagline,
     industry: company.industry || null,
-    logoUrl: company.logoUrl || null,
-    coverUrl: company.coverUrl || null,
+    logoUrl: effectiveLogoUrl,
+    coverUrl: effectiveCoverUrl,
     brandColor: company.brandColor || null,
     foundedYear: company.foundedYear || null,
-    mainPhone: company.mainPhone || null,
-    generalEmail: company.generalEmail || null,
-    website: company.website || null,
+    mainPhone: effectiveMainPhone,
+    secondaryPhone: effectiveSecondaryPhone,
+    whatsapp: effectiveWhatsapp,
+    generalEmail: effectiveGeneralEmail,
+    additionalEmails: effectiveAdditionalEmails,
+    website: effectiveWebsite,
     address: companyAddressParts || null,
-    addressLine1: company.addressLine1 || null,
-    addressLine2: company.addressLine2 || null,
-    city: company.city || null,
-    state: company.state || null,
-    pincode: company.pincode || null,
-    country: company.country || 'India',
+    addressLine1: effectiveAddr1,
+    addressLine2: effectiveAddr2,
+    city: effectiveCity,
+    state: effectiveState,
+    pincode: effectivePincode,
+    country: effectiveCountry,
   };
 
-  if (vis.showAbout && company.about) {
-    publicCompany.about = company.about;
+  if (vis.showAbout && effectiveAbout) {
+    publicCompany.about = effectiveAbout;
   }
-  if (vis.showBusinessHours && Array.isArray(company.businessHours) && company.businessHours.length > 0) {
-    publicCompany.businessHours = company.businessHours;
+  if (vis.showBusinessHours && Array.isArray(effectiveBusinessHours) && effectiveBusinessHours.length > 0) {
+    publicCompany.businessHours = effectiveBusinessHours;
   }
-  if (vis.showGst && company.gstNumber) {
-    publicCompany.gstNumber = company.gstNumber;
+  if (vis.showGst && effectiveGst) {
+    publicCompany.gstNumber = effectiveGst;
   }
-  if (vis.showCompanySocials && Array.isArray(company.socialLinks) && company.socialLinks.length > 0) {
-    publicCompany.socialLinks = company.socialLinks;
+  if (vis.showCompanySocials && Array.isArray(effectiveSocialLinks) && effectiveSocialLinks.length > 0) {
+    publicCompany.socialLinks = effectiveSocialLinks;
   }
-  if (vis.showBranches && branches.length > 0) {
-    publicCompany.branches = branches.map((b: any) => ({
+  if (vis.showBranches && effectiveBranches.length > 0) {
+    publicCompany.branches = effectiveBranches.map((b: any) => ({
+      id: b.id,
       name: b.name,
       address: b.address || null,
       city: b.city || null,
@@ -478,38 +627,65 @@ export async function composePublicBusinessSnapshot(
       mapsUrl: b.mapsUrl || null,
     }));
   }
+  if (vis.showDepartments !== false && effectiveContacts.length > 0) {
+    publicCompany.contacts = effectiveContacts.map((c: any) => ({
+      id: c.id,
+      type: c.type || 'department',
+      label: c.label,
+      phone: c.phone,
+      email: c.email || null,
+      isWhatsapp: Boolean(c.isWhatsapp),
+      isPublic: true,
+    }));
+  }
+  if (vis.showPeople !== false && effectivePeople.length > 0) {
+    publicCompany.people = effectivePeople.map((p: any) => ({
+      id: p.id,
+      position: p.position,
+      name: p.name,
+      phone: p.phone || null,
+      email: p.email || null,
+      photoUrl: p.photoUrl || null,
+      isPublic: true,
+    }));
+  }
 
   return {
     ...baseSnapshot,
-    displayName: profile.displayName,
-    headline: profile.designation || profile.headline || null,
-    designation: profile.designation || profile.headline || null,
-    department: profile.department || null,
-    bio: profile.bio || (vis.showAbout ? company.about : null) || null,
-    avatarUrl: profile.avatarUrl || company.logoUrl || null,
-    coverUrl: company.coverUrl || profile.coverUrl || null,
+    businessProfileType: isCompanyMode ? 'company' : 'business_person',
+    displayName: isCompanyMode ? effectiveCompanyName : profile.displayName,
+    headline: isCompanyMode
+      ? effectiveTagline
+      : profile.designation || profile.headline || null,
+    designation: isCompanyMode ? null : profile.designation || profile.headline || null,
+    department: isCompanyMode ? null : profile.department || null,
+    bio: profile.bio || (vis.showAbout ? effectiveAbout : null) || null,
+    avatarUrl: isCompanyMode
+      ? effectiveLogoUrl
+      : profile.avatarUrl || company.logoUrl || null,
+    coverUrl: effectiveCoverUrl || profile.coverUrl || null,
     phone: effectivePhone,
-    whatsapp: profile.whatsapp || null,
+    whatsapp: isCompanyMode ? effectiveWhatsapp || profile.whatsapp || null : profile.whatsapp || null,
     email: effectiveEmail,
-    phoneExtension: profile.phoneExtension || null,
-    website: company.website || profile.website || null,
+    phoneExtension: isCompanyMode ? null : profile.phoneExtension || null,
+    website: effectiveWebsite || profile.website || null,
     address: companyAddressParts || profile.address || null,
     location: effectiveLocation,
-    socialLinks: personalSocials,
-    personalSocials,
+    socialLinks: isCompanyMode && vis.showCompanySocials ? effectiveSocialLinks : personalSocials,
+    personalSocials: isCompanyMode ? [] : personalSocials,
     businesses: vis.showVentures
-      ? ventures.map((v: any) => ({
+      ? effectiveVentures.map((v: any) => ({
           id: v.id,
-          companyName: v.name,
-          jobTitle: v.role || null,
+          companyName: v.name || v.companyName,
+          jobTitle: v.role || v.jobTitle || null,
           description: v.description || null,
           logoUrl: v.logoUrl || null,
-          businessWebsite: v.websiteUrl || null,
+          businessWebsite: v.websiteUrl || v.businessWebsite || null,
           isPrimary: false,
         }))
       : [],
     catalogue: vis.showCatalogue
-      ? catalogueItems.map((c: any) => ({
+      ? effectiveCatalogue.map((c: any) => ({
           id: c.id,
           title: c.title,
           type: c.type || 'product',

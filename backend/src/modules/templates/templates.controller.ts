@@ -11,11 +11,11 @@ export class TemplatesController {
   @Public()
   @Get()
   @ApiOperation({ summary: 'List all available luxury templates' })
-  @ApiQuery({ name: 'accountType', required: false, enum: ['personal', 'business'] })
-  @ApiQuery({ name: 'templateType', required: false, enum: ['PERSONAL', 'BUSINESS'] })
+  @ApiQuery({ name: 'accountType', required: false, enum: ['personal', 'business', 'company'] })
+  @ApiQuery({ name: 'templateType', required: false, enum: ['PERSONAL', 'BUSINESS', 'COMPANY'] })
   async getTemplates(
-    @Query('accountType') accountType?: 'personal' | 'business',
-    @Query('templateType') templateType?: 'PERSONAL' | 'BUSINESS'
+    @Query('accountType') accountType?: 'personal' | 'business' | 'company',
+    @Query('templateType') templateType?: 'PERSONAL' | 'BUSINESS' | 'COMPANY'
   ) {
     return this.templatesService.findAll({ accountType, templateType });
   }

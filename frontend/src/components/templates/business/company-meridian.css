@@ -1,0 +1,28 @@
+.meridian-root {
+  --meridian-primary: #202C3F;
+  --meridian-on-primary: #FFFFFF;
+  --meridian-secondary: #A4AFC2;
+  --meridian-on-secondary: #202C3F;
+  --meridian-surface: #F3F4F6;
+  --meridian-surface-container: #FFFFFF;
+  --meridian-surface-low: #E8EAEE;
+  --meridian-ink: #202C3F;
+  --meridian-ink-muted: #4F5D73;
+  --meridian-outline: #D9DDE5;
+  --meridian-outline-variant: #E4E7ED;
+  --meridian-success: #166534;
+  --meridian-success-bg: #DCFCE7;
+  --meridian-success-ink: #14532D;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-style: normal;
+  background-color: var(--meridian-surface-low);
+  color: var(--meridian-ink);
+}
+
+.meridian-root * {
+  font-style: normal;
+}
+
+.meridian-tabular {
+  font-variant-numeric: tabular-nums;
+}

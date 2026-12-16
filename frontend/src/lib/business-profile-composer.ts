@@ -32,7 +32,10 @@ export interface CompanyDetailsInput {
     about?: string | null;
     foundedYear?: number | null;
     mainPhone?: string | null;
+    secondaryPhone?: string | null;
+    whatsapp?: string | null;
     generalEmail?: string | null;
+    additionalEmails?: string[];
     website?: string | null;
     address?: string | null;
     addressLine1?: string | null;
@@ -72,12 +75,33 @@ export interface CompanyDetailsInput {
     actionUrl?: string | null;
     actionLabel?: string | null;
   }>;
+  contacts?: Array<{
+    id?: string;
+    type?: 'department' | 'general';
+    label: string;
+    phone: string;
+    email?: string | null;
+    isWhatsapp?: boolean;
+    isPublic?: boolean;
+  }>;
+  people?: Array<{
+    id?: string;
+    position: string;
+    name: string;
+    phone?: string | null;
+    email?: string | null;
+    photoUrl?: string | null;
+    isPublic?: boolean;
+  }>;
 }
 
 export interface EmployeePreviewInput {
   id?: string;
   slug?: string;
+  businessProfileType?: 'business_person' | 'company';
   displayName?: string;
+  headline?: string;
+  coverUrl?: string;
   designation?: string;
   department?: string;
   bio?: string;
@@ -109,6 +133,8 @@ export function normalizeBusinessVisibility(
     showCompanySocials: raw?.showCompanySocials !== false,
     showBusinessHours: raw?.showBusinessHours !== false,
     showGst: raw?.showGst !== false,
+    showDepartments: raw?.showDepartments !== false,
+    showPeople: raw?.showPeople !== false,
   };
 }
 
@@ -121,10 +147,13 @@ export function composeBusinessProfileRenderData(
   companyDetails?: CompanyDetailsInput | null,
 ): ProfileRenderData {
   const vis = normalizeBusinessVisibility(employee.visibility);
+  const isCompanyMode = employee.businessProfileType === 'company';
   const comp = companyDetails?.company || null;
   const branches = companyDetails?.branches || [];
   const ventures = companyDetails?.ventures || [];
   const catalogueItems = companyDetails?.catalogueItems || [];
+  const rawContacts = (companyDetails?.contacts || []).filter((c) => c && c.isPublic !== false);
+  const rawPeople = (companyDetails?.people || []).filter((p) => p && p.isPublic !== false);
 
   const companyAddress =
     comp?.address?.trim() ||
@@ -132,8 +161,12 @@ export function composeBusinessProfileRenderData(
       .filter((v): v is string => Boolean(v && String(v).trim()))
       .join(', ');
 
-  const effectivePhone = employee.directPhone?.trim() || comp?.mainPhone?.trim() || undefined;
-  const effectiveEmail = employee.workEmail?.trim() || comp?.generalEmail?.trim() || undefined;
+  const effectivePhone = isCompanyMode
+    ? comp?.mainPhone?.trim() || employee.directPhone?.trim() || undefined
+    : employee.directPhone?.trim() || comp?.mainPhone?.trim() || undefined;
+  const effectiveEmail = isCompanyMode
+    ? comp?.generalEmail?.trim() || employee.workEmail?.trim() || undefined
+    : employee.workEmail?.trim() || comp?.generalEmail?.trim() || undefined;
   const effectiveLocation = employee.locationOverride?.trim() || companyAddress || undefined;
 
   const publicCompany = comp?.name?.trim()
@@ -146,7 +179,10 @@ export function composeBusinessProfileRenderData(
         brandColor: comp.brandColor?.trim() || undefined,
         foundedYear: comp.foundedYear || undefined,
         mainPhone: comp.mainPhone?.trim() || undefined,
+        secondaryPhone: comp.secondaryPhone?.trim() || undefined,
+        whatsapp: comp.whatsapp?.trim() || undefined,
         generalEmail: comp.generalEmail?.trim() || undefined,
+        additionalEmails: Array.isArray(comp.additionalEmails) ? comp.additionalEmails : undefined,
         website: comp.website?.trim() || undefined,
         address: companyAddress || undefined,
         about: vis.showAbout && comp.about?.trim() ? comp.about.trim() : undefined,
@@ -169,28 +205,57 @@ export function composeBusinessProfileRenderData(
                 mapsUrl: b.mapsUrl || undefined,
               }))
             : undefined,
+        contacts:
+          vis.showDepartments !== false && rawContacts.length > 0
+            ? rawContacts.map((c) => ({
+                id: c.id,
+                type: c.type || 'department',
+                label: c.label,
+                phone: c.phone,
+                email: c.email || undefined,
+                isWhatsapp: Boolean(c.isWhatsapp),
+                isPublic: true,
+              }))
+            : undefined,
+        people:
+          vis.showPeople !== false && rawPeople.length > 0
+            ? rawPeople.map((p) => ({
+                id: p.id,
+                position: p.position,
+                name: p.name,
+                phone: p.phone || undefined,
+                email: p.email || undefined,
+                photoUrl: p.photoUrl || undefined,
+                isPublic: true,
+              }))
+            : undefined,
       }
     : undefined;
 
   return {
     id: employee.id || 'preview-id',
     slug: employee.slug || 'preview',
-    displayName: employee.displayName?.trim() || '',
-    headline: employee.designation?.trim() || undefined,
-    designation: employee.designation?.trim() || undefined,
-    department: employee.department?.trim() || undefined,
+    profileType: 'business',
+    businessProfileType: isCompanyMode ? 'company' : 'business_person',
+    displayName: (isCompanyMode ? comp?.name?.trim() || employee.displayName?.trim() : employee.displayName?.trim()) || '',
+    headline: isCompanyMode
+      ? employee.headline?.trim() || comp?.tagline?.trim() || undefined
+      : employee.designation?.trim() || undefined,
+    designation: isCompanyMode ? undefined : employee.designation?.trim() || undefined,
+    department: isCompanyMode ? undefined : employee.department?.trim() || undefined,
     bio: employee.bio?.trim() || (vis.showAbout ? comp?.about?.trim() : undefined) || undefined,
-    avatarUrl: employee.avatarUrl?.trim() || undefined,
-    employeeAvatarUrl: employee.avatarUrl?.trim() || undefined,
-    coverUrl: comp?.coverUrl?.trim() || undefined,
+    avatarUrl: isCompanyMode
+      ? employee.avatarUrl?.trim() || comp?.logoUrl?.trim() || undefined
+      : employee.avatarUrl?.trim() || undefined,
+    employeeAvatarUrl: isCompanyMode ? undefined : employee.avatarUrl?.trim() || undefined,
+    coverUrl: employee.coverUrl?.trim() || comp?.coverUrl?.trim() || undefined,
     phone: effectivePhone,
-    whatsapp: employee.whatsapp?.trim() || undefined,
+    whatsapp: (isCompanyMode ? comp?.whatsapp?.trim() || employee.whatsapp?.trim() : employee.whatsapp?.trim()) || undefined,
     email: effectiveEmail,
-    phoneExtension: employee.phoneExtension?.trim() || undefined,
+    phoneExtension: isCompanyMode ? undefined : employee.phoneExtension?.trim() || undefined,
     website: comp?.website?.trim() || undefined,
     address: companyAddress || undefined,
     location: effectiveLocation,
-    profileType: 'business',
     templateId: employee.templateId || 'corporate-blue',
     themeConfig: employee.themeConfig || undefined,
     socialLinks: (employee.personalSocials || []).filter((s) => s && s.url?.trim()),

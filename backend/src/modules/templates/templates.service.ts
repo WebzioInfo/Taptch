@@ -9,8 +9,10 @@ export const PUBLIC_TEMPLATES_CACHE_KEYS = [
   'public_templates:all',
   'public_templates:account:personal',
   'public_templates:account:business',
+  'public_templates:account:company',
   'public_templates:type:PERSONAL',
   'public_templates:type:BUSINESS',
+  'public_templates:type:COMPANY',
 ] as const;
 
 export interface TemplateDefinition {
@@ -18,9 +20,9 @@ export interface TemplateDefinition {
   name: string;
   slug: string;
   description: string;
-  category: 'minimal' | 'luxury' | 'creator' | 'corporate' | 'business' | 'retail' | 'food' | 'industrial';
-  templateType: 'PERSONAL' | 'BUSINESS' | 'BOTH';
-  supportedProfileTypes: ('personal' | 'business')[];
+  category: 'minimal' | 'luxury' | 'creator' | 'corporate' | 'business' | 'company' | 'retail' | 'food' | 'industrial';
+  templateType: 'PERSONAL' | 'BUSINESS' | 'COMPANY' | 'BOTH';
+  supportedProfileTypes: ('personal' | 'business' | 'company')[];
   thumbnailUrl: string;
   premiumTier: 'nano' | 'micro' | 'mini' | 'max';
   templateSource?: 'builtin' | 'custom_html';
@@ -124,6 +126,36 @@ export const SEEDED_TEMPLATES: TemplateDefinition[] = [
     features: ['Asymmetric & Lime Accent', 'Syne + Work Sans', 'Portfolio & Ventures', 'Direct Coordinates & UPI QR'],
   },
   {
+    id: 'company-meridian',
+    slug: 'company-meridian',
+    name: 'Meridian',
+    description: 'Corporate Navy · Boardroom precision in off-white, deep navy, and steel.',
+    category: 'company',
+    templateType: 'COMPANY',
+    supportedProfileTypes: ['company'],
+    thumbnailUrl: 'https://res.cloudinary.com/dhydmxcq2/image/upload/v1797322268/taptch/templates/company-meridian-thumb.svg',
+    premiumTier: 'nano',
+    templateSource: 'builtin',
+    version: 1,
+    defaultColors: { primary: '#202C3F', background: '#F3F4F6', surface: '#FFFFFF', text: '#202C3F' },
+    features: ['Department Directory', 'Key People & Positions', 'Live Asia/Kolkata Hours', 'Company vCard 3.0'],
+  },
+  {
+    id: 'company-ironwood',
+    slug: 'company-ironwood',
+    name: 'Ironwood',
+    description: 'Heritage Forest · Grounded editorial layout in warm stone, forest green, and sage.',
+    category: 'company',
+    templateType: 'COMPANY',
+    supportedProfileTypes: ['company'],
+    thumbnailUrl: 'https://res.cloudinary.com/dhydmxcq2/image/upload/v1797322268/taptch/templates/company-ironwood-thumb.svg',
+    premiumTier: 'nano',
+    templateSource: 'builtin',
+    version: 1,
+    defaultColors: { primary: '#1F3A2E', background: '#EDECE8', surface: '#FFFFFF', text: '#161616' },
+    features: ['Fraunces + Plus Jakarta Sans', 'Department Directory', 'Key People & Positions', 'Company vCard 3.0'],
+  },
+  {
     id: 'indigo-banner',
     slug: 'indigo-banner',
     name: 'Indigo Banner',
@@ -195,7 +227,10 @@ export class TemplatesService {
     @Optional() private redisService?: RedisService,
   ) { }
 
-  private buildCacheKey(filter?: { accountType?: 'personal' | 'business'; templateType?: 'PERSONAL' | 'BUSINESS' }): string {
+  private buildCacheKey(filter?: {
+    accountType?: 'personal' | 'business' | 'company';
+    templateType?: 'PERSONAL' | 'BUSINESS' | 'COMPANY';
+  }): string {
     if (filter?.templateType) return `public_templates:type:${filter.templateType}`;
     if (filter?.accountType) return `public_templates:account:${filter.accountType}`;
     return 'public_templates:all';
@@ -208,7 +243,10 @@ export class TemplatesService {
     );
   }
 
-  async findAll(filter?: { accountType?: 'personal' | 'business'; templateType?: 'PERSONAL' | 'BUSINESS' }) {
+  async findAll(filter?: {
+    accountType?: 'personal' | 'business' | 'company';
+    templateType?: 'PERSONAL' | 'BUSINESS' | 'COMPANY';
+  }) {
     const cacheKey = this.buildCacheKey(filter);
     if (this.redisService) {
       try {
@@ -281,16 +319,26 @@ export class TemplatesService {
 
     if (filter?.templateType) {
       list = list.filter(
-        (t) => t.templateType === filter.templateType || t.templateType === 'BOTH',
+        (t) =>
+          t.templateType === filter.templateType ||
+          (filter.templateType !== 'COMPANY' && t.templateType === 'BOTH'),
       );
     } else if (filter?.accountType) {
-      const targetType = filter.accountType.toUpperCase() as 'PERSONAL' | 'BUSINESS';
-      list = list.filter(
-        (t) =>
-          t.templateType === 'BOTH' ||
-          t.templateType === targetType ||
+      const targetType = filter.accountType.toUpperCase() as 'PERSONAL' | 'BUSINESS' | 'COMPANY';
+      if (targetType === 'COMPANY') {
+        list = list.filter(
+          (t) =>
+            t.templateType === 'COMPANY' ||
+            (t.supportedProfileTypes && t.supportedProfileTypes.includes('company')),
+        );
+      } else {
+        list = list.filter(
+          (t) =>
+            t.templateType === 'BOTH' ||
+            t.templateType === targetType ||
             (t.supportedProfileTypes && t.supportedProfileTypes.includes(filter.accountType!)),
-      );
+        );
+      }
     }
 
     if (this.redisService) {

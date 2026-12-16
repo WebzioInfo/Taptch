@@ -16,10 +16,10 @@ export function normalizePhoneToE164(
   const cleaned = stripHtmlAndControl(raw || '');
   if (!cleaned) return { ok: true, value: null };
   const compact = cleaned.replace(/[\s\-().]/g, '');
-  if (/^[6-9][0-9]{9}$/.test(compact)) return { ok: true, value: `+91${compact}` };
-  if (/^0[6-9][0-9]{9}$/.test(compact)) return { ok: true, value: `+91${compact.slice(1)}` };
-  if (/^91[6-9][0-9]{9}$/.test(compact)) return { ok: true, value: `+${compact}` };
-  if (/^\+91[6-9][0-9]{9}$/.test(compact)) return { ok: true, value: compact };
+  if (/^[0-9]{10}$/.test(compact)) return { ok: true, value: `+91${compact}` };
+  if (/^0[0-9]{10}$/.test(compact)) return { ok: true, value: `+91${compact.slice(1)}` };
+  if (/^91[0-9]{10}$/.test(compact)) return { ok: true, value: `+${compact}` };
+  if (/^\+91[0-9]{10}$/.test(compact)) return { ok: true, value: compact };
   if (/^\+[1-9][0-9]{7,14}$/.test(compact)) return { ok: true, value: compact };
   return {
     ok: false,

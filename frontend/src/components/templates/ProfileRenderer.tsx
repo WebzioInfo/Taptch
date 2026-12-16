@@ -19,6 +19,8 @@ import { IndustrialTemplate } from './layouts/IndustrialTemplate';
 import { CorporateBlueTemplate } from './business/CorporateBlueTemplate';
 import { TerracottaCraftTemplate } from './business/TerracottaCraftTemplate';
 import { ObsidianSplitTemplate } from './business/ObsidianSplitTemplate';
+import { CompanyMeridianTemplate } from './business/CompanyMeridianTemplate';
+import { CompanyIronwoodTemplate } from './business/CompanyIronwoodTemplate';
 import { RetailTemplate } from './layouts/RetailTemplate';
 import { FoodRestaurantTemplate } from './layouts/FoodRestaurantTemplate';
 import { CorporateBusinessTemplate } from './layouts/CorporateBusinessTemplate';
@@ -63,6 +65,8 @@ const KNOWN_BUSINESS_TEMPLATE_IDS = new Set([
   'corporate-blue',
   'terracotta-craft',
   'obsidian-split',
+  'company-meridian',
+  'company-ironwood',
 ]);
 
 export function canonicalTemplateId(rawId?: string | null, profileType?: string | null): string {
@@ -122,6 +126,9 @@ export interface PublicCompanyData {
   website?: string | null;
   address?: string | null;
   about?: string | null;
+  secondaryPhone?: string | null;
+  whatsapp?: string | null;
+  additionalEmails?: string[];
   businessHours?: Array<{ day: string; closed: boolean; open?: string; close?: string }>;
   gstNumber?: string | null;
   socialLinks?: Array<{ platform: string; url: string }>;
@@ -131,6 +138,24 @@ export interface PublicCompanyData {
     city?: string | null;
     phone?: string | null;
     mapsUrl?: string | null;
+  }>;
+  contacts?: Array<{
+    id?: string;
+    type?: 'department' | 'general';
+    label: string;
+    phone: string;
+    email?: string | null;
+    isWhatsapp?: boolean;
+    isPublic?: boolean;
+  }>;
+  people?: Array<{
+    id?: string;
+    position: string;
+    name: string;
+    phone?: string | null;
+    email?: string | null;
+    photoUrl?: string | null;
+    isPublic?: boolean;
   }>;
 }
 
@@ -147,6 +172,7 @@ export interface ProfileRenderData {
   employeeAvatarUrl?: string | null;
   coverUrl?: string | null;
   profileType?: string | null;
+  businessProfileType?: 'business_person' | 'company' | string | null;
   templateId?: string | null;
   publishedJson?: Record<string, unknown> | null;
   businesses?: BusinessItem[];
@@ -208,6 +234,23 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
   const primaryBusiness = businesses[0];
 
   const handleDownloadVCard = () => {
+    if (profile.businessProfileType === 'company' && profile.slug && !profile.isEmbedded) {
+      const base = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+      const endpoint = `/api/v1/public/company-profile/${encodeURIComponent(profile.slug)}/vcard`;
+      const url = base
+        ? base.endsWith('/api')
+          ? `${base.slice(0, -4)}${endpoint}`
+          : `${base}${endpoint}`
+        : endpoint;
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `${profile.slug}.vcf`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return;
+    }
+
     const vCardLines = [
       'BEGIN:VCARD',
       'VERSION:3.0',
@@ -396,6 +439,10 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
         return <TerracottaCraftTemplate key="terracotta-craft" profile={profile} />;
       case 'obsidian-split':
         return <ObsidianSplitTemplate key="obsidian-split" profile={profile} />;
+      case 'company-meridian':
+        return <CompanyMeridianTemplate key="company-meridian" profile={profile} />;
+      case 'company-ironwood':
+        return <CompanyIronwoodTemplate key="company-ironwood" profile={profile} />;
       case 'indigo-banner':
         return <IndigoBannerTemplate key="indigo-banner" {...layoutProps} />;
       case 'terracotta-hero':

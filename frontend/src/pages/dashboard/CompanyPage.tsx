@@ -9,12 +9,20 @@ import {
   Trash2,
   ArrowUp,
   ArrowDown,
+  ArrowRight,
   Save,
   Loader2,
   AlertCircle,
+  Pencil,
+  Check,
 } from 'lucide-react';
 import { ApiClient } from '../../services/api';
 import { ImageUploadField } from '../../components/builder/ImageUploadField';
+import {
+  CompanyContactsTab,
+  type CompanyContactDraft,
+  type CompanyPersonDraft,
+} from '../../components/company/CompanyContactsTab';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
@@ -47,13 +55,15 @@ const WEEKDAYS = [
   { key: 'sun', label: 'Sunday' },
 ] as const;
 
-type CompanyTab = 'brand' | 'info' | 'branches' | 'ventures' | 'catalogue' | 'socials';
+type CompanyTab = 'brand' | 'info' | 'contacts' | 'branches' | 'ventures' | 'catalogue' | 'socials';
 
 interface CompanyResponse {
   company: any | null;
   branches: any[];
   ventures: any[];
   catalogueItems: any[];
+  contacts?: CompanyContactDraft[];
+  people?: CompanyPersonDraft[];
 }
 
 const INPUT_CLASS =
@@ -64,6 +74,28 @@ const TEXTAREA_CLASS =
 
 const SELECT_CLASS =
   'min-h-[44px] bg-white rounded-xl px-3 text-[15px] text-[#202C3F] border border-[#CBD5E1] hover:border-[#94A3B8] focus:border-[#202C3F] focus:outline-none focus:ring-2 focus:ring-[#202C3F]/10 transition-colors';
+
+function resolveTabForFieldKey(rawKey: string): { tab: CompanyTab; label: string } | null {
+  const key = rawKey.split('.')[0];
+  if (['name', 'tagline', 'industry', 'logoUrl', 'coverUrl', 'brandColor'].includes(key)) {
+    return { tab: 'brand', label: 'Brand & Theme' };
+  }
+  if (
+    ['about', 'foundedYear', 'gstNumber', 'addressLine1', 'addressLine2', 'city', 'state', 'pincode', 'country', 'businessHours'].includes(key)
+  ) {
+    return { tab: 'info', label: 'Company Info' };
+  }
+  if (
+    ['mainPhone', 'secondaryPhone', 'whatsapp', 'generalEmail', 'additionalEmails', 'website', 'contacts', 'people'].includes(key)
+  ) {
+    return { tab: 'contacts', label: 'Contacts & Departments' };
+  }
+  if (key === 'branches') return { tab: 'branches', label: 'Branches' };
+  if (key === 'ventures') return { tab: 'ventures', label: 'Ventures' };
+  if (key === 'catalogueItems') return { tab: 'catalogue', label: 'Products & Catalogue' };
+  if (key === 'socialLinks') return { tab: 'socials', label: 'Company Socials' };
+  return null;
+}
 
 export function CompanyPage() {
   const queryClient = useQueryClient();
@@ -86,7 +118,10 @@ export function CompanyPage() {
   const [about, setAbout] = useState('');
   const [foundedYear, setFoundedYear] = useState('');
   const [mainPhone, setMainPhone] = useState('');
+  const [secondaryPhone, setSecondaryPhone] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
   const [generalEmail, setGeneralEmail] = useState('');
+  const [additionalEmails, setAdditionalEmails] = useState<string[]>([]);
   const [website, setWebsite] = useState('');
   const [addressLine1, setAddressLine1] = useState('');
   const [addressLine2, setAddressLine2] = useState('');
@@ -104,6 +139,11 @@ export function CompanyPage() {
   const [branches, setBranches] = useState<any[]>([]);
   const [ventures, setVentures] = useState<any[]>([]);
   const [catalogueItems, setCatalogueItems] = useState<any[]>([]);
+  const [contacts, setContacts] = useState<CompanyContactDraft[]>([]);
+  const [people, setPeople] = useState<CompanyPersonDraft[]>([]);
+  const [editingBranchIdx, setEditingBranchIdx] = useState<number | null>(null);
+  const [editingVentureIdx, setEditingVentureIdx] = useState<number | null>(null);
+  const [editingItemIdx, setEditingItemIdx] = useState<number | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   const [fieldErrors, setFieldErrors] = useState<FieldErrorMap>({});
@@ -150,7 +190,10 @@ export function CompanyPage() {
       setAbout(c.about || '');
       setFoundedYear(c.foundedYear ? String(c.foundedYear) : '');
       setMainPhone(c.mainPhone || '');
+      setSecondaryPhone(c.secondaryPhone || '');
+      setWhatsapp(c.whatsapp || '');
       setGeneralEmail(c.generalEmail || '');
+      setAdditionalEmails(Array.isArray(c.additionalEmails) ? c.additionalEmails : []);
       setWebsite(c.website || '');
       setAddressLine1(c.addressLine1 || '');
       setAddressLine2(c.addressLine2 || '');
@@ -175,6 +218,8 @@ export function CompanyPage() {
     setBranches(Array.isArray(res.branches) ? res.branches : []);
     setVentures(Array.isArray(res.ventures) ? res.ventures : []);
     setCatalogueItems(Array.isArray(res.catalogueItems) ? res.catalogueItems : []);
+    setContacts(Array.isArray(res.contacts) ? res.contacts : []);
+    setPeople(Array.isArray(res.people) ? res.people : []);
     setHasUnsavedChanges(false);
   };
 
@@ -207,6 +252,12 @@ export function CompanyPage() {
       const phoneRes = normalizePhoneToE164(mainPhone);
       if (!phoneRes.ok) errs.mainPhone = phoneRes.message;
 
+      const secondaryPhoneRes = normalizePhoneToE164(secondaryPhone);
+      if (!secondaryPhoneRes.ok) errs.secondaryPhone = secondaryPhoneRes.message;
+
+      const whatsappRes = normalizePhoneToE164(whatsapp);
+      if (!whatsappRes.ok) errs.whatsapp = whatsappRes.message;
+
       const emailRes = validateEmailAddress(generalEmail);
       if (!emailRes.ok) errs.generalEmail = emailRes.message;
 
@@ -219,9 +270,27 @@ export function CompanyPage() {
       const gstErr = validateGstNumber(gstNumber);
       if (gstErr) errs.gstNumber = gstErr;
 
+      branches.forEach((b, idx) => {
+        if (b?.phone && String(b.phone).trim()) {
+          const bPhone = normalizePhoneToE164(String(b.phone));
+          if (!bPhone.ok) {
+            errs[`branches.${idx}.phone`] = bPhone.message;
+          }
+        }
+        if (b?.mapsUrl && String(b.mapsUrl).trim()) {
+          const bMaps = normalizeHttpUrl(String(b.mapsUrl));
+          if (!bMaps.ok) {
+            errs[`branches.${idx}.mapsUrl`] = bMaps.message;
+          }
+        }
+      });
+
       if (Object.keys(errs).length > 0) {
         setFieldErrors(errs);
-        throw new Error(Object.values(errs)[0]);
+        const firstKey = Object.keys(errs)[0];
+        const validationError = new Error(Object.values(errs)[0]);
+        (validationError as any).fieldKey = firstKey;
+        throw validationError;
       }
 
       const res = await ApiClient.put<CompanyResponse>('/api/v1/company', {
@@ -234,7 +303,10 @@ export function CompanyPage() {
         about: about.trim() || null,
         foundedYear: foundedYear.trim() ? Number(foundedYear.trim()) : null,
         mainPhone: phoneRes.ok ? phoneRes.value : null,
+        secondaryPhone: secondaryPhoneRes.ok ? secondaryPhoneRes.value : null,
+        whatsapp: whatsappRes.ok ? whatsappRes.value : null,
         generalEmail: emailRes.ok ? emailRes.value : null,
+        additionalEmails: additionalEmails.map((e) => e.trim()).filter(Boolean),
         website: webRes.ok ? webRes.value : null,
         addressLine1: addressLine1.trim() || null,
         addressLine2: addressLine2.trim() || null,
@@ -289,6 +361,24 @@ export function CompanyPage() {
           actionUrl: c.actionUrl || null,
           actionLabel: c.actionLabel || 'Enquire',
         })),
+        contacts: contacts.map((c) => ({
+          id: c.id,
+          type: c.type || 'department',
+          label: c.label.trim(),
+          phone: c.phone.trim(),
+          email: c.email?.trim() || null,
+          isWhatsapp: Boolean(c.isWhatsapp),
+          isPublic: c.isPublic !== false,
+        })),
+        people: people.map((p) => ({
+          id: p.id,
+          position: p.position.trim(),
+          name: p.name.trim(),
+          phone: p.phone?.trim() || null,
+          email: p.email?.trim() || null,
+          photoUrl: p.photoUrl?.trim() || null,
+          isPublic: p.isPublic !== false,
+        })),
       });
 
       if (!res?.company?.id) {
@@ -298,6 +388,9 @@ export function CompanyPage() {
     },
     onSuccess: (res) => {
       setFieldErrors({});
+      setEditingBranchIdx(null);
+      setEditingVentureIdx(null);
+      setEditingItemIdx(null);
       hydrateFromServer(res);
       queryClient.setQueryData(['company-details'], res);
       queryClient.invalidateQueries({ queryKey: ['profiles'] });
@@ -308,11 +401,45 @@ export function CompanyPage() {
     },
     onError: (err: any) => {
       const apiErrs = extractApiFieldErrors(err);
-      if (Object.keys(apiErrs).length > 0) setFieldErrors(apiErrs);
-      setStatusBanner({
-        type: 'error',
-        text: err?.message || 'Failed to save company profile.',
-      });
+      if (Object.keys(apiErrs).length > 0) {
+        setFieldErrors((prev) => ({ ...prev, ...apiErrs }));
+      }
+      const firstKey =
+        (err as any)?.fieldKey || Object.keys(apiErrs)[0] || '';
+      const tabMatch = resolveTabForFieldKey(firstKey);
+      const parts = firstKey.split('.');
+      const itemIdx =
+        parts.length >= 2 && /^\d+$/.test(parts[1]) ? Number(parts[1]) : null;
+      const subField = parts.length >= 3 ? parts[2] : parts[0];
+
+      if (tabMatch) {
+        setActiveTab(tabMatch.tab);
+        let contextLabel = tabMatch.label;
+        if (tabMatch.tab === 'branches' && itemIdx !== null) {
+          setEditingBranchIdx(itemIdx);
+          const bName = branches[itemIdx]?.name;
+          contextLabel = `${tabMatch.label} → Branch #${itemIdx + 1}${bName ? ` (${bName})` : ''}${subField ? ` → ${subField}` : ''}`;
+        } else if (tabMatch.tab === 'ventures' && itemIdx !== null) {
+          setEditingVentureIdx(itemIdx);
+          const vName = ventures[itemIdx]?.name;
+          contextLabel = `${tabMatch.label} → Venture #${itemIdx + 1}${vName ? ` (${vName})` : ''}${subField ? ` → ${subField}` : ''}`;
+        } else if (tabMatch.tab === 'catalogue' && itemIdx !== null) {
+          setEditingItemIdx(itemIdx);
+          const cTitle = catalogueItems[itemIdx]?.title;
+          contextLabel = `${tabMatch.label} → Item #${itemIdx + 1}${cTitle ? ` (${cTitle})` : ''}${subField ? ` → ${subField}` : ''}`;
+        } else if (subField) {
+          contextLabel = `${tabMatch.label} → ${subField}`;
+        }
+        setStatusBanner({
+          type: 'error',
+          text: `${contextLabel}: ${err?.message || 'Please fix the highlighted field.'}`,
+        });
+      } else {
+        setStatusBanner({
+          type: 'error',
+          text: err?.message || 'Failed to save company profile.',
+        });
+      }
     },
   });
 
@@ -321,6 +448,13 @@ export function CompanyPage() {
     if (cleanName.length < 2 || cleanName.length > 80) {
       setBranchError('Branch name is required (2–80 characters).');
       return;
+    }
+    if (newBranch.phone.trim()) {
+      const phoneCheck = normalizePhoneToE164(newBranch.phone);
+      if (!phoneCheck.ok) {
+        setBranchError(phoneCheck.message);
+        return;
+      }
     }
     if (branches.length >= 20) {
       setBranchError('Maximum 20 branches allowed.');
@@ -431,11 +565,28 @@ export function CompanyPage() {
   const tabs: Array<{ id: CompanyTab; label: string; count?: string }> = [
     { id: 'brand', label: 'Brand & Theme' },
     { id: 'info', label: 'Company Info' },
+    { id: 'contacts', label: 'Contacts & Departments', count: `${contacts.length}` },
     { id: 'branches', label: 'Branches', count: `${branches.length}/20` },
     { id: 'ventures', label: 'Ventures', count: `${ventures.length}/20` },
     { id: 'catalogue', label: 'Products & Catalogue', count: `${catalogueItems.length}/100` },
     { id: 'socials', label: 'Company Socials', count: `${socialLinks.length}/12` },
   ];
+
+  const currentTabIndex = tabs.findIndex((t) => t.id === activeTab);
+  const nextTab =
+    currentTabIndex >= 0 && currentTabIndex < tabs.length - 1 ? tabs[currentTabIndex + 1] : null;
+
+  const handleSaveAndContinue = async () => {
+    try {
+      await saveCompanyMutation.mutateAsync();
+      if (nextTab) {
+        setActiveTab(nextTab.id);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    } catch {
+      // Validation and API errors are surfaced by saveCompanyMutation.onError
+    }
+  };
 
   const statusIndicator = saveCompanyMutation.isPending ? (
     <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[#5A5D65]">
@@ -472,21 +623,38 @@ export function CompanyPage() {
           </p>
         </div>
 
-        <div className="hidden md:flex items-center gap-4 shrink-0">
+        <div className="hidden md:flex items-center gap-3 shrink-0">
           {statusIndicator}
-          <Button
-            type="button"
-            onClick={() => saveCompanyMutation.mutate()}
-            disabled={saveCompanyMutation.isPending}
-            className="min-h-[44px] px-5 rounded-lg bg-[#0B0B0C] text-white text-[14px] font-semibold hover:bg-[#151E2C] gap-2 cursor-pointer"
-          >
-            {saveCompanyMutation.isPending ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
-            <span>{saveCompanyMutation.isPending ? 'Saving...' : 'Save Company Details'}</span>
-          </Button>
+          {nextTab ? (
+            <Button
+              type="button"
+              onClick={handleSaveAndContinue}
+              disabled={saveCompanyMutation.isPending}
+              className="min-h-[44px] px-5 rounded-lg bg-[#0B0B0C] text-white text-[14px] font-semibold hover:bg-[#151E2C] gap-2 cursor-pointer"
+            >
+              {saveCompanyMutation.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Save className="w-4 h-4" />
+              )}
+              <span>{saveCompanyMutation.isPending ? 'Saving...' : 'Save & Continue'}</span>
+              {!saveCompanyMutation.isPending && <ArrowRight className="w-4 h-4" />}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              onClick={() => saveCompanyMutation.mutate()}
+              disabled={saveCompanyMutation.isPending}
+              className="min-h-[44px] px-5 rounded-lg bg-[#0B0B0C] text-white text-[14px] font-semibold hover:bg-[#151E2C] gap-2 cursor-pointer"
+            >
+              {saveCompanyMutation.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Save className="w-4 h-4" />
+              )}
+              <span>{saveCompanyMutation.isPending ? 'Saving...' : 'Save Company Details'}</span>
+            </Button>
+          )}
         </div>
       </header>
 
@@ -510,15 +678,30 @@ export function CompanyPage() {
       >
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
+          const isBlocked = !isActive && hasUnsavedChanges;
           return (
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`min-h-[44px] px-3 lg:px-3.5 flex items-center gap-1.5 text-[13px] whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${isActive
-                ? 'font-semibold text-[#202C3F] border-[#202C3F]'
-                : 'font-medium text-[#5A5D65] border-transparent hover:text-[#202C3F]'
-                }`}
+              onClick={() => {
+                if (isBlocked) {
+                  setStatusBanner({
+                    type: 'error',
+                    text: nextTab
+                      ? 'You have unsaved changes. Click "Save & Continue" to save before switching tabs.'
+                      : 'You have unsaved changes. Click "Save Company Details" to save before switching tabs.',
+                  });
+                  return;
+                }
+                setActiveTab(tab.id);
+              }}
+              className={`min-h-[44px] px-3 lg:px-3.5 flex items-center gap-1.5 text-[13px] whitespace-nowrap shrink-0 border-b-2 transition-colors ${
+                isActive
+                  ? 'font-semibold text-[#202C3F] border-[#202C3F] cursor-pointer'
+                  : isBlocked
+                    ? 'font-medium text-[#94A3B8] border-transparent cursor-not-allowed'
+                    : 'font-medium text-[#5A5D65] border-transparent hover:text-[#202C3F] cursor-pointer'
+              }`}
             >
               <span>{tab.label}</span>
               {tab.count && (
@@ -953,47 +1136,151 @@ export function CompanyPage() {
           ) : (
             <div className="divide-y divide-[#e4e4e7]">
               {branches.map((b: any, idx: number) => (
-                <div key={b.id || `new-br-${idx}`} className="py-4 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="font-medium text-[15px] text-[#0B0B0C]">{b.name}</div>
-                    <div className="text-[13px] text-[#5A5D65] truncate">
-                      {[b.address, b.city, b.phone].filter(Boolean).join(' · ')}
+                <div key={b.id || `new-br-${idx}`} className="py-4 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="font-medium text-[15px] text-[#0B0B0C]">{b.name}</div>
+                      <div className="text-[13px] text-[#5A5D65] truncate">
+                        {[b.address, b.city, b.phone].filter(Boolean).join(' · ')}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-[44px] min-w-[44px]"
+                        onClick={() => setEditingBranchIdx(editingBranchIdx === idx ? null : idx)}
+                        aria-label={editingBranchIdx === idx ? 'Close branch editor' : 'Edit branch'}
+                      >
+                        {editingBranchIdx === idx ? <Check className="w-4 h-4 text-[#15803D]" /> : <Pencil className="w-4 h-4" />}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-[44px] min-w-[44px]"
+                        disabled={idx === 0}
+                        onClick={() => {
+                          setEditingBranchIdx(null);
+                          moveOrder(branches, setBranches, idx, -1);
+                        }}
+                        aria-label="Move branch up"
+                      >
+                        <ArrowUp className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-[44px] min-w-[44px]"
+                        disabled={idx === branches.length - 1}
+                        onClick={() => {
+                          setEditingBranchIdx(null);
+                          moveOrder(branches, setBranches, idx, 1);
+                        }}
+                        aria-label="Move branch down"
+                      >
+                        <ArrowDown className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-[44px] min-w-[44px]"
+                        onClick={() => {
+                          setEditingBranchIdx(null);
+                          setBranches(branches.filter((_, i) => i !== idx));
+                          markDirty();
+                        }}
+                        aria-label="Remove branch"
+                      >
+                        <Trash2 className="w-4 h-4 text-[#DC2626]" />
+                      </Button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="min-h-[44px] min-w-[44px]"
-                      disabled={idx === 0}
-                      onClick={() => moveOrder(branches, setBranches, idx, -1)}
-                      aria-label="Move branch up"
-                    >
-                      <ArrowUp className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="min-h-[44px] min-w-[44px]"
-                      disabled={idx === branches.length - 1}
-                      onClick={() => moveOrder(branches, setBranches, idx, 1)}
-                      aria-label="Move branch down"
-                    >
-                      <ArrowDown className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="min-h-[44px] min-w-[44px]"
-                      onClick={() => {
-                        setBranches(branches.filter((_, i) => i !== idx));
-                        markDirty();
-                      }}
-                      aria-label="Remove branch"
-                    >
-                      <Trash2 className="w-4 h-4 text-[#DC2626]" />
-                    </Button>
-                  </div>
+                  {editingBranchIdx === idx && (
+                    <div className="p-4 rounded-xl bg-[#f7f7f8] border border-[#e4e4e7] grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <Input
+                        placeholder="Branch Name *"
+                        value={b.name || ''}
+                        onChange={(e) => {
+                          const next = [...branches];
+                          next[idx] = { ...b, name: e.target.value };
+                          setBranches(next);
+                          markDirty();
+                        }}
+                        className={INPUT_CLASS}
+                      />
+                      <Input
+                        placeholder="City"
+                        value={b.city || ''}
+                        onChange={(e) => {
+                          const next = [...branches];
+                          next[idx] = { ...b, city: e.target.value };
+                          setBranches(next);
+                          markDirty();
+                        }}
+                        className={INPUT_CLASS}
+                      />
+                      <Input
+                        placeholder="Address (max 200)"
+                        value={b.address || ''}
+                        maxLength={200}
+                        onChange={(e) => {
+                          const next = [...branches];
+                          next[idx] = { ...b, address: e.target.value };
+                          setBranches(next);
+                          markDirty();
+                        }}
+                        className={INPUT_CLASS}
+                      />
+                      <div>
+                        <Input
+                          placeholder="Phone"
+                          value={b.phone || ''}
+                          onChange={(e) => {
+                            const next = [...branches];
+                            next[idx] = { ...b, phone: e.target.value };
+                            setBranches(next);
+                            if (fieldErrors[`branches.${idx}.phone`]) {
+                              setFieldErrors((prev) => {
+                                const copy = { ...prev };
+                                delete copy[`branches.${idx}.phone`];
+                                return copy;
+                              });
+                            }
+                            markDirty();
+                          }}
+                          className={`${INPUT_CLASS} ${
+                            fieldErrors[`branches.${idx}.phone`] ? 'border-[#DC2626] focus:border-[#DC2626]' : ''
+                          }`}
+                        />
+                        {fieldErrors[`branches.${idx}.phone`] && (
+                          <p className="mt-1 text-xs text-[#DC2626]">
+                            {fieldErrors[`branches.${idx}.phone`]}
+                          </p>
+                        )}
+                      </div>
+                      <Input
+                        placeholder="Google Maps Link"
+                        value={b.mapsUrl || ''}
+                        onChange={(e) => {
+                          const next = [...branches];
+                          next[idx] = { ...b, mapsUrl: e.target.value };
+                          setBranches(next);
+                          markDirty();
+                        }}
+                        className={`sm:col-span-2 ${INPUT_CLASS}`}
+                      />
+                      <div className="sm:col-span-2 flex justify-end">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setEditingBranchIdx(null)}
+                          className="min-h-[40px] px-4 rounded-lg bg-white text-[#202C3F] cursor-pointer"
+                        >
+                          Done
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -1063,47 +1350,136 @@ export function CompanyPage() {
           ) : (
             <div className="divide-y divide-[#e4e4e7]">
               {ventures.map((v: any, idx: number) => (
-                <div key={v.id || `new-v-${idx}`} className="py-4 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="font-medium text-[15px] text-[#0B0B0C]">{v.name}</div>
-                    <div className="text-[13px] text-[#5A5D65] truncate">
-                      {[v.role, v.websiteUrl].filter(Boolean).join(' · ')}
+                <div key={v.id || `new-v-${idx}`} className="py-4 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="font-medium text-[15px] text-[#0B0B0C]">{v.name}</div>
+                      <div className="text-[13px] text-[#5A5D65] truncate">
+                        {[v.role, v.websiteUrl].filter(Boolean).join(' · ')}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-[44px] min-w-[44px]"
+                        onClick={() => setEditingVentureIdx(editingVentureIdx === idx ? null : idx)}
+                        aria-label={editingVentureIdx === idx ? 'Close venture editor' : 'Edit venture'}
+                      >
+                        {editingVentureIdx === idx ? <Check className="w-4 h-4 text-[#15803D]" /> : <Pencil className="w-4 h-4" />}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-[44px] min-w-[44px]"
+                        disabled={idx === 0}
+                        onClick={() => {
+                          setEditingVentureIdx(null);
+                          moveOrder(ventures, setVentures, idx, -1);
+                        }}
+                        aria-label="Move venture up"
+                      >
+                        <ArrowUp className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-[44px] min-w-[44px]"
+                        disabled={idx === ventures.length - 1}
+                        onClick={() => {
+                          setEditingVentureIdx(null);
+                          moveOrder(ventures, setVentures, idx, 1);
+                        }}
+                        aria-label="Move venture down"
+                      >
+                        <ArrowDown className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-[44px] min-w-[44px]"
+                        onClick={() => {
+                          setEditingVentureIdx(null);
+                          setVentures(ventures.filter((_, i) => i !== idx));
+                          markDirty();
+                        }}
+                        aria-label="Remove venture"
+                      >
+                        <Trash2 className="w-4 h-4 text-[#DC2626]" />
+                      </Button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="min-h-[44px] min-w-[44px]"
-                      disabled={idx === 0}
-                      onClick={() => moveOrder(ventures, setVentures, idx, -1)}
-                      aria-label="Move venture up"
-                    >
-                      <ArrowUp className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="min-h-[44px] min-w-[44px]"
-                      disabled={idx === ventures.length - 1}
-                      onClick={() => moveOrder(ventures, setVentures, idx, 1)}
-                      aria-label="Move venture down"
-                    >
-                      <ArrowDown className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="min-h-[44px] min-w-[44px]"
-                      onClick={() => {
-                        setVentures(ventures.filter((_, i) => i !== idx));
-                        markDirty();
-                      }}
-                      aria-label="Remove venture"
-                    >
-                      <Trash2 className="w-4 h-4 text-[#DC2626]" />
-                    </Button>
-                  </div>
+                  {editingVentureIdx === idx && (
+                    <div className="p-4 rounded-xl bg-[#f7f7f8] border border-[#e4e4e7] grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <Input
+                        placeholder="Venture Name *"
+                        value={v.name || ''}
+                        onChange={(e) => {
+                          const next = [...ventures];
+                          next[idx] = { ...v, name: e.target.value };
+                          setVentures(next);
+                          markDirty();
+                        }}
+                        className={INPUT_CLASS}
+                      />
+                      <Input
+                        placeholder="Role"
+                        value={v.role || ''}
+                        onChange={(e) => {
+                          const next = [...ventures];
+                          next[idx] = { ...v, role: e.target.value };
+                          setVentures(next);
+                          markDirty();
+                        }}
+                        className={INPUT_CLASS}
+                      />
+                      <Input
+                        placeholder="Website URL"
+                        value={v.websiteUrl || ''}
+                        onChange={(e) => {
+                          const next = [...ventures];
+                          next[idx] = { ...v, websiteUrl: e.target.value };
+                          setVentures(next);
+                          markDirty();
+                        }}
+                        className={`sm:col-span-2 ${INPUT_CLASS}`}
+                      />
+                      <Textarea
+                        placeholder="Description"
+                        value={v.description || ''}
+                        onChange={(e) => {
+                          const next = [...ventures];
+                          next[idx] = { ...v, description: e.target.value };
+                          setVentures(next);
+                          markDirty();
+                        }}
+                        className={`sm:col-span-2 ${TEXTAREA_CLASS}`}
+                      />
+                      <div className="sm:col-span-2">
+                        <ImageUploadField
+                          label="Venture Logo"
+                          value={v.logoUrl || ''}
+                          onChange={(url) => {
+                            const next = [...ventures];
+                            next[idx] = { ...v, logoUrl: url };
+                            setVentures(next);
+                            markDirty();
+                          }}
+                          category="logo"
+                        />
+                      </div>
+                      <div className="sm:col-span-2 flex justify-end">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setEditingVentureIdx(null)}
+                          className="min-h-[40px] px-4 rounded-lg bg-white text-[#202C3F] cursor-pointer"
+                        >
+                          Done
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -1175,52 +1551,158 @@ export function CompanyPage() {
           ) : (
             <div className="divide-y divide-[#e4e4e7]">
               {catalogueItems.map((item: any, idx: number) => (
-                <div key={item.id || `new-c-${idx}`} className="py-4 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="font-medium text-[15px] text-[#0B0B0C]">
-                      {item.title}{' '}
-                      <span className="text-xs uppercase text-[#5A5D65]">({item.type})</span>
+                <div key={item.id || `new-c-${idx}`} className="py-4 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="font-medium text-[15px] text-[#0B0B0C]">
+                        {item.title}{' '}
+                        <span className="text-xs uppercase text-[#5A5D65]">({item.type})</span>
+                      </div>
+                      <div className="text-[13px] text-[#5A5D65] truncate">
+                        {[item.price ? `INR ${item.price}` : null, item.description]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </div>
                     </div>
-                    <div className="text-[13px] text-[#5A5D65] truncate">
-                      {[item.price ? `INR ${item.price}` : null, item.description]
-                        .filter(Boolean)
-                        .join(' · ')}
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-[44px] min-w-[44px]"
+                        onClick={() => setEditingItemIdx(editingItemIdx === idx ? null : idx)}
+                        aria-label={editingItemIdx === idx ? 'Close item editor' : 'Edit item'}
+                      >
+                        {editingItemIdx === idx ? <Check className="w-4 h-4 text-[#15803D]" /> : <Pencil className="w-4 h-4" />}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-[44px] min-w-[44px]"
+                        disabled={idx === 0}
+                        onClick={() => {
+                          setEditingItemIdx(null);
+                          moveOrder(catalogueItems, setCatalogueItems, idx, -1);
+                        }}
+                        aria-label="Move item up"
+                      >
+                        <ArrowUp className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-[44px] min-w-[44px]"
+                        disabled={idx === catalogueItems.length - 1}
+                        onClick={() => {
+                          setEditingItemIdx(null);
+                          moveOrder(catalogueItems, setCatalogueItems, idx, 1);
+                        }}
+                        aria-label="Move item down"
+                      >
+                        <ArrowDown className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-[44px] min-w-[44px]"
+                        onClick={() => {
+                          setEditingItemIdx(null);
+                          setCatalogueItems(catalogueItems.filter((_, i) => i !== idx));
+                          markDirty();
+                        }}
+                        aria-label="Remove item"
+                      >
+                        <Trash2 className="w-4 h-4 text-[#DC2626]" />
+                      </Button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="min-h-[44px] min-w-[44px]"
-                      disabled={idx === 0}
-                      onClick={() => moveOrder(catalogueItems, setCatalogueItems, idx, -1)}
-                      aria-label="Move item up"
-                    >
-                      <ArrowUp className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="min-h-[44px] min-w-[44px]"
-                      disabled={idx === catalogueItems.length - 1}
-                      onClick={() => moveOrder(catalogueItems, setCatalogueItems, idx, 1)}
-                      aria-label="Move item down"
-                    >
-                      <ArrowDown className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className="min-h-[44px] min-w-[44px]"
-                      onClick={() => {
-                        setCatalogueItems(catalogueItems.filter((_, i) => i !== idx));
-                        markDirty();
-                      }}
-                      aria-label="Remove item"
-                    >
-                      <Trash2 className="w-4 h-4 text-[#DC2626]" />
-                    </Button>
-                  </div>
+                  {editingItemIdx === idx && (
+                    <div className="p-4 rounded-xl bg-[#f7f7f8] border border-[#e4e4e7] grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <Input
+                        placeholder="Item Title * (2-80)"
+                        value={item.title || ''}
+                        onChange={(e) => {
+                          const next = [...catalogueItems];
+                          next[idx] = { ...item, title: e.target.value };
+                          setCatalogueItems(next);
+                          markDirty();
+                        }}
+                        className={INPUT_CLASS}
+                      />
+                      <select
+                        value={item.type || 'product'}
+                        onChange={(e) => {
+                          const next = [...catalogueItems];
+                          next[idx] = { ...item, type: e.target.value as 'product' | 'service' };
+                          setCatalogueItems(next);
+                          markDirty();
+                        }}
+                        className={SELECT_CLASS}
+                      >
+                        <option value="product">Product</option>
+                        <option value="service">Service</option>
+                      </select>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="Price (optional)"
+                        value={item.price ?? ''}
+                        onChange={(e) => {
+                          const next = [...catalogueItems];
+                          next[idx] = { ...item, price: e.target.value || null };
+                          setCatalogueItems(next);
+                          markDirty();
+                        }}
+                        className={INPUT_CLASS}
+                      />
+                      <Input
+                        placeholder="Action Link (optional)"
+                        value={item.actionUrl || ''}
+                        onChange={(e) => {
+                          const next = [...catalogueItems];
+                          next[idx] = { ...item, actionUrl: e.target.value };
+                          setCatalogueItems(next);
+                          markDirty();
+                        }}
+                        className={INPUT_CLASS}
+                      />
+                      <Textarea
+                        placeholder="Description (max 300)"
+                        maxLength={300}
+                        value={item.description || ''}
+                        onChange={(e) => {
+                          const next = [...catalogueItems];
+                          next[idx] = { ...item, description: e.target.value };
+                          setCatalogueItems(next);
+                          markDirty();
+                        }}
+                        className={`sm:col-span-2 ${TEXTAREA_CLASS}`}
+                      />
+                      <div className="sm:col-span-2">
+                        <ImageUploadField
+                          label="Item Image"
+                          value={item.imageUrl || ''}
+                          onChange={(url) => {
+                            const next = [...catalogueItems];
+                            next[idx] = { ...item, imageUrl: url };
+                            setCatalogueItems(next);
+                            markDirty();
+                          }}
+                          category="product"
+                        />
+                      </div>
+                      <div className="sm:col-span-2 flex justify-end">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setEditingItemIdx(null)}
+                          className="min-h-[40px] px-4 rounded-lg bg-white text-[#202C3F] cursor-pointer"
+                        >
+                          Done
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -1384,17 +1866,54 @@ export function CompanyPage() {
         </div>
       )}
 
+      {activeTab === 'contacts' && (
+        <CompanyContactsTab
+          mainPhone={mainPhone}
+          setMainPhone={setMainPhone}
+          secondaryPhone={secondaryPhone}
+          setSecondaryPhone={setSecondaryPhone}
+          whatsapp={whatsapp}
+          setWhatsapp={setWhatsapp}
+          generalEmail={generalEmail}
+          setGeneralEmail={setGeneralEmail}
+          additionalEmails={additionalEmails}
+          setAdditionalEmails={setAdditionalEmails}
+          website={website}
+          setWebsite={setWebsite}
+          contacts={contacts}
+          setContacts={setContacts}
+          people={people}
+          setPeople={setPeople}
+          onDirty={markDirty}
+          fieldErrors={fieldErrors}
+        />
+      )}
+
       {/* Mobile Sticky Bottom Save Bar (<= 768px) */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[#e4e4e7] px-4 py-3 flex items-center justify-between gap-3 z-30">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[#e4e4e7] px-4 py-3 flex items-center justify-between gap-2 z-30">
         <div className="min-w-0 truncate">{statusIndicator}</div>
-        <Button
-          type="button"
-          onClick={() => saveCompanyMutation.mutate()}
-          disabled={saveCompanyMutation.isPending}
-          className="min-h-[44px] px-5 rounded-lg bg-[#0B0B0C] text-white text-[14px] font-semibold shrink-0"
-        >
-          {saveCompanyMutation.isPending ? 'Saving...' : 'Save changes'}
-        </Button>
+        <div className="flex items-center gap-2 shrink-0">
+          {nextTab ? (
+            <Button
+              type="button"
+              onClick={handleSaveAndContinue}
+              disabled={saveCompanyMutation.isPending}
+              className="min-h-[44px] px-4 rounded-lg bg-[#0B0B0C] text-white text-[13px] font-semibold gap-1.5"
+            >
+              <span>{saveCompanyMutation.isPending ? 'Saving...' : 'Save & Continue'}</span>
+              {!saveCompanyMutation.isPending && <ArrowRight className="w-4 h-4" />}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              onClick={() => saveCompanyMutation.mutate()}
+              disabled={saveCompanyMutation.isPending}
+              className="min-h-[44px] px-5 rounded-lg bg-[#0B0B0C] text-white text-[14px] font-semibold"
+            >
+              {saveCompanyMutation.isPending ? 'Saving...' : 'Save changes'}
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );

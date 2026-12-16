@@ -1,6 +1,9 @@
 import type { ProfileRenderData } from '../ProfileRenderer';
 
 export interface NormalizedBusinessProfile {
+  slug?: string;
+  isCompanyProfile?: boolean;
+  isEmbedded?: boolean;
   companyName: string;
   tagline: string;
   industry: string;
@@ -140,6 +143,9 @@ export function normalizeBusinessProfile(profile: ProfileRenderData): Normalized
   }
 
   return {
+    slug: profile.slug,
+    isCompanyProfile: profile.businessProfileType === 'company',
+    isEmbedded: Boolean(profile.isEmbedded),
     companyName,
     tagline,
     industry,
@@ -181,6 +187,23 @@ export function getInitials(name: string): string {
 }
 
 export function downloadBusinessVCard(d: NormalizedBusinessProfile): void {
+  if (d.isCompanyProfile && d.slug && !d.isEmbedded) {
+    const base = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+    const endpoint = `/api/v1/public/company-profile/${encodeURIComponent(d.slug)}/vcard`;
+    const vcardUrl = base
+      ? base.endsWith('/api')
+        ? `${base.slice(0, -4)}${endpoint}`
+        : `${base}${endpoint}`
+      : endpoint;
+    const a = document.createElement('a');
+    a.href = vcardUrl;
+    a.setAttribute('download', `${(d.companyName || d.slug || 'company').replace(/[^a-zA-Z0-9_-]/g, '_')}.vcf`);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return;
+  }
+
   const lines = [
     'BEGIN:VCARD',
     'VERSION:3.0',

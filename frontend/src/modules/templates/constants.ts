@@ -108,9 +108,9 @@ export interface StandardTemplateDefinition {
   slug: string;
   name: string;
   description: string;
-  category: 'luxury' | 'minimal' | 'corporate' | 'creative' | 'business';
-  templateType: 'PERSONAL' | 'BUSINESS';
-  supportedProfileTypes: ('personal' | 'business')[];
+  category: 'luxury' | 'minimal' | 'corporate' | 'creative' | 'business' | 'company';
+  templateType: 'PERSONAL' | 'BUSINESS' | 'COMPANY';
+  supportedProfileTypes: ('personal' | 'business' | 'company')[];
   thumbnailUrl: string;
   premiumTier: 'nano' | 'micro' | 'mini' | 'max';
   requiredPlanId?: 'nano' | 'micro' | 'mini' | 'max';
@@ -221,6 +221,34 @@ export const STANDARD_TEMPLATES: StandardTemplateDefinition[] = [
     requiredPlanId: 'micro',
     features: ['Asymmetric & Lime Accent', 'Syne + Work Sans', 'Portfolio & Ventures', 'Direct Coordinates & UPI QR'],
     defaultColors: { primary: '#A3E635', background: '#09090B', surface: '#18181B', text: '#FAFAFA' },
+  },
+  {
+    id: 'company-meridian',
+    slug: 'company-meridian',
+    name: 'Meridian',
+    description: 'Corporate Navy · Boardroom precision in off-white, deep navy, and steel.',
+    category: 'company',
+    templateType: 'COMPANY',
+    supportedProfileTypes: ['company'],
+    thumbnailUrl: 'https://res.cloudinary.com/dhydmxcq2/image/upload/v1797322268/taptch/templates/company-meridian-thumb.svg',
+    premiumTier: 'nano',
+    requiredPlanId: 'nano',
+    features: ['Department Directory', 'Key People & Positions', 'Live Asia/Kolkata Hours', 'Company vCard 3.0'],
+    defaultColors: { primary: '#202C3F', background: '#F3F4F6', surface: '#FFFFFF', text: '#202C3F' },
+  },
+  {
+    id: 'company-ironwood',
+    slug: 'company-ironwood',
+    name: 'Ironwood',
+    description: 'Heritage Forest · Grounded editorial layout in warm stone, forest green, and sage.',
+    category: 'company',
+    templateType: 'COMPANY',
+    supportedProfileTypes: ['company'],
+    thumbnailUrl: 'https://res.cloudinary.com/dhydmxcq2/image/upload/v1797322268/taptch/templates/company-ironwood-thumb.svg',
+    premiumTier: 'nano',
+    requiredPlanId: 'nano',
+    features: ['Fraunces + Plus Jakarta Sans', 'Department Directory', 'Key People & Positions', 'Company vCard 3.0'],
+    defaultColors: { primary: '#1F3A2E', background: '#EDECE8', surface: '#FFFFFF', text: '#161616' },
   },
   {
     id: 'indigo-banner',

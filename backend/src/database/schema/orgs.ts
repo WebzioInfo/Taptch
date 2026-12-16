@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, varchar } from 'drizzle-orm/pg-core';
+import { boolean, integer, pgTable, text, timestamp, varchar } from 'drizzle-orm/pg-core';
 import { organizations, users } from './auth';
 import { profiles } from './profiles';
 
@@ -34,6 +34,8 @@ export const teamMembers = pgTable('team_members', {
   }),
   nfcCardId: varchar('nfc_card_id', { length: 64 }),
   status: varchar('status', { length: 32 }).notNull().default('ACTIVE'),
+  showOnCompanyProfile: boolean('show_on_company_profile').notNull().default(true),
+  sortOrder: integer('sort_order').notNull().default(0),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });

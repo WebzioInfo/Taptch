@@ -6,6 +6,7 @@ import {
   downloadBusinessVCard,
 } from './businessProfileUtils';
 import { CorporateBlueVenturesRow } from './CorporateBlueVenturesRow';
+import { CompanyDirectorySection } from './CompanyDirectorySection';
 
 export const CorporateBlueTemplate: React.FC<{ profile: ProfileRenderData }> = ({ profile }) => {
   const d = normalizeBusinessProfile(profile);
@@ -230,6 +231,12 @@ export const CorporateBlueTemplate: React.FC<{ profile: ProfileRenderData }> = (
               </dl>
             </section>
           )}
+
+          <CompanyDirectorySection
+            company={profile.company}
+            theme="corporate-blue"
+            accentColor="#1D4ED8"
+          />
 
           {/* BRANCHES */}
           {d.branches.length > 0 && (

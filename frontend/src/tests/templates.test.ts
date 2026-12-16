@@ -8,8 +8,8 @@ import {
 import { brandConfig, defaultBrandConfig } from '../config/brand';
 
 describe('TAPTCH Templates & Design System', () => {
-    it('should register active templates including 5 personal templates and 3 business-only templates', () => {
-      expect(STANDARD_TEMPLATES.length).toBe(8);
+    it('should register active templates including 5 personal, 3 business-only, and 2 company-only templates', () => {
+      expect(STANDARD_TEMPLATES.length).toBe(10);
       const templateIds = STANDARD_TEMPLATES.map((t) => t.id);
       expect(templateIds).toEqual([
         'cinematic-noir',
@@ -17,6 +17,8 @@ describe('TAPTCH Templates & Design System', () => {
         'corporate-blue',
         'terracotta-craft',
         'obsidian-split',
+        'company-meridian',
+        'company-ironwood',
         'indigo-banner',
         'terracotta-hero',
         'teal-bento',
@@ -53,6 +55,15 @@ describe('TAPTCH Templates & Design System', () => {
         'terracotta-craft',
         'obsidian-split',
       ]);
+
+      const companyTemplates = STANDARD_TEMPLATES.filter(
+        (t) => t.templateType === 'COMPANY' || t.supportedProfileTypes.includes('company')
+      );
+      expect(companyTemplates.map((t) => t.id)).toEqual([
+        'company-meridian',
+        'company-ironwood',
+      ]);
+      expect(companyTemplates.every((t) => t.supportedProfileTypes.length === 1 && t.supportedProfileTypes[0] === 'company')).toBe(true);
     });
 
     it('should provide neutral dummy preview data without any real personal details', () => {

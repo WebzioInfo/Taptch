@@ -29,6 +29,7 @@ import {
   validateAndNormalizeBusinessEmployeeDraft,
   validateBusinessProfileForPublish,
 } from './business-profile-helper';
+import { buildCompanyVCard, fetchLogoBase64Jpeg } from './company-vcard.util';
 import * as crypto from 'crypto';
 
 /**
@@ -678,8 +679,13 @@ export class ProfilesService {
       effectiveProfileType,
     );
 
+    const requestedBusinessSubtype =
+      data.businessProfileType === 'company' || data.profile_type === 'company'
+        ? 'company'
+        : 'business_person';
+
     const empNormalized =
-      effectiveProfileType === 'business'
+      effectiveProfileType === 'business' && requestedBusinessSubtype !== 'company'
         ? validateAndNormalizeBusinessEmployeeDraft(data, true)
         : null;
 
@@ -774,6 +780,7 @@ export class ProfilesService {
               : data.location || null,
           ...(effectiveProfileType === 'business'
             ? {
+              businessProfileType: requestedBusinessSubtype,
               companyId: linkedCompanyId,
               assignedTeamMemberId: empNormalized?.assignedTeamMemberId ?? null,
               designation: empNormalized?.designation ?? null,
@@ -944,9 +951,16 @@ export class ProfilesService {
 
     const isBusiness =
       (data.profileType !== undefined ? data.profileType : existing.profileType) === 'business';
-    const empNormalized = isBusiness
-      ? validateAndNormalizeBusinessEmployeeDraft(data, false)
-      : null;
+    const nextBusinessSubtype =
+      data.businessProfileType === 'company' || data.profile_type === 'company'
+        ? 'company'
+        : data.businessProfileType === 'business_person' || data.profile_type === 'business_person'
+          ? 'business_person'
+          : (existing as any).businessProfileType || 'business_person';
+    const empNormalized =
+      isBusiness && nextBusinessSubtype !== 'company'
+        ? validateAndNormalizeBusinessEmployeeDraft(data, false)
+        : null;
 
     let nextCompanyId = (existing as any).companyId || null;
     if (isBusiness && !nextCompanyId) {
@@ -1035,6 +1049,7 @@ export class ProfilesService {
           customFields: data.customFields !== undefined ? data.customFields : existing.customFields,
           ...(isBusiness
             ? {
+              businessProfileType: nextBusinessSubtype,
               companyId: nextCompanyId,
               ...(empNormalized?.assignedTeamMemberId !== undefined
                 ? { assignedTeamMemberId: empNormalized.assignedTeamMemberId }
@@ -1450,4 +1465,41 @@ return updated;
     status: result.status,
   };
 }
+
+  async getCompanyVCardBySlug(slug: string): Promise<{ filename: string; vcard: string }> {
+    const profile: any = await this.findBySlug(slug);
+    const company: any = profile?.company || {};
+    const companyName = (company.name || profile.displayName || 'Company').trim();
+    const logoBase64Jpeg = await fetchLogoBase64Jpeg(company.logoUrl || profile.avatarUrl);
+
+    const vcard = buildCompanyVCard({
+      companyName,
+      primaryPhone: company.mainPhone || profile.phone,
+      secondaryPhone: company.secondaryPhone,
+      whatsapp: company.whatsapp || profile.whatsapp,
+      generalEmail: company.generalEmail || profile.email,
+      additionalEmails: Array.isArray(company.additionalEmails) ? company.additionalEmails : [],
+      website: company.website || profile.website,
+      address: {
+        street: [company.addressLine1, company.addressLine2].filter(Boolean).join(', ') || company.address || profile.address,
+        city: company.city,
+        state: company.state,
+        zip: company.pincode,
+        country: company.country,
+      },
+      contacts: Array.isArray(company.contacts) ? company.contacts : [],
+      people: Array.isArray(company.people) ? company.people : [],
+      logoBase64Jpeg,
+    });
+
+    const safeFileBase = companyName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'company';
+
+    return {
+      filename: `${safeFileBase}.vcf`,
+      vcard,
+    };
+  }
 }

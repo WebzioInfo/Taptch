@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
-import { and, desc, eq, ilike, isNull, ne, or } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, isNull, ne, or } from 'drizzle-orm';
 import { DatabaseService } from '../../database/database.service';
 import * as schema from '../../database/schema';
 import type { ActorContext } from '../../common/types';
@@ -72,6 +72,7 @@ export class TeamsService {
         profileSlug: schema.profiles.slug,
         profileStatus: schema.profiles.status,
         profileDisplayName: schema.profiles.displayName,
+        profileAvatarUrl: schema.profiles.avatarUrl,
         cardCode: schema.cards.serialNumber,
         cardStatus: schema.cards.status,
         cardMaterial: schema.cards.material,
@@ -81,10 +82,11 @@ export class TeamsService {
       .leftJoin(schema.profiles, eq(schema.teamMembers.profileId, schema.profiles.id))
       .leftJoin(schema.cards, eq(schema.teamMembers.nfcCardId, schema.cards.id))
       .where(and(...conditions))
-      .orderBy(desc(schema.teamMembers.createdAt));
+      .orderBy(asc(schema.teamMembers.sortOrder), asc(schema.teamMembers.createdAt));
 
     const items = rows.map((r) => ({
       ...r.member,
+      avatarUrl: r.profileAvatarUrl ?? null,
       departmentName: r.departmentName ?? null,
       profile: r.member.profileId
         ? {
@@ -92,6 +94,7 @@ export class TeamsService {
             slug: r.profileSlug,
             status: r.profileStatus,
             displayName: r.profileDisplayName,
+            avatarUrl: r.profileAvatarUrl ?? null,
           }
         : null,
       nfcCard: r.member.nfcCardId
@@ -178,6 +181,8 @@ export class TeamsService {
       phone?: string | null;
       employeeId?: string | null;
       profileId?: string | null;
+      showOnCompanyProfile?: boolean;
+      sortOrder?: number;
     },
   ) {
     const { organizationId } = await this.ensureBusinessAccount(actor);
@@ -206,6 +211,8 @@ export class TeamsService {
         employeeId: dto.employeeId?.trim() || null,
         profileId: dto.profileId || null,
         status: 'ACTIVE',
+        showOnCompanyProfile: dto.showOnCompanyProfile ?? true,
+        sortOrder: dto.sortOrder ?? 0,
       })
       .returning();
 
@@ -223,6 +230,8 @@ export class TeamsService {
       departmentName?: string | null;
       phone?: string | null;
       employeeId?: string | null;
+      showOnCompanyProfile?: boolean;
+      sortOrder?: number;
     },
   ) {
     await this.ensureBusinessAccount(actor);
@@ -255,6 +264,11 @@ export class TeamsService {
         phone: dto.phone !== undefined ? dto.phone?.trim() || null : existing.phone,
         employeeId:
           dto.employeeId !== undefined ? dto.employeeId?.trim() || null : existing.employeeId,
+        showOnCompanyProfile:
+          dto.showOnCompanyProfile !== undefined
+            ? dto.showOnCompanyProfile
+            : existing.showOnCompanyProfile,
+        sortOrder: dto.sortOrder !== undefined ? dto.sortOrder : existing.sortOrder,
         updatedAt: new Date(),
       })
       .where(eq(schema.teamMembers.id, memberId))

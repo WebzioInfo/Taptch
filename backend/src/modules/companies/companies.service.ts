@@ -111,10 +111,12 @@ export class CompaniesService {
         branches: [],
         ventures: [],
         catalogueItems: [],
+        contacts: [],
+        people: [],
       };
     }
 
-    const [branches, ventures, catalogueItems] = await Promise.all([
+    const [branches, ventures, catalogueItems, contacts, people] = await Promise.all([
       this.dbService.db
         .select()
         .from(schema.companyBranches)
@@ -148,6 +150,26 @@ export class CompaniesService {
           asc(schema.companyCatalogueItems.sortOrder),
           asc(schema.companyCatalogueItems.createdAt),
         ),
+      this.dbService.db
+        .select()
+        .from(schema.companyContacts)
+        .where(
+          and(
+            eq(schema.companyContacts.companyId, company.id),
+            isNull(schema.companyContacts.deletedAt),
+          ),
+        )
+        .orderBy(asc(schema.companyContacts.sortOrder), asc(schema.companyContacts.createdAt)),
+      this.dbService.db
+        .select()
+        .from(schema.companyPeople)
+        .where(
+          and(
+            eq(schema.companyPeople.companyId, company.id),
+            isNull(schema.companyPeople.deletedAt),
+          ),
+        )
+        .orderBy(asc(schema.companyPeople.sortOrder), asc(schema.companyPeople.createdAt)),
     ]);
 
     return {
@@ -155,6 +177,8 @@ export class CompaniesService {
       branches,
       ventures,
       catalogueItems,
+      contacts,
+      people,
     };
   }
 
@@ -189,8 +213,32 @@ export class CompaniesService {
     const phoneRes = normalizePhoneToE164(body.mainPhone);
     if (!phoneRes.ok) errors.push({ field: 'mainPhone', message: phoneRes.message });
 
+    const secondaryPhoneRes = normalizePhoneToE164(body.secondaryPhone);
+    if (!secondaryPhoneRes.ok) errors.push({ field: 'secondaryPhone', message: secondaryPhoneRes.message });
+
+    const whatsappRes = normalizePhoneToE164(body.whatsapp);
+    if (!whatsappRes.ok) errors.push({ field: 'whatsapp', message: whatsappRes.message });
+
     const emailRes = validateEmailAddress(body.generalEmail);
     if (!emailRes.ok) errors.push({ field: 'generalEmail', message: emailRes.message });
+
+    const additionalEmails: string[] = [];
+    if (body.additionalEmails !== undefined) {
+      if (!Array.isArray(body.additionalEmails)) {
+        errors.push({ field: 'additionalEmails', message: 'Additional emails must be a list.' });
+      } else if (body.additionalEmails.length > 10) {
+        errors.push({ field: 'additionalEmails', message: 'Maximum 10 additional emails allowed.' });
+      } else {
+        body.additionalEmails.forEach((rawEm: unknown, idx: number) => {
+          const emRes = validateEmailAddress(rawEm);
+          if (!emRes.ok) {
+            errors.push({ field: `additionalEmails.${idx}`, message: emRes.message || 'Invalid email.' });
+          } else if (emRes.value) {
+            additionalEmails.push(emRes.value);
+          }
+        });
+      }
+    }
 
     const webRes = normalizeHttpUrl(body.website);
     if (!webRes.ok) errors.push({ field: 'website', message: webRes.message });
@@ -360,6 +408,83 @@ export class CompaniesService {
       }
     }
 
+    let validatedContacts: Array<{
+      id?: string;
+      type: 'department' | 'general';
+      label: string;
+      phone: string;
+      email: string | null;
+      isWhatsapp: boolean;
+      isPublic: boolean;
+    }> | null = null;
+    if (body.contacts !== undefined) {
+      if (!Array.isArray(body.contacts)) {
+        errors.push({ field: 'contacts', message: 'Contacts must be a list.' });
+      } else if (body.contacts.length > 50) {
+        errors.push({ field: 'contacts', message: 'Maximum 50 department contacts allowed.' });
+      } else {
+        validatedContacts = body.contacts.map((c: any, idx: number) => {
+          const cLabel = sanitizeOptionalText(c?.label, `contacts.${idx}.label`, 60, errors, 1);
+          if (!cLabel) errors.push({ field: `contacts.${idx}.label`, message: 'Label is required (1–60 characters).' });
+          const cPhone = normalizePhoneToE164(c?.phone);
+          if (!cPhone.ok || !cPhone.value) {
+            errors.push({ field: `contacts.${idx}.phone`, message: cPhone.ok ? 'Phone number is required.' : (cPhone.message || 'Invalid phone.') });
+          }
+          const cEmail = validateEmailAddress(c?.email);
+          if (!cEmail.ok) errors.push({ field: `contacts.${idx}.email`, message: cEmail.message || 'Invalid email.' });
+          const cType = String(c?.type || 'department').toLowerCase() === 'general' ? 'general' : 'department';
+          return {
+            id: typeof c?.id === 'string' && c.id.trim() ? c.id.trim() : undefined,
+            type: cType,
+            label: cLabel || '',
+            phone: cPhone.ok && cPhone.value ? cPhone.value : '',
+            email: cEmail.ok ? cEmail.value ?? null : null,
+            isWhatsapp: Boolean(c?.isWhatsapp),
+            isPublic: c?.isPublic !== undefined ? Boolean(c.isPublic) : true,
+          };
+        });
+      }
+    }
+
+    let validatedPeople: Array<{
+      id?: string;
+      position: string;
+      name: string;
+      phone: string | null;
+      email: string | null;
+      photoUrl: string | null;
+      isPublic: boolean;
+    }> | null = null;
+    if (body.people !== undefined) {
+      if (!Array.isArray(body.people)) {
+        errors.push({ field: 'people', message: 'People must be a list.' });
+      } else if (body.people.length > 50) {
+        errors.push({ field: 'people', message: 'Maximum 50 key people allowed.' });
+      } else {
+        validatedPeople = body.people.map((p: any, idx: number) => {
+          const pPos = sanitizeOptionalText(p?.position, `people.${idx}.position`, 80, errors, 1);
+          if (!pPos) errors.push({ field: `people.${idx}.position`, message: 'Position is required (1–80 characters).' });
+          const pName = sanitizeOptionalText(p?.name, `people.${idx}.name`, 128, errors, 1);
+          if (!pName) errors.push({ field: `people.${idx}.name`, message: 'Person name is required (1–128 characters).' });
+          const pPhone = normalizePhoneToE164(p?.phone);
+          if (!pPhone.ok) errors.push({ field: `people.${idx}.phone`, message: pPhone.message || 'Invalid phone.' });
+          const pEmail = validateEmailAddress(p?.email);
+          if (!pEmail.ok) errors.push({ field: `people.${idx}.email`, message: pEmail.message || 'Invalid email.' });
+          const pPhoto = normalizeHttpUrl(p?.photoUrl, { requireCloudinary: true });
+          if (!pPhoto.ok) errors.push({ field: `people.${idx}.photoUrl`, message: pPhoto.message || 'Invalid photo URL.' });
+          return {
+            id: typeof p?.id === 'string' && p.id.trim() ? p.id.trim() : undefined,
+            position: pPos || '',
+            name: pName || '',
+            phone: pPhone.ok ? pPhone.value ?? null : null,
+            email: pEmail.ok ? pEmail.value ?? null : null,
+            photoUrl: pPhoto.ok ? pPhoto.value ?? null : null,
+            isPublic: p?.isPublic !== undefined ? Boolean(p.isPublic) : true,
+          };
+        });
+      }
+    }
+
     if (errors.length > 0) {
       throwFieldValidationErrors(errors);
     }
@@ -376,7 +501,23 @@ export class CompaniesService {
       about,
       foundedYear: foundedRes.ok ? foundedRes.value : null,
       mainPhone: phoneRes.ok ? phoneRes.value : null,
+      secondaryPhone:
+        body.secondaryPhone !== undefined
+          ? secondaryPhoneRes.ok
+            ? secondaryPhoneRes.value
+            : null
+          : existing?.secondaryPhone ?? null,
+      whatsapp:
+        body.whatsapp !== undefined
+          ? whatsappRes.ok
+            ? whatsappRes.value
+            : null
+          : existing?.whatsapp ?? null,
       generalEmail: emailRes.ok ? emailRes.value : null,
+      additionalEmails:
+        body.additionalEmails !== undefined
+          ? additionalEmails
+          : existing?.additionalEmails || [],
       website: webRes.ok ? webRes.value : null,
       addressLine1,
       addressLine2,
@@ -457,6 +598,26 @@ export class CompaniesService {
           companyRow.id,
           validatedCatalogue,
           'cci',
+          now,
+        );
+      }
+      if (validatedContacts !== null) {
+        await this.syncChildCollectionInTx(
+          tx,
+          schema.companyContacts,
+          companyRow.id,
+          validatedContacts,
+          'cct',
+          now,
+        );
+      }
+      if (validatedPeople !== null) {
+        await this.syncChildCollectionInTx(
+          tx,
+          schema.companyPeople,
+          companyRow.id,
+          validatedPeople,
+          'cpl',
           now,
         );
       }

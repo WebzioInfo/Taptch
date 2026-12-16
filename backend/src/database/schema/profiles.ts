@@ -75,6 +75,7 @@ export const profiles = pgTable('profiles', {
     .references(() => users.id, { onDelete: 'cascade' }),
   organizationId: text('organization_id').references(() => organizations.id, { onDelete: 'cascade' }),
   profileType: varchar('profile_type', { length: 32 }).notNull().default('personal'), // 'personal' | 'business'
+  businessProfileType: varchar('business_profile_type', { length: 32 }).notNull().default('business_person'), // 'business_person' | 'company'
   displayName: varchar('display_name', { length: 128 }).notNull(),
   headline: varchar('headline', { length: 255 }),
   bio: text('bio'),
@@ -129,6 +130,8 @@ export const profiles = pgTable('profiles', {
     showCompanySocials: boolean;
     showBusinessHours: boolean;
     showGst: boolean;
+    showDepartments?: boolean;
+    showPeople?: boolean;
   }>().notNull().default({
     showAbout: true,
     showBranches: true,
@@ -137,6 +140,8 @@ export const profiles = pgTable('profiles', {
     showCompanySocials: true,
     showBusinessHours: true,
     showGst: true,
+    showDepartments: true,
+    showPeople: true,
   }),
   deletedAt: timestamp('deleted_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),

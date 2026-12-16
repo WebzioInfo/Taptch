@@ -6,6 +6,7 @@ import {
   varchar,
   integer,
   numeric,
+  boolean,
   index,
 } from 'drizzle-orm/pg-core';
 import { users } from './auth';
@@ -30,6 +31,8 @@ export interface ProfileVisibilityConfig {
   showCompanySocials: boolean;
   showBusinessHours: boolean;
   showGst: boolean;
+  showDepartments?: boolean;
+  showPeople?: boolean;
 }
 
 export const DEFAULT_PROFILE_VISIBILITY: ProfileVisibilityConfig = {
@@ -40,6 +43,8 @@ export const DEFAULT_PROFILE_VISIBILITY: ProfileVisibilityConfig = {
   showCompanySocials: true,
   showBusinessHours: true,
   showGst: true,
+  showDepartments: true,
+  showPeople: true,
 };
 
 export const companies = pgTable('companies', {
@@ -57,7 +62,10 @@ export const companies = pgTable('companies', {
   about: text('about'),
   foundedYear: integer('founded_year'),
   mainPhone: varchar('main_phone', { length: 32 }),
+  secondaryPhone: varchar('secondary_phone', { length: 32 }),
+  whatsapp: varchar('whatsapp', { length: 32 }),
   generalEmail: varchar('general_email', { length: 254 }),
+  additionalEmails: jsonb('additional_emails').$type<string[]>().notNull().default([]),
   website: varchar('website', { length: 2048 }),
   addressLine1: varchar('address_line1', { length: 255 }),
   addressLine2: varchar('address_line2', { length: 255 }),
@@ -139,5 +147,53 @@ export const companyCatalogueItems = pgTable(
   },
   (table) => ({
     companyIdIdx: index('idx_company_catalogue_items_company_id').on(table.companyId),
+  }),
+);
+
+export const companyContacts = pgTable(
+  'company_contacts',
+  {
+    id: varchar('id', { length: 64 }).primaryKey(),
+    companyId: varchar('company_id', { length: 64 })
+      .notNull()
+      .references(() => companies.id, { onDelete: 'cascade' }),
+    type: varchar('type', { length: 24 }).notNull().default('department'), // 'department' | 'general'
+    label: varchar('label', { length: 60 }).notNull(),
+    phone: varchar('phone', { length: 32 }).notNull(),
+    email: varchar('email', { length: 254 }),
+    isWhatsapp: boolean('is_whatsapp').notNull().default(false),
+    isPublic: boolean('is_public').notNull().default(true),
+    sortOrder: integer('sort_order').notNull().default(0),
+    deletedAt: timestamp('deleted_at'),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at').notNull().defaultNow(),
+  },
+  (table) => ({
+    companyIdIdx: index('idx_company_contacts_company_id').on(table.companyId),
+    sortOrderIdx: index('idx_company_contacts_sort_order').on(table.companyId, table.sortOrder),
+  }),
+);
+
+export const companyPeople = pgTable(
+  'company_people',
+  {
+    id: varchar('id', { length: 64 }).primaryKey(),
+    companyId: varchar('company_id', { length: 64 })
+      .notNull()
+      .references(() => companies.id, { onDelete: 'cascade' }),
+    position: varchar('position', { length: 80 }).notNull(),
+    name: varchar('name', { length: 128 }).notNull(),
+    phone: varchar('phone', { length: 32 }),
+    email: varchar('email', { length: 254 }),
+    photoUrl: text('photo_url'),
+    isPublic: boolean('is_public').notNull().default(true),
+    sortOrder: integer('sort_order').notNull().default(0),
+    deletedAt: timestamp('deleted_at'),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at').notNull().defaultNow(),
+  },
+  (table) => ({
+    companyIdIdx: index('idx_company_people_company_id').on(table.companyId),
+    sortOrderIdx: index('idx_company_people_sort_order').on(table.companyId, table.sortOrder),
   }),
 );

@@ -60,10 +60,20 @@ export class ApiClient {
         }
       }
       const errorMsg = json.error?.message || `Request failed with status ${response.status}`;
-      const error = new Error(errorMsg) as Error & { statusCode?: number; code?: string };
+      const error = new Error(errorMsg) as Error & {
+        statusCode?: number;
+        code?: string;
+        details?: unknown;
+        errors?: unknown;
+      };
       error.statusCode = response.status;
       const errCode = (json.error as { code?: string } | undefined)?.code || (json as unknown as { code?: string })?.code;
       if (errCode) error.code = errCode;
+      if (json.error && typeof json.error === 'object') {
+        const errObj = json.error as Record<string, unknown>;
+        if (errObj.details !== undefined) error.details = errObj.details;
+        if (errObj.errors !== undefined) error.errors = errObj.errors;
+      }
       throw error;
     }
 

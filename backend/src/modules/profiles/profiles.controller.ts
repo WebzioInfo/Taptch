@@ -24,6 +24,9 @@ import type { ActorContext } from '../../common/types';
 
 const profileMutationSchema = z.object({
   profileType: z.enum(['personal', 'business']).optional(),
+  businessProfileType: z.enum(['business_person', 'company']).optional(),
+  profile_type: z.enum(['business_person', 'company']).optional(),
+  updateCompanyDetailsToo: z.boolean().optional(),
   displayName: z.string().trim().min(1).max(128).optional(),
   slug: z.string().trim().min(2).max(64).optional(),
   headline: z.string().max(255).nullable().optional(),
@@ -115,6 +118,21 @@ export class ProfilesController {
     return profile;
   }
 
+  @Public()
+  @SkipThrottle()
+  @Get('by-slug/:slug/vcard')
+  @ApiOperation({ summary: 'Download Company vCard (.vcf) with exact department and people labels' })
+  async getPublicCompanyVCard(
+    @Param('slug') slug: string,
+    @Res() res: Response,
+  ) {
+    const { filename, vcard } = await this.profilesService.getCompanyVCardBySlug(slug);
+    res.setHeader('Content-Type', 'text/vcard; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    return res.send(vcard);
+  }
+
   @Get(':id')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get profile details for builder studio' })
@@ -200,6 +218,24 @@ export class ProfilesController {
     @Param('id') id: string,
   ) {
     return this.profilesService.remove(actor, id);
+  }
+}
+
+@ApiTags('Public')
+@Controller('api/v1/public')
+export class PublicCompanyVCardController {
+  constructor(private readonly profilesService: ProfilesService) {}
+
+  @Public()
+  @SkipThrottle()
+  @Get('company-profile/:slug/vcard')
+  @ApiOperation({ summary: 'Download Company vCard (.vcf) with exact department and people labels' })
+  async downloadCompanyVCard(@Param('slug') slug: string, @Res() res: Response) {
+    const { filename, vcard } = await this.profilesService.getCompanyVCardBySlug(slug);
+    res.setHeader('Content-Type', 'text/vcard; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    return res.send(vcard);
   }
 }
 

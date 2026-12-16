@@ -35,6 +35,7 @@ interface AdminProfileRow {
   displayName: string;
   avatarUrl: string | null;
   profileType: string;
+  businessProfileType?: 'business_person' | 'company' | string;
   status: string;
   templateId: string;
   createdAt: string;
@@ -129,6 +130,12 @@ export function AdminProfilesPage() {
     queryKey: ['admin-unassigned-cards'],
     queryFn: () => ApiClient.get('/api/v1/admin/cards?assigned=unassigned&pageSize=50'),
     enabled: Boolean(selectedProfile),
+  });
+
+  const detailQuery = useQuery<any>({
+    queryKey: ['admin-profile-detail', selectedProfile?.id],
+    queryFn: () => ApiClient.get<any>(`/api/v1/admin/profiles/${selectedProfile!.id}`),
+    enabled: Boolean(selectedProfile?.id),
   });
 
   const statusMutation = useMutation({
@@ -456,8 +463,21 @@ export function AdminProfilesPage() {
                         </div>
                       </td>
                       <td className="py-4 px-4">
-                        <div className="text-xs font-medium text-[#111111] capitalize">
-                          {p.profileType}
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-medium text-[#111111] capitalize">
+                            {p.profileType}
+                          </span>
+                          {p.profileType === 'business' && (
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                                p.businessProfileType === 'company'
+                                  ? 'bg-[#111111] text-white'
+                                  : 'bg-[#E5E7EB] text-[#111111]'
+                              }`}
+                            >
+                              {p.businessProfileType === 'company' ? 'Company' : 'Person'}
+                            </span>
+                          )}
                         </div>
                         <div className="font-mono text-xs text-[#3B475B] truncate max-w-[140px]">
                           {p.templateId}
@@ -758,6 +778,50 @@ export function AdminProfilesPage() {
                 >
                   Jump to Owner
                 </button>
+
+                {Array.isArray(detailQuery.data?.profile?.companyContacts) &&
+                  detailQuery.data.profile.companyContacts.length > 0 && (
+                    <div className="pt-4 border-t border-[#ECECE8] space-y-2">
+                      <h4 className="text-xs font-medium uppercase tracking-[0.1em] text-[#3B475B]">
+                        Department Contacts ({detailQuery.data.profile.companyContacts.length})
+                      </h4>
+                      <div className="space-y-1.5">
+                        {detailQuery.data.profile.companyContacts.map((c: any, idx: number) => (
+                          <div
+                            key={c.id || idx}
+                            className="flex items-center justify-between gap-2 rounded-lg bg-[#f7f7f5] px-3 py-2 text-xs"
+                          >
+                            <span className="font-medium text-[#111111] truncate">{c.label}</span>
+                            <span className="font-mono text-[#3B475B] shrink-0">{c.phone}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                {Array.isArray(detailQuery.data?.profile?.companyPeople) &&
+                  detailQuery.data.profile.companyPeople.length > 0 && (
+                    <div className="pt-4 border-t border-[#ECECE8] space-y-2">
+                      <h4 className="text-xs font-medium uppercase tracking-[0.1em] text-[#3B475B]">
+                        Key People ({detailQuery.data.profile.companyPeople.length})
+                      </h4>
+                      <div className="space-y-1.5">
+                        {detailQuery.data.profile.companyPeople.map((person: any, idx: number) => (
+                          <div
+                            key={person.id || idx}
+                            className="flex items-center justify-between gap-2 rounded-lg bg-[#f7f7f5] px-3 py-2 text-xs"
+                          >
+                            <span className="font-medium text-[#111111] truncate">
+                              {person.position} — {person.name}
+                            </span>
+                            {person.phone && (
+                              <span className="font-mono text-[#3B475B] shrink-0">{person.phone}</span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
               </div>
 
               {/* Right: Attached NFC Cards */}

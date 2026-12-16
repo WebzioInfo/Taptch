@@ -60,20 +60,20 @@ export function normalizePhoneToE164(
   if (!cleaned) return { ok: true, value: null };
 
   const compact = cleaned.replace(/[\s\-().]/g, '');
-  // Indian 10-digit mobile starting 6-9
-  if (/^[6-9][0-9]{9}$/.test(compact)) {
+  // 10-digit local number (defaults to +91)
+  if (/^[0-9]{10}$/.test(compact)) {
     return { ok: true, value: `+91${compact}` };
   }
-  // Indian 0-prefixed 11-digit starting 0 + [6-9]
-  if (/^0[6-9][0-9]{9}$/.test(compact)) {
+  // 0-prefixed 11-digit local number (defaults to +91)
+  if (/^0[0-9]{10}$/.test(compact)) {
     return { ok: true, value: `+91${compact.slice(1)}` };
   }
-  // Indian 91-prefixed 12-digit without +
-  if (/^91[6-9][0-9]{9}$/.test(compact)) {
+  // 91-prefixed 12-digit without +
+  if (/^91[0-9]{10}$/.test(compact)) {
     return { ok: true, value: `+${compact}` };
   }
-  // +91 followed by 10 digits starting 6-9
-  if (/^\+91[6-9][0-9]{9}$/.test(compact)) {
+  // +91 followed by 10 digits
+  if (/^\+91[0-9]{10}$/.test(compact)) {
     return { ok: true, value: compact };
   }
   // General international E.164: + followed by 8-15 digits (first digit 1-9)

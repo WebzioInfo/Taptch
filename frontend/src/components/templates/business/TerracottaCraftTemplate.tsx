@@ -5,6 +5,7 @@ import {
   getInitials,
   downloadBusinessVCard,
 } from './businessProfileUtils';
+import { CompanyDirectorySection } from './CompanyDirectorySection';
 
 const PORTFOLIO_COLORS = ['#B84A32', '#4F5D3B', '#261B16'];
 
@@ -246,6 +247,12 @@ export const TerracottaCraftTemplate: React.FC<{ profile: ProfileRenderData }> =
             </div>
           </section>
         )}
+
+        <CompanyDirectorySection
+          company={profile.company}
+          theme="terracotta-craft"
+          accentColor="#B84A32"
+        />
 
         {/* BRANCHES */}
         {d.branches.length > 0 && (

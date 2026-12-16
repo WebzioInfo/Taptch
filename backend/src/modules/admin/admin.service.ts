@@ -2394,6 +2394,7 @@ export class AdminService {
         displayName: schema.profiles.displayName,
         avatarUrl: schema.profiles.avatarUrl,
         profileType: schema.profiles.profileType,
+        businessProfileType: schema.profiles.businessProfileType,
         status: schema.profiles.status,
         templateId: schema.profiles.templateId,
         createdAt: schema.profiles.createdAt,
@@ -2510,6 +2511,8 @@ export class AdminService {
         headline: schema.profiles.headline,
         bio: schema.profiles.bio,
         profileType: schema.profiles.profileType,
+        businessProfileType: schema.profiles.businessProfileType,
+        customFields: schema.profiles.customFields,
         status: schema.profiles.status,
         templateId: schema.profiles.templateId,
         socialLinks: schema.profiles.socialLinks,
@@ -2573,6 +2576,52 @@ export class AdminService {
       .orderBy(desc(schema.auditLogs.createdAt))
       .limit(20);
 
+    const companyContactsRows = row.companyId
+      ? await this.dbService.db
+          .select({
+            id: schema.companyContacts.id,
+            type: schema.companyContacts.type,
+            label: schema.companyContacts.label,
+            phone: schema.companyContacts.phone,
+            email: schema.companyContacts.email,
+            isWhatsapp: schema.companyContacts.isWhatsapp,
+            isPublic: schema.companyContacts.isPublic,
+          })
+          .from(schema.companyContacts)
+          .where(
+            and(
+              eq(schema.companyContacts.companyId, row.companyId),
+              isNull(schema.companyContacts.deletedAt),
+            ),
+          )
+          .orderBy(asc(schema.companyContacts.sortOrder), asc(schema.companyContacts.createdAt))
+      : [];
+
+    const companyPeopleRows = row.companyId
+      ? await this.dbService.db
+          .select({
+            id: schema.companyPeople.id,
+            position: schema.companyPeople.position,
+            name: schema.companyPeople.name,
+            phone: schema.companyPeople.phone,
+            email: schema.companyPeople.email,
+            isPublic: schema.companyPeople.isPublic,
+          })
+          .from(schema.companyPeople)
+          .where(
+            and(
+              eq(schema.companyPeople.companyId, row.companyId),
+              isNull(schema.companyPeople.deletedAt),
+            ),
+          )
+          .orderBy(asc(schema.companyPeople.sortOrder), asc(schema.companyPeople.createdAt))
+      : [];
+
+    const cf = (row.customFields && typeof row.customFields === 'object' ? row.customFields : {}) as Record<string, any>;
+    const override = cf.companyOverride && typeof cf.companyOverride === 'object' ? cf.companyOverride : null;
+    const effectiveContacts = Array.isArray(override?.contacts) ? override.contacts : companyContactsRows;
+    const effectivePeople = Array.isArray(override?.people) ? override.people : companyPeopleRows;
+
     return {
       profile: {
         id: row.id,
@@ -2581,12 +2630,15 @@ export class AdminService {
         headline: row.headline,
         bio: row.bio,
         profileType: row.profileType,
+        businessProfileType: row.businessProfileType || 'business_person',
         status: row.status,
         templateId: row.templateId,
         socialLinks: row.socialLinks,
         designation: row.designation || null,
         department: row.department || null,
         companyName: row.companyName || null,
+        companyContacts: effectiveContacts,
+        companyPeople: effectivePeople,
         assignedTeamMember: row.assignedTeamMemberId
           ? {
             id: row.assignedTeamMemberId,

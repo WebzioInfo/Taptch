@@ -1,0 +1,34 @@
+.ironwood-root {
+  --ironwood-primary: #1F3A2E;
+  --ironwood-on-primary: #FFFFFF;
+  --ironwood-secondary: #9DB0A3;
+  --ironwood-on-secondary: #161616;
+  --ironwood-surface: #EDECE8;
+  --ironwood-surface-container: #FFFFFF;
+  --ironwood-surface-low: #E2E0DA;
+  --ironwood-ink: #161616;
+  --ironwood-ink-muted: #4E4E4A;
+  --ironwood-outline: #C8C6BE;
+  --ironwood-outline-variant: #D8D6CE;
+  --ironwood-success-bg: #DCE5DF;
+  --ironwood-font-display: 'Fraunces', Georgia, serif;
+  --ironwood-font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--ironwood-font-body);
+  font-style: normal;
+  background-color: var(--ironwood-surface-low);
+  color: var(--ironwood-ink);
+}
+
+.ironwood-root * {
+  font-style: normal;
+}
+
+.ironwood-display {
+  font-family: var(--ironwood-font-display);
+  font-weight: 400;
+  font-style: normal;
+}
+
+.ironwood-tabular {
+  font-variant-numeric: tabular-nums;
+}

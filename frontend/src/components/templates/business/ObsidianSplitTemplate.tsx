@@ -5,6 +5,7 @@ import {
   getInitials,
   downloadBusinessVCard,
 } from './businessProfileUtils';
+import { CompanyDirectorySection } from './CompanyDirectorySection';
 
 export const ObsidianSplitTemplate: React.FC<{ profile: ProfileRenderData }> = ({ profile }) => {
   const d = normalizeBusinessProfile(profile);
@@ -220,6 +221,11 @@ export const ObsidianSplitTemplate: React.FC<{ profile: ProfileRenderData }> = (
             </dl>
           </section>
         )}
+
+        <CompanyDirectorySection
+          company={profile.company}
+          theme="obsidian-split"
+        />
 
         {/* BRANCHES */}
         {d.branches.length > 0 && (
