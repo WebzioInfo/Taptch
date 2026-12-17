@@ -1,3 +1,4 @@
+import { ResellerLimits } from '../../components/ProfileTools';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -752,6 +753,7 @@ export function AdminUsersPage() {
               </div>
             </div>
 
+            {session?.user?.systemRole === 'super_admin' && <ResellerLimits key={detailData.user.id} userId={detailData.user.id} />}
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-wider text-[#6f6f76]">
                 Profiles ({detailData.profiles.length})

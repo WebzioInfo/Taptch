@@ -4,52 +4,21 @@ import { useQueryClient } from '@tanstack/react-query';
 import { BrandLogo } from '../brand';
 import { useSession, performCompleteLogout } from '../../lib/auth/client';
 import { ProfileDropdown } from '../common/ProfileDropdown';
-
-const NAV_LINKS = [
-  { label: 'NFC Cards', to: '/nfc-cards', num: '01' },
-  { label: 'Features', to: '/features', num: '02' },
-  { label: 'Pricing', to: '/pricing', num: '03' },
-] as const;
+import { NAV_LINKS } from './siteNavigation';
 
 const MOBILE_MENU_ID = 'mobile-notch-menu';
 
-function NotchFlareLeft({
-  className,
-  color,
-}: {
-  className?: string;
-  color: string;
-}) {
+// Overlap the shell by one pixel to avoid gaps at fractional zoom levels.
+function NotchCorners({ top }: { top: string }) {
+  const corner = `pointer-events-none absolute h-[18px] w-[19px] bg-inherit ${top}`;
+  const curve = (side: 'left' | 'right') => ({
+    maskImage: `radial-gradient(circle at bottom ${side}, transparent 17.5px, black 18.5px)`,
+  });
   return (
-    <span
-      aria-hidden="true"
-      className={`pointer-events-none absolute -left-[18px] block h-[18px] w-[18px] overflow-hidden ${className ?? ''}`}
-    >
-      <span
-        className="block h-full w-full rounded-tr-[18px]"
-        style={{ boxShadow: `8px -8px 0 8px ${color}` }}
-      />
-    </span>
-  );
-}
-
-function NotchFlareRight({
-  className,
-  color,
-}: {
-  className?: string;
-  color: string;
-}) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`pointer-events-none absolute -right-[18px] block h-[18px] w-[18px] overflow-hidden ${className ?? ''}`}
-    >
-      <span
-        className="block h-full w-full rounded-tl-[18px]"
-        style={{ boxShadow: `-8px -8px 0 8px ${color}` }}
-      />
-    </span>
+    <>
+      <span aria-hidden="true" className={`${corner} -left-[18px]`} style={curve('left')} />
+      <span aria-hidden="true" className={`${corner} -right-[18px]`} style={curve('right')} />
+    </>
   );
 }
 
@@ -284,7 +253,6 @@ export function SiteNavbar() {
 
   const isHomeFramed = location.pathname === '/' && atTopOfPage && inverted;
   const flareTopClass = isHomeFramed ? 'top-[7px] sm:top-[11px] lg:top-[13px]' : 'top-0';
-  const flareFillColor = isHomeFramed ? '#FFFFFF' : inverted ? '#F3F4F6' : '#202C3F';
 
   // Palette-strict theme classes (#202C3F, #F3F4F6/#FFFFFF, #A4AFC2)
   const shellColorClass = isHomeFramed
@@ -292,7 +260,6 @@ export function SiteNavbar() {
     : inverted
       ? 'bg-[#F3F4F6] text-[#202C3F]'
       : 'bg-[#202C3F] text-[#F3F4F6]';
-  const flareColorClass = inverted ? 'text-[#F3F4F6]' : 'text-[#202C3F]';
   const activeTextClass = inverted ? 'text-[#202C3F]' : 'text-[#F3F4F6]';
   const activeDotClass = inverted ? 'bg-[#202C3F]' : 'bg-[#F3F4F6]';
   const inactiveLinkClass = inverted
@@ -311,7 +278,7 @@ export function SiteNavbar() {
 
   return (
     <>
-      {/* DESKTOP & TABLET NOTCH (>= 768px) — UNCHANGED */}
+      {/* DESKTOP & TABLET NOTCH (>= 768px) */}
       <header
         ref={desktopHeaderRef}
         className="fixed left-1/2 top-0 z-50 hidden -translate-x-1/2 font-['Geist',sans-serif] md:block"
@@ -319,14 +286,7 @@ export function SiteNavbar() {
         <div
           className={`relative inline-flex min-h-[calc(52px+env(safe-area-inset-top))] items-center gap-6 rounded-b-[20px] px-6 pt-[env(safe-area-inset-top)] transition-colors duration-200 motion-reduce:transition-none ${shellColorClass}`}
         >
-          <NotchFlareLeft
-            color={flareFillColor}
-            className={`${flareTopClass} transition-colors duration-200 motion-reduce:transition-none ${flareColorClass}`}
-          />
-          <NotchFlareRight
-            color={flareFillColor}
-            className={`${flareTopClass} transition-colors duration-200 motion-reduce:transition-none ${flareColorClass}`}
-          />
+          <NotchCorners top={flareTopClass} />
 
           <Link
             to="/"
@@ -435,14 +395,7 @@ export function SiteNavbar() {
               : 'w-[248px] rounded-b-[18px] duration-[260ms]'
           } ${shellColorClass}`}
         >
-          <NotchFlareLeft
-            color={flareFillColor}
-            className={`${flareTopClass} transition-colors duration-200 motion-reduce:transition-none ${flareColorClass}`}
-          />
-          <NotchFlareRight
-            color={flareFillColor}
-            className={`${flareTopClass} transition-colors duration-200 motion-reduce:transition-none ${flareColorClass}`}
-          />
+          <NotchCorners top={flareTopClass} />
 
           {/* TOP ROW (52px high — identical height in closed & open states) */}
           <div
@@ -595,6 +548,7 @@ export function SiteNavbar() {
                                 )}
                               </span>
                               <span
+                                aria-hidden="true"
                                 className={`font-['Geist_Mono',monospace] text-[12px] font-medium leading-[16px] tracking-[1.4px] ${
                                   active ? activeTextClass : inactiveLinkClass
                                 }`}

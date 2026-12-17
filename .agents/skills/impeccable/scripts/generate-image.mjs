@@ -4,22 +4,15 @@
  * user's own OpenAI key when the harness has no native image generation.
  *
  * context.mjs reports availability (it checks OPENAI_API_KEY); harness-native
- * generation always wins when present. This uses gpt-image-2 and spends the
- * user's API credit (roughly $0.05-0.25 per image at default quality), so the
- * skill states that before the first call in a session.
- *
- *   node generate-image.mjs --prompt "..." --out mock.png [--size 1536x1024] [--quality medium]
- *   node generate-image.mjs --prompt-file prompt.txt --out mock.png
+ * generation always wins when present. Live calls spend the user's API credit.
+ * Use --offline for zero-cost synthetic output. See ../IMAGE_GENERATION.md.
  */
 import fs from 'node:fs';
 import zlib from 'node:zlib';
-
-function arg(name, fallback = null) {
-  const i = process.argv.indexOf(`--${name}`);
-  if (i === -1) return fallback;
-  const v = process.argv[i + 1];
-  return v && !v.startsWith('--') ? v : fallback;
-}
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { configure, render } from './image-request.mjs';
 
 // ---------------------------------------------------------------------------
 // Fake mode (IMPECCABLE_IMAGE_GEN_FAKE=1)
@@ -175,66 +168,56 @@ function pngFake(prompt, [w, h]) {
   ]);
 }
 
-function parseSize(sizeStr) {
-  const m = String(sizeStr).match(/^(\d+)x(\d+)$/);
-  if (!m) return [1536, 1024];
-  return [Number(m[1]), Number(m[2])];
-}
-
-if (process.env.IMPECCABLE_IMAGE_GEN_FAKE) {
-  const fakePromptFile = arg('prompt-file');
-  const fakePrompt = fakePromptFile ? fs.readFileSync(fakePromptFile, 'utf8') : arg('prompt');
-  const fakeOut = arg('out');
-  if (!fakePrompt || !fakeOut) {
-    console.error('generate-image: --prompt (or --prompt-file) and --out are required.');
-    process.exit(1);
+async function main() {
+  const { body, out, offline, privateMode, template, version, dims } = configure(process.argv.slice(2));
+  const { prompt, ...settings } = body;
+  const start = performance.now();
+  const stats = {
+    createdAt: new Date().toISOString(), ...settings, template, version,
+    mode: offline ? 'offline' : 'api', attempts: 0, success: false,
+    estimatedUsd: offline ? 0 : null,
+  };
+  const log = path.resolve(process.env.IMPECCABLE_IMAGE_LOG || '.impeccable/image-usage.jsonl');
+  if ([out, out + '.json'].some(file => path.resolve(file) === log)) throw new Error('Invalid log location.');
+  fs.mkdirSync(path.dirname(log), { recursive: true });
+  const fd = fs.openSync(log, 'a', 0o600);
+  try {
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    let bytes;
+    if (offline) {
+      const synthetic = privateMode ? 'Private synthetic preview' : prompt;
+      bytes = out.endsWith('.svg') ? Buffer.from(svgFake(synthetic, dims)) : pngFake(synthetic, dims);
+    } else {
+      if (!process.env.OPENAI_API_KEY) throw new Error('Missing OPENAI_API_KEY. Use --offline for local testing.');
+      bytes = await render(body, process.env.OPENAI_API_KEY, stats);
+    }
+    fs.writeFileSync(out, bytes);
+    if (!offline && !privateMode) {
+      const embed = fileURLToPath(new URL('./embed-prompt.mjs', import.meta.url));
+      const result = spawnSync(process.execPath, [embed, out, '--prompt', prompt], { stdio: 'ignore' });
+      if (result.status !== 0) console.warn('Prompt embedding unavailable. See the sidecar.');
+    }
+    const metadata = { ...settings, template, version, createdAt: stats.createdAt, mode: stats.mode, tool: 'generate-image.mjs' };
+    if (!privateMode) metadata.prompt = prompt;
+    fs.writeFileSync(out + '.json', JSON.stringify(metadata, null, 2), { mode: 0o600 });
+    stats.success = true;
+    const cost = stats.estimatedUsd === null ? 'cost unknown' : 'estimated $' + stats.estimatedUsd.toFixed(6);
+    console.log('IMAGE: ' + out + ' (' + body.size + ', ' + body.model + ', ' +
+      (offline ? 'fake synthetic comp, $0.00, no API call' : cost) + ')');
+  } catch (error) {
+    stats.error = error.name;
+    throw error;
+  } finally {
+    stats.durationMs = Math.round(performance.now() - start);
+    try {
+      fs.writeSync(fd, JSON.stringify(stats) + '\n');
+    } finally {
+      fs.closeSync(fd);
+    }
   }
-  const dims = parseSize(arg('size', '1536x1024'));
-  const bytes = fakeOut.endsWith('.svg')
-    ? Buffer.from(svgFake(fakePrompt, dims), 'utf8')
-    : pngFake(fakePrompt, dims);
-  fs.writeFileSync(fakeOut, bytes);
-  console.log(`IMAGE: ${fakeOut} (${dims[0]}x${dims[1]}, fake synthetic comp, $0.00, no API call)`);
-  process.exit(0);
 }
 
-const key = process.env.OPENAI_API_KEY;
-if (!key) {
-  console.error('generate-image: OPENAI_API_KEY is not set; use the harness-native image tool instead.');
-  process.exit(1);
-}
-const promptFile = arg('prompt-file');
-const prompt = promptFile ? fs.readFileSync(promptFile, 'utf8') : arg('prompt');
-const out = arg('out');
-if (!prompt || !out) {
-  console.error('generate-image: --prompt (or --prompt-file) and --out are required.');
-  process.exit(1);
-}
-const size = arg('size', '1536x1024');
-const quality = arg('quality', 'medium');
-
-const response = await fetch('https://api.openai.com/v1/images/generations', {
-  method: 'POST',
-  headers: { Authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-  body: JSON.stringify({ model: 'gpt-image-2', prompt, size, quality, n: 1 }),
+main().catch(error => {
+  console.error('generate-image:', error.message);
+  process.exitCode = 1;
 });
-if (!response.ok) {
-  console.error(`generate-image: API error ${response.status}: ${(await response.text()).slice(0, 300)}`);
-  process.exit(1);
-}
-const json = await response.json();
-const b64 = json?.data?.[0]?.b64_json;
-if (!b64) {
-  console.error('generate-image: no image in response');
-  process.exit(1);
-}
-fs.writeFileSync(out, Buffer.from(b64, 'base64'));
-// The prompt travels with the asset: embedded in the file itself (EXIF-class
-// metadata via embed-prompt.mjs) so intent survives copies across harnesses,
-// plus a sidecar for anything that indexes rather than opens the image.
-try {
-  const { spawnSync } = await import('node:child_process');
-  spawnSync(process.execPath, [new URL('./embed-prompt.mjs', import.meta.url).pathname, out, '--prompt', prompt], { stdio: 'ignore' });
-  fs.writeFileSync(`${out}.json`, JSON.stringify({ prompt, createdAt: new Date().toISOString(), tool: 'generate-image.mjs', model: 'gpt-image-2' }, null, 2));
-} catch { /* embedding is best-effort */ }
-console.log(`IMAGE: ${out} (${size}, ${quality}, gpt-image-2, billed to your OpenAI key); prompt embedded + sidecar at ${out}.json`);

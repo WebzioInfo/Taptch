@@ -1,10 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import * as crypto from 'crypto';
 import {
   BadRequestException,
   ForbiddenException,
   NotFoundException,
-  ServiceUnavailableException,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { UploadsService } from '../modules/uploads/uploads.service';
 import { OrdersService } from '../modules/orders/orders.service';
@@ -14,6 +14,16 @@ import { AuthService } from '../modules/auth/auth.service';
 import { ProfilesService } from '../modules/profiles/profiles.service';
 import * as schema from '../database/schema';
 import type { ActorContext } from '../common/types';
+
+// [MOCK] Only replace the network client. Keep signature and amount validation real.
+vi.mock('../modules/orders/razorpay.client', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../modules/orders/razorpay.client')>(),
+  createRazorpayClient: () => ({
+    payments: { fetch: async () => ({
+      order_id: 'order_rzp_1', amount: 186800, currency: 'INR', status: 'captured',
+    }) },
+  }),
+}));
 
 describe('Phase 0 Security & Data Integrity Verification', () => {
   const ownerActor: ActorContext = {
@@ -127,6 +137,7 @@ describe('Phase 0 Security & Data Integrity Verification', () => {
                   }
                   return {
                     limit: async () => {
+                      if (table === schema.payments) return [{ gatewayOrderId: "order_rzp_1" }];
                       if (table === schema.orders) return orderRow ? [orderRow] : [];
                       return [];
                     },
@@ -159,6 +170,13 @@ describe('Phase 0 Security & Data Integrity Verification', () => {
       };
     }
 
+    beforeEach(() => {
+      vi.stubEnv('RAZORPAY_KEY_ID', 'rzp_test_fixture');
+      vi.stubEnv('RAZORPAY_MODE', 'test');
+      vi.stubEnv('RAZORPAY_KEY_SECRET', 'rzp_test_secret_123');
+    });
+    afterEach(() => vi.unstubAllEnvs());
+
     it('verifies valid Razorpay HMAC signature and allocates 128-bit NFC token', async () => {
       process.env.RAZORPAY_KEY_SECRET = 'rzp_test_secret_123';
       const rzpOrderId = 'order_rzp_1';
@@ -190,6 +208,17 @@ describe('Phase 0 Security & Data Integrity Verification', () => {
       expect(allocatedTokens[0]).toMatch(/^[a-f0-9]{32}$/);
     });
 
+    it('rejects a checkout created for a different order before fetching payment', async () => {
+      const { service } = makeOrdersService({
+        id: 'ord_1', userId: ownerActor.userId, orderStatus: 'PAYMENT_PENDING',
+        paymentStatus: 'PENDING', totalAmount: 1868,
+      });
+      await expect(service.verifyPayment('ord_1', ownerActor, {
+        paymentMethod: 'razorpay', razorpay_order_id: 'other_order',
+        razorpay_payment_id: 'pay_1', razorpay_signature: 'invalid_sig',
+      })).rejects.toThrow('does not match the stored order');
+    });
+
     it('rejects invalid or missing Razorpay signature and missing secret', async () => {
       process.env.RAZORPAY_KEY_SECRET = 'rzp_test_secret_123';
       const { service } = makeOrdersService({
@@ -203,7 +232,7 @@ describe('Phase 0 Security & Data Integrity Verification', () => {
       await expect(
         service.verifyPayment('ord_1', ownerActor, {
           paymentMethod: 'razorpay',
-          razorpay_order_id: 'order_1',
+          razorpay_order_id: 'order_rzp_1',
           razorpay_payment_id: 'pay_1',
           razorpay_signature: 'invalid_sig',
         }),
@@ -220,11 +249,11 @@ describe('Phase 0 Security & Data Integrity Verification', () => {
       await expect(
         service.verifyPayment('ord_1', ownerActor, {
           paymentMethod: 'razorpay',
-          razorpay_order_id: 'order_1',
+          razorpay_order_id: 'order_rzp_1',
           razorpay_payment_id: 'pay_1',
           razorpay_signature: 'abc',
         }),
-      ).rejects.toThrow(ServiceUnavailableException);
+      ).rejects.toThrow(InternalServerErrorException);
     });
 
     it('rejects cancelled or refunded orders and handles repeated PAID calls idempotently', async () => {

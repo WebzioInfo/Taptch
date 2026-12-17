@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Post, Put, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { AuthGuard } from '../../common/guards/auth.guard';
 import { RolesGuard, Roles } from '../../common/guards/roles.guard';
 import { PermissionsGuard, RequirePermissions } from '../../common/guards/permissions.guard';

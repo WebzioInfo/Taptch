@@ -20,6 +20,7 @@ export interface TemplatePreviewModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialTemplateId: string;
+  demoProfile?: ProfileRenderData;
   customerProfile?: ProfileRenderData | null;
   onSelectTemplate?: (templateId: string) => Promise<void> | void;
   isAuthenticated?: boolean;
@@ -29,6 +30,7 @@ export function TemplatePreviewModal({
   isOpen,
   onClose,
   initialTemplateId,
+  demoProfile,
   customerProfile,
   onSelectTemplate,
   isAuthenticated = false,
@@ -88,6 +90,8 @@ export function TemplatePreviewModal({
         ? customerProfile.catalogue
         : [],
     };
+  } else if (demoProfile) {
+    renderData = demoProfile;
   } else if (activeTemplate.id === 'cinematic-noir') {
     renderData = {
       id: 'preview-cinematic-noir',
@@ -121,7 +125,7 @@ export function TemplatePreviewModal({
   }
 
   const handleApplyTemplate = async () => {
-    if (!isAuthenticated && !customerProfile) {
+    if (!isAuthenticated && !customerProfile && !demoProfile) {
       navigate(`/register?template=${encodeURIComponent(selectedTemplateId)}`);
       return;
     }
@@ -154,6 +158,7 @@ export function TemplatePreviewModal({
           <Button
             variant="ghost"
             size="sm"
+            aria-label="Back to templates"
             onClick={onClose}
             className="text-neutral-400 hover:text-white gap-1.5 text-xs h-8 px-2"
           >

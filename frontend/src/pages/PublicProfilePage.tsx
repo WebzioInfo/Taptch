@@ -85,6 +85,7 @@ export function PublicProfilePage({ slugOverride }: PublicProfilePageProps = {})
       website: profile.website,
       address: profile.address,
       location: profile.location || profile.address,
+      businessProfileType: profile.businessProfileType,
       profileType: profile.profileType || 'personal',
       company: profile.company || null,
       visibility: profile.visibility || null,

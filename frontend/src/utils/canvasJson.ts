@@ -46,7 +46,7 @@ export function normalizeLiveTextStyle(obj: any): void {
   if (!obj) return;
 
   const type = (obj.type || '').toLowerCase();
-  if (type === 'text' || type === 'i-text' || type === 'textbox') {
+  if (type === 'text' || type === 'i-text' || type === 'itext' || type === 'textbox') {
     if (!obj.styles || typeof obj.styles !== 'object') {
       obj.styles = {};
     }
@@ -69,7 +69,7 @@ export function normalizeJsonTextStyle(obj: any): void {
   if (!obj) return;
 
   const type = (obj.type || '').toLowerCase();
-  if (type === 'text' || type === 'i-text' || type === 'textbox') {
+  if (type === 'text' || type === 'i-text' || type === 'itext' || type === 'textbox') {
     if (!obj.styles || typeof obj.styles !== 'object') {
       obj.styles = [];
     }
@@ -98,7 +98,7 @@ export function safeSerializeCanvas(canvas: any): string {
       normalizeLiveTextStyle(obj);
     }
 
-    const json = canvas.toJSON(CUSTOM_FABRIC_PROPS);
+    const json = canvas.toObject(CUSTOM_FABRIC_PROPS);
     return JSON.stringify(json);
   } catch (err) {
     console.warn('[safeSerializeCanvas] Full canvas serialization failed, executing per-object fallback:', err);
@@ -198,4 +198,3 @@ export function safeParseCanvasJson(raw: string | object | null | undefined): Pa
     data: parsed,
   };
 }
-

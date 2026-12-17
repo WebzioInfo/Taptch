@@ -1,6 +1,6 @@
 import { BadRequestException, Body, Controller, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { Public } from '../../common/decorators/public.decorator';
 import { parseWithZod } from '../../common/validation/zod-validate';
 import { CouponsService } from './coupons.service';

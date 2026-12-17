@@ -85,14 +85,6 @@ describe('Stitch Landing Page Redesign (HomePage)', () => {
     expect(headerText).not.toContain('Profile Templates');
     expect(headerText).not.toContain('Order NFC Card');
 
-    // SiteNavbar has only 3 primary nav links
-    const navLinks = Array.from(container.querySelectorAll('header nav[aria-label="Main"] a'));
-    expect(navLinks.map((a) => [a.textContent?.trim(), a.getAttribute('href')])).toEqual([
-      ['NFC Cards', '/nfc-cards'],
-      ['Features', '/#features'],
-      ['Pricing', '/pricing'],
-    ]);
-
     const links = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'));
     expect(links).toContain('/nfc-cards');
     expect(links).toContain('/templates');
@@ -100,6 +92,32 @@ describe('Stitch Landing Page Redesign (HomePage)', () => {
     expect(links).toContain('/login');
     expect(links).toContain('/register');
     expect(links).toContain('/support');
+  });
+
+  it('shows the same public links in desktop, mobile and footer navigation', async () => {
+    renderHome('/');
+    await flush();
+    const expected = [
+      ['Shop Cards', '/nfc-cards'],
+      ['Benefits', '/benefits'],
+      ['Plans', '/pricing'],
+    ];
+    for (const label of ['Primary', 'Mobile navigation']) {
+      if (label === 'Mobile navigation') {
+        act(() => {
+          container.querySelector<HTMLButtonElement>('header button[aria-label="Open menu"]')?.click();
+        });
+        await flush();
+      }
+      const links = Array.from(container.querySelectorAll('nav[aria-label="' + label + '"] a'));
+      expect(links.map(a => [a.firstElementChild?.textContent?.trim(), a.getAttribute('href')])).toEqual(expected);
+      if (label === 'Mobile navigation') {
+        expect(links.map(a => a.lastElementChild?.textContent?.trim())).toEqual(['01', '02', '03']);
+      }
+    }
+    for (const [label, href] of expected) {
+      expect(container.querySelector('footer a[href="' + href + '"]')?.textContent?.trim()).toBe(label);
+    }
   });
 
   it('supports SiteNavbar mobile menu toggle', async () => {

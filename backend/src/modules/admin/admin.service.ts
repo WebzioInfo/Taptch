@@ -4478,6 +4478,29 @@ export class AdminService {
       };
     }
 
+  async resellerLimit(userId: string) {
+    const [row] = await this.dbService.db.select({
+      quota: sql<number>`quota`, used: sql<number>`used`, expiresAt: sql<string>`expires_at`,
+      enabled: sql<boolean>`enabled`,
+      status: sql<string>`case when not enabled then 'paused' when expires_at <= now() then 'expired'
+        when used >= quota then 'exhausted' when expires_at <= now() + interval '7 days'
+        or used >= quota * 0.9 then 'warning' else 'active' end`,
+    }).from(schema.resellerLimits).where(sql`user_id = ${userId}`);
+    return row ?? { status: 'unassigned' };
+  }
+
+  async saveResellerLimit(userId: string, actor: ActorContext,
+    input: { quota: number; expiresAt: string; enabled: boolean; reset?: boolean }) {
+    await this.dbService.db.execute(sql`
+      INSERT INTO reseller_limits(user_id,quota,expires_at,enabled,updated_by)
+      VALUES (${userId},${input.quota},${input.expiresAt},${input.enabled},${actor.userId})
+      ON CONFLICT (user_id) DO UPDATE SET quota = excluded.quota, expires_at = excluded.expires_at,
+        enabled = excluded.enabled, updated_by = excluded.updated_by, updated_at = now(),
+        used = CASE WHEN ${input.reset === true} THEN 0 ELSE reseller_limits.used END
+    `);
+    return this.resellerLimit(userId);
+  }
+
   async getAnalyticsOverview() {
       const [orderAgg] = await this.dbService.db
         .select({

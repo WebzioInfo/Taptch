@@ -118,12 +118,12 @@ export interface EmployeePreviewInput {
   showUpi?: boolean;
   templateId?: string;
   themeConfig?: Record<string, unknown> | null;
-  visibility?: Partial<BusinessVisibilityFlags> | null;
+  visibility?: Record<string, boolean | string[] | undefined> | null;
   isEmbedded?: boolean;
 }
 
 export function normalizeBusinessVisibility(
-  raw?: Partial<BusinessVisibilityFlags> | null,
+  raw?: Record<string, boolean | string[] | undefined> | null,
 ): BusinessVisibilityFlags {
   return {
     showAbout: raw?.showAbout !== false,
@@ -149,11 +149,18 @@ export function composeBusinessProfileRenderData(
   const vis = normalizeBusinessVisibility(employee.visibility);
   const isCompanyMode = employee.businessProfileType === 'company';
   const comp = companyDetails?.company || null;
-  const branches = companyDetails?.branches || [];
-  const ventures = companyDetails?.ventures || [];
+  // Apply the same per-entry visibility settings as the published profile.
+  const visible = (key: string) => {
+    const ids = employee.visibility?.[key];
+    const hidden = new Set(Array.isArray(ids) ? ids : []);
+    return (entry: { id?: string; isPublic?: boolean }) =>
+      entry && entry.isPublic !== false && (!entry.id || !hidden.has(entry.id));
+  };
+  const branches = (companyDetails?.branches || []).filter(visible('hiddenBranchIds'));
+  const ventures = (companyDetails?.ventures || []).filter(visible('hiddenVentureIds'));
   const catalogueItems = companyDetails?.catalogueItems || [];
-  const rawContacts = (companyDetails?.contacts || []).filter((c) => c && c.isPublic !== false);
-  const rawPeople = (companyDetails?.people || []).filter((p) => p && p.isPublic !== false);
+  const rawContacts = (companyDetails?.contacts || []).filter(visible('hiddenContactIds'));
+  const rawPeople = (companyDetails?.people || []).filter(visible('hiddenPersonIds'));
 
   const companyAddress =
     comp?.address?.trim() ||

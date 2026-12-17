@@ -275,7 +275,7 @@ describe('OrdersService — Complete Ordering, Preservation & Payment Verificati
             select: vi.fn().mockReturnValue({
               from: vi.fn().mockReturnValue({
                 where: vi.fn().mockReturnValue({
-                  limit: vi.fn().mockResolvedValue([mockOrder]),
+                  limit: vi.fn().mockResolvedValueOnce([mockOrder]).mockResolvedValue([{ gatewayOrderId: 'order_test_123' }]),
                 }),
               }),
             }),

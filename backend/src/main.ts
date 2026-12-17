@@ -131,15 +131,17 @@ async function createConfiguredApp() {
   });
 
   // Swagger OpenAPI documentation
-  const config = new DocumentBuilder()
-    .setTitle('TAPTCH API')
-    .setDescription('TAPTCH High-Scale NFC Digital Identity & Dynamic QR API Engine')
-    .setVersion('2.0')
-    .addBearerAuth()
-    .build();
+  if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_API_DOCS === 'true') {
+    const config = new DocumentBuilder()
+      .setTitle('TAPTCH API')
+      .setDescription('TAPTCH High-Scale NFC Digital Identity & Dynamic QR API Engine')
+      .setVersion('2.0')
+      .addBearerAuth()
+      .build();
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document);
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   // Graceful shutdown
   app.enableShutdownHooks();
@@ -177,7 +179,7 @@ async function bootstrap() {
   const { app, logger } = await createConfiguredApp();
   const port = process.env.PORT || process.env.BACKEND_PORT || 4000;
   await app.listen(port);
-  logger.log(`TAPTCH NestJS Backend running on port ${port} (Swagger docs: http://localhost:${port}/api/docs)`);
+  logger.log(`TAPTCH NestJS Backend running on port ${port}`);
 }
 
 if (!process.env.VERCEL && !process.env.VERCEL_ENV) {

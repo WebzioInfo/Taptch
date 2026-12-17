@@ -12,6 +12,7 @@ RUN npm ci
 # Copy source files and configs
 COPY tsconfig*.json vite.config.ts index.html tailwind.config.js postcss.config.js ./
 COPY src ./src
+COPY public ./public
 
 # Environment build arguments
 ARG VITE_API_URL=https://api.taptch.com

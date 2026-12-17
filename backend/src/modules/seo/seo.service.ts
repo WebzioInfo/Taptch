@@ -154,7 +154,7 @@ export class SeoService {
       { loc: `${this.baseUrl}/`, priority: '1.0', changefreq: 'daily' },
       { loc: `${this.baseUrl}/templates`, priority: '0.9', changefreq: 'weekly' },
       { loc: `${this.baseUrl}/pricing`, priority: '0.9', changefreq: 'weekly' },
-      { loc: `${this.baseUrl}/features`, priority: '0.8', changefreq: 'monthly' },
+      { loc: `${this.baseUrl}/benefits`, priority: '0.8', changefreq: 'monthly' },
       { loc: `${this.baseUrl}/contact`, priority: '0.7', changefreq: 'monthly' },
     ];
 
@@ -188,7 +188,7 @@ User-agent: *
 Allow: /
 Allow: /templates
 Allow: /pricing
-Allow: /features
+Allow: /benefits
 Allow: /contact
 
 Disallow: /admin

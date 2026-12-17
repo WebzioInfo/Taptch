@@ -96,7 +96,11 @@ export function compileProfileTemplate(input: CompileTemplateInput): CompileTemp
     }
   }
   if (hasInlineEvent) {
-    warnings.push('Inline event handlers (on*) were detected and stripped.');
+    if (input.strictRejectScripts) {
+      errors.push('Inline event handlers are not permitted in uploaded templates.');
+    } else {
+      warnings.push('Inline event handlers (on*) were detected and stripped.');
+    }
   }
   if (hasJsUri || hasCssExpr) {
     if (input.strictRejectScripts) {

@@ -4,7 +4,7 @@
  * scaling, positioning at center stage, and initial property normalization.
  */
 
-import { fabric } from 'fabric';
+import * as fabric from './fabric';
 import { generateObjectId } from './canvasJson';
 import type { ElementItem } from './elementsData';
 import type { ArtworkItem } from './artworkData';
@@ -22,7 +22,7 @@ export function insertElementToCanvas(
   canvas: fabric.Canvas,
   element: ElementItem,
   options: InsertOptions = {}
-): Promise<fabric.Object | null> {
+): Promise<fabric.FabricObject | null> {
   const cWidth = options.canvasWidth || 1050;
   const cHeight = options.canvasHeight || 600;
   const color = options.themeColor || element.fill || '#D4AF37';
@@ -85,7 +85,8 @@ export function insertElementToCanvas(
       canvas.renderAll();
       resolve(line);
     } else if (element.svg) {
-      fabric.loadSVGFromString(element.svg, (objects, opt) => {
+      fabric.loadSVGFromString(element.svg).then(({objects: nodes, options: opt}) => {
+        const objects = nodes.filter(node => node !== null);
         const group = fabric.util.groupSVGElements(objects, opt);
         group.set({
           left: cWidth / 2 - (group.width || 80) / 2,
@@ -100,7 +101,7 @@ export function insertElementToCanvas(
         canvas.setActiveObject(group);
         canvas.renderAll();
         resolve(group);
-      });
+      }).catch(() => resolve(null));
     } else {
       resolve(null);
     }
@@ -114,7 +115,7 @@ export function insertArtworkToCanvas(
   canvas: fabric.Canvas,
   artwork: ArtworkItem,
   options: InsertOptions = {}
-): Promise<fabric.Object | null> {
+): Promise<fabric.FabricObject | null> {
   const cWidth = options.canvasWidth || 1050;
   const cHeight = options.canvasHeight || 600;
   const color = options.themeColor || artwork.defaultColor || '#D4AF37';
@@ -123,7 +124,8 @@ export function insertArtworkToCanvas(
   const preparedSvg = artwork.svg.replace(/currentColor/g, color);
 
   return new Promise((resolve) => {
-    fabric.loadSVGFromString(preparedSvg, (objects, opt) => {
+    fabric.loadSVGFromString(preparedSvg).then(({objects: nodes, options: opt}) => {
+        const objects = nodes.filter(node => node !== null);
       const group = fabric.util.groupSVGElements(objects, opt);
 
       // Scale to reasonable dimension if oversized
@@ -147,6 +149,6 @@ export function insertArtworkToCanvas(
       canvas.setActiveObject(group);
       canvas.renderAll();
       resolve(group);
-    });
+      }).catch(() => resolve(null));
   });
 }

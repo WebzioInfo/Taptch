@@ -5,7 +5,7 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { fabric } from 'fabric';
+import * as fabric from '../../utils/fabric';
 import { X, RotateCw, Wifi, Check, CreditCard } from 'lucide-react';
 import { useEditorStore } from './useEditorStore';
 import { safeParseCanvasJson, normalizeLiveTextStyle } from '../../utils/canvasJson';
@@ -58,7 +58,7 @@ export const CardMockupPreview: React.FC<CardMockupPreviewProps> = ({
     // 2. Headless StaticCanvas render for the opposite side
     const targetOppositeJson = activeSide === 'front' ? backJson : frontJson;
     if (targetOppositeJson) {
-      ensureFontsForJson(targetOppositeJson).then(() => {
+      ensureFontsForJson(targetOppositeJson).then(async () => {
         try {
           const offEl = document.createElement('canvas');
           const offCanvas = new fabric.StaticCanvas(offEl, {
@@ -68,7 +68,7 @@ export const CardMockupPreview: React.FC<CardMockupPreviewProps> = ({
           });
 
           const parsed = safeParseCanvasJson(targetOppositeJson);
-          offCanvas.loadFromJSON(parsed.data, () => {
+          await offCanvas.loadFromJSON(parsed.data).then(() => {
             const objects = offCanvas.getObjects() || [];
             for (const obj of objects) {
               normalizeLiveTextStyle(obj);

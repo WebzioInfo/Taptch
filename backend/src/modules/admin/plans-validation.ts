@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import type { PlanFeatures, PlanLimits, PlanSettings } from '../../database/schema/plans';
 
 export const DEFAULT_PLAN_LIMITS: PlanLimits = {

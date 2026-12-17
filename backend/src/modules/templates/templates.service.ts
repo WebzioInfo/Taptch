@@ -1,3 +1,4 @@
+import { signatureExample } from './signature-examples';
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { DatabaseService } from '../../database/database.service';
 import { RedisService } from '../../database/redis.service';
@@ -6,13 +7,13 @@ import type { CompiledTemplatePackage } from '../../database/schema/profiles';
 import { and, eq, isNull, or } from 'drizzle-orm';
 
 export const PUBLIC_TEMPLATES_CACHE_KEYS = [
-  'public_templates:all',
-  'public_templates:account:personal',
-  'public_templates:account:business',
-  'public_templates:account:company',
-  'public_templates:type:PERSONAL',
-  'public_templates:type:BUSINESS',
-  'public_templates:type:COMPANY',
+  'public_templates:v2:all',
+  'public_templates:v2:account:personal',
+  'public_templates:v2:account:business',
+  'public_templates:v2:account:company',
+  'public_templates:v2:type:PERSONAL',
+  'public_templates:v2:type:BUSINESS',
+  'public_templates:v2:type:COMPANY',
 ] as const;
 
 export interface TemplateDefinition {
@@ -20,10 +21,11 @@ export interface TemplateDefinition {
   name: string;
   slug: string;
   description: string;
-  category: 'minimal' | 'luxury' | 'creator' | 'corporate' | 'business' | 'company' | 'retail' | 'food' | 'industrial';
+  category: 'minimal' | 'creative' | 'luxury' | 'creator' | 'corporate' | 'business' | 'company' | 'retail' | 'food' | 'industrial';
   templateType: 'PERSONAL' | 'BUSINESS' | 'COMPANY' | 'BOTH';
   supportedProfileTypes: ('personal' | 'business' | 'company')[];
   thumbnailUrl: string;
+  demoProfile?: ReturnType<typeof signatureExample>;
   premiumTier: 'nano' | 'micro' | 'mini' | 'max';
   templateSource?: 'builtin' | 'custom_html';
   version?: number;
@@ -36,6 +38,33 @@ export interface TemplateDefinition {
   };
   features: string[];
 }
+
+export const SIGNATURE_TEMPLATES: TemplateDefinition[] = [
+  { id: 'personal-lumen', slug: 'personal-lumen', name: 'Lumen', category: 'creative',
+    description: 'Portrait-led portfolio with a coral contact bar.', templateType: 'PERSONAL', supportedProfileTypes: ['personal'],
+    thumbnailUrl: '', premiumTier: 'nano', templateSource: 'builtin', version: 1,
+    defaultColors: {"primary":"#ba422b","background":"#fff4e8","surface":"#ffffff","text":"#301d1a"}, features: ["vCard & PDF","WhatsApp enquiries","Catalogue","Gallery","UPI","Booking","QR sharing"] },
+  { id: 'personal-orbit', slug: 'personal-orbit', name: 'Orbit', category: 'minimal',
+    description: 'Midnight digital identity with a round portrait and aqua details.', templateType: 'PERSONAL', supportedProfileTypes: ['personal'],
+    thumbnailUrl: '', premiumTier: 'nano', templateSource: 'builtin', version: 1,
+    defaultColors: {"primary":"#69e0ce","background":"#101c29","surface":"#192d3d","text":"#f1fafe"}, features: ["vCard & PDF","WhatsApp enquiries","Catalogue","Gallery","UPI","Booking","QR sharing"] },
+  { id: 'company-atlas', slug: 'company-atlas', name: 'Atlas', category: 'company',
+    description: 'A cobalt company directory with services and branch locations.', templateType: 'COMPANY', supportedProfileTypes: ['company'],
+    thumbnailUrl: '', premiumTier: 'nano', templateSource: 'builtin', version: 1,
+    defaultColors: {"primary":"#174acb","background":"#eef3ff","surface":"#ffffff","text":"#142541"}, features: ["vCard & PDF","WhatsApp enquiries","Catalogue","Gallery","UPI","Booking","QR sharing","Company details","Team directory"] },
+  { id: 'company-grove', slug: 'company-grove', name: 'Grove', category: 'company',
+    description: 'An editorial storefront with a warm olive palette and product gallery.', templateType: 'COMPANY', supportedProfileTypes: ['company'],
+    thumbnailUrl: '', premiumTier: 'nano', templateSource: 'builtin', version: 1,
+    defaultColors: {"primary":"#4d6026","background":"#f6f3e7","surface":"#fffdf4","text":"#243218"}, features: ["vCard & PDF","WhatsApp enquiries","Catalogue","Gallery","UPI","Booking","QR sharing","Company details","Team directory"] },
+  { id: 'staff-slate', slug: 'staff-slate', name: 'Slate', category: 'corporate',
+    description: 'Professional staff identity with a branded header and direct contacts.', templateType: 'BUSINESS', supportedProfileTypes: ['business'],
+    thumbnailUrl: '', premiumTier: 'nano', templateSource: 'builtin', version: 1,
+    defaultColors: {"primary":"#285484","background":"#eff3f7","surface":"#ffffff","text":"#132a41"}, features: ["vCard & PDF","WhatsApp enquiries","Catalogue","Gallery","UPI","Booking","QR sharing","Company details"] },
+  { id: 'staff-pulse', slug: 'staff-pulse', name: 'Pulse', category: 'minimal',
+    description: 'Compact employee badge with bold citrus accents.', templateType: 'BUSINESS', supportedProfileTypes: ['business'],
+    thumbnailUrl: '', premiumTier: 'nano', templateSource: 'builtin', version: 1,
+    defaultColors: {"primary":"#e8ff61","background":"#202122","surface":"#2c2e30","text":"#f8f9f0"}, features: ["vCard & PDF","WhatsApp enquiries","Catalogue","Gallery","UPI","Booking","QR sharing","Company details"] },
+];
 
 export const SEEDED_TEMPLATES: TemplateDefinition[] = [
   {
@@ -218,6 +247,7 @@ export const SEEDED_TEMPLATES: TemplateDefinition[] = [
       'Inline UPI Payment Tile',
     ],
   },
+  ...SIGNATURE_TEMPLATES.map(t => ({ ...t, demoProfile: signatureExample(t.id) })),
 ];
 
 @Injectable()
@@ -231,9 +261,9 @@ export class TemplatesService {
     accountType?: 'personal' | 'business' | 'company';
     templateType?: 'PERSONAL' | 'BUSINESS' | 'COMPANY';
   }): string {
-    if (filter?.templateType) return `public_templates:type:${filter.templateType}`;
-    if (filter?.accountType) return `public_templates:account:${filter.accountType}`;
-    return 'public_templates:all';
+    if (filter?.templateType) return `public_templates:v2:type:${filter.templateType}`;
+    if (filter?.accountType) return `public_templates:v2:account:${filter.accountType}`;
+    return 'public_templates:v2:all';
   }
 
   async invalidateCache(): Promise<void> {

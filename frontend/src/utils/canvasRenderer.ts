@@ -1,4 +1,4 @@
-import { fabric } from 'fabric';
+import * as fabric from './fabric';
 import { safeParseCanvasJson, normalizeLiveTextStyle } from './canvasJson';
 import { ensureFontsForJson } from '../studio/fonts/fontLoader';
 
@@ -35,8 +35,8 @@ export async function renderSideToPreview(
     });
 
     const parsed = safeParseCanvasJson(str);
-    return new Promise((resolve) => {
-      offCanvas.loadFromJSON(parsed.data, () => {
+    return new Promise<string>((resolve) => {
+      offCanvas.loadFromJSON(parsed.data).then(() => {
         try {
           const objects = offCanvas.getObjects() || [];
           for (const obj of objects) {
@@ -61,6 +61,9 @@ export async function renderSideToPreview(
           } catch (_) {}
           resolve('');
         }
+      }).catch(() => {
+        void offCanvas.dispose();
+        resolve('');
       });
     });
   } catch (err) {

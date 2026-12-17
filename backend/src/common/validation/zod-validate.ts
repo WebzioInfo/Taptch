@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import type { z } from 'zod';
+import type { z } from 'zod/v3';
 
 /**
  * Validates an incoming payload against a Zod schema and throws a NestJS BadRequestException

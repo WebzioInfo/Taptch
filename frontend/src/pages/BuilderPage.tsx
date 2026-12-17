@@ -1,3 +1,5 @@
+import { SignatureFields, type SignatureData } from '../components/builder/SignatureFields';
+import { SIGNATURE_TEMPLATES } from '../modules/templates/constants';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import QRCode from 'qrcode';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
@@ -99,7 +101,9 @@ export function BuilderPage() {
   const [email, setEmail] = useState('');
   const [website, setWebsite] = useState('');
   const [address, setAddress] = useState('');
-  const [templateId, setTemplateId] = useState('cinematic-noir');
+  const initialDesign = isNew && SIGNATURE_TEMPLATES.find(t => t.id === searchParams.get('template') &&
+    t.templateType === (userAccountType === 'personal' ? 'PERSONAL' : initialModeParam === 'company' ? 'COMPANY' : 'BUSINESS'));
+  const [templateId, setTemplateId] = useState(initialDesign ? initialDesign.id : 'cinematic-noir');
   const avatarCropSpec = getTemplateAvatarCropSpec(templateId);
   const [education, setEducation] = useState('');
   const [upiId, setUpiId] = useState('');
@@ -110,9 +114,10 @@ export function BuilderPage() {
   const [showVentures, setShowVentures] = useState(true);
   const [showEducation, setShowEducation] = useState(true);
   const [showUpi, setShowUpi] = useState(true);
+  const [signature, setSignature] = useState<SignatureData>({});
   const [showFooterSlate, setShowFooterSlate] = useState(true);
   const [themeColors, setThemeColors] = useState<Record<string, string>>(() =>
-    getTemplateDefaultThemeConfig('cinematic-noir') as any
+    getTemplateDefaultThemeConfig(templateId) as any
   );
   const [socialLinks, setSocialLinks] = useState<Array<{ platform: string; username?: string; url: string }>>([]);
   const [businesses, setBusinesses] = useState<Array<any>>([]);
@@ -316,7 +321,6 @@ export function BuilderPage() {
         setVisibility({
           showAbout: profile.visibility.showAbout !== false,
           showBranches: profile.visibility.showBranches !== false,
-          showVentures: profile.visibility.showVentures !== false,
           showVentures: nextShowVentures,
           showCatalogue: profile.visibility.showCatalogue !== false,
           showCompanySocials: profile.visibility.showCompanySocials !== false,
@@ -342,6 +346,7 @@ export function BuilderPage() {
         profile.templateId || profile.themeId,
         profile.profileType,
       );
+      setSignature(profile.customFields?.signature || {});
       setTemplateId(loadedTpl);
       if (typeof profile.customFields?.education === 'string') {
         setEducation(profile.customFields.education);
@@ -434,7 +439,7 @@ export function BuilderPage() {
       setProfileType(nextType);
       if (nextType === 'business' && (templateId === 'cinematic-noir' || isCompanyMode)) {
         const defaultBizTpl = isCompanyMode ? 'company-meridian' : 'corporate-blue';
-        if (templateId !== defaultBizTpl && (!isCompanyMode || (templateId !== 'company-meridian' && templateId !== 'company-ironwood'))) {
+        if (templateId !== defaultBizTpl && (!isCompanyMode || !STANDARD_TEMPLATES.some(t => t.id === templateId && t.templateType === 'COMPANY'))) {
           setTemplateId(defaultBizTpl);
           setThemeColors(getTemplateDefaultThemeConfig(defaultBizTpl) as any);
         }
@@ -573,6 +578,7 @@ export function BuilderPage() {
         templateId,
         themeId: templateId,
         customFields: {
+          signature,
           education: education.trim() || undefined,
           upiId: upiId.trim() || undefined,
           upiPayeeName: upiPayeeName.trim() || undefined,
@@ -786,6 +792,7 @@ export function BuilderPage() {
     profileType,
     themeConfig: themeColors,
     customFields: {
+      signature,
       location: address.trim() || undefined,
       education: education.trim() || undefined,
       upiId: upiId.trim() || undefined,
@@ -855,7 +862,6 @@ export function BuilderPage() {
     }
     return companyData?.people || [];
   }, [companyOverridePeople, activeTeamPeople, companyData?.people]);
-}, [companyOverridePeople, companyData?.people]);
 
 const livePreviewData: any =
   profileType === 'business'
@@ -885,7 +891,6 @@ const livePreviewData: any =
           templateId,
           themeConfig: themeColors,
           visibility,
-          visibility: visibility as any,
           isEmbedded: true,
         },
         isCompanyMode
@@ -906,11 +911,11 @@ const livePreviewData: any =
               website: website || companyData?.company?.website,
             },
             contacts: companyOverrideContacts.length > 0 ? companyOverrideContacts : companyData?.contacts,
-            people: companyOverridePeople.length > 0 ? companyOverridePeople : companyData?.people,
             people: effectivePreviewPeople,
           }
           : companyData,
       ),
+      customFields: rawPreviewData.customFields,
       customTemplate: activeCustomTemplate,
     }
     : buildPreviewWithSampleFallback(rawPreviewData, Boolean(id));
@@ -1507,6 +1512,9 @@ return (
               </div>
             )}
 
+            {activeTab === 'theme' && SIGNATURE_TEMPLATES.some(t => t.id === templateId) && (
+              <SignatureFields value={signature} change={setSignature} />
+            )}
             {/* STEP 1: THEME & STYLE */}
             {activeTab === 'theme' && (
               <div className="flex flex-col gap-4">
@@ -1716,8 +1724,6 @@ return (
                       {
                         label: 'Ventures',
                         desc: 'Showcase companies, boards, and studios',
-                        checked: showVentures,
-                        setter: setShowVentures,
                         checked: isCompanyMode ? visibility.showVentures : showVentures,
                         setter: (val: boolean) => {
                           setShowVentures(val);
@@ -2225,7 +2231,6 @@ return (
                         const socialsCount = (companyData?.company?.socialLinks || []).filter((s: any) => s?.url?.trim()).length;
                         const hoursList = Array.isArray(companyData?.company?.businessHours) ? companyData.company.businessHours : [];
                         const configuredHoursCount = hoursList.filter((h: any) => !h.closed || Boolean(h.open)).length;
-                        const hasAbout = Boolean(companyData?.company?.about?.trim());
                         const hasAbout = Boolean((bio || companyData?.company?.about)?.trim());
                         const hasDirectCoords = Boolean(
                           (directPhone || companyData?.company?.mainPhone)?.trim() ||
@@ -2261,8 +2266,6 @@ return (
                           hiddenKey?: 'hiddenContactIds' | 'hiddenPersonIds' | 'hiddenBranchIds' | 'hiddenVentureIds';
                         }> = [
                             {
-                              key: 'showAbout' as const,
-                              label: 'Show Company About',
                               key: 'showDepartments',
                               label: 'Department Contacts',
                               hasData: effectiveContactsList.length > 0,
@@ -2304,7 +2307,6 @@ return (
                               key: 'showAbout',
                               label: 'About',
                               hasData: hasAbout,
-                              desc: hasAbout ? 'Company About text configured' : 'Add this in Company',
                               checked: visibility.showAbout,
                               onToggle: () =>
                                 setVisibility((prev) => ({ ...prev, showAbout: !prev.showAbout })),
@@ -2312,10 +2314,6 @@ return (
                               addLink: { to: '/dashboard/company', label: 'Edit company' },
                             },
                             {
-                              key: 'showBranches' as const,
-                              label: 'Show Branches',
-                              hasData: branchesCount > 0,
-                              desc: branchesCount > 0 ? `${branchesCount} branch${branchesCount === 1 ? '' : 'es'}` : 'Add this in Company',
                               key: 'showDirectCoordinates',
                               label: 'Direct Coordinates',
                               hasData: hasDirectCoords,
@@ -2329,10 +2327,6 @@ return (
                               addLink: { to: '/dashboard/company', label: 'Edit company' },
                             },
                             {
-                              key: 'showVentures' as const,
-                              label: 'Show Ventures',
-                              hasData: venturesCount > 0,
-                              desc: venturesCount > 0 ? `${venturesCount} venture${venturesCount === 1 ? '' : 's'}` : 'Add this in Company',
                               key: 'showBranches',
                               label: 'Branches',
                               hasData: branchesList.length > 0,
@@ -2350,10 +2344,6 @@ return (
                               hiddenKey: 'hiddenBranchIds',
                             },
                             {
-                              key: 'showCatalogue' as const,
-                              label: 'Show Products & Catalogue',
-                              hasData: catalogueCount > 0,
-                              desc: catalogueCount > 0 ? `${catalogueCount} catalogue item${catalogueCount === 1 ? '' : 's'}` : 'Add this in Company',
                               key: 'showVentures',
                               label: 'Ventures',
                               hasData: venturesList.length > 0,
@@ -2374,10 +2364,6 @@ return (
                               hiddenKey: 'hiddenVentureIds',
                             },
                             {
-                              key: 'showCompanySocials' as const,
-                              label: 'Show Company Socials',
-                              hasData: socialsCount > 0,
-                              desc: socialsCount > 0 ? `${socialsCount} social${socialsCount === 1 ? '' : 's'}` : 'Add this in Company',
                               key: 'showCatalogue',
                               label: 'Products & Catalogue',
                               hasData: catalogueCount > 0,
@@ -2391,12 +2377,9 @@ return (
                               addLink: { to: '/dashboard/company', label: 'Edit company' },
                             },
                             {
-                              key: 'showBusinessHours' as const,
-                              label: 'Show Business Hours',
                               key: 'showBusinessHours',
                               label: 'Business Hours',
                               hasData: configuredHoursCount > 0,
-                              desc: configuredHoursCount > 0 ? `${configuredHoursCount} day${configuredHoursCount === 1 ? '' : 's'} configured` : 'Add this in Company',
                               checked: visibility.showBusinessHours,
                               onToggle: () =>
                                 setVisibility((prev) => ({
@@ -2410,8 +2393,6 @@ return (
                               addLink: { to: '/dashboard/company', label: 'Edit company' },
                             },
                             {
-                              key: 'showGst' as const,
-                              label: 'Show GST Number',
                               key: 'showUpi',
                               label: 'UPI Payment',
                               hasData: hasUpi,
@@ -2423,37 +2404,12 @@ return (
                               key: 'showGst',
                               label: 'GST Number',
                               hasData: hasGst,
-                              desc: hasGst ? 'GST number configured' : 'Add this in Company',
                               checked: visibility.showGst,
                               onToggle: () =>
                                 setVisibility((prev) => ({ ...prev, showGst: !prev.showGst })),
                               desc: hasGst ? 'GST number configured' : 'No data added yet',
                               addLink: { to: '/dashboard/company', label: 'Edit company' },
                             },
-                            ...(isCompanyMode
-                              ? [
-                                {
-                                  key: 'showDepartments' as const,
-                                  label: 'Show Department Contacts',
-                                  hasData:
-                                    (companyOverrideContacts.length || companyData?.contacts?.length || 0) > 0,
-                                  desc:
-                                    (companyOverrideContacts.length || companyData?.contacts?.length || 0) > 0
-                                      ? `${companyOverrideContacts.length || companyData?.contacts?.length || 0} department contact(s)`
-                                      : 'Add in Contacts & Departments',
-                                },
-                                {
-                                  key: 'showPeople' as const,
-                                  label: 'Show Key People & Positions',
-                                  hasData:
-                                    (companyOverridePeople.length || companyData?.people?.length || 0) > 0,
-                                  desc:
-                                    (companyOverridePeople.length || companyData?.people?.length || 0) > 0
-                                      ? `${companyOverridePeople.length || companyData?.people?.length || 0} person(s)`
-                                      : 'Add in Contacts & Departments',
-                                },
-                              ]
-                              : []),
                             {
                               key: 'showCompanySocials',
                               label: 'Company Socials',
@@ -2471,8 +2427,6 @@ return (
                               addLink: { to: '/dashboard/company', label: 'Edit company' },
                             },
                           ];
-                      })().map((item) => {
-                        const checked = visibility[item.key] && item.hasData;
                         return sections.map((item) => {
                           const checked = item.checked && item.hasData;
                           const disabled = !item.hasData;
@@ -2548,30 +2502,6 @@ return (
                                     </div>
                                   )}
                                 </div>
-                                <button
-                                  type="button"
-                                  role="switch"
-                                  aria-checked={checked && !disabled}
-                                  disabled={disabled}
-                                  onClick={() =>
-                                    setVisibility((prev) => ({ ...prev, [item.key]: !prev[item.key] }))
-                                  }
-                                  className={`relative inline-flex h-7 w-12 shrink-0 rounded-full p-1 transition-colors duration-200 ${disabled
-                                    ? 'bg-[#DCE2EA] opacity-50 cursor-not-allowed'
-                                    : checked
-                                      ? 'bg-[#202C3F] cursor-pointer'
-                                      : 'bg-[#DCE2EA] cursor-pointer'
-                                    }`}
-                                >
-                                  <span
-                                    className={`pointer-events-none inline-block h-5 w-5 rounded-full transition-transform duration-200 ${checked && !disabled
-                                      ? 'translate-x-5 bg-[#ffffff]'
-                                      : 'translate-x-0 bg-[#4B4B4B]'
-                                      }`}
-                                  />
-                                </button>
-                                </div>
-                              </div>
             );
                           });
                         })()

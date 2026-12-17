@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Patch, Delete, Param, Body, Query, UseGuards, Optional } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import {
   createAdminProductSchema,
   updateAdminProductSchema,
@@ -668,6 +668,24 @@ export class AdminController {
       page: page ? Number(page) : 1,
       pageSize: pageSize ? Number(pageSize) : 25,
     });
+  }
+
+  @Get('users/:id/reseller')
+  @Roles('super_admin')
+  @RequirePermissions('roles.manage')
+  resellerLimit(@Param('id') id: string) {
+    return this.adminService.resellerLimit(id);
+  }
+
+  @Patch('users/:id/reseller')
+  @Roles('super_admin')
+  @RequirePermissions('roles.manage')
+  saveResellerLimit(@Param('id') id: string, @Body() body: unknown, @CurrentActor() actor: ActorContext) {
+    const input = parseWithZod(z.object({
+      quota: z.number().int().min(0).max(100000), expiresAt: z.string().datetime(),
+      enabled: z.boolean(), reset: z.boolean().optional(),
+    }).strict(), body, 'Reseller limit');
+    return this.adminService.saveResellerLimit(id, actor, { quota: input.quota, expiresAt: input.expiresAt, enabled: input.enabled, reset: input.reset });
   }
 
   @Get('analytics')

@@ -1,3 +1,5 @@
+import { SignatureProfile } from './SignatureProfile';
+import { SIGNATURE_TEMPLATES } from '../../modules/templates/constants';
 'use client';
 
 import * as React from 'react';
@@ -336,7 +338,8 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
   // Dispatch to the specialized layout with canonical ID resolution
   const rawTemplateNorm = (profile.templateId || '').toLowerCase().trim();
   const templateId = canonicalTemplateId(profile.templateId, profile.profileType);
-  const isKnownTemplate =
+  const signature = SIGNATURE_TEMPLATES.find(t => t.id === templateId);
+  const isKnownTemplate = Boolean(signature) ||
     templateId === 'cinematic-noir' ||
     templateId === 'dark-premium' ||
     templateId === 'indigo-banner' ||
@@ -400,6 +403,7 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
   };
 
   const renderLayout = () => {
+    if (signature) return <SignatureProfile {...layoutProps} design={signature} />;
     if (profile.customTemplate?.compiledPackage) {
       return (
         <CustomHtmlTemplateRenderer

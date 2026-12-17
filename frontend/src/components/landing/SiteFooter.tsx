@@ -1,3 +1,4 @@
+import { benefits, plans, shopCards } from './siteNavigation';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { BrandLogo } from '../brand';
@@ -32,8 +33,8 @@ export function SiteFooter() {
             </div>
             <ul className="space-y-2.5 text-base">
               <li>
-                <Link to="/nfc-cards" className="text-[#c3c6ce] hover:text-[#ffffff] transition-colors">
-                  NFC Cards
+                <Link to={shopCards.to} className="text-[#c3c6ce] hover:text-[#ffffff] transition-colors">
+                  {shopCards.label}
                 </Link>
               </li>
               <li>
@@ -42,8 +43,8 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link to="/pricing" className="text-[#c3c6ce] hover:text-[#ffffff] transition-colors">
-                  Pricing
+                <Link to={plans.to} className="text-[#c3c6ce] hover:text-[#ffffff] transition-colors">
+                  {plans.label}
                 </Link>
               </li>
             </ul>
@@ -55,8 +56,8 @@ export function SiteFooter() {
             </div>
             <ul className="space-y-2.5 text-base">
               <li>
-                <Link to="/#features" className="text-[#c3c6ce] hover:text-[#ffffff] transition-colors">
-                  Features
+                <Link to={benefits.to} className="text-[#c3c6ce] hover:text-[#ffffff] transition-colors">
+                  {benefits.label}
                 </Link>
               </li>
               <li>

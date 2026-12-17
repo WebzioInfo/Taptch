@@ -1,0 +1,51 @@
+.signature { container-type: inline-size; padding: 0 0 40px; color: var(--color-text-main); background: var(--bg-page); font: 400 15px/1.55 Geist,system-ui,sans-serif; overflow-wrap:anywhere; }
+.sig-wrap { display: grid; gap: 12px; max-width: 660px; margin:auto; padding: clamp(10px,3cqw,24px); }
+.signature :is(section,.sig-head) { background:var(--bg-card); border-radius:24px; padding:clamp(18px,5cqw,32px); }
+.signature :is(h1,h2) { color:var(--color-text-heading); letter-spacing:-.045em; line-height:1.07; font-weight:550; }
+.signature h1 { font-size:clamp(30px,8cqw,52px); margin:6px 0; }
+.signature h2 { font-size:clamp(22px,5cqw,30px); margin-bottom:14px; }
+.signature p { white-space:pre-line; }
+.signature :is(a,button,summary) { display:flex; align-items:center; gap:9px; min-height:44px; font-weight:550; cursor:pointer; color:inherit; text-align:left; }
+.signature :is(a,button):hover { text-decoration:underline; }
+.signature svg { width:18px; height:18px; flex:none; }
+.signature .sig-head { padding:0 0 18px; overflow:hidden; }
+.sig-banner { height:clamp(98px,36cqw,216px); background:repeating-radial-gradient(ellipse at 90% 130%,transparent 0 17px,#ffffff38 18px 19px),var(--color-primary); }
+.sig-banner img, .sig-photos img { width:100%; height:100%; object-fit:cover; }
+.sig-identity { position:relative; margin:-48px 22px 22px; }
+.sig-face { width:110px; height:110px; object-fit:cover; display:grid; place-items:center; border:5px solid var(--bg-card); background:var(--color-btn-bg); color:var(--color-btn-text); font-size:36px; border-radius:24px; margin-bottom:15px; }
+.sig-actions,.sig-links { display:flex; flex-wrap:wrap; gap:8px; }
+.sig-actions { margin:0 18px; }
+.sig-actions > :is(a,button),.sig-links a { padding:0 14px; justify-content:center; background:var(--bg-page); border-radius:999px; font-size:14px; }
+.sig-actions > :first-child { background:var(--color-btn-bg); color:var(--color-btn-text); }
+.sig-head [role=status] { display:block; margin-inline:20px; }
+.sig-row { display:flex; gap:14px; padding:14px 0; border-top:1px solid var(--color-border); }
+.sig-row img { width:64px; height:64px; object-fit:cover; border-radius:16px; }
+.sig-row strong { font-size:18px; }
+.sig-photos { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.sig-photos a { aspect-ratio:1; border-radius:14px; overflow:hidden; }
+.signature iframe { width:100%; aspect-ratio:16/9; border:0; border-radius:14px; }
+.signature textarea { width:100%; padding:12px; background:var(--bg-page); color:inherit; border-radius:12px; min-height:96px; }
+.sig-qr { max-width:100%; width:240px; margin:14px auto; }
+.signature[data-design=personal-lumen] .sig-identity { margin: -82px 22px 22px; }
+.signature[data-design=personal-lumen] .sig-face { width:44%; height:auto; aspect-ratio:4/5; border-radius:100px 100px 8px 8px; }
+.signature:is([data-design=personal-lumen],[data-design=company-grove]) :is(h1,h2), .signature[data-font=serif] :is(h1,h2) { font-family:Georgia,serif; font-weight:400; }
+.signature[data-design=personal-orbit] .sig-identity { text-align:center; margin-top:-73px; }
+.signature[data-design=personal-orbit] .sig-face { width:146px; height:146px; border-radius:50%; margin:0 auto 20px; }
+.signature[data-design=personal-orbit] .sig-actions { justify-content:center; }
+.signature[data-design=personal-orbit] .sig-banner { background:repeating-radial-gradient(circle at 50% 100%,transparent 0 16px,var(--color-primary) 17px,transparent 18px); }
+.signature[data-design=company-atlas] .sig-banner { background:linear-gradient(125deg,transparent 45%,#ffffff30 45% 60%,transparent 60%),var(--color-primary); }
+.signature[data-design=company-atlas] :is(section,.sig-head) { border-radius:10px; }
+.signature[data-design=company-grove] .sig-banner { height:clamp(162px,50cqw,280px); }
+.signature[data-design=company-grove] .sig-face { border-radius:50%; }
+.signature[data-design=company-grove] .sig-identity { text-align:center; }
+.signature[data-design=company-grove] .sig-face { margin-inline:auto; }
+.signature[data-design=staff-slate] .sig-banner { height:90px; background:var(--color-primary); }
+.signature[data-design=staff-slate] .sig-identity { display:flex; align-items:end; gap:14px; }
+.signature[data-design=staff-slate] .sig-identity > div { padding-top:58px; }
+.signature[data-design=staff-slate] .sig-face { flex:none; width:29%; height:auto; aspect-ratio:3/4; margin:0; border-radius:12px; }
+.signature[data-design=staff-pulse] .sig-banner { height:16px; background:var(--color-primary); }
+.signature[data-design=staff-pulse] .sig-identity { margin-top:26px; }
+.signature[data-design=staff-pulse] .sig-face { float:right; margin-left:12px; width:27%; height:auto; aspect-ratio:1; border-radius:50%; }
+.signature[data-design=staff-pulse] .sig-actions { clear:both; }
+.signature[data-design=staff-pulse] small { color:var(--color-primary); }
+.signature[data-font=sans] :is(h1,h2) { font-family:Geist,system-ui,sans-serif; font-weight:550; }

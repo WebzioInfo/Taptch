@@ -5,7 +5,7 @@
  */
 
 import React, { useState } from 'react';
-import { fabric } from 'fabric';
+import * as fabric from '../../utils/fabric';
 import { X, Download, FileJson, Check, Loader2, Printer } from 'lucide-react';
 import { useEditorStore } from './useEditorStore';
 import { safeParseCanvasJson, normalizeLiveTextStyle } from '../../utils/canvasJson';
@@ -44,7 +44,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, produ
         });
 
         const parsed = safeParseCanvasJson(jsonStr);
-        offCanvas.loadFromJSON(parsed.data, () => {
+        await offCanvas.loadFromJSON(parsed.data).then(() => {
           const objects = offCanvas.getObjects() || [];
           for (const obj of objects) {
             normalizeLiveTextStyle(obj);

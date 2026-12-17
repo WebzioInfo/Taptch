@@ -1,3 +1,4 @@
+import { shopCards } from '../components/landing/siteNavigation';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -455,8 +456,8 @@ export function NfcProductDetailPage() {
         <nav aria-label="Breadcrumb" className="py-6 sm:py-8">
           <ol className="flex flex-wrap items-center gap-2 text-sm text-[#3B475B]">
             <li>
-              <Link to="/nfc-cards" className="hover:text-[#202C3F] transition-colors">
-                NFC Cards
+              <Link to={shopCards.to} className="hover:text-[#202C3F] transition-colors">
+                {shopCards.label}
               </Link>
             </li>
             <li aria-hidden="true" className="text-[#CBD5E1] select-none">

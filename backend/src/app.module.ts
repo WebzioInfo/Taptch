@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { DatabaseModule } from './database/database.module';
 import { RedisModule } from './database/redis.module';
 import { HealthModule } from './modules/health/health.module';

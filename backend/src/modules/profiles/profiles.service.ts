@@ -15,9 +15,9 @@ import {
   EntitlementsService,
   PERSONAL_PROFILE_LIMIT,
 } from '../entitlements/entitlements.service';
-import { SEEDED_TEMPLATES } from '../templates/templates.service';
+import { SEEDED_TEMPLATES, SIGNATURE_TEMPLATES } from '../templates/templates.service';
 import * as schema from '../../database/schema';
-import { eq, and, desc, asc, ne, or, inArray, isNull } from 'drizzle-orm';
+import { sql, eq, and, desc, asc, ne, or, inArray, isNull } from 'drizzle-orm';
 import type { ActorContext, PublicProfileSnapshot } from '../../common/types';
 import { isReservedUsername } from '../../common/constants/reserved-usernames';
 import { getPublicBaseUrl } from '../cards/card-serializer';
@@ -109,6 +109,14 @@ export function resolveActiveTemplateId(rawId?: string | null, profileType?: str
   return norm || 'cinematic-noir';
 }
 
+export function assertSignatureAudience(id: string, type: string, subtype: string) {
+  const design = SIGNATURE_TEMPLATES.find(t => t.id === id);
+  const audience = type === 'personal' ? 'PERSONAL' : subtype === 'company' ? 'COMPANY' : 'BUSINESS';
+  if (design && design.templateType !== audience) {
+    throw new BadRequestException('Choose a template that matches the profile type.');
+  }
+}
+
 @Injectable()
 export class ProfilesService {
   private readonly logger = new Logger(ProfilesService.name);
@@ -180,6 +188,31 @@ export class ProfilesService {
             : Boolean(p.isActive),
       }));
     });
+  }
+
+  async findPublicCard(slug: string) {
+    const profile = await this.findBySlug(slug);
+    if (!profile.displayName) throw new NotFoundException('Profile unavailable.');
+    return profile;
+  }
+
+  async recordProfileAction(slug: string, action: string, source: string) {
+    const profile = await this.findPublicCard(slug);
+    await this.dbService.db.execute(sql`
+      INSERT INTO profile_action_counts(profile_id,action,source)
+      VALUES (${profile.id},${action},${source})
+      ON CONFLICT (profile_id,day,source,action)
+      DO UPDATE SET total = profile_action_counts.total + 1
+    `);
+    return { recorded: true };
+  }
+
+  async profileMetrics(actor: ActorContext, profileId: string) {
+    await this.findOne(actor, profileId);
+    return this.dbService.db.select({
+      action: sql<string>`action`, source: sql<string>`source`, total: sql<number>`sum(total)::int`,
+    }).from(schema.profileActionCounts).where(sql`profile_id = ${profileId} and day >= current_date - 29`)
+      .groupBy(sql`action, source`);
   }
 
   async findOne(actor: ActorContext, profileId: string) {
@@ -619,10 +652,10 @@ export class ProfilesService {
 
       // Check template compatibility with accountType
       const targetTplId =
-        requestedTemplateId || (actorAccountType === 'business' ? 'dark-premium' : 'cinematic-noir');
+        requestedTemplateId || (actorAccountType === 'business' ? 'corporate-blue' : 'cinematic-noir');
       const seededMatch = SEEDED_TEMPLATES.find((t) => t.id === targetTplId || t.slug === targetTplId);
       if (seededMatch) {
-        if (actorAccountType === 'personal' && seededMatch.templateType === 'BUSINESS') {
+        if (actorAccountType === 'personal' && ['BUSINESS', 'COMPANY'].includes(seededMatch.templateType)) {
           throw new ForbiddenException(`Template "${seededMatch.name}" is a Business template and is not allowed for Personal accounts.`);
         }
         if (actorAccountType === 'business' && seededMatch.templateType === 'PERSONAL' && !seededMatch.supportedProfileTypes.includes('business')) {
@@ -684,6 +717,7 @@ export class ProfilesService {
         ? 'company'
         : 'business_person';
 
+    assertSignatureAudience(resolvedTpl, effectiveProfileType, requestedBusinessSubtype);
     const empNormalized =
       effectiveProfileType === 'business' && requestedBusinessSubtype !== 'company'
         ? validateAndNormalizeBusinessEmployeeDraft(data, true)
@@ -728,6 +762,16 @@ export class ProfilesService {
         if (activePersonalRows.length >= PERSONAL_PROFILE_LIMIT) {
           throw new ForbiddenException(`You can create up to ${PERSONAL_PROFILE_LIMIT} profiles`);
         }
+      }
+
+      // Serialize concurrent creates against the same agent. The debit rolls
+      // back with the profile insert if any part of the transaction fails.
+      const [agent] = await tx.select({ userId: sql<string>`user_id`,
+        allowed: sql<boolean>`enabled AND expires_at > now() AND used < quota` })
+        .from(schema.resellerLimits).where(sql`user_id = ${actor.userId}`).for('update');
+      if (agent) {
+        if (!agent.allowed) throw new ForbiddenException('Reseller subscription inactive or quota exhausted.');
+        await tx.execute(sql`UPDATE reseller_limits SET used = used + 1 WHERE user_id = ${actor.userId}`);
       }
 
       const [res] = await tx
@@ -957,6 +1001,8 @@ export class ProfilesService {
         : data.businessProfileType === 'business_person' || data.profile_type === 'business_person'
           ? 'business_person'
           : (existing as any).businessProfileType || 'business_person';
+    assertSignatureAudience(resolveActiveTemplateId(data.templateId ?? data.themeId ?? existing.templateId),
+      isBusiness ? 'business' : 'personal', nextBusinessSubtype);
     const empNormalized =
       isBusiness && nextBusinessSubtype !== 'company'
         ? validateAndNormalizeBusinessEmployeeDraft(data, false)

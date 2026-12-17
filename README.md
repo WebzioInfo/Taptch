@@ -73,3 +73,7 @@ Both applications compile and build with zero errors:
 - **Frontend Build**: `cd frontend && npm run build` -> `dist/`
 - **Backend Build**: `cd backend && npm run build` -> `dist/`
 
+
+## Independent npm installs
+
+Run `npm run install:apps` from the repository root. Each app owns its lockfile and node_modules. Add dependencies with `npm install --prefix frontend <package>` or `npm install --prefix backend <package>`. Run `npm test`, `npm run typecheck` and `npm run build` from the root.

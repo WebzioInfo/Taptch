@@ -1,5 +1,5 @@
 import React, { useState, Suspense } from 'react';
-import { fabric } from 'fabric';
+import * as fabric from '../../../utils/fabric';
 import {
   Type,
   Upload,
@@ -144,7 +144,7 @@ export const MobileToolPanels: React.FC<MobileToolPanelsProps> = ({
     if (bgPlate) {
       bgPlate.set('fill', color);
     } else {
-      canvas.setBackgroundColor(color, () => { });
+      canvas.backgroundColor = color;
     }
     canvas.requestRenderAll();
     pushHistory();
@@ -168,9 +168,7 @@ export const MobileToolPanels: React.FC<MobileToolPanelsProps> = ({
       setUserAssets((prev) => [asset, ...prev]);
 
       // Insert onto canvas
-      fabric.Image.fromURL(
-        asset.url,
-        (img) => {
+      fabric.FabricImage.fromURL(asset.url, { crossOrigin: 'anonymous' }).then((img) => {
           if (!canvas) return;
           const maxDim = 280;
           const scale = Math.min(maxDim / (img.width || 1), maxDim / (img.height || 1), 1);
@@ -187,9 +185,7 @@ export const MobileToolPanels: React.FC<MobileToolPanelsProps> = ({
           syncSelectedProps();
           pushHistory();
           onClose?.();
-        },
-        { crossOrigin: 'anonymous' }
-      );
+        });
     } catch (err: any) {
       console.warn('Upload error:', err);
       setUploadError(err.message || 'Upload failed');
@@ -222,7 +218,8 @@ export const MobileToolPanels: React.FC<MobileToolPanelsProps> = ({
     try {
       const svgText = await fetchIconifySvg(icon.fullName);
       if (!svgText) return;
-      fabric.loadSVGFromString(svgText, (objects, options) => {
+      fabric.loadSVGFromString(svgText).then(({objects: nodes, options: options}) => {
+        const objects = nodes.filter(node => node !== null);
         const svgGroup = fabric.util.groupSVGElements(objects, options);
         svgGroup.set({
           left: 180,
@@ -354,7 +351,7 @@ export const MobileToolPanels: React.FC<MobileToolPanelsProps> = ({
                 <div
                   key={asset.id}
                   onClick={() => {
-                    fabric.Image.fromURL(asset.url, (img) => {
+                    fabric.FabricImage.fromURL(asset.url).then((img) => {
                       if (!canvas) return;
                       img.scale(0.3);
                       canvas.add(img);

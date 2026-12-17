@@ -5,7 +5,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { fabric } from 'fabric';
+import * as fabric from '../../utils/fabric';
 import { useEditorStore } from './useEditorStore';
 import {
   safeParseCanvasJson,
@@ -98,7 +98,7 @@ export const CanvasStudio: React.FC<CanvasStudioProps> = ({ product }) => {
     });
 
     // Custom circle handles
-    fabric.Object.prototype.set({
+    Object.assign(fabric.InteractiveFabricObject.ownDefaults, {
       cornerStyle: 'circle',
       cornerSize: 10,
       cornerColor: '#FFFFFF',
@@ -251,7 +251,7 @@ export const CanvasStudio: React.FC<CanvasStudioProps> = ({ product }) => {
 
     ensureFontsForJson(targetJson).finally(() => {
       if (!fabricRef.current) return;
-      canvas.loadFromJSON(parsed.data, () => {
+      canvas.loadFromJSON(parsed.data).then(() => {
         const objects = canvas.getObjects() || [];
         for (const obj of objects) {
           normalizeLiveTextStyle(obj);
@@ -262,6 +262,9 @@ export const CanvasStudio: React.FC<CanvasStudioProps> = ({ product }) => {
         canvas.renderAll();
         isInternalLoading.current = false;
         syncSelectedProps();
+      }).catch((error) => {
+        isInternalLoading.current = false;
+        console.warn('Canvas load failed', error);
       });
     });
   }, [activeSide]);

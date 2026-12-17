@@ -19,7 +19,6 @@ import { PersonalVsBusinessComparisonSection } from '@/components/landing/Person
 type CollectionFilter = 'all' | 'pvc' | 'metal';
 
 const ROUTE_SECTION_MAP: Record<string, string> = {
-  '/features': 'how-it-works',
   '/how-it-works': 'how-it-works',
 };
 

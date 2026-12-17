@@ -5,7 +5,7 @@
  */
 
 import { create } from 'zustand';
-import { fabric } from 'fabric';
+import * as fabric from '../../utils/fabric';
 import {
   safeSerializeCanvas,
   safeParseCanvasJson,
@@ -293,7 +293,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       });
 
       const parsed = safeParseCanvasJson(prevState);
-      canvas.loadFromJSON(parsed.data, () => {
+      canvas.loadFromJSON(parsed.data).then(() => {
         const objects = canvas.getObjects() || [];
         for (const obj of objects) {
           normalizeLiveTextStyle(obj);
@@ -301,6 +301,9 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
         canvas.renderAll();
         set({ isCanvasLoading: false });
         get().syncSelectedProps();
+      }).catch((error) => {
+        set({ isCanvasLoading: false });
+        console.warn('Canvas restore failed', error);
       });
     } else {
       if (backHistory.length <= 1) return;
@@ -317,7 +320,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       });
 
       const parsed = safeParseCanvasJson(prevState);
-      canvas.loadFromJSON(parsed.data, () => {
+      canvas.loadFromJSON(parsed.data).then(() => {
         const objects = canvas.getObjects() || [];
         for (const obj of objects) {
           normalizeLiveTextStyle(obj);
@@ -325,6 +328,9 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
         canvas.renderAll();
         set({ isCanvasLoading: false });
         get().syncSelectedProps();
+      }).catch((error) => {
+        set({ isCanvasLoading: false });
+        console.warn('Canvas restore failed', error);
       });
     }
   },
@@ -347,7 +353,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       });
 
       const parsed = safeParseCanvasJson(nextState);
-      canvas.loadFromJSON(parsed.data, () => {
+      canvas.loadFromJSON(parsed.data).then(() => {
         const objects = canvas.getObjects() || [];
         for (const obj of objects) {
           normalizeLiveTextStyle(obj);
@@ -355,6 +361,9 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
         canvas.renderAll();
         set({ isCanvasLoading: false });
         get().syncSelectedProps();
+      }).catch((error) => {
+        set({ isCanvasLoading: false });
+        console.warn('Canvas restore failed', error);
       });
     } else {
       if (backRedoStack.length === 0) return;
@@ -370,7 +379,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       });
 
       const parsed = safeParseCanvasJson(nextState);
-      canvas.loadFromJSON(parsed.data, () => {
+      canvas.loadFromJSON(parsed.data).then(() => {
         const objects = canvas.getObjects() || [];
         for (const obj of objects) {
           normalizeLiveTextStyle(obj);
@@ -378,6 +387,9 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
         canvas.renderAll();
         set({ isCanvasLoading: false });
         get().syncSelectedProps();
+      }).catch((error) => {
+        set({ isCanvasLoading: false });
+        console.warn('Canvas restore failed', error);
       });
     }
   },
@@ -405,13 +417,16 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
       const targetJson = nextSide === 'front' ? (get().frontJson || frontJson) : (get().backJson || backJson);
       const parsed = safeParseCanvasJson(targetJson);
 
-      canvas.loadFromJSON(parsed.data, () => {
+      canvas.loadFromJSON(parsed.data).then(() => {
         const objects = canvas.getObjects() || [];
         for (const obj of objects) {
           normalizeLiveTextStyle(obj);
         }
         canvas.renderAll();
         set({ isCanvasLoading: false });
+      }).catch((error) => {
+        set({ isCanvasLoading: false });
+        console.warn('Canvas restore failed', error);
       });
     } else {
       set({ isCanvasLoading: false });

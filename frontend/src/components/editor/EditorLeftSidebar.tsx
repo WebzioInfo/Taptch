@@ -11,7 +11,7 @@
  */
 
 import React, { useState } from 'react';
-import { fabric } from 'fabric';
+import * as fabric from '../../utils/fabric';
 import {
   LayoutTemplate,
   Type,
@@ -211,9 +211,7 @@ export const EditorLeftSidebar: React.FC<EditorLeftSidebarProps> = ({
 
       // Automatically insert uploaded image onto canvas
       if (canvas && asset.url) {
-        fabric.Image.fromURL(
-          asset.url,
-          (img) => {
+        fabric.FabricImage.fromURL(asset.url, { crossOrigin: 'anonymous' }).then((img) => {
             const maxDim = 240;
             const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
             img.set({
@@ -232,9 +230,7 @@ export const EditorLeftSidebar: React.FC<EditorLeftSidebarProps> = ({
             canvas.renderAll();
             syncSelectedProps();
             pushHistory();
-          },
-          { crossOrigin: 'anonymous' }
-        );
+          });
       }
     } catch (err: any) {
       setUploadError(err.message || 'Upload failed');
@@ -264,7 +260,8 @@ export const EditorLeftSidebar: React.FC<EditorLeftSidebarProps> = ({
     const svgStr = await fetchIconifySvg(icon.fullName);
     if (!svgStr) return;
 
-    fabric.loadSVGFromString(svgStr, (objects, opt) => {
+    fabric.loadSVGFromString(svgStr).then(({objects: nodes, options: opt}) => {
+        const objects = nodes.filter(node => node !== null);
       const group = fabric.util.groupSVGElements(objects, opt);
       const targetSize = 48;
       const currentSize = Math.max(group.width || 1, group.height || 1);
@@ -292,7 +289,7 @@ export const EditorLeftSidebar: React.FC<EditorLeftSidebarProps> = ({
   // Layer Operations
   const canvasObjects = canvas ? canvas.getObjects().slice().reverse() : [];
 
-  const handleSelectLayer = (obj: fabric.Object) => {
+  const handleSelectLayer = (obj: fabric.FabricObject) => {
     if (!canvas) return;
     canvas.setActiveObject(obj);
     canvas.renderAll();
@@ -323,12 +320,12 @@ export const EditorLeftSidebar: React.FC<EditorLeftSidebarProps> = ({
     pushHistory();
   };
 
-  const handleReorderLayer = (obj: fabric.Object, direction: 'up' | 'down') => {
+  const handleReorderLayer = (obj: fabric.FabricObject, direction: 'up' | 'down') => {
     if (!canvas) return;
     if (direction === 'up') {
-      canvas.bringForward(obj);
+      canvas.bringObjectForward(obj);
     } else {
-      canvas.sendBackwards(obj);
+      canvas.sendObjectBackwards(obj);
     }
     canvas.requestRenderAll();
     pushHistory();
@@ -336,7 +333,7 @@ export const EditorLeftSidebar: React.FC<EditorLeftSidebarProps> = ({
 
   const handleDuplicateLayer = (obj: any) => {
     if (!canvas) return;
-    obj.clone((cloned: any) => {
+    obj.clone().then((cloned: any) => {
       cloned.set({
         left: (obj.left || 0) + 20,
         top: (obj.top || 0) + 20,
@@ -351,7 +348,7 @@ export const EditorLeftSidebar: React.FC<EditorLeftSidebarProps> = ({
     });
   };
 
-  const handleDeleteLayer = (obj: fabric.Object) => {
+  const handleDeleteLayer = (obj: fabric.FabricObject) => {
     if (!canvas) return;
     canvas.remove(obj);
     canvas.discardActiveObject();
@@ -507,9 +504,7 @@ export const EditorLeftSidebar: React.FC<EditorLeftSidebarProps> = ({
                               key={asset.id}
                               onClick={() => {
                                 if (!canvas) return;
-                                fabric.Image.fromURL(
-                                  asset.url,
-                                  (img) => {
+                                fabric.FabricImage.fromURL(asset.url, { crossOrigin: 'anonymous' }).then((img) => {
                                     const maxDim = 200;
                                     const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
                                     img.set({
@@ -526,9 +521,7 @@ export const EditorLeftSidebar: React.FC<EditorLeftSidebarProps> = ({
                                     canvas.renderAll();
                                     syncSelectedProps();
                                     pushHistory();
-                                  },
-                                  { crossOrigin: 'anonymous' }
-                                );
+                                  });
                               }}
                               className="cursor-pointer border border-[var(--border)] hover:border-[var(--accent)] rounded-lg p-1 bg-[var(--bg-surface)] transition-colors"
                             >

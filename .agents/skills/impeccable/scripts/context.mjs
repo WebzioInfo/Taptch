@@ -1276,7 +1276,7 @@ function appendImageGenDirective(parts) {
   const scriptsPath = path.dirname(fileURLToPath(import.meta.url));
   parts.push([
     'IMAGE_GEN_AVAILABLE: An OpenAI key is present, so image generation works even without a harness-native image tool:',
-    `\`node ${scriptsPath}/generate-image.mjs --prompt "..." --out <file>\` (gpt-image-2, billed to the user's key; say so before the first render).`,
+    `\`node ${scriptsPath}/generate-image.mjs --template ui --prompt "..." --out <file.png>\` (GPT-Image-2.6 Flare by default, billed to the user's key; say so before the first render).`,
     'Prefer the harness-native image tool when one exists. Visualizing a direction before building it measurably strengthens the result.',
   ].join(' '));
 }

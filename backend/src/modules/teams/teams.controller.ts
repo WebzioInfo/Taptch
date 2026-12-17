@@ -9,7 +9,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { AuthGuard } from '../../common/guards/auth.guard';
 import { CurrentActor } from '../../common/decorators/current-user.decorator';
 import { parseWithZod } from '../../common/validation/zod-validate';

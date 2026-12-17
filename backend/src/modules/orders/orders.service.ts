@@ -1333,8 +1333,8 @@ export class OrdersService {
           .where(eq(schema.payments.orderId, orderId))
           .limit(1);
 
-        const storedOrderId = existingPayment?.gatewayOrderId || razorpay_order_id;
-        if (existingPayment?.gatewayOrderId && existingPayment.gatewayOrderId !== razorpay_order_id) {
+        const storedOrderId = existingPayment?.gatewayOrderId;
+        if (!storedOrderId || storedOrderId !== razorpay_order_id) {
           throw new BadRequestException('Razorpay order ID does not match the stored order.');
         }
 
@@ -1345,7 +1345,7 @@ export class OrdersService {
         // Verify captured status, amount, and currency directly with Razorpay API
         const rzp = createRazorpayClient();
         const rzpPayment = await rzp.payments.fetch(razorpay_payment_id);
-        if (rzpPayment.order_id && rzpPayment.order_id !== storedOrderId) {
+        if (rzpPayment.order_id !== storedOrderId) {
           throw new BadRequestException('Razorpay payment does not belong to this order.');
         }
         if (rzpPayment.status !== 'captured') {
@@ -1717,6 +1717,12 @@ export class OrdersService {
         );
       }
 
+      if (!ELIGIBLE_STATUSES.has(currentStatus)) {
+        throw new BadRequestException(
+          'Order cannot be cancelled once manufacturing has commenced.',
+        );
+      }
+
       const historyRows = await tx
         .select({ status: schema.orderStatusHistory.status })
         .from(schema.orderStatusHistory)
@@ -1727,12 +1733,6 @@ export class OrdersService {
       if (hasShippedHistory) {
         throw new BadRequestException(
           'Order cancellation is no longer available because this order has been shipped.',
-        );
-      }
-
-      if (!ELIGIBLE_STATUSES.has(currentStatus)) {
-        throw new BadRequestException(
-          'Order cannot be cancelled once manufacturing or shipment has commenced.',
         );
       }
 

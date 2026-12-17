@@ -1,264 +1,219 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import offlineExamples from '../modules/templates/offline-examples.json';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { ArrowRight, ArrowUpRight, Building2, ChevronDown, Eye, Globe, Mail, Phone, Search, X } from 'lucide-react';
 import { ApiClient } from '../services/api';
-import { Button } from '../components/ui/button';
 import { TemplatePreviewModal } from '../components/templates/TemplatePreviewModal';
-import { STANDARD_TEMPLATES } from '../modules/templates/constants';
+import type { ProfileRenderData } from '../components/templates/ProfileRenderer';
+import { SIGNATURE_TEMPLATES, STANDARD_TEMPLATES, type StandardTemplateDefinition as Template } from '../modules/templates/constants';
 import { useSession } from '../lib/auth/client';
-import { startPurchaseJourney } from '../hooks/usePurchaseJourney';
-import {
-  Eye,
-  Search,
-  Filter,
-  ArrowRight,
-  Smartphone,
-} from 'lucide-react';
+import { savePendingPurchaseIntent } from '../hooks/usePurchaseJourney';
+import '../styles/templates.css';
+
+type GalleryDesign = Template & { demoProfile?: ProfileRenderData };
+const audiences = { ALL: 'All', PERSONAL: 'Personal', COMPANY: 'Company', BUSINESS: 'Staff' };
+type Audience = keyof typeof audiences;
+const portrait = '/images/stitch/stitch_asset_0.jpg';
+const company = {
+  name: 'Forma Studio', industry: 'Architecture and interiors',
+  tagline: 'Spaces for living and working', address: 'Bengaluru, India',
+  about: 'We design homes, workspaces and public spaces across India.',
+  generalEmail: 'hello@forma.example', website: 'https://forma.example',
+  people: [{ name: 'Arjun Rao', position: 'Design Lead', photoUrl: portrait, isPublic: true }],
+};
+
+function exampleFor(t: GalleryDesign): ProfileRenderData {
+  if (t.demoProfile) return { ...t.demoProfile, isDemo: true, isEmbedded: true, templateId: t.id };
+  const staff = t.templateType === 'BUSINESS';
+  const team = t.templateType === 'COMPANY';
+  return {
+    id: 'demo-' + t.id, slug: team ? 'forma-studio' : 'arjun-rao',
+    isDemo: true, isEmbedded: true, templateId: t.id, previewPlanId: 'max',
+    profileType: team || staff ? 'business' : 'personal',
+    businessProfileType: team ? 'company' : staff ? 'business_person' : undefined,
+    displayName: team ? company.name : 'Arjun Rao',
+    avatarUrl: team ? undefined : portrait,
+    employeeAvatarUrl: staff ? portrait : undefined,
+    designation: staff ? 'Design Lead' : undefined,
+    headline: team ? company.industry : staff ? 'Design Lead · Forma Studio' : 'Independent photographer',
+    bio: team ? company.about : staff ? 'Leading the design team at Forma Studio.' : 'Portraits, architecture and life in Bengaluru.',
+    location: 'Bengaluru, India', email: team ? company.generalEmail : 'arjun@example.com',
+    phone: '+44 7700 900077', company: team || staff ? company : undefined,
+    customFields: { skipIntro: true },
+  };
+}
+
+// Static samples keep the full profile renderer and its interactive controls out of the grid.
+function DesignSample({ template }: { template: Template }) {
+  const sample = exampleFor(template);
+  const colors = template.defaultColors;
+  const style = {
+    '--paper': colors.background, '--accent-color': colors.primary,
+    '--foreground': colors.text, '--panel': colors.surface,
+  } as CSSProperties;
+  return (
+    <span aria-hidden="true" className={'design-sample ' + template.id} style={style}>
+      <span className="sample-sheet">
+        <span className="sample-band" />
+        {template.templateType === 'COMPANY'
+          ? <span className="sample-brand"><Building2 size={30} /></span>
+          : sample.avatarUrl ? <img src={sample.avatarUrl} alt="" className="sample-portrait" /> : <span className="sample-brand">{sample.displayName.split(' ').map(part => part[0]).join('')}</span>}
+        <span className="sample-copy">
+          <strong>{sample.displayName}</strong>
+          <span>{sample.headline}</span>
+          <span className="sample-icons"><Phone /><Mail /><Globe /></span>
+        </span>
+      </span>
+    </span>
+  );
+}
+
+function GalleryPreview({ template, close, choose, authenticated }: {
+  template: Template; close: () => void; choose: (id: string) => void; authenticated: boolean;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = dialog.current!;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    node.showModal();
+    return () => {
+      node.close();
+      document.body.style.overflow = overflow;
+    };
+  }, []);
+  return (
+    <dialog ref={dialog} aria-label={template.name + ' preview'} onCancel={close} className="gallery-preview">
+      <TemplatePreviewModal isOpen onClose={close} initialTemplateId={template.id}
+        demoProfile={exampleFor(template)} isAuthenticated={authenticated} onSelectTemplate={choose} />
+    </dialog>
+  );
+}
 
 export function TemplatesPage() {
   const navigate = useNavigate();
+  const { id: directId } = useParams();
   const { data: session } = useSession();
-  const isAuthenticated = Boolean(session?.user?.id);
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [previewTemplateId, setPreviewTemplateId] = useState<string | null>(null);
-
-  const userAccountType = (session?.user?.accountType || null) as 'personal' | 'business' | null;
-
-  const { data: serverTemplates = [] } = useQuery({
-    queryKey: ['templates', userAccountType],
-    queryFn: () => {
-      const url = userAccountType
-        ? `/api/v1/templates?accountType=${encodeURIComponent(userAccountType)}`
-        : '/api/v1/templates';
-      return ApiClient.get<any[]>(url);
-    },
+  const account = session?.user?.accountType?.toLowerCase();
+  const [audience, setAudience] = useState<Audience>('ALL');
+  const [category, setCategory] = useState('');
+  const [query, setQuery] = useState('');
+  const [preview, setPreview] = useState<Template | null>(null);
+  const { data, isError, refetch, isFetching } = useQuery({
+    queryKey: ['gallery-templates', account || null],
+    queryFn: () => ApiClient.get<GalleryDesign[]>(account && account !== 'business'
+      ? '/api/v1/templates?accountType=' + encodeURIComponent(account)
+      : '/api/v1/templates'),
   });
 
-  // Filter and merge standard rich templates with server metadata
-  const allTemplates = STANDARD_TEMPLATES.filter((st) => {
-    if (!userAccountType) return true;
-    const reqType = userAccountType.toUpperCase();
-    return (
-      st.templateType === reqType ||
-      (st.supportedProfileTypes && st.supportedProfileTypes.includes(userAccountType))
-    );
-  }).map((st) => {
-    const srv = serverTemplates.find((s) => s.id === st.id || s.slug === st.slug);
-    return {
-      ...st,
-      ...(srv || {}),
-    };
+  const templates = STANDARD_TEMPLATES.flatMap(t => {
+    if (account === 'business' ? t.templateType === 'PERSONAL' : account && !t.supportedProfileTypes.some(type => type === account)) return [];
+    const remote = data?.find(item => item.id === t.id || item.slug === t.slug);
+    if (data && !remote) return [];
+    return [{ ...t, demoProfile: remote?.demoProfile ?? (offlineExamples as unknown as Record<string, ProfileRenderData>)[t.id], name: remote?.name || t.name, requiredPlanId: remote?.requiredPlanId ?? t.requiredPlanId }];
   });
+  // Show one design for each profile type before the rest of the catalogue.
+  const featured = ['personal-lumen', 'company-atlas', 'staff-slate', 'personal-orbit', 'company-grove', 'staff-pulse'];
+  const rank = (id: string) => featured.includes(id) ? featured.indexOf(id) : featured.length;
+  templates.sort((a, b) => rank(a.id) - rank(b.id));
+  const direct = directId ? templates.find(t => t.id === directId) : null;
+  const opened = preview || direct;
+  const groups = (Object.keys(audiences) as Audience[]).filter(key =>
+    key === 'ALL' || templates.some(t => t.templateType === key));
+  const active = groups.includes(audience) ? audience : 'ALL';
+  const group = templates.filter(t => active === 'ALL' || t.templateType === active);
+  const styles = [...new Set(group.map(t => t.category))].sort();
+  const style = styles.find(s => s === category) ?? '';
+  const term = query.trim().toLowerCase();
+  const results = group.filter(t => (!style || t.category === style) &&
+    [t.name, t.description, t.category, t.templateType, audiences[t.templateType], ...t.features]
+      .join(' ').toLowerCase().includes(term));
 
-  const categories = [
-    { id: 'all', label: 'All Templates' },
-    { id: 'personal', label: 'Luxury & Executive' },
-    { id: 'corporate', label: 'Corporate & Finance' },
-    { id: 'creative', label: 'Creative & Agency' },
-    { id: 'business', label: 'Commercial' },
-    { id: 'retail', label: 'Retail & Storefront' },
-    { id: 'food', label: 'Culinary & Dining' },
-    { id: 'industrial', label: 'Industrial & B2B' },
-  ];
-
-  const filteredTemplates = allTemplates.filter((t) => {
-    const matchesCat =
-      selectedCategory === 'all' ||
-      t.category === selectedCategory ||
-      (selectedCategory === 'personal' && (t.category === 'luxury' || t.category === 'personal'));
-    const matchesSearch =
-      !searchQuery.trim() ||
-      t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (t.features && t.features.some((f: string) => f.toLowerCase().includes(searchQuery.toLowerCase())));
-    return matchesCat && matchesSearch;
-  });
-
-  const handleUseTemplate = (templateId: string) => {
-    if (isAuthenticated) {
-      navigate(`/profile-setup?template=${encodeURIComponent(templateId)}`);
-    } else {
+  function choose(id: string) {
+    setPreview(null);
+    const design = SIGNATURE_TEMPLATES.find(t => t.id === id);
+    if (session?.user?.id && design) {
+      navigate('/builder/new?template=' + encodeURIComponent(id) + (design.templateType === 'COMPANY' ? '&mode=company' : ''));
+      return;
+    }
+    if (session?.user?.id) navigate('/profile-setup?template=' + encodeURIComponent(id));
+    else {
+      savePendingPurchaseIntent({ selectedProfileTemplateId: id, source: 'templates' });
       navigate('/nfc-cards');
     }
-  };
+  }
+
+  function reset() {
+    setAudience('ALL');
+    setCategory('');
+    setQuery('');
+  }
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-10 bg-[var(--bg-page)] text-[var(--ink)] font-body">
-      {/* Header Banner */}
-      <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-16">
-        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-[var(--accent-text)]">
-          CURATED ARCHITECTURE
-        </span>
-        <h1 className="font-head text-3xl sm:text-5xl font-medium text-[var(--ink)] tracking-tight mt-2">
-          Luxury Themes for Every Ambition
-        </h1>
-        <p className="mt-3 text-sm sm:text-base text-[var(--ink-muted)] leading-relaxed">
-          Switch themes with one click. Your contact details, catalogues, social links, and enquiries are automatically preserved across all styles.
-        </p>
-
-        {/* Search Bar */}
-        <div className="mt-8 max-w-md mx-auto relative">
-          <Search className="w-4 h-4 text-[var(--ink-muted)] absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Search templates by industry, style, or keyword..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] border border-[var(--border)] text-[var(--ink)] placeholder:text-[var(--ink-muted)] text-xs focus:outline-none focus:ring-2 focus:ring-[var(--accent)] transition-colors"
-          />
+    <div className="template-gallery">
+      <div className="gallery-wrap">
+        <header className="gallery-heading">
+          <h1>Profile templates</h1>
+          <p>Choose what people see when they tap your card. Preview a design on different screens before you use it.</p>
+        </header>
+        <div className="gallery-tools">
+          {groups.length > 1 && (!account || groups.length > 2) && (
+            <div role="group" aria-label="Profile type" className="gallery-tabs">
+              {groups.map(key => (
+                <button key={key} aria-pressed={active === key} onClick={() => { setAudience(key); setCategory(''); }}>
+                  {audiences[key]}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="gallery-controls">
+            <label className="gallery-search">
+              <Search size={18} />
+              <input aria-label="Search templates" type="search" value={query}
+                placeholder="Search templates" onChange={e => setQuery(e.target.value)} />
+            </label>
+            <label className="gallery-style">
+              <select aria-label="Design style" value={style} onChange={e => setCategory(e.target.value)}>
+                <option value="">All styles</option>
+                {styles.map(s => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}
+              </select>
+              <ChevronDown size={16} />
+            </label>
+          </div>
         </div>
-
-        {/* Category Filters */}
-        <div className="mt-6 flex items-center justify-start sm:justify-center space-x-2 overflow-x-auto pb-2 scrollbar-none">
-          {categories.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => setSelectedCategory(c.id)}
-      className={`whitespace-nowrap px-3.5 py-1.5 rounded-[var(--radius-sm)] font-mono text-[11px] transition-colors ${selectedCategory === c.id
-          ? 'bg-[var(--ink)] text-[var(--bg-page)] font-medium shadow-none'
-          : 'bg-[var(--bg-surface)] border border-[var(--border)] text-[var(--ink-muted)] hover:text-[var(--ink)] hover:border-[var(--border-strong)]'
-        }`}
-            >
-      {c.label}
-    </button>
-  ))
-}
-        </div >
-      </div >
-
-      {/* Templates Grid */ }
-      < div className = "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8" >
-      {
-        filteredTemplates.map((t) => (
-          <div
-            key={t.id}
-            className="group rounded-[var(--radius-md)] bg-[var(--bg-surface)] border border-[var(--border)] overflow-hidden hover:border-[var(--border-strong)] transition-colors flex flex-col justify-between shadow-none"
-          >
-            {/* Visual Cover Preview */}
-            <div className="relative aspect-[16/10] overflow-hidden bg-black/60 border-b border-[var(--border)]">
-              <img
-                src={t.thumbnailUrl}
-                alt={t.name}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                loading="lazy"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-surface)] via-transparent to-black/30" />
-
-              {/* Badges Overlay */}
-              <div className="absolute top-3 left-3 right-3 flex items-center justify-between font-mono text-[9px] uppercase tracking-wider">
-                <span className="px-2 py-0.5 rounded-[var(--radius-sm)] bg-black/80 border border-white/20 text-white font-medium">
-                  {t.category}
-                </span>
-                <span className="px-2 py-0.5 rounded-[var(--radius-sm)] bg-[var(--accent)] text-[var(--accent-ink)] font-medium">
-                  {t.requiredPlanId ? `${t.requiredPlanId.toUpperCase()} PLAN` : 'INCLUDED'}
-                </span>
-              </div>
-
-              {/* Quick Preview Hover Pill */}
-              <button
-                type="button"
-                onClick={() => setPreviewTemplateId(t.id)}
-                className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40"
-              >
-                <div className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-[var(--radius-sm)] bg-[var(--bg-raised)] text-[var(--ink)] font-medium text-xs shadow-md">
-                  <Smartphone className="w-4 h-4 text-[var(--accent-text)]" />
-                  <span>Preview Theme</span>
-                </div>
+        <div className="gallery-summary">
+          <span role="status">{results.length} {results.length === 1 ? 'design' : 'designs'}{account ? ' for your account' : ''}</span>
+          {(active !== 'ALL' || style || query) && <button onClick={reset}><X size={14} /> Clear filters</button>}
+        </div>
+        {isError && <div className="mb-6 text-sm" role="alert">Showing built-in designs. Plan availability could not be verified. <button className="underline" disabled={isFetching} onClick={() => refetch()}>Try again</button></div>}
+        <div className="gallery-cards">
+          {results.map(t => (
+            <article key={t.id}>
+              <button className="gallery-cover" aria-label={'Preview ' + t.name} onClick={() => setPreview(t)}>
+                <DesignSample template={t} />
+                <span className="gallery-expand"><ArrowUpRight size={20} /></span>
               </button>
-            </div>
-
-            {/* Template Information */}
-            <div className="p-6 flex-1 flex flex-col justify-between">
-              <div>
-                <h3 className="font-head text-lg font-medium text-[var(--ink)] group-hover:text-[var(--accent-text)] transition-colors">
-                  {t.name}
-                </h3>
-                <p className="mt-1.5 text-xs text-[var(--ink-muted)] leading-relaxed line-clamp-2">
-                  {t.description}
-                </p>
-
-                {/* Features Pills */}
-                {t.features && (
-                  <div className="mt-4 flex flex-wrap gap-1.5 font-mono text-[10px]">
-                    {t.features.slice(0, 3).map((f: string, idx: number) => (
-                      <span
-                        key={idx}
-                        className="px-2 py-0.5 rounded-[var(--radius-sm)] bg-[var(--bg-raised)] border border-[var(--border)] text-[var(--ink-muted)] font-medium"
-                      >
-                        {f}
-                      </span>
-                    ))}
-                  </div>
-                )}
+              <div className="gallery-info">
+                <div className="gallery-meta">
+                  <span>{audiences[t.templateType]}</span>
+                  <span>{t.requiredPlanId ? t.requiredPlanId + ' plan' : 'Included'}</span>
+                </div>
+                <h2>{t.name}</h2>
+                <div className="gallery-actions">
+                  <button onClick={() => setPreview(t)} aria-label={'Open ' + t.name + ' preview'}><Eye size={16} /> Preview</button>
+                  <button onClick={() => choose(t.id)} aria-label={'Use ' + t.name}>Use design <ArrowRight size={16} /></button>
+                </div>
               </div>
-
-              {/* Action Buttons */}
-              <div className="mt-6 pt-4 border-t border-[var(--border)] grid grid-cols-2 gap-2">
-                <Button
-                  type="button"
-                  onClick={() => setPreviewTemplateId(t.id)}
-                  variant="outline"
-                  size="sm"
-                  className="w-full text-xs h-9 gap-1.5 rounded-[var(--radius-sm)]"
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                  <span>Preview</span>
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => handleUseTemplate(t.id)}
-                  variant="accent"
-                  size="sm"
-                  className="w-full text-xs h-9 gap-1.5 rounded-[var(--radius-sm)] shadow-none"
-                >
-                  <span>Select</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Button>
-              </div>
-            </div>
-          </div>
-        ))
-      }
-      </div >
-
-      {
-        filteredTemplates.length === 0 && (
-          <div className="text-center py-16 bg-[var(--bg-surface)] rounded-[var(--radius-md)] border border-[var(--border)] max-w-md mx-auto">
-            <Filter className="w-8 h-8 text-[var(--ink-muted)] mx-auto mb-3" />
-            <h3 className="font-head text-base font-medium text-[var(--ink)]">No matching themes found</h3>
-            <p className="font-body text-xs text-[var(--ink-muted)] mt-1">
-              Try adjusting your search query or category filter.
-            </p>
-            <Button
-              onClick={() => {
-                setSelectedCategory('all');
-                setSearchQuery('');
-              }}
-              variant="outline"
-              size="sm"
-              className="mt-4 text-xs rounded-[var(--radius-sm)]"
-            >
-              Clear Filters
-            </Button>
-          </div>
-        )
-      }
-
-  {/* Interactive Smartphone Preview Modal */ }
-  {
-        previewTemplateId && (
-        <TemplatePreviewModal
-          isOpen={Boolean(previewTemplateId)}
-          onClose={() => setPreviewTemplateId(null)}
-          initialTemplateId={previewTemplateId}
-          onSelectTemplate={(tplId) => {
-            setPreviewTemplateId(null);
-            handleUseTemplate(tplId);
-          }}
-        />
-      )
-  }
-    </div >
+            </article>
+          ))}
+        </div>
+        {!results.length && <div className="gallery-empty">
+          <h2>{templates.length ? 'No designs match your filters' : 'No designs available yet'}</h2>
+          {templates.length > 0 && <button onClick={reset}>Show all designs</button>}
+        </div>}
+        {opened && <GalleryPreview key={opened.id} template={opened} close={() => { setPreview(null); if (directId) navigate('/templates', { replace:true }); }} choose={choose} authenticated={Boolean(session?.user?.id)} />}
+      </div>
+    </div>
   );
 }

@@ -4,7 +4,7 @@ import {
   NotFoundException,
   Logger,
 } from '@nestjs/common';
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import * as crypto from 'crypto';
 import { DatabaseService } from '../../database/database.service';

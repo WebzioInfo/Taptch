@@ -42,7 +42,7 @@ export function LoginPage() {
     setStatus('googleError');
     if (err === 'google_not_configured') {
       setErrorMessage(
-        'Google Sign-In is awaiting credentials. Please configure GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in backend/.env.',
+        'Google sign-in is temporarily unavailable. Sign in with your email and password.',
       );
     } else if (err === 'google_auth_failed') {
       setErrorMessage('Google authorization was cancelled or failed. Please try again.');
@@ -55,7 +55,7 @@ export function LoginPage() {
         'Your Google sign-in session expired or could not be verified. Please try signing in again.',
       );
     } else {
-      setErrorMessage(decodeURIComponent(err));
+      setErrorMessage('Google sign-in failed. Try again or sign in with email and password.');
     }
   }, [location.search]);
 
@@ -189,12 +189,13 @@ export function LoginPage() {
                 }}
                 placeholder="name@work.com"
                 aria-invalid={hasCredError || undefined}
+                aria-describedby={hasCredError ? 'login-feedback' : undefined}
                 className="w-full bg-transparent border-0 py-2.5 px-0 text-base text-[#202C3F] placeholder:text-[#CBD5E1] focus:outline-none"
                 required
               />
               <div
                 className={`w-full h-[1px] transition-colors ${hasCredError
-                  ? 'bg-[#ba1a1a] h-[1.5px]'
+                  ? 'bg-[#ba1a1a] h-[1.5px] group-focus-within:ring-2 group-focus-within:ring-[#202C3F] group-focus-within:ring-offset-2'
                   : 'bg-[#CBD5E1] group-focus-within:bg-[#202C3F] group-focus-within:h-[1.5px]'
                   }`}
               />
@@ -224,17 +225,18 @@ export function LoginPage() {
                   if (status !== 'idle') setStatus('idle');
                 }}
                 hasError={hasCredError}
+                ariaDescribedBy={hasCredError ? 'login-feedback' : undefined}
                 autoComplete="current-password"
               />
               <div
                 className={`w-full h-[1px] transition-colors ${hasCredError
-                  ? 'bg-[#ba1a1a] h-[1.5px]'
+                  ? 'bg-[#ba1a1a] h-[1.5px] group-focus-within:ring-2 group-focus-within:ring-[#202C3F] group-focus-within:ring-offset-2'
                   : 'bg-[#CBD5E1] group-focus-within:bg-[#202C3F] group-focus-within:h-[1.5px]'
                   }`}
               />
 
               {/* Inline Status Feedback */}
-              <div aria-live="polite" className="min-h-[20px]">
+              <div id="login-feedback" aria-live="polite" className="min-h-[20px]">
                 {status === 'emailUnverified' && (
                   <p className="mt-2.5 text-[13px] text-[#3B475B] leading-relaxed">
                     Your email isn&apos;t verified yet.{' '}

@@ -24,3 +24,4 @@ Thumbs.db
 .idea/
 .agents/mcp_config.json
 
+.impeccable/image-usage.jsonl

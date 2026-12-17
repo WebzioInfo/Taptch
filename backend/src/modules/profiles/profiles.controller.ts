@@ -1,3 +1,4 @@
+import { visitingPdf, visitingVCard } from './visiting-card';
 import {
   Controller,
   Get,
@@ -13,7 +14,7 @@ import {
 import { Response } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle, SkipThrottle } from '@nestjs/throttler';
-import { z } from 'zod';
+import { z } from 'zod/v3';
 import { AuthGuard } from '../../common/guards/auth.guard';
 import { Public } from '../../common/decorators/public.decorator';
 import { CurrentActor } from '../../common/decorators/current-user.decorator';
@@ -46,7 +47,16 @@ const profileMutationSchema = z.object({
   themeId: z.string().max(64).optional(),
   themeConfig: z.record(z.unknown()).nullable().optional(),
   customThemeColors: z.record(z.unknown()).nullable().optional(),
-  customFields: z.record(z.unknown()).optional(),
+  customFields: z.object({
+    signature: z.object({
+      phones: z.string().max(500), emails: z.string().max(1500), websites: z.string().max(6000),
+      brochures: z.string().max(6000), hours: z.string().max(1000), gst: z.string().max(15),
+      reviews: z.string().max(2000), booking: z.string().max(2000), video: z.string().max(2000),
+      gallery: z.array(z.string().max(2000)).max(12), bankRequest: z.boolean(),
+      bank: z.object({ iv: z.string().length(16).base64(), data: z.string().min(24).max(2200).base64() }).strict(),
+      font: z.enum(['serif','sans']), message: z.string().max(500),
+    }).partial().strict().optional(),
+  }).passthrough().optional(),
   socialLinks: z.array(z.record(z.unknown())).optional(),
   businesses: z.array(z.record(z.unknown())).optional(),
   catalogue: z.array(z.record(z.unknown())).optional(),
@@ -131,6 +141,11 @@ export class ProfilesController {
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     return res.send(vcard);
+  }
+
+  @Get(':id/metrics')
+  metrics(@CurrentActor() actor: ActorContext, @Param('id') id: string) {
+    return this.profilesService.profileMetrics(actor, id);
   }
 
   @Get(':id')
@@ -225,6 +240,34 @@ export class ProfilesController {
 @Controller('api/v1/public')
 export class PublicCompanyVCardController {
   constructor(private readonly profilesService: ProfilesService) {}
+
+  @Public()
+  @Throttle({ default: { limit: 60, ttl: 60000 } })
+  @Post('visiting-card/:slug/event')
+  event(@Param('slug') slug: string, @Body() body: unknown) {
+    const data = parseWithZod(z.object({
+      source: z.enum(['direct','referral','qr','nfc']),
+      action: z.enum(['view','click','save','whatsapp','lead','share','phone','email','pdf']),
+    }).strict(), body, 'Profile event');
+    return this.profilesService.recordProfileAction(slug, data.action, data.source);
+  }
+
+  @Public()
+  @Get('visiting-card/:slug/pdf')
+  async pdf(@Param('slug') slug: string, @Res() res: Response) {
+    const profile = await this.profilesService.findPublicCard(slug);
+    const bytes = await visitingPdf(profile);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.attachment('visiting-card.pdf').type('application/pdf').send(bytes);
+  }
+
+  @Public()
+  @Get('visiting-card/:slug/vcard')
+  async vcard(@Param('slug') slug: string, @Res() res: Response) {
+    const profile = await this.profilesService.findPublicCard(slug);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.attachment('contact.vcf').type('text/vcard').send(visitingVCard(profile));
+  }
 
   @Public()
   @SkipThrottle()

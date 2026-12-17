@@ -9,7 +9,7 @@
  */
 
 import React, { useState } from 'react';
-import { fabric } from 'fabric';
+import * as fabric from '../../utils/fabric';
 import {
   Type,
   Sliders,
@@ -100,7 +100,7 @@ export const EditorRightSidebar: React.FC = () => {
           const activeObj = canvas.getActiveObject();
           if (!activeObj) return;
 
-          let shadowOptions: fabric.IShadowOptions = {
+          let shadowOptions: Partial<fabric.Shadow> = {
             color: 'rgba(0,0,0,0.4)',
           blur: 8,
           offsetX: 2,
@@ -134,9 +134,9 @@ export const EditorRightSidebar: React.FC = () => {
           if (!activeObj) return;
 
           if (axis === 'horiz') {
-            activeObj.centerH();
+            canvas.centerObjectH(activeObj);
     } else {
-            activeObj.centerV();
+            canvas.centerObjectV(activeObj);
     }
           activeObj.setCoords();
           canvas.requestRenderAll();
@@ -191,7 +191,7 @@ export const EditorRightSidebar: React.FC = () => {
                         if (!canvas) return;
                         const activeObj = canvas.getActiveObject();
                         if (activeObj) {
-                          activeObj.clone((cloned: any) => {
+                          activeObj.clone().then((cloned: any) => {
                             cloned.set({
                               left: (activeObj.left || 0) + 20,
                               top: (activeObj.top || 0) + 20,

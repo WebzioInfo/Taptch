@@ -1,0 +1,349 @@
+{
+  "personal-lumen": {
+    "id": "example-personal-lumen",
+    "slug": "personal-lumen",
+    "templateId": "personal-lumen",
+    "isDemo": true,
+    "isEmbedded": true,
+    "profileType": "personal",
+    "displayName": "Mira Das",
+    "headline": "Portrait photographer",
+    "bio": "Portraits and brand stories in natural light.",
+    "location": "Bengaluru, India",
+    "address": "Bengaluru, India",
+    "phone": "+44 7700 900077",
+    "whatsapp": "+44 7700 900077",
+    "email": "personal-lumen@example.com",
+    "website": "https://example.com",
+    "socialLinks": [
+      {
+        "platform": "LinkedIn",
+        "url": "https://example.com/social"
+      }
+    ],
+    "catalogue": [
+      {
+        "id": "item-personal-lumen",
+        "title": "Portrait session",
+        "price": "4500",
+        "currency": "INR",
+        "type": "service",
+        "itemType": "service",
+        "description": "Portraits and brand stories in natural light."
+      }
+    ],
+    "customFields": {
+      "signature": {
+        "hours": "Monday–Friday · 9 am–6 pm",
+        "phones": "+44 7700 900079",
+        "emails": "office@example.com",
+        "booking": "https://example.com/booking",
+        "reviews": "https://example.com/reviews",
+        "websites": "https://example.com/portfolio",
+        "brochures": "https://example.com/portfolio.pdf"
+      }
+    }
+  },
+  "personal-orbit": {
+    "id": "example-personal-orbit",
+    "slug": "personal-orbit",
+    "templateId": "personal-orbit",
+    "isDemo": true,
+    "isEmbedded": true,
+    "profileType": "personal",
+    "displayName": "Arjun Rao",
+    "headline": "Independent designer",
+    "bio": "I design identities and digital products for growing businesses.",
+    "location": "Bengaluru, India",
+    "address": "Bengaluru, India",
+    "avatarUrl": "/images/stitch/stitch_asset_0.jpg",
+    "phone": "+44 7700 900077",
+    "whatsapp": "+44 7700 900077",
+    "email": "personal-orbit@example.com",
+    "website": "https://example.com",
+    "socialLinks": [
+      {
+        "platform": "LinkedIn",
+        "url": "https://example.com/social"
+      }
+    ],
+    "catalogue": [
+      {
+        "id": "item-personal-orbit",
+        "title": "Design consultation",
+        "price": "2500",
+        "currency": "INR",
+        "type": "service",
+        "itemType": "service",
+        "description": "I design identities and digital products for growing businesses."
+      }
+    ],
+    "customFields": {
+      "signature": {
+        "hours": "Monday–Friday · 9 am–6 pm",
+        "phones": "+44 7700 900079",
+        "emails": "office@example.com",
+        "booking": "https://example.com/booking",
+        "reviews": "https://example.com/reviews",
+        "websites": "https://example.com/portfolio",
+        "brochures": "https://example.com/portfolio.pdf"
+      }
+    }
+  },
+  "company-atlas": {
+    "id": "example-company-atlas",
+    "slug": "company-atlas",
+    "templateId": "company-atlas",
+    "isDemo": true,
+    "isEmbedded": true,
+    "profileType": "business",
+    "businessProfileType": "company",
+    "displayName": "Forma Studio",
+    "headline": "Architecture and interiors",
+    "bio": "Homes, workspaces and public spaces across India.",
+    "location": "Bengaluru, India",
+    "address": "Bengaluru, India",
+    "phone": "+44 7700 900077",
+    "whatsapp": "+44 7700 900077",
+    "email": "company-atlas@example.com",
+    "website": "https://example.com",
+    "socialLinks": [
+      {
+        "platform": "LinkedIn",
+        "url": "https://example.com/social"
+      }
+    ],
+    "catalogue": [
+      {
+        "id": "item-company-atlas",
+        "title": "Site consultation",
+        "price": "3500",
+        "currency": "INR",
+        "type": "service",
+        "itemType": "service",
+        "description": "Homes, workspaces and public spaces across India."
+      }
+    ],
+    "company": {
+      "name": "Forma Studio",
+      "about": "Homes, workspaces and public spaces across India.",
+      "generalEmail": "hello@example.com",
+      "address": "Bengaluru, India",
+      "contacts": [
+        {
+          "label": "Office",
+          "phone": "+44 7700 900078",
+          "isPublic": true
+        }
+      ],
+      "people": [
+        {
+          "name": "Arjun Rao",
+          "position": "Design Lead",
+          "photoUrl": "/images/stitch/stitch_asset_0.jpg"
+        }
+      ]
+    },
+    "customFields": {
+      "signature": {
+        "hours": "Monday–Friday · 9 am–6 pm",
+        "phones": "+44 7700 900079",
+        "emails": "office@example.com",
+        "booking": "https://example.com/booking",
+        "reviews": "https://example.com/reviews",
+        "websites": "https://example.com/portfolio",
+        "brochures": "https://example.com/portfolio.pdf"
+      }
+    }
+  },
+  "company-grove": {
+    "id": "example-company-grove",
+    "slug": "company-grove",
+    "templateId": "company-grove",
+    "isDemo": true,
+    "isEmbedded": true,
+    "profileType": "business",
+    "businessProfileType": "company",
+    "displayName": "Grove Works",
+    "headline": "Furniture and homeware",
+    "bio": "Made-to-order furniture crafted from reclaimed timber.",
+    "location": "Bengaluru, India",
+    "address": "Bengaluru, India",
+    "phone": "+44 7700 900077",
+    "whatsapp": "+44 7700 900077",
+    "email": "company-grove@example.com",
+    "website": "https://example.com",
+    "socialLinks": [
+      {
+        "platform": "LinkedIn",
+        "url": "https://example.com/social"
+      }
+    ],
+    "catalogue": [
+      {
+        "id": "item-company-grove",
+        "title": "Oak side table",
+        "price": "8900",
+        "currency": "INR",
+        "type": "product",
+        "itemType": "product",
+        "description": "Made-to-order furniture crafted from reclaimed timber."
+      }
+    ],
+    "company": {
+      "name": "Grove Works",
+      "about": "Made-to-order furniture crafted from reclaimed timber.",
+      "generalEmail": "hello@example.com",
+      "address": "Bengaluru, India",
+      "contacts": [
+        {
+          "label": "Office",
+          "phone": "+44 7700 900078",
+          "isPublic": true
+        }
+      ],
+      "people": [
+        {
+          "name": "Mira Das",
+          "position": "Sales Manager"
+        }
+      ]
+    },
+    "customFields": {
+      "signature": {
+        "hours": "Monday–Friday · 9 am–6 pm",
+        "phones": "+44 7700 900079",
+        "emails": "office@example.com",
+        "booking": "https://example.com/booking",
+        "reviews": "https://example.com/reviews",
+        "websites": "https://example.com/portfolio",
+        "brochures": "https://example.com/portfolio.pdf"
+      }
+    }
+  },
+  "staff-slate": {
+    "id": "example-staff-slate",
+    "slug": "staff-slate",
+    "templateId": "staff-slate",
+    "isDemo": true,
+    "isEmbedded": true,
+    "profileType": "business",
+    "businessProfileType": "business_person",
+    "displayName": "Arjun Rao",
+    "headline": "Design Lead",
+    "bio": "Talk to me about a residential or commercial project.",
+    "location": "Bengaluru, India",
+    "address": "Bengaluru, India",
+    "avatarUrl": "/images/stitch/stitch_asset_0.jpg",
+    "designation": "Design Lead",
+    "department": "Design",
+    "phone": "+44 7700 900077",
+    "whatsapp": "+44 7700 900077",
+    "email": "staff-slate@example.com",
+    "website": "https://example.com",
+    "socialLinks": [
+      {
+        "platform": "LinkedIn",
+        "url": "https://example.com/social"
+      }
+    ],
+    "catalogue": [
+      {
+        "id": "item-staff-slate",
+        "title": "Site consultation",
+        "price": "3500",
+        "currency": "INR",
+        "type": "service",
+        "itemType": "service",
+        "description": "Talk to me about a residential or commercial project."
+      }
+    ],
+    "company": {
+      "name": "Forma Studio",
+      "about": "Homes, workspaces and public spaces across India.",
+      "generalEmail": "hello@example.com",
+      "address": "Bengaluru, India",
+      "contacts": [
+        {
+          "label": "Office",
+          "phone": "+44 7700 900078",
+          "isPublic": true
+        }
+      ],
+      "people": []
+    },
+    "customFields": {
+      "signature": {
+        "hours": "Monday–Friday · 9 am–6 pm",
+        "phones": "+44 7700 900079",
+        "emails": "office@example.com",
+        "booking": "https://example.com/booking",
+        "reviews": "https://example.com/reviews",
+        "websites": "https://example.com/portfolio",
+        "brochures": "https://example.com/portfolio.pdf"
+      }
+    }
+  },
+  "staff-pulse": {
+    "id": "example-staff-pulse",
+    "slug": "staff-pulse",
+    "templateId": "staff-pulse",
+    "isDemo": true,
+    "isEmbedded": true,
+    "profileType": "business",
+    "businessProfileType": "business_person",
+    "displayName": "Mira Das",
+    "headline": "Sales Manager",
+    "bio": "I help teams choose furniture for their workspace.",
+    "location": "Bengaluru, India",
+    "address": "Bengaluru, India",
+    "designation": "Sales Manager",
+    "department": "Sales",
+    "phone": "+44 7700 900077",
+    "whatsapp": "+44 7700 900077",
+    "email": "staff-pulse@example.com",
+    "website": "https://example.com",
+    "socialLinks": [
+      {
+        "platform": "LinkedIn",
+        "url": "https://example.com/social"
+      }
+    ],
+    "catalogue": [
+      {
+        "id": "item-staff-pulse",
+        "title": "Oak side table",
+        "price": "8900",
+        "currency": "INR",
+        "type": "product",
+        "itemType": "product",
+        "description": "I help teams choose furniture for their workspace."
+      }
+    ],
+    "company": {
+      "name": "Grove Works",
+      "about": "Made-to-order furniture crafted from reclaimed timber.",
+      "generalEmail": "hello@example.com",
+      "address": "Bengaluru, India",
+      "contacts": [
+        {
+          "label": "Office",
+          "phone": "+44 7700 900078",
+          "isPublic": true
+        }
+      ],
+      "people": []
+    },
+    "customFields": {
+      "signature": {
+        "hours": "Monday–Friday · 9 am–6 pm",
+        "phones": "+44 7700 900079",
+        "emails": "office@example.com",
+        "booking": "https://example.com/booking",
+        "reviews": "https://example.com/reviews",
+        "websites": "https://example.com/portfolio",
+        "brochures": "https://example.com/portfolio.pdf"
+      }
+    }
+  }
+}

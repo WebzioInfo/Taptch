@@ -2,11 +2,10 @@
   "name": "taptch",
   "version": "1.0.0",
   "private": true,
-  "workspaces": [
-    "backend",
-    "frontend"
-  ],
   "scripts": {
+    "image:offline": "node .agents/skills/impeccable/scripts/generate-image.mjs --offline",
+    "image:usage": "node .agents/skills/impeccable/scripts/image-usage.mjs",
+    "test:images": "node --test .agents/skills/impeccable/scripts/image-request.test.mjs",
     "build": "npm run build --prefix backend && npm run build --prefix frontend",
     "build:backend": "npm run build --prefix backend",
     "build:frontend": "npm run build --prefix frontend",
@@ -15,6 +14,7 @@
     "test:frontend": "npm run test --prefix frontend",
     "typecheck": "npm run typecheck --prefix backend && npm run typecheck --prefix frontend",
     "dev:backend": "npm run dev --prefix backend",
-    "dev:frontend": "npm run dev --prefix frontend"
+    "dev:frontend": "npm run dev --prefix frontend",
+    "install:apps": "npm ci --prefix backend && npm ci --prefix frontend"
   }
 }

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { fabric } from 'fabric';
+import * as fabric from '../../../utils/fabric';
 import {
   Type,
   AlignLeft,
@@ -77,7 +77,7 @@ export const MobileInspectorSheet: React.FC<MobileInspectorSheetProps> = ({
     const activeObj = canvas.getActiveObject();
     if (!activeObj) return;
 
-    activeObj.clone((cloned: any) => {
+    activeObj.clone().then((cloned: any) => {
       cloned.set({
         left: (activeObj.left || 0) + 20,
         top: (activeObj.top || 0) + 20,
@@ -131,9 +131,9 @@ export const MobileInspectorSheet: React.FC<MobileInspectorSheetProps> = ({
     if (!activeObj) return;
 
     if (direction === 'up') {
-      canvas.bringForward(activeObj);
+      canvas.bringObjectForward(activeObj);
     } else {
-      canvas.sendBackwards(activeObj);
+      canvas.sendObjectBackwards(activeObj);
     }
     canvas.requestRenderAll();
     pushHistory();

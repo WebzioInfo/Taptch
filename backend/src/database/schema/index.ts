@@ -19,3 +19,5 @@ export * from './operations';
 export * from './coupons';
 export * from './shipping';
 export * from './tax';
+
+export * from './profile-tools';

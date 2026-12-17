@@ -129,6 +129,33 @@ export interface StandardTemplateDefinition {
  * Slot 1: Cinematic Digital Profile ('cinematic-noir') — active (Personal Profile template).
  * Slot 2: Reserved for Phase 2 implementation.
  */
+export const SIGNATURE_TEMPLATES: StandardTemplateDefinition[] = [
+  { id: 'personal-lumen', slug: 'personal-lumen', name: 'Lumen', category: 'creative',
+    description: 'Portrait-led portfolio with a coral contact bar.', templateType: 'PERSONAL', supportedProfileTypes: ['personal'],
+    thumbnailUrl: '', premiumTier: 'nano', requiredPlanId: 'nano',
+    defaultColors: {"primary":"#ba422b","background":"#fff4e8","surface":"#ffffff","text":"#301d1a"}, features: ["vCard & PDF","WhatsApp enquiries","Catalogue","Gallery","UPI","Booking","QR sharing"] },
+  { id: 'personal-orbit', slug: 'personal-orbit', name: 'Orbit', category: 'minimal',
+    description: 'Midnight digital identity with a round portrait and aqua details.', templateType: 'PERSONAL', supportedProfileTypes: ['personal'],
+    thumbnailUrl: '', premiumTier: 'nano', requiredPlanId: 'nano',
+    defaultColors: {"primary":"#69e0ce","background":"#101c29","surface":"#192d3d","text":"#f1fafe"}, features: ["vCard & PDF","WhatsApp enquiries","Catalogue","Gallery","UPI","Booking","QR sharing"] },
+  { id: 'company-atlas', slug: 'company-atlas', name: 'Atlas', category: 'company',
+    description: 'A cobalt company directory with services and branch locations.', templateType: 'COMPANY', supportedProfileTypes: ['company'],
+    thumbnailUrl: '', premiumTier: 'nano', requiredPlanId: 'nano',
+    defaultColors: {"primary":"#174acb","background":"#eef3ff","surface":"#ffffff","text":"#142541"}, features: ["vCard & PDF","WhatsApp enquiries","Catalogue","Gallery","UPI","Booking","QR sharing","Company details","Team directory"] },
+  { id: 'company-grove', slug: 'company-grove', name: 'Grove', category: 'company',
+    description: 'An editorial storefront with a warm olive palette and product gallery.', templateType: 'COMPANY', supportedProfileTypes: ['company'],
+    thumbnailUrl: '', premiumTier: 'nano', requiredPlanId: 'nano',
+    defaultColors: {"primary":"#4d6026","background":"#f6f3e7","surface":"#fffdf4","text":"#243218"}, features: ["vCard & PDF","WhatsApp enquiries","Catalogue","Gallery","UPI","Booking","QR sharing","Company details","Team directory"] },
+  { id: 'staff-slate', slug: 'staff-slate', name: 'Slate', category: 'corporate',
+    description: 'Professional staff identity with a branded header and direct contacts.', templateType: 'BUSINESS', supportedProfileTypes: ['business'],
+    thumbnailUrl: '', premiumTier: 'nano', requiredPlanId: 'nano',
+    defaultColors: {"primary":"#285484","background":"#eff3f7","surface":"#ffffff","text":"#132a41"}, features: ["vCard & PDF","WhatsApp enquiries","Catalogue","Gallery","UPI","Booking","QR sharing","Company details"] },
+  { id: 'staff-pulse', slug: 'staff-pulse', name: 'Pulse', category: 'minimal',
+    description: 'Compact employee badge with bold citrus accents.', templateType: 'BUSINESS', supportedProfileTypes: ['business'],
+    thumbnailUrl: '', premiumTier: 'nano', requiredPlanId: 'nano',
+    defaultColors: {"primary":"#e8ff61","background":"#202122","surface":"#2c2e30","text":"#f8f9f0"}, features: ["vCard & PDF","WhatsApp enquiries","Catalogue","Gallery","UPI","Booking","QR sharing","Company details"] },
+];
+
 export const STANDARD_TEMPLATES: StandardTemplateDefinition[] = [
   {
     id: 'cinematic-noir',
@@ -325,6 +352,7 @@ export const STANDARD_TEMPLATES: StandardTemplateDefinition[] = [
       text: '#E9F5F2',
     },
   },
+  ...SIGNATURE_TEMPLATES,
 ];
 
 export interface TemplatePreviewPlaceholder {
@@ -379,5 +407,12 @@ export const TEMPLATE_PREVIEW_PLACEHOLDER: TemplatePreviewPlaceholder = {
 
 export function getTemplateDefaultThemeConfig(templateId?: string | null): ThemeColorsConfig {
   const norm = (templateId || 'cinematic-noir').toLowerCase().trim();
+  const colors = SIGNATURE_TEMPLATES.find(t => t.id === norm)?.defaultColors;
+  if (colors) return {
+    primary: colors.primary, accent: colors.primary, secondary: colors.text, heading: colors.text,
+    background: colors.background, text: colors.text, cardBackground: colors.surface,
+    buttonBackground: colors.primary, buttonText: colors.text.startsWith('#f') ? '#13171b' : '#ffffff',
+    border: colors.primary + '33',
+  };
   return { ...(DEFAULT_THEME_PALETTES[norm] || CINEMATIC_DEFAULT_PALETTE) };
 }
