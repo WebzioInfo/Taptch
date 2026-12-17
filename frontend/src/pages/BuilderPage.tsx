@@ -1326,7 +1326,7 @@ return (
             </Link>
           ) : (
             <span className="text-xs font-medium text-[#4B4B4B]">
-              {profileType === 'business' ? 'Employee Profile' : 'Personal Templates'}
+              {isCompanyMode ? 'Company profile' : profileType === 'business' ? 'Staff profile' : 'Personal profile'}
             </span>
           )}
         </div>
