@@ -133,6 +133,7 @@ export function CompanyIronwoodTemplate({ profile }: CompanyIronwoodTemplateProp
 
   const showUpi = profile.showUpi !== false && Boolean(d.upiId);
   const metaParts = [d.industry, d.foundedYear ? `Est. ${d.foundedYear}` : ''].filter(Boolean);
+  const isAboutLong = false;
   const visibleAbout = d.about;
   const mapsHref = d.address ? buildGoogleMapsHref(d.address) : '';
   const showDirectCoords =

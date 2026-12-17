@@ -133,7 +133,7 @@ export class QrService {
       throw new BadRequestException('A destination URL is required.');
     }
 
-    const token = crypto.randomBytes(4).toString('hex');
+    const token = crypto.randomBytes(16).toString('hex');
     const serialNumber = `QR-${Date.now().toString().slice(-6)}`;
     const id = crypto.randomUUID();
 

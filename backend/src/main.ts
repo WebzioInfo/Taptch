@@ -97,16 +97,6 @@ async function createConfiguredApp() {
         return callback(null, true);
       }
 
-      // Allow any subdomain of taptch.com (*.taptch.com)
-      if (/^https:\/\/([a-zA-Z0-9-]+\.)?taptch\.com$/i.test(normalizedOrigin)) {
-        return callback(null, true);
-      }
-
-      // Allow any subdomain of webziotech.in (*.webziotech.in)
-      if (/^https:\/\/([a-zA-Z0-9-]+\.)?webziotech\.in$/i.test(normalizedOrigin)) {
-        return callback(null, true);
-      }
-
       // Allow local development origins
       if (process.env.NODE_ENV !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalizedOrigin)) {
         return callback(null, true);

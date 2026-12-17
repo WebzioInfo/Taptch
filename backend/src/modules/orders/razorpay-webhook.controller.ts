@@ -113,6 +113,18 @@ export class RazorpayWebhookController {
         .for('update')
         .limit(1);
 
+      if (dedupeKey && orderRow) {
+        const existingHistory = await tx
+          .select({ id: schema.orderStatusHistory.id })
+          .from(schema.orderStatusHistory)
+          .where(eq(schema.orderStatusHistory.orderId, orderRow.id))
+          .limit(50);
+        // Check if this exact webhook event was already recorded
+        if (existingHistory.some((h: any) => h.id === `wh_${dedupeKey.slice(0, 56)}`)) {
+          return { received: true, duplicate: true };
+        }
+      }
+
       if (!orderRow) {
         return { received: true, matched: false };
       }

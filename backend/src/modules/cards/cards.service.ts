@@ -22,12 +22,19 @@ import {
   serializePurchasedCardForUser,
 } from './card-serializer';
 
+function getActivationCodeSalt(): string {
+  const salt = process.env.ACTIVATION_CODE_SALT?.trim();
+  if (!salt) {
+    throw new Error('ACTIVATION_CODE_SALT environment variable is required.');
+  }
+  return salt;
+}
+
 export function hashActivationCode(code: string): string {
-  const salt = process.env.ACTIVATION_CODE_SALT || 'taptch-card-activation';
+  const salt = getActivationCodeSalt();
   return crypto
-    .createHash('sha256')
-    .update(`${salt}:${code.trim().toUpperCase()}`)
-    .digest('hex');
+    .scryptSync(code.trim().toUpperCase(), salt, 32)
+    .toString('hex');
 }
 
 /**
@@ -1220,37 +1227,48 @@ export class CardsService {
         );
       }
 
-      const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
-      const recentFailures = await this.dbService.db
-        .select({ id: schema.activationAttempts.id })
-        .from(schema.activationAttempts)
-        .where(
-          and(
-            eq(schema.activationAttempts.token, card.redirectToken),
-            eq(schema.activationAttempts.success, false),
-            gt(schema.activationAttempts.createdAt, oneHourAgo),
-          ),
-        );
+      const isMatch = await this.dbService.db.transaction(async (tx) => {
+        // Lock the card row to serialize concurrent activation attempts for the same card
+        await tx
+          .select({ id: schema.purchasedCards.id })
+          .from(schema.purchasedCards)
+          .where(eq(schema.purchasedCards.id, card.id))
+          .for('update');
 
-      if (recentFailures.length >= 5) {
-        throw new BadRequestException(
-          'Too many failed activation attempts for this card. Please try again later.',
-        );
-      }
+        const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+        const recentFailures = await tx
+          .select({ id: schema.activationAttempts.id })
+          .from(schema.activationAttempts)
+          .where(
+            and(
+              eq(schema.activationAttempts.token, card.redirectToken),
+              eq(schema.activationAttempts.success, false),
+              gt(schema.activationAttempts.createdAt, oneHourAgo),
+            ),
+          );
 
-      const candidateHash = hashActivationCode(activationCode);
-      const storedHash = card.activationCodeHash || '';
-      const candidateBuf = Buffer.from(candidateHash, 'utf8');
-      const storedBuf = Buffer.from(storedHash, 'utf8');
-      const isMatch =
-        candidateBuf.length === storedBuf.length &&
-        crypto.timingSafeEqual(candidateBuf, storedBuf);
+        if (recentFailures.length >= 5) {
+          throw new BadRequestException(
+            'Too many failed activation attempts for this card. Please try again later.',
+          );
+        }
 
-      await this.dbService.db.insert(schema.activationAttempts).values({
-        id: crypto.randomUUID(),
-        token: card.redirectToken,
-        userId: actor.userId,
-        success: isMatch,
+        const candidateHash = hashActivationCode(activationCode);
+        const storedHash = card.activationCodeHash || '';
+        const candidateBuf = Buffer.from(candidateHash, 'utf8');
+        const storedBuf = Buffer.from(storedHash, 'utf8');
+        const matched =
+          candidateBuf.length === storedBuf.length &&
+          crypto.timingSafeEqual(candidateBuf, storedBuf);
+
+        await tx.insert(schema.activationAttempts).values({
+          id: crypto.randomUUID(),
+          token: card.redirectToken,
+          userId: actor.userId,
+          success: matched,
+        });
+
+        return matched;
       });
 
       if (!isMatch) {
