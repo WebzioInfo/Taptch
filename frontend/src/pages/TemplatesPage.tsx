@@ -6,9 +6,8 @@ import { ArrowRight, ArrowUpRight, Building2, ChevronDown, Eye, Globe, Mail, Pho
 import { ApiClient } from '../services/api';
 import { TemplatePreviewModal } from '../components/templates/TemplatePreviewModal';
 import type { ProfileRenderData } from '../components/templates/ProfileRenderer';
-import { SIGNATURE_TEMPLATES, STANDARD_TEMPLATES, type StandardTemplateDefinition as Template } from '../modules/templates/constants';
+import { STANDARD_TEMPLATES, type StandardTemplateDefinition as Template } from '../modules/templates/constants';
 import { useSession } from '../lib/auth/client';
-import { savePendingPurchaseIntent } from '../hooks/usePurchaseJourney';
 import '../styles/templates.css';
 
 type GalleryDesign = Template & { demoProfile?: ProfileRenderData };
@@ -132,16 +131,8 @@ export function TemplatesPage() {
 
   function choose(id: string) {
     setPreview(null);
-    const design = SIGNATURE_TEMPLATES.find(t => t.id === id);
-    if (session?.user?.id && design) {
-      navigate('/builder/new?template=' + encodeURIComponent(id) + (design.templateType === 'COMPANY' ? '&mode=company' : ''));
-      return;
-    }
-    if (session?.user?.id) navigate('/profile-setup?template=' + encodeURIComponent(id));
-    else {
-      savePendingPurchaseIntent({ selectedProfileTemplateId: id, source: 'templates' });
-      navigate('/shop');
-    }
+    const design = STANDARD_TEMPLATES.find(t => t.id === id);
+    navigate('/builder/new?template=' + encodeURIComponent(id) + (design?.templateType === 'COMPANY' ? '&mode=company' : ''));
   }
 
   function reset() {
@@ -155,7 +146,7 @@ export function TemplatesPage() {
       <div className="gallery-wrap">
         <header className="gallery-heading">
           <h1>Profile templates</h1>
-          <p>Choose what people see when they tap your card. Preview a design on different screens before you use it.</p>
+          <p>Preview a design, then sign in to create your profile. Share it by link, QR code or NFC card.</p>
         </header>
         <div className="gallery-tools">
           {groups.length > 1 && (!account || groups.length > 2) && (

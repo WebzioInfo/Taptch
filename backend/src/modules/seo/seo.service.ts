@@ -153,7 +153,8 @@ export class SeoService {
     const staticPages = [
       { loc: `${this.baseUrl}/`, priority: '1.0', changefreq: 'daily' },
       { loc: `${this.baseUrl}/templates`, priority: '0.9', changefreq: 'weekly' },
-      { loc: `${this.baseUrl}/pricing`, priority: '0.9', changefreq: 'weekly' },
+      { loc: `${this.baseUrl}/shop`, priority: '0.9', changefreq: 'weekly' },
+      { loc: `${this.baseUrl}/plans`, priority: '0.9', changefreq: 'weekly' },
       { loc: `${this.baseUrl}/benefits`, priority: '0.8', changefreq: 'monthly' },
       { loc: `${this.baseUrl}/contact`, priority: '0.7', changefreq: 'monthly' },
     ];
@@ -187,7 +188,8 @@ ${urls.join('\n')}
 User-agent: *
 Allow: /
 Allow: /templates
-Allow: /pricing
+Allow: /plans
+Allow: /shop
 Allow: /benefits
 Allow: /contact
 

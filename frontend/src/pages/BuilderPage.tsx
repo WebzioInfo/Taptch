@@ -1,5 +1,5 @@
 import { SignatureFields, type SignatureData } from '../components/builder/SignatureFields';
-import { SIGNATURE_TEMPLATES } from '../modules/templates/constants';
+import '../styles/customer-entry.css';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import QRCode from 'qrcode';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
@@ -101,7 +101,7 @@ export function BuilderPage() {
   const [email, setEmail] = useState('');
   const [website, setWebsite] = useState('');
   const [address, setAddress] = useState('');
-  const initialDesign = isNew && SIGNATURE_TEMPLATES.find(t => t.id === searchParams.get('template') &&
+  const initialDesign = isNew && STANDARD_TEMPLATES.find(t => t.id === searchParams.get('template') &&
     t.templateType === (userAccountType === 'personal' ? 'PERSONAL' : initialModeParam === 'company' ? 'COMPANY' : 'BUSINESS'));
   const [templateId, setTemplateId] = useState(initialDesign ? initialDesign.id : 'cinematic-noir');
   const avatarCropSpec = getTemplateAvatarCropSpec(templateId);
@@ -1794,11 +1794,11 @@ return (
 
             {/* STEP 2: BUSINESS COMPANY MODE IDENTITY */}
             {activeTab === 'identity' && profileType === 'business' && isCompanyMode && (
-              <div className="flex flex-col gap-5">
+              <div className="customer-entry flex flex-col gap-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#202C3F]">
-                      Company Identity
+                      Company profile
                     </h2>
                     <p className="text-[13px] text-[#5A5D65] mt-1">
                       Auto-filled from your Company profile. Edits apply only to this profile unless you enable syncing below.
@@ -1906,11 +1906,11 @@ return (
 
             {/* STEP 2: BUSINESS EMPLOYEE IDENTITY */}
             {activeTab === 'identity' && profileType === 'business' && !isCompanyMode && (
-              <div className="flex flex-col gap-4">
+              <div className="customer-entry flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
 
                   <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#202C3F]">
-                    Assign team member &amp; identity
+                    Staff profile
                   </h2>
                   {/* <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
                       Company details are shared automatically from your Company Profile.
@@ -2513,24 +2513,22 @@ return (
 
         {/* STEP 2: IDENTITY & BASIC CONTACT (Personal Profile) */}
         {activeTab === 'identity' && profileType === 'personal' && (
-          <div className="flex flex-col gap-4">
+          <div className="customer-entry flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               {/* <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
                       02 / Physical &amp; Digital Persona
                     </span> */}
               <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#202C3F]">
-                Define your signature presence.
+                Your profile details
               </h2>
-              {/* <p className="text-[14px] sm:text-[15px] text-[#4B4B4B]">
-                        Every detail below shapes both your NFC card’s digital handshake and your live visiting profile.
-                      </p> */}
+              <p className="text-sm text-slate-600">Add the name and contact details visitors should see. You can share your profile without ordering a card.</p>
             </div>
 
             <div className="flex flex-col gap-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="flex flex-col gap-1.5">
                   <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                    Full Display Name *
+                    Display name *
                   </Label>
                   <Input
                     value={displayName}

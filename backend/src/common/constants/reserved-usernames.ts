@@ -45,6 +45,7 @@ export const RESERVED_USERNAMES = new Set<string>([
   'templates',
   'template',
   'pricing',
+  'plans',
   'features',
   'how-it-works',
   'about',

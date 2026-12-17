@@ -41,7 +41,7 @@ describe('DashboardPage personal profile limit (temporary 3-profile cap)', () =>
     expect(html).toContain('New profile');
     expect(html).toContain('1 / 3');
     expect(html).not.toContain('Upgrade plan');
-    expect(html).not.toContain('href="/pricing"');
+    expect(html).not.toContain('href="/plans"');
   });
 
   it('shows disabled Profile limit reached (3/3) at 3 personal profiles with no Upgrade link', () => {
@@ -69,6 +69,6 @@ describe('DashboardPage personal profile limit (temporary 3-profile cap)', () =>
 
     expect(html).toContain('Profile limit reached (3/3)');
     expect(html).not.toContain('Upgrade plan');
-    expect(html).not.toContain('href="/pricing"');
+    expect(html).not.toContain('href="/plans"');
   });
 });

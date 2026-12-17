@@ -49,7 +49,7 @@ export function buildProfileSaveErrorNotification(
       type: 'limit_reached',
       message: PROFILE_LIMIT_TOAST_MESSAGE,
       actionLabel: 'Upgrade',
-      actionTo: '/pricing',
+      actionTo: '/plans',
     };
   }
 

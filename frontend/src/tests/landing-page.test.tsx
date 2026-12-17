@@ -88,7 +88,7 @@ describe('Stitch Landing Page Redesign (HomePage)', () => {
     const links = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'));
     expect(links).toContain('/shop');
     expect(links).toContain('/templates');
-    expect(links).toContain('/pricing');
+    expect(links).toContain('/plans');
     expect(links).toContain('/login');
     expect(links).toContain('/register');
     expect(links).toContain('/support');
@@ -100,7 +100,7 @@ describe('Stitch Landing Page Redesign (HomePage)', () => {
     const expected = [
       ['Shop', '/shop'],
       ['Benefits', '/benefits'],
-      ['Plans', '/pricing'],
+      ['Plans', '/plans'],
     ];
     for (const label of ['Primary', 'Mobile navigation']) {
       if (label === 'Mobile navigation') {

@@ -24,6 +24,11 @@
       "source": "/nfc-cards/:slug",
       "destination": "/shop/:slug",
       "permanent": true
+    },
+    {
+      "source": "/pricing",
+      "destination": "/plans",
+      "permanent": true
     }
   ],
   "rewrites": [
@@ -44,8 +49,8 @@
       "destination": "/discovery-benefits.html"
     },
     {
-      "source": "/pricing",
-      "destination": "/discovery-pricing.html"
+      "source": "/plans",
+      "destination": "/discovery-plans.html"
     },
     {
       "source": "/((?!robots\\.txt|sitemap\\.xml|llms\\.txt|api/|assets/|products/|favicon\\.ico|favicon-16x16\\.png|favicon-32x32\\.png|apple-touch-icon\\.png|manifest\\.webmanifest|sw\\.js).*)",

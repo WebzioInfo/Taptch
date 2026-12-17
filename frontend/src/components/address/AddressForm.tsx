@@ -1,3 +1,4 @@
+import '../../styles/customer-entry.css';
 import React, { useState, useEffect, useRef } from 'react';
 import { Check, Home, Briefcase, Tag, AlertCircle } from 'lucide-react';
 import { lookupPinCode } from '../../utils/addressLookup';
@@ -89,9 +90,10 @@ export function AddressForm({
         }
       }}
       noValidate
-      className="space-y-4 text-xs font-body"
+      className="customer-entry space-y-5 text-sm font-body"
     >
-      {/* Name & Phone */}
+      <h3>Contact details</h3>
+      <p>Use the recipient’s name and a number the courier can reach.</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label htmlFor={`${formId}-fullName`} className="font-semibold text-[var(--ink)] block mb-1.5">
@@ -102,7 +104,7 @@ export function AddressForm({
             name="fullName"
             type="text"
             autoComplete="name"
-            placeholder="e.g. Alexander Vance"
+            placeholder="Recipient’s full name"
             disabled={disabled}
             value={values.fullName}
             onChange={(e) => {
@@ -188,6 +190,7 @@ export function AddressForm({
       </div>
 
       {/* Street Address */}
+      <h3>Delivery address</h3>
       <div>
         <label htmlFor={`${formId}-addressLine1`} className="font-semibold text-[var(--ink)] block mb-1.5">
           Street Address / House / Flat No. <span className="text-[var(--accent)]">*</span>

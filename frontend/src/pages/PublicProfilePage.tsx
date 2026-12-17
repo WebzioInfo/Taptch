@@ -326,7 +326,7 @@ export function PublicProfilePage({ slugOverride }: PublicProfilePageProps = {})
 
   const canonicalUrl = `${env.nfcPublicBaseUrl}/${profile.slug}`;
   const robots =
-    profile.status === 'PUBLISHED' || profile.status === 'ACTIVE'
+    !profile.customFields?.example && (profile.status === 'PUBLISHED' || profile.status === 'ACTIVE')
       ? 'index, follow'
       : 'noindex, nofollow';
 

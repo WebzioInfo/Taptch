@@ -324,7 +324,7 @@ export function RegisterPage() {
 
                                       <p className="text-xs text-[#64748B] text-center mt-5">
                                         By continuing you agree to our{' '}
-                                        <Link to="/pricing" className="underline underline-offset-4 hover:text-[#202C3F]">
+                                        <Link to="/plans" className="underline underline-offset-4 hover:text-[#202C3F]">
                                           Terms
                                         </Link>{' '}
                                         and{' '}

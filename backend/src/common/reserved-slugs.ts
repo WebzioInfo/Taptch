@@ -8,6 +8,7 @@ export const RESERVED_SLUGS = new Set<string>([
   'studio',
   'checkout',
   'pricing',
+  'plans',
   'settings',
   'support',
   'c',

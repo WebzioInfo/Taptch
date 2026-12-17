@@ -385,10 +385,11 @@ export function PostPurchaseProfileSetupPage() {
               {purchasedCards.length === 0 ? (
                 <div className="text-center py-12 space-y-3">
                   <CreditCard className="w-10 h-10 text-[#FF6A00] mx-auto" />
-                  <p className="text-sm font-medium text-[#171717]">No purchased NFC cards found.</p>
+                  <p className="text-sm font-medium text-[#171717]">Start with a digital profile</p>
                   <p className="text-xs text-[#666666]">
-                    Order an NFC smart card first, then return here to set up your digital profile.
+                    Share your link or QR code now. A physical card is optional.
                   </p>
+                  <Link className="block font-medium underline" to="/builder/new">Create a profile</Link>
                   <Link to="/shop">
                     <Button variant="accent" className="bg-[#FF6A00] hover:bg-[#E85D00] text-white text-xs mt-2">
                       Explore NFC Cards

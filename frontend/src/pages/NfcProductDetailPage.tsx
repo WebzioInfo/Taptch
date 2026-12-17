@@ -776,7 +776,7 @@ export function NfcProductDetailPage() {
               <div className="min-w-0">
                 <p className="text-sm font-medium text-[#202C3F] mb-1">Post-purchase setup</p>
                 <p className="text-sm text-[#3B475B] leading-relaxed">
-                  Design and order your card first, then link your digital profile once your order is confirmed.
+                  Create a digital profile at any time. Link it to this card after your order is confirmed.
                 </p>
               </div>
             </div>

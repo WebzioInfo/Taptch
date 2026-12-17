@@ -26,7 +26,7 @@ describe('Builder Toast & Profile Limit UX', () => {
     expect(toast.message).not.toContain('403');
     expect(toast.message).not.toContain('/api/');
     expect(toast.actionLabel).toBe('Upgrade');
-    expect(toast.actionTo).toBe('/pricing');
+    expect(toast.actionTo).toBe('/plans');
     expect(consoleSpy).toHaveBeenCalledWith('[BuilderPage] Profile save/publish failed:', err);
   });
 
@@ -39,7 +39,7 @@ describe('Builder Toast & Profile Limit UX', () => {
     expect(toast.type).toBe('limit_reached');
     expect(toast.message).toBe('Profile limit reached. Upgrade to Business for more profiles.');
     expect(toast.actionLabel).toBe('Upgrade');
-    expect(toast.actionTo).toBe('/pricing');
+    expect(toast.actionTo).toBe('/plans');
   });
 
   it('returns standard error toast for non-limit errors', () => {

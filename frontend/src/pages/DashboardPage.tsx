@@ -168,11 +168,24 @@ export function DashboardPage() {
 
   const publishedCount = profiles.filter((p) => p.status === 'PUBLISHED').length;
   const draftCount = profiles.length - publishedCount;
+  const cards = useQuery({
+    queryKey: ['profile-card-reminder', session?.user?.id],
+    enabled: Boolean(session?.user?.id),
+    queryFn: async () => {
+      const lists = await Promise.all(['/api/v1/cards/purchased','/api/v1/cards'].map(url => ApiClient.get<unknown[]>(url)));
+      return lists.every(items => Array.isArray(items) && items.length === 0);
+    },
+    staleTime: 30000,
+  });
   const companyMissing =
     accountType === 'business' && !companyLoading && !companyData?.company?.name?.trim();
 
   return (
     <div className="w-full max-w-[1160px] mx-auto px-5 sm:px-8 lg:px-12 py-6 sm:py-10">
+      {cards.data && <aside role="status" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#162337] p-5 text-white">
+        <div><strong>Share with a tap</strong><p className="mt-1 text-sm text-slate-200">Your digital profile works on its own. Add an NFC card whenever you’re ready.</p></div>
+        <Link className="rounded-full bg-white px-5 py-3 text-sm font-medium text-slate-950" to="/shop">Shop NFC cards</Link>
+      </aside>}
       {/* Business Company Header Row / Missing Company Banner (S3 Profiles) */}
       {accountType === 'business' && (
         <div className="mb-8">
@@ -278,7 +291,7 @@ export function DashboardPage() {
               )
             ) : planLimitReached ? (
               <Link
-                to="/pricing"
+                to="/plans"
                 className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#e7e8e9] text-[#202C3F] text-sm font-medium hover:bg-[#DCE2EA] transition-colors"
               >
                 <span>Upgrade plan ({profiles.length}/{maxProfiles})</span>
@@ -409,7 +422,7 @@ export function DashboardPage() {
                 className="inline-flex items-center justify-center gap-2 min-h-[44px] px-7 py-3 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium hover:bg-[#151E2C] transition-colors"
               >
                 <Plus className="w-4 h-4" />
-                <span>Build my first card</span>
+                <span>Create my profile</span>
               </Link>
             )}
           </div>

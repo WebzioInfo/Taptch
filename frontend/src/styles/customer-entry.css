@@ -1,0 +1,22 @@
+.customer-entry {
+  background: white;
+  color: #19283a;
+  padding: clamp(14px, 3vw, 26px);
+  border: 1px solid #dce3eb;
+  border-radius: 22px;
+  min-width: 0;
+}
+.customer-entry > h3 { font-size: 20px; font-weight: 600; letter-spacing: -.035em; }
+.customer-entry > h3:not(:first-child) { border-top: 1px solid #e0e6ed; padding-top: 24px; }
+.customer-entry > p { font-size: 14px; color: #526175; line-height: 1.5; }
+.customer-entry label { font-size: 14px; font-weight: 500; letter-spacing: normal; text-transform: none; }
+.customer-entry :is(input:not([type=checkbox],[type=radio],[type=file],[type=color],[type=range]),select,textarea) {
+  min-height: 48px;
+  border-radius: 12px;
+  background: #f6f8fa;
+  font-size: 16px;
+  color: #162337;
+  max-width: 100%;
+}
+.customer-entry :is(input,select,textarea):focus-visible { outline: 2px solid #285484; outline-offset: 2px; background: white; }
+.customer-entry :is(input,textarea)::placeholder { color: #697888; }

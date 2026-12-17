@@ -63,6 +63,7 @@ export const RESERVED_USERNAMES = new Set<string>([
   'templates',
   'template',
   'pricing',
+  'plans',
   'features',
   'how-it-works',
   'about',
@@ -127,7 +128,7 @@ export function classifyRequest(url: URL): RouteDecision {
 
   const pathname = url.pathname;
 
-  if (url.hostname === 'www.taptch.com' && /^\/(?:shop|nfc-cards|templates|pricing|benefits|sitemap\.xml|robots\.txt|llms\.txt)?(?:\/|$)/.test(pathname)) {
+  if (url.hostname === 'www.taptch.com' && /^\/(?:shop|nfc-cards|templates|pricing|plans|benefits|sitemap\.xml|robots\.txt|llms\.txt)?(?:\/|$)/.test(pathname)) {
     return { action: 'proxy', reason: 'spa_asset' };
   }
 

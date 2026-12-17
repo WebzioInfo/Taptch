@@ -149,7 +149,8 @@ describe('Backend Expansion: SEO & Robots Protocol Hygiene', () => {
       return `User-agent: *
 Allow: /
 Allow: /templates
-Allow: /pricing
+Allow: /plans
+Allow: /shop
 Disallow: /admin
 Disallow: /support
 Disallow: /dashboard

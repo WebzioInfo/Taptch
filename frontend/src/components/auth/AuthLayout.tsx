@@ -77,7 +77,7 @@ export function AuthLayout({
             {brandConfig.name} &copy; {new Date().getFullYear()}
           </span>
           <div className="flex gap-6">
-            <Link to="/pricing" className="hover:text-[#202C3F] transition-colors">
+            <Link to="/plans" className="hover:text-[#202C3F] transition-colors">
               Pricing
             </Link>
             <Link to="/support" className="hover:text-[#202C3F] transition-colors">
