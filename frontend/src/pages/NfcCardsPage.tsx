@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, RefreshCw, ShoppingBag } from 'lucide-react';
+import { ArrowUpRight, Search } from 'lucide-react';
 import { ApiClient } from '../services/api';
 import {
   type CardProduct,
@@ -25,10 +25,11 @@ export function NfcCardsPage() {
   const [filter, setFilter] = useState<CategoryFilter>(
     initialMaterial === 'pvc' || initialMaterial === 'metal' ? initialMaterial : 'all',
   );
+  const [search, setSearch] = useState('');
   const [sortOrder, setSortOrder] = useState<SortOrder>('featured');
 
   const { data: products = [], isLoading, isError, refetch } = useQuery<CardProduct[]>({
-    queryKey: ['products'],
+    queryKey: ['public', 'products'],
     queryFn: async () => {
       const res = await ApiClient.get<{ products?: CardProduct[] } | CardProduct[]>('/api/v1/products');
       if (Array.isArray(res)) return res;
@@ -43,7 +44,7 @@ export function NfcCardsPage() {
     const nonTest = products.filter(
       (p) => !(p.name.toLowerCase().includes('test') && Number(p.basePrice ?? 0) <= 10),
     );
-    const source = nonTest.length > 0 ? nonTest : products;
+    const source = nonTest;
     return [...source].sort((a, b) => {
       const matA = getCardMaterial(a);
       const matB = getCardMaterial(b);
@@ -56,6 +57,7 @@ export function NfcCardsPage() {
 
   const catalogProducts = useMemo(() => {
     const filtered = orderedAllProducts.filter((p) => {
+      if (![p.name, getCardMaterial(p), getCardFinish(p), p.description].join(' ').toLowerCase().includes(search.trim().toLowerCase())) return false;
       if (filter === 'all') return true;
       return getCardMaterial(p).toLowerCase() === filter;
     });
@@ -69,192 +71,88 @@ export function NfcCardsPage() {
       }
       return 0;
     });
-  }, [orderedAllProducts, filter, sortOrder]);
+  }, [orderedAllProducts, filter, sortOrder, search]);
 
-  return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-[#F3F4F6] text-[#202C3F] font-stitch-body">
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-        {/* Page Header */}
-        <header className="mb-8 flex flex-col items-start gap-2 border-b border-[#DCE2EA] pb-8 sm:mb-10">
-          <span className="font-stitch-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#64748B]">
-            THE TAPTCH COLLECTION
-          </span>
-          <h1 className="font-stitch-display text-3xl font-semibold tracking-[-0.03em] text-[#202C3F] sm:text-5xl sm:leading-[1.08]">
-            Find your signature card.
-          </h1>
-          <p className="mt-1 max-w-xl text-sm text-[#3B475B] sm:text-base">
-            Premium NFC business cards designed to make every introduction unforgettable.
-          </p>
-        </header>
 
-        {/* Shopping Toolbar: Filters, Count & Sort */}
-        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-3">
-            <div
-              className="inline-flex items-center gap-1 rounded-xl border border-[#DCE2EA] bg-white p-1"
-              role="tablist"
-              aria-label="Filter NFC cards by category"
-            >
-              {(
-                [
-                  { id: 'all', label: 'All Products' },
-                  { id: 'pvc', label: 'PVC' },
-                  { id: 'metal', label: 'Metal' },
-                ] as const
-              ).map((tab) => {
-                const active = filter === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setFilter(tab.id)}
-                    className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${active
-                      ? 'bg-[#202C3F] text-[#FFFFFF]'
-                      : 'text-[#3B475B] hover:bg-[#F3F4F6] hover:text-[#202C3F]'
-                      }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <span className="text-xs font-medium text-[#64748B]">
-              {catalogProducts.length} {catalogProducts.length === 1 ? 'product' : 'products'}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <label htmlFor="nfc-sort" className="text-xs font-medium text-[#64748B]">
-              Sort by
-            </label>
-            <select
-              id="nfc-sort"
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value as SortOrder)}
-              className="rounded-xl border border-[#DCE2EA] bg-white px-3 py-2 text-xs font-semibold text-[#202C3F] focus:border-[#202C3F] focus:outline-none"
-            >
-              <option value="featured">Featured</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-            </select>
-          </div>
+  const clear = () => { setFilter('all'); setSearch(''); };
+  const count = catalogProducts.length;
+  return <div className="bg-white text-[#141b26]">
+    <div className="mx-auto max-w-[1320px] px-4 pb-16 pt-5 sm:px-8 lg:px-14">
+      <header className="grid overflow-hidden rounded-[28px] bg-[#101319] text-white md:grid-cols-2">
+        <div className="self-center px-7 pt-9 md:py-12 lg:px-14">
+          <p className="text-xs font-medium uppercase tracking-[.18em] text-[#c3cbd6]">Taptch Shop</p>
+          <h1 className="my-5 text-[clamp(2.6rem,5vw,5rem)] font-medium leading-[1] tracking-[-.06em]">NFC business cards</h1>
+          <p className="max-w-md leading-relaxed text-[#d0d6df]">Share a personal profile, company page or staff contact with a tap. Choose a finish and add your design.</p>
+          <Link className="mt-6 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-medium text-black" to="/templates">Explore profiles <ArrowUpRight size={16}/></Link>
         </div>
-
-        {/* Loading / Error / Product Grid */}
-        {isLoading ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="flex flex-col gap-4 rounded-2xl border border-[#DCE2EA] bg-white p-5"
-              >
-                <div className="aspect-[1.585/1] w-full animate-pulse rounded-xl bg-[#DCE2EA]/60" />
-                <div className="h-4 w-2/3 animate-pulse rounded bg-[#DCE2EA]/60" />
-                <div className="h-4 w-1/3 animate-pulse rounded bg-[#DCE2EA]/60" />
-              </div>
-            ))}
-          </div>
-        ) : isError ? (
-          <div className="mx-auto flex max-w-md flex-col items-center rounded-2xl border border-red-200 bg-white p-8 text-center">
-            <AlertCircle className="h-8 w-8 text-red-500" />
-            <h2 className="mt-3 text-base font-semibold text-[#202C3F]">
-              Unable to load NFC card catalog
-            </h2>
-            <p className="mt-1 text-sm text-[#3B475B]">
-              Please check your connection and try again.
-            </p>
-            <button
-              type="button"
-              onClick={() => void refetch()}
-              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#202C3F] px-4 py-2 text-xs font-semibold text-white hover:bg-[#151E2C]"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Retry
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {catalogProducts.map((product) => {
-              const material = getCardMaterial(product);
+        <img className="h-full max-h-[440px] min-h-0 w-full object-cover" src="/assets/products/premium-product-lineup.webp" alt="Taptch NFC card finishes" />
+      </header>
+      <div className="mb-5 mt-10 flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-3xl font-medium tracking-[-.045em] sm:text-4xl">Choose your card</h2>
+        <span aria-live="polite" className="text-sm text-slate-600">{isLoading ? 'Loading cards…' : count + (count === 1 ? ' product' : ' products')}</span>
+      </div>
+      <div className="mb-7 flex flex-wrap items-center gap-3">
+        <div role="tablist" aria-label="Material" className="flex w-full flex-wrap gap-1 md:w-auto">
+          {(['all','pvc','metal'] as const).map(key => {
+            const total = orderedAllProducts.filter(p => key === 'all' || getCardMaterial(p).toLowerCase() === key).length;
+            return <button key={key} role="tab" aria-selected={filter === key} aria-controls="shop-results"
+              onClick={() => setFilter(key)} onKeyDown={e => {
+                if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+                const tabs = Array.from(e.currentTarget.parentElement!.querySelectorAll('button'));
+                const next = tabs[(tabs.indexOf(e.currentTarget) + (e.key === 'ArrowRight' ? 1 : 2)) % 3];
+                next.focus(); next.click();
+              }}
+              className={'min-h-11 rounded-full px-3 text-sm font-medium sm:px-4 ' + (filter === key ? 'bg-[#161e2b] text-white' : 'bg-[#f2f4f6] hover:bg-slate-200')}>
+              {key === 'all' ? 'All cards' : <>{key === 'metal' ? 'Metal' : 'PVC'}<span className="sr-only"> NFC Cards</span></>} ({total})
+            </button>;
+          })}
+        </div>
+        <label className="flex min-h-11 min-w-[145px] flex-1 items-center gap-2 rounded-full border px-4 lg:ml-auto lg:max-w-60">
+          <Search size={17}/><input type="search" aria-label="Search cards" placeholder="Search finishes" className="w-full min-w-0 !border-0 !bg-transparent text-sm" value={search} onChange={e => setSearch(e.target.value)} />
+        </label>
+        <select aria-label="Sort by" className="min-h-11 rounded-full border bg-white px-3 text-sm" value={sortOrder} onChange={e => setSortOrder(e.target.value as SortOrder)}>
+          <option value="featured">Featured</option><option value="price-asc">Price ↑</option><option value="price-desc">Price ↓</option>
+        </select>
+      </div>
+      <div id="shop-results" role="tabpanel">
+        {isError ? <div role="alert">Cards are unavailable right now. <button className="underline" onClick={() => refetch()}>Try again</button></div> :
+          !isLoading && !count ? <div className="py-10 text-center">No cards match that. <button className="underline" onClick={clear}>Clear filters</button></div> :
+          <div className="grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            {isLoading ? [1,2,3].map(i => <div key={i} className="aspect-square rounded-3xl bg-slate-100 motion-safe:animate-pulse" />) :
+            catalogProducts.map(product => {
               const finish = getCardFinish(product);
-              const price = getCardPrice(product);
-
-              return (
-                <article
-                  key={product.id}
-                  onClick={() => navigate(`/nfc-cards/${product.slug}`)}
-                  className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-[#DCE2EA] bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#202C3F]/30 hover:shadow-[0_14px_30px_rgba(32,44,63,0.08)]"
-                >
-                  <div>
-                    {/* Product Visual */}
-                    <Link
-                      to={`/nfc-cards/${product.slug}`}
-                      className="block overflow-hidden rounded-xl bg-[#F3F4F6] p-3"
-                    >
-                      {product.imageUrl ? (
-                        <img
-                          src={product.imageUrl}
-                          alt={product.name}
-                          loading="lazy"
-                          className="aspect-[1.585/1] w-full rounded-lg object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                        />
-                      ) : (
-                        <div className="transition-transform duration-300 group-hover:scale-[1.02]">
-                          <WalletCard material={material} finish={finish} />
-                        </div>
-                      )}
-                    </Link>
-
-                    {/* Metadata */}
-                    <div className="mt-4 flex items-center justify-between gap-2">
-                      <span className="font-stitch-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#64748B]">
-                        {material} Collection
-                      </span>
-                      <span className="text-sm font-semibold text-[#202C3F]">
-                        {formatInr(price)}
-                      </span>
-                    </div>
-
-                    <h2 className="font-stitch-display mt-1.5 text-base font-semibold tracking-tight text-[#202C3F]">
-                      <Link to={`/nfc-cards/${product.slug}`} className="hover:underline">
-                        {product.name}
-                      </Link>
-                    </h2>
-
-                    {product.description && (
-                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#3B475B]">
-                        {product.description}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Shopping Action */}
-                  <div className="mt-5 pt-3 border-t border-[#DCE2EA]">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(
-                          `/studio/${product.id}?finish=${encodeURIComponent(finish)}&qty=1`,
-                        );
-                      }}
-                      className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#202C3F] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#151E2C]"
-                    >
-                      <ShoppingBag className="h-3.5 w-3.5" />
-                      <span>Buy Now</span>
-                    </button>
-                  </div>
-                </article>
-              );
+              const material = getCardMaterial(product);
+              const sold = product.isActive === false || product.inStock === false;
+              const path = '/shop/' + encodeURIComponent(product.slug);
+              return <article key={product.id} className={'group flex flex-col ' + (sold ? 'opacity-55' : '')}>
+                <Link aria-label={'View Details for ' + product.name} to={path} className="relative grid aspect-[1.28] place-items-center overflow-hidden rounded-3xl bg-[#f1f3f5]">
+                  {product.imageUrl ? <img className="absolute inset-0 h-full w-full object-cover motion-safe:transition-transform group-hover:scale-105" src={product.imageUrl} alt={product.name} loading="lazy" /> :
+                    <div className="w-4/5"><WalletCard material={material} finish={finish} /></div>}
+                  <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1.5 text-xs font-medium">{sold ? 'Out of stock' : material}</span>
+                </Link>
+                <div className="mb-2 mt-5 flex justify-between gap-3">
+                  <h3 className="text-xl font-medium tracking-tight"><Link to={path}>{product.name}</Link></h3>
+                  <strong className="text-lg font-medium">{formatInr(getCardPrice(product))}</strong>
+                </div>
+                <p className="mb-5 line-clamp-2 text-sm text-slate-600">{product.description || finish}</p>
+                <button disabled={sold} onClick={() => navigate('/studio/' + encodeURIComponent(product.id) + '?finish=' + encodeURIComponent(finish) + '&qty=1')}
+                  className="mt-auto flex min-h-12 items-center justify-between rounded-full border border-slate-300 px-5 text-sm font-medium enabled:hover:bg-slate-900 enabled:hover:text-white">
+                  {sold ? 'Out of stock' : 'Customize card'} <ArrowUpRight size={18}/>
+                </button>
+              </article>;
             })}
-          </div>
-        )}
-      </main>
+          </div>}
+      </div>
+      <section className="mt-16 grid gap-6 rounded-3xl bg-[#f3f5f7] p-7 md:grid-cols-2 md:p-12">
+        <h2 className="text-3xl font-medium tracking-tight">PVC or metal? Quick answer.</h2>
+        <div className="space-y-4"><p>PVC is lightweight for everyday use. Metal feels heavier and comes in brushed finishes. Both open a digital profile on a compatible NFC phone.</p>
+          <h3 className="font-medium">Your card, your finish, your first tap.</h3>
+          <p>Choose a card, customize the print and connect your profile. Visitors can tap to open your page and save your contact details.</p>
+          <Link className="inline-block underline" to="/benefits">Compare personal and business profiles</Link>
+        </div>
+      </section>
     </div>
-  );
+  </div>;
 }
 
 export default NfcCardsPage;

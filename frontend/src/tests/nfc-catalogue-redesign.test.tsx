@@ -14,7 +14,7 @@ function renderCatalogue() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   act(() => {
     root.render(
-      <MemoryRouter initialEntries={['/nfc-cards']}>
+      <MemoryRouter initialEntries={['/shop']}>
         <QueryClientProvider client={qc}>
           <NfcCardsPage />
         </QueryClientProvider>
@@ -29,7 +29,7 @@ async function flush() {
   });
 }
 
-describe('Redesigned NFC Card Catalogue (/nfc-cards)', () => {
+describe('Redesigned NFC Card Catalogue (/shop)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(ApiClient, 'get').mockImplementation(async (url: string) => {

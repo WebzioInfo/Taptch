@@ -1512,7 +1512,7 @@ return (
               </div>
             )}
 
-            {activeTab === 'theme' && SIGNATURE_TEMPLATES.some(t => t.id === templateId) && (
+            {activeTab === 'theme' && STANDARD_TEMPLATES.some(t => t.id === templateId) && (
               <SignatureFields value={signature} change={setSignature} />
             )}
             {/* STEP 1: THEME & STYLE */}

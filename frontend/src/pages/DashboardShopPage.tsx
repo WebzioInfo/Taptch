@@ -334,7 +334,7 @@ export function DashboardShopPage() {
                       {inStock ? 'Customize' : 'Out of stock'}
                     </button>
                     <Link
-                      to={`/nfc-cards/${product.slug || product.id}`}
+                      to={`/shop/${product.slug || product.id}`}
                       className="min-h-[44px] inline-flex items-center text-xs font-medium text-[#202C3F] hover:underline underline-offset-4"
                     >
                       Details

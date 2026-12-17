@@ -1,5 +1,5 @@
 import { ProfileMetrics } from '../components/ProfileTools';
-import { SIGNATURE_TEMPLATES } from '../modules/templates/constants';
+import { STANDARD_TEMPLATES } from '../modules/templates/constants';
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -447,7 +447,7 @@ export function DashboardPage() {
                         >
                           {p.headline || 'Add a headline'}
                         </p>
-                        {isPublished && SIGNATURE_TEMPLATES.some(t => t.id === p.templateId) && <ProfileMetrics id={p.id} />}
+                        {isPublished && STANDARD_TEMPLATES.some(t => t.id === p.templateId) && <ProfileMetrics id={p.id} />}
                         <div className="sm:hidden mt-2.5">
                           <StatusDot
                             tone={isPublished ? 'green' : 'muted'}

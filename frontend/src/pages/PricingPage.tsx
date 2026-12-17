@@ -32,7 +32,7 @@ export function PricingPage() {
           </p>
           <div className="mt-5">
             <Link
-              to="/nfc-cards"
+              to="/shop"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#202C3F] underline-offset-4 hover:underline"
             >
               <span>Looking for a physical NFC card? Explore our collection</span>
@@ -115,7 +115,7 @@ export function PricingPage() {
 
           <p className="mt-6 text-center text-xs text-[#64748B]">
             Physical PVC and Metal NFC cards are purchased separately.{' '}
-            <Link to="/nfc-cards" className="font-semibold text-[#202C3F] underline-offset-4 hover:underline">
+            <Link to="/shop" className="font-semibold text-[#202C3F] underline-offset-4 hover:underline">
               View NFC cards
             </Link>
           </p>

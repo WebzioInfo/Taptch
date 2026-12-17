@@ -3,6 +3,11 @@ import { createBrowserRouter, Navigate, Outlet, useLocation, useParams } from 'r
 import { GlobalScrollReset } from '../components/common/GlobalScrollReset';
 import { StudioRouteError } from '../components/common/StudioErrorBoundary';
 
+function LegacyShop() {
+  const { pathname, search, hash } = useLocation();
+  return <Navigate replace to={pathname.replace(/^\/nfc-cards/i, '/shop') + search + hash} />;
+}
+
 // Lazy-load heavy layouts and feature pages so public profile routes (/:slug)
 // never download Design Studio (Fabric.js / Three.js), Admin, or Dashboard bundles.
 const PublicLayout = lazy(() =>
@@ -194,8 +199,9 @@ export const router = createBrowserRouter([
         children: [
           { path: '/', element: <HomePage /> },
           { path: '/benefits', element: <BenefitsPage /> },
-          { path: '/nfc-cards', element: <NfcCardsPage /> },
-          { path: '/nfc-cards/:slug', element: <NfcProductDetailPage /> },
+          { path: '/nfc-cards/*', element: <LegacyShop /> },
+          { path: '/shop', element: <NfcCardsPage /> },
+          { path: '/shop/:slug', element: <NfcProductDetailPage /> },
           { path: '/templates', element: <TemplatesPage /> },
           { path: '/templates/:id', element: <TemplatesPage /> },
           { path: '/pricing', element: <PricingPage /> },
@@ -292,7 +298,7 @@ export const router = createBrowserRouter([
           { path: '/builder/new', element: <BuilderPage />, errorElement: <StudioRouteError /> },
         ],
       },
-      { path: '/journey', element: <Navigate to="/nfc-cards" replace /> },
+      { path: '/journey', element: <Navigate to="/shop" replace /> },
 
       // Live NFC Card Design Studio
       { path: '/studio', element: <DesignStudioPage /> },

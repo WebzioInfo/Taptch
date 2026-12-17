@@ -32,7 +32,7 @@ describe('Customer Purchase Journey & Public Exploration', () => {
   });
 
   it('renders public NFC Cards catalog with all 6 independent products without authentication', () => {
-    const html = renderWithProviders(<NfcCardsPage />, '/nfc-cards');
+    const html = renderWithProviders(<NfcCardsPage />, '/shop');
     expect(html).toContain('NFC Card Catalogue');
     expect(html).toContain('PVC NFC Cards');
     expect(html).toContain('Metal NFC Cards');

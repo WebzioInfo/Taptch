@@ -8,6 +8,8 @@ export interface ProductVariant {
 }
 
 export interface CardProduct {
+  inStock?: boolean;
+  isActive?: boolean;
   id: string;
   slug: string;
   name: string;
@@ -15,6 +17,7 @@ export interface CardProduct {
   category?: string | null;
   material?: string | null;
   colorName?: string | null;
+  discountPrice?: number | null;
   basePrice?: number | null;
   imageUrl?: string | null;
   variants?: ProductVariant[];
@@ -51,7 +54,7 @@ export function getCardFinish(p: CardProduct): string {
 
 export function getCardPrice(p: CardProduct): number {
   const variantPrice = p.variants?.[0]?.price;
-  const raw = variantPrice ?? p.basePrice ?? 0;
+  const raw = variantPrice ?? p.discountPrice ?? p.basePrice ?? 0;
   return Number.isFinite(Number(raw)) ? Number(raw) : 0;
 }
 

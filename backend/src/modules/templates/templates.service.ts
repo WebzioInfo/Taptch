@@ -7,13 +7,13 @@ import type { CompiledTemplatePackage } from '../../database/schema/profiles';
 import { and, eq, isNull, or } from 'drizzle-orm';
 
 export const PUBLIC_TEMPLATES_CACHE_KEYS = [
-  'public_templates:v2:all',
-  'public_templates:v2:account:personal',
-  'public_templates:v2:account:business',
-  'public_templates:v2:account:company',
-  'public_templates:v2:type:PERSONAL',
-  'public_templates:v2:type:BUSINESS',
-  'public_templates:v2:type:COMPANY',
+  'public_templates:v3:all',
+  'public_templates:v3:account:personal',
+  'public_templates:v3:account:business',
+  'public_templates:v3:account:company',
+  'public_templates:v3:type:PERSONAL',
+  'public_templates:v3:type:BUSINESS',
+  'public_templates:v3:type:COMPANY',
 ] as const;
 
 export interface TemplateDefinition {
@@ -70,7 +70,7 @@ export const SEEDED_TEMPLATES: TemplateDefinition[] = [
   {
     id: 'cinematic-noir',
     slug: 'cinematic-noir',
-    name: 'Cinematic Digital Profile',
+    name: 'Noir',
     description:
       'Atmospheric dark editorial layout with an interactive curtain reveal, full-bleed portrait hero, numbered ventures roster, and instant UPI & vCard terminal.',
     category: 'luxury',
@@ -91,7 +91,7 @@ export const SEEDED_TEMPLATES: TemplateDefinition[] = [
   {
     id: 'dark-premium',
     slug: 'dark-premium',
-    name: 'Dark Premium',
+    name: 'Onyx',
     description:
       'Near-black architectural layout with restrained champagne accent, bold typography, high contrast, and generous spacing.',
     category: 'luxury',
@@ -112,7 +112,7 @@ export const SEEDED_TEMPLATES: TemplateDefinition[] = [
   {
     id: 'corporate-blue',
     slug: 'corporate-blue',
-    name: 'Corporate Blue',
+    name: 'Cobalt',
     description: 'Confident · Cover band & sticky bar',
     category: 'corporate',
     templateType: 'BUSINESS',
@@ -127,7 +127,7 @@ export const SEEDED_TEMPLATES: TemplateDefinition[] = [
   {
     id: 'terracotta-craft',
     slug: 'terracotta-craft',
-    name: 'Terracotta Craft',
+    name: 'Clay',
     description: 'Warm · D2C & local brand',
     category: 'creator',
     templateType: 'BUSINESS',
@@ -142,7 +142,7 @@ export const SEEDED_TEMPLATES: TemplateDefinition[] = [
   {
     id: 'obsidian-split',
     slug: 'obsidian-split',
-    name: 'Obsidian Split',
+    name: 'Obsidian',
     description: 'Bold · Asymmetric & lime accent',
     category: 'minimal',
     templateType: 'BUSINESS',
@@ -187,7 +187,7 @@ export const SEEDED_TEMPLATES: TemplateDefinition[] = [
   {
     id: 'indigo-banner',
     slug: 'indigo-banner',
-    name: 'Indigo Banner',
+    name: 'Indigo',
     description:
       'Crisp white card topped with a bold indigo banner, overlapping square portrait, swipeable venture cards, and 2x2 contact tiles.',
     category: 'corporate',
@@ -208,7 +208,7 @@ export const SEEDED_TEMPLATES: TemplateDefinition[] = [
   {
     id: 'terracotta-hero',
     slug: 'terracotta-hero',
-    name: 'Terracotta Hero',
+    name: 'Sienna',
     description:
       'Warm sandstone editorial profile with a 4:5 hero portrait, overlapping cream sheet, vertical venture timeline, and sticky action bar.',
     category: 'luxury',
@@ -229,7 +229,7 @@ export const SEEDED_TEMPLATES: TemplateDefinition[] = [
   {
     id: 'teal-bento',
     slug: 'teal-bento',
-    name: 'Teal Bento',
+    name: 'Lagoon',
     description:
       'Deep botanical teal 2-column bento grid with coral accents, modular tiles for ventures and contacts, and crisp Sora typography.',
     category: 'creator',
@@ -261,9 +261,9 @@ export class TemplatesService {
     accountType?: 'personal' | 'business' | 'company';
     templateType?: 'PERSONAL' | 'BUSINESS' | 'COMPANY';
   }): string {
-    if (filter?.templateType) return `public_templates:v2:type:${filter.templateType}`;
-    if (filter?.accountType) return `public_templates:v2:account:${filter.accountType}`;
-    return 'public_templates:v2:all';
+    if (filter?.templateType) return `public_templates:v3:type:${filter.templateType}`;
+    if (filter?.accountType) return `public_templates:v3:account:${filter.accountType}`;
+    return 'public_templates:v3:all';
   }
 
   async invalidateCache(): Promise<void> {

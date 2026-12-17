@@ -93,6 +93,13 @@ export function MetaTags({
         }
         script.textContent = JSON.stringify(jsonLd);
       }
+    return () => {
+      document.querySelector('link[rel="canonical"]')?.remove();
+      document.querySelector('script[data-seo="taptch-schema"]')?.remove();
+      document.querySelectorAll('meta[property^="og:"],meta[name^="twitter:"],meta[name="robots"]').forEach(tag => tag.remove());
+      document.title = 'Taptch';
+      document.querySelector('meta[name="description"]')?.setAttribute('content', 'NFC business cards and digital profiles from Taptch.');
+    };
 }, [title, description, canonicalUrl, ogImage, ogType, siteName, twitterCard, robots, jsonLd]);
 
 return null;

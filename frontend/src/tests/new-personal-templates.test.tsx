@@ -58,15 +58,15 @@ describe('New Personal Templates (TA Indigo Banner, TB Terracotta Hero, TC Teal 
     const terracotta = STANDARD_TEMPLATES.find((t) => t.id === 'terracotta-hero');
     const teal = STANDARD_TEMPLATES.find((t) => t.id === 'teal-bento');
 
-    expect(indigo?.name).toBe('Indigo Banner');
+    expect(indigo?.name).toBe('Indigo');
     expect(indigo?.templateType).toBe('PERSONAL');
     expect(indigo?.supportedProfileTypes).toEqual(['personal']);
 
-    expect(terracotta?.name).toBe('Terracotta Hero');
+    expect(terracotta?.name).toBe('Sienna');
     expect(terracotta?.templateType).toBe('PERSONAL');
     expect(terracotta?.supportedProfileTypes).toEqual(['personal']);
 
-    expect(teal?.name).toBe('Teal Bento');
+    expect(teal?.name).toBe('Lagoon');
     expect(teal?.templateType).toBe('PERSONAL');
     expect(teal?.supportedProfileTypes).toEqual(['personal']);
 
@@ -92,7 +92,7 @@ describe('New Personal Templates (TA Indigo Banner, TB Terracotta Hero, TC Teal 
     expect(businessIds).not.toContain('indigo-banner');
     expect(businessIds).not.toContain('terracotta-hero');
     expect(businessIds).not.toContain('teal-bento');
-    expect(businessIds).toEqual(['dark-premium']);
+    expect(businessIds).toEqual(['corporate-blue','terracotta-craft','obsidian-split','staff-slate','staff-pulse']);
   });
 
   it.each([

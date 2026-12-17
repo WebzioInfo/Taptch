@@ -1,15 +1,15 @@
-import { SignatureProfile } from './SignatureProfile';
-import { SIGNATURE_TEMPLATES } from '../../modules/templates/constants';
+import { Code, SignatureProfile } from './SignatureProfile';
+import { STANDARD_TEMPLATES, SIGNATURE_TEMPLATES } from '../../modules/templates/constants';
 'use client';
 
 import * as React from 'react';
 import { ApiClient } from '@/services/api';
-import { BrandLogo } from '@/components/brand';
+
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
-  QrCode,
+
   CheckCircle,
   Copy,
   Send,
@@ -235,10 +235,11 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
   const businesses = profile.businesses || [];
   const primaryBusiness = businesses[0];
 
+  const shareUrl = (typeof window === 'undefined' ? 'https://www.taptch.com' : window.location.origin) + (profile.isEmbedded || profile.isDemo ? '/templates/' + encodeURIComponent(profile.templateId || '') : '/' + encodeURIComponent(profile.slug));
   const handleDownloadVCard = () => {
-    if (profile.businessProfileType === 'company' && profile.slug && !profile.isEmbedded) {
+    if (profile.slug && !profile.isEmbedded && !profile.isDemo) {
       const base = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
-      const endpoint = `/api/v1/public/company-profile/${encodeURIComponent(profile.slug)}/vcard`;
+      const endpoint = `/api/v1/public/${profile.businessProfileType === 'company' ? 'company-profile' : 'visiting-card'}/${encodeURIComponent(profile.slug)}/vcard`;
       const url = base
         ? base.endsWith('/api')
           ? `${base.slice(0, -4)}${endpoint}`
@@ -253,21 +254,23 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
       return;
     }
 
+    const clean = (s: string) => s.replace(/[\r\n]+/g, ' ').replace(/([\\,;])/g, '\\$1');
     const vCardLines = [
       'BEGIN:VCARD',
       'VERSION:3.0',
-      `FN:${profile.displayName}`,
-      profile.headline ? `TITLE:${profile.headline}` : '',
-      primaryBusiness?.companyName ? `ORG:${primaryBusiness.companyName}` : '',
-      primaryBusiness?.roleTitle ? `ROLE:${primaryBusiness.roleTitle}` : '',
-      profile.phone ? `TEL;TYPE=CELL:${profile.phone}` : '',
-      profile.email ? `EMAIL:${profile.email}` : '',
-      profile.website || primaryBusiness?.websiteUrl ? `URL:${profile.website || primaryBusiness?.websiteUrl}` : '',
-      profile.bio ? `NOTE:${profile.bio.replace(/\n/g, '\\n')}` : '',
+      `N:;${clean(profile.displayName)};;;`,
+      `FN:${clean(profile.displayName)}`,
+      profile.headline ? `TITLE:${clean(profile.headline)}` : '',
+      primaryBusiness?.companyName ? `ORG:${clean(primaryBusiness.companyName)}` : '',
+      primaryBusiness?.roleTitle ? `ROLE:${clean(primaryBusiness.roleTitle)}` : '',
+      profile.phone ? `TEL;TYPE=CELL:${clean(profile.phone)}` : '',
+      profile.email ? `EMAIL:${clean(profile.email)}` : '',
+      profile.website || primaryBusiness?.websiteUrl ? `URL:${clean(profile.website || primaryBusiness?.websiteUrl || '')}` : '',
+      profile.bio ? `NOTE:${clean(profile.bio)}` : '',
       'END:VCARD',
     ]
       .filter(Boolean)
-      .join('\r\n');
+      .join('\r\n') + '\r\n';
 
     const blob = new Blob([vCardLines], { type: 'text/vcard;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -277,12 +280,12 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleCopyLink = () => {
     if (typeof window !== 'undefined') {
-      const url = `${window.location.origin}/${profile.slug}`;
+      const url = shareUrl;
       navigator.clipboard.writeText(url);
       setCopiedUrl(true);
       setTimeout(() => setCopiedUrl(false), 2500);
@@ -402,6 +405,7 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
     previewPlanId: profile.previewPlanId,
   };
 
+  const legacyDesign = !signature && !profile.customTemplate && STANDARD_TEMPLATES.find(t => t.id === resolvedTemplateId);
   const renderLayout = () => {
     if (signature) return <SignatureProfile {...layoutProps} design={signature} />;
     if (profile.customTemplate?.compiledPackage) {
@@ -524,6 +528,10 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
   return (
     <div key={resolvedTemplateId} className="w-full relative min-h-full transition-colors duration-150" style={themeStyles}>
       {renderLayout()}
+      {legacyDesign && <details className="mx-auto max-w-2xl pb-28">
+        <summary className="cursor-pointer bg-slate-900 px-5 py-4 text-center font-medium text-white">Contact, QR code &amp; more</summary>
+        <SignatureProfile {...layoutProps} design={legacyDesign} toolsOnly />
+      </details>}
 
       {/* QR Code Modal */}
       {showQrModal && (
@@ -544,14 +552,7 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
             </div>
             {/* High Contrast QR Frame */}
             <div className="bg-white p-6 rounded-2xl flex items-center justify-center shadow-inner">
-              <div className="h-44 w-44 rounded-xl border-4 border-black flex items-center justify-center relative p-2">
-                <QrCode className="h-full w-full text-black" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="h-9 w-9 rounded-lg bg-black border border-black/40 shadow-md flex items-center justify-center p-1">
-                    <BrandLogo variant="symbol" size="sm" className="h-6 w-6" />
-                  </div>
-                </div>
-              </div>
+              <Code label="Profile QR code" value={shareUrl + '?via=qr'} />
             </div>
             <Button
               variant="outline"

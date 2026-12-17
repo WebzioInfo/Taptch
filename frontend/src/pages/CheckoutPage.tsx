@@ -1671,7 +1671,7 @@ export function CheckoutPage() {
                         </p>
                         <button
                           type="button"
-                          onClick={() => navigate(canonicalProductId ? `/studio/${encodeURIComponent(canonicalProductId)}` : '/nfc-cards')}
+                          onClick={() => navigate(canonicalProductId ? `/studio/${encodeURIComponent(canonicalProductId)}` : '/shop')}
                           className="min-h-[40px] px-5 py-2 rounded-full bg-[#202C3F] text-[#ffffff] text-xs font-medium cursor-pointer"
                         >
                           {canonicalProductId ? 'Back to Studio' : 'Browse NFC Cards'}
@@ -2177,7 +2177,7 @@ export function CheckoutPage() {
                   {isProductSelectionInvalid ? (
                     <button
                       type="button"
-                      onClick={() => navigate('/nfc-cards')}
+                      onClick={() => navigate('/shop')}
                       className="font-semibold underline shrink-0 cursor-pointer"
                     >
                       Choose Card

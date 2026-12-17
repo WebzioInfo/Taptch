@@ -61,19 +61,19 @@ describe('NFC Product Catalog & Product Detail Experience', () => {
 
     const html = renderToString(
       <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={['/nfc-cards']}>
+        <MemoryRouter initialEntries={['/shop']}>
           <NfcCardsPage />
         </MemoryRouter>
       </QueryClientProvider>,
     );
 
-    expect(html).toContain('NFC Card Catalogue');
+    expect(html).toContain('NFC business cards');
     expect(html).toContain('All cards');
     expect(html).toContain('lg:grid-cols-3');
     expect(html).toContain('Classic White PVC NFC Card');
     expect(html).toContain('Executive Brushed Metal Card');
-    expect(html).toContain('/nfc-cards/classic-white-pvc-nfc-card');
-    expect(html).toContain('/nfc-cards/executive-brushed-metal-card');
+    expect(html).toContain('/shop/classic-white-pvc-nfc-card');
+    expect(html).toContain('/shop/executive-brushed-metal-card');
     expect(html).toContain('View Details');
     expect(html).toContain('Customize');
   });
@@ -85,9 +85,9 @@ describe('NFC Product Catalog & Product Detail Experience', () => {
 
     const html = renderToString(
       <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={['/nfc-cards/executive-brushed-metal-card']}>
+        <MemoryRouter initialEntries={['/shop/executive-brushed-metal-card']}>
           <Routes>
-            <Route path="/nfc-cards/:slug" element={<NfcProductDetailPage />} />
+            <Route path="/shop/:slug" element={<NfcProductDetailPage />} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>,

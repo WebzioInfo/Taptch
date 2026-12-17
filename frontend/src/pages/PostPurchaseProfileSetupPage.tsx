@@ -389,7 +389,7 @@ export function PostPurchaseProfileSetupPage() {
                   <p className="text-xs text-[#666666]">
                     Order an NFC smart card first, then return here to set up your digital profile.
                   </p>
-                  <Link to="/nfc-cards">
+                  <Link to="/shop">
                     <Button variant="accent" className="bg-[#FF6A00] hover:bg-[#E85D00] text-white text-xs mt-2">
                       Explore NFC Cards
                     </Button>

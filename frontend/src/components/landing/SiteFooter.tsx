@@ -25,6 +25,7 @@ export function SiteFooter() {
             >
               {brandConfig.supportEmail}
             </a>
+            <a className="block text-white hover:underline" href="https://www.instagram.com/taptch/">Instagram @taptch</a>
           </div>
 
           <div className="md:col-span-2">

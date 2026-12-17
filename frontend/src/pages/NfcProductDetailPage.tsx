@@ -1,3 +1,4 @@
+import { MetaTags } from '../components/seo/MetaTags';
 import { shopCards } from '../components/landing/siteNavigation';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
@@ -302,7 +303,7 @@ export function NfcProductDetailPage() {
           </p>
           <div className="pt-2">
             <Link
-              to="/nfc-cards"
+              to="/shop"
               className="min-h-[44px] inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium hover:bg-[#151E2C] transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -314,6 +315,8 @@ export function NfcProductDetailPage() {
     );
   }
 
+  const canonical = 'https://www.taptch.com/shop/' + encodeURIComponent(product.slug);
+  const image = product.imageUrl && URL.canParse(product.imageUrl, 'https://www.taptch.com') ? new URL(product.imageUrl, 'https://www.taptch.com').href : 'https://www.taptch.com/assets/products/premium-product-lineup.webp';
   const activeSlide = GALLERY_SLIDES[activeSlideIndex];
   const materialLabel = (product.material || 'PVC').toUpperCase();
   const colorLabel = activeVariant?.name || 'Standard';
@@ -337,11 +340,11 @@ export function NfcProductDetailPage() {
         product.specifications?.canvasResolution ||
         `${product.canvasWidth || 1050} × ${product.canvasHeight || 600} px`,
     },
-    { label: 'Print coverage', value: product.specifications?.printSides || 'Front & back custom print' },
-    { label: 'NFC microchip', value: product.specifications?.nfcChip || 'NXP NTAG213 (13.56 MHz)' },
+    { label: 'Print coverage', value: product.specifications?.printSides || product.supportedSides?.replaceAll('_', ' ') || 'See design studio' },
+    { label: 'NFC microchip', value: product.specifications?.nfcChip || 'NFC' },
     {
       label: 'Compatibility',
-      value: product.specifications?.compatibility || 'iPhone (XS and newer) & NFC Android',
+      value: product.specifications?.compatibility || 'NFC-enabled phones',
     },
     {
       label: 'Material & finish',
@@ -451,6 +454,12 @@ export function NfcProductDetailPage() {
 
   return (
     <div className="bg-[#F3F4F6] text-[#202C3F]">
+      <MetaTags title={product.name + ' | Taptch Shop'} canonicalUrl={canonical} ogType="website" ogImage={image}
+        description={product.description || 'Customize your ' + product.name + ' and connect it to your digital profile.'}
+        jsonLd={{ '@context':'https://schema.org', '@type':'Product', name:product.name, image,
+          description:product.description, url:canonical, brand:{ '@type':'Brand', name:'Taptch' },
+          offers:{ '@type':'Offer', url:canonical, priceCurrency:'INR', price:currentPrice,
+            availability:'https://schema.org/' + (isAvailable ? 'InStock' : 'OutOfStock') } }} />
       <div className="max-w-[1440px] mx-auto px-[clamp(16px,4vw,32px)] lg:px-20 pb-24">
         {/* Breadcrumb */}
         <nav aria-label="Breadcrumb" className="py-6 sm:py-8">
@@ -542,9 +551,9 @@ export function NfcProductDetailPage() {
           {/* Right Column: Typographic & Order Assembly */}
           <div className="lg:col-span-5 min-w-0 flex flex-col">
             <div className="flex items-center justify-between gap-3 mb-3">
-              {/* <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#3B475B] font-medium">
+              <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#3B475B] font-medium">
                 {product.category || `${materialLabel} NFC Cards`}
-              </span> */}
+              </span>
               <StatusDot
                 tone={isAvailable ? 'green' : 'red'}
                 label={isAvailable ? 'In stock' : 'Out of stock'}
@@ -554,10 +563,7 @@ export function NfcProductDetailPage() {
             <h1 className="text-[32px] sm:text-[42px] font-medium tracking-[-0.025em] leading-[1.12] text-[#202C3F] mb-4 wrap-anywhere">
               {product.name}
             </h1>
-            {/* 
-            <p className="text-base text-[#3B475B] leading-relaxed mb-6 wrap-anywhere">
-              {product.description}
-            </p> */}
+            {product.description && <p className="mb-6 text-base leading-relaxed text-slate-600">{product.description}</p>}
 
             {/* Price Cluster */}
             <div className="mb-6">
@@ -722,7 +728,7 @@ export function NfcProductDetailPage() {
         </section>
 
         {/* Technical Specifications Matrix (Borderless Hairline Rows) */}
-        {/* <section className="py-16 border-t border-[#DCE2EA] grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <section className="py-16 border-t border-[#DCE2EA] grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-4 min-w-0">
             <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#3B475B] font-medium block mb-2">
               Specifications
@@ -744,7 +750,7 @@ export function NfcProductDetailPage() {
               </div>
             ))}
           </div>
-        </section> */}
+        </section>
 
         {/* Why Choose This Card */}
         <section className="py-16 border-t border-[#DCE2EA] grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -811,7 +817,7 @@ export function NfcProductDetailPage() {
                 </h2>
               </div>
               <Link
-                to="/nfc-cards"
+                to="/shop"
                 className="text-sm font-medium text-[#202C3F] hover:opacity-70 transition-opacity shrink-0 inline-flex items-center gap-1"
               >
                 <span>View all</span>
@@ -833,7 +839,7 @@ export function NfcProductDetailPage() {
                 return (
                   <Link
                     key={rel.id}
-                    to={`/nfc-cards/${encodeURIComponent(rel.slug)}`}
+                    to={`/shop/${encodeURIComponent(rel.slug)}`}
                     className="group block min-w-0"
                   >
                     {relImage ? (

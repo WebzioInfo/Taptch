@@ -145,7 +145,7 @@ export function normalizeBusinessProfile(profile: ProfileRenderData): Normalized
   return {
     slug: profile.slug,
     isCompanyProfile: profile.businessProfileType === 'company',
-    isEmbedded: Boolean(profile.isEmbedded),
+    isEmbedded: Boolean(profile.isEmbedded || profile.isDemo),
     companyName,
     tagline,
     industry,
@@ -187,9 +187,9 @@ export function getInitials(name: string): string {
 }
 
 export function downloadBusinessVCard(d: NormalizedBusinessProfile): void {
-  if (d.isCompanyProfile && d.slug && !d.isEmbedded) {
+  if (d.slug && !d.isEmbedded) {
     const base = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
-    const endpoint = `/api/v1/public/company-profile/${encodeURIComponent(d.slug)}/vcard`;
+    const endpoint = `/api/v1/public/${d.isCompanyProfile ? 'company-profile' : 'visiting-card'}/${encodeURIComponent(d.slug)}/vcard`;
     const vcardUrl = base
       ? base.endsWith('/api')
         ? `${base.slice(0, -4)}${endpoint}`
@@ -204,20 +204,22 @@ export function downloadBusinessVCard(d: NormalizedBusinessProfile): void {
     return;
   }
 
+  const clean = (s?: string | null) => (s || '').replace(/[\r\n]+/g, ' ').replace(/([\\,;])/g, '\\$1');
   const lines = [
     'BEGIN:VCARD',
     'VERSION:3.0',
-    `FN:${d.ownerName || d.companyName}`,
-    d.companyName ? `ORG:${d.companyName}` : '',
-    d.designation ? `TITLE:${d.designation}` : '',
-    d.phone ? `TEL;TYPE=CELL:${d.phone}` : '',
-    d.email ? `EMAIL:${d.email}` : '',
-    d.website ? `URL:${d.website}` : '',
-    d.address ? `ADR;TYPE=WORK:;;${d.address};;;;` : '',
+    `N:;${clean(d.ownerName || d.companyName)};;;`,
+    `FN:${clean(d.ownerName || d.companyName)}`,
+    d.companyName ? `ORG:${clean(d.companyName)}` : '',
+    d.designation ? `TITLE:${clean(d.designation)}` : '',
+    d.phone ? `TEL;TYPE=CELL:${clean(d.phone)}` : '',
+    d.email ? `EMAIL:${clean(d.email)}` : '',
+    d.website ? `URL:${clean(d.website)}` : '',
+    d.address ? `ADR;TYPE=WORK:;;${clean(d.address)};;;;` : '',
     'END:VCARD',
   ]
     .filter(Boolean)
-    .join('\r\n');
+    .join('\r\n') + '\r\n';
 
   const blob = new Blob([lines], { type: 'text/vcard;charset=utf-8' });
   const url = URL.createObjectURL(blob);
@@ -227,5 +229,5 @@ export function downloadBusinessVCard(d: NormalizedBusinessProfile): void {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

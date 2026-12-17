@@ -26,7 +26,7 @@ function youtube(value?: string) {
     ['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(url.hostname) ? url.searchParams.get('v') : null;
   return id && /^[\w-]{11}$/.test(id) ? 'https://www.youtube-nocookie.com/embed/' + id : '';
 }
-function Code({ value, label }: { value: string; label: string }) {
+export function Code({ value, label }: { value: string; label: string }) {
   const [src, setSrc] = useState('');
   useEffect(() => {
     let active = true;
@@ -37,7 +37,8 @@ function Code({ value, label }: { value: string; label: string }) {
   return src ? <img className="sig-qr" src={src} alt={label} /> : null;
 }
 
-export function SignatureProfile({ profile: p, design, onOpenExchange, onDownloadVCard }: {
+export function SignatureProfile({ profile: p, design, onOpenExchange, onDownloadVCard, toolsOnly }: {
+  toolsOnly?: boolean;
   profile: ProfileRenderData; design: StandardTemplateDefinition;
   onOpenExchange: (note?: string) => void; onDownloadVCard: () => void;
 }) {
@@ -50,6 +51,7 @@ export function SignatureProfile({ profile: p, design, onOpenExchange, onDownloa
   const live = !p.isDemo && !p.isEmbedded && !!p.slug;
   const link = typeof window === 'undefined' ? '' : window.location.origin + (live ? '/' + encodeURIComponent(p.slug) : '/templates/' + design.id);
   const endpoint = (import.meta.env.VITE_API_URL || '').replace(/\/(api\/?)?$/, '') + '/api/v1/public/visiting-card/' + encodeURIComponent(p.slug);
+  const contactEndpoint = org ? endpoint.replace('/visiting-card/', '/company-profile/') : endpoint;
   const phones = [...new Set([p.phone, company?.mainPhone, company?.secondaryPhone, ...lines(extra.phones)].filter(Boolean))];
   const emails = [...new Set([p.email, company?.generalEmail, ...(company?.additionalEmails || []), ...lines(extra.emails)].filter(Boolean))];
   const websites = [...new Set([p.website, company?.website, ...lines(extra.websites)].map(web).filter(Boolean))];
@@ -81,7 +83,7 @@ export function SignatureProfile({ profile: p, design, onOpenExchange, onDownloa
       if (target) record(target.getAttribute('data-action') || 'click');
     }}>
     <div className="sig-wrap">
-      <header className="sig-head">
+      {!toolsOnly && <header className="sig-head">
         <div className="sig-banner">{media(p.coverUrl) && <img src={media(p.coverUrl)} alt="" />}</div>
         <div className="sig-identity">
           {avatar ? <img className="sig-face" src={avatar} alt="" /> :
@@ -93,7 +95,7 @@ export function SignatureProfile({ profile: p, design, onOpenExchange, onDownloa
           </div>
         </div>
         <div className="sig-actions">
-          {live ? <a data-action="save" href={endpoint + '/vcard'}><UserPlus />Save contact</a>
+          {live ? <a data-action="save" href={contactEndpoint + '/vcard'}><UserPlus />Save contact</a>
             : <button onClick={onDownloadVCard}><UserPlus />Save contact</button>}
           {wa && <a href={whatsapp(message)} data-action="whatsapp"><MessageCircle />WhatsApp</a>}
           <button data-action="share" onClick={async () => {
@@ -104,10 +106,11 @@ export function SignatureProfile({ profile: p, design, onOpenExchange, onDownloa
           }}><Share2 />Share</button>
         </div>
         <span role="status">{copied}</span>
-      </header>
-      {p.bio && <section><h2>{org ? 'About us' : 'About me'}</h2><p>{p.bio}</p></section>}
+      </header>}
+      {!toolsOnly && p.bio && <section><h2>{org ? 'About us' : 'About me'}</h2><p>{p.bio}</p></section>}
       <section>
         <h2>Get in touch</h2>
+        {toolsOnly && <button data-action="save" onClick={onDownloadVCard}><UserPlus />Save contact</button>}
         {phones.map(phone => <a key={phone} href={'tel:' + phone!.replace(/[^+0-9]/g,'')} data-action="phone"><Phone />{phone}</a>)}
         {emails.map(email => <a key={email} href={'mailto:' + email} data-action="email"><Mail />{email}</a>)}
         {websites.map(url => <a key={url} href={url}><ArrowUpRight />{url.replace(/^https?:\/\//,'')}</a>)}
@@ -117,7 +120,7 @@ export function SignatureProfile({ profile: p, design, onOpenExchange, onDownloa
         <div className="sig-links">{p.socialLinks?.map((item,i) => web(item.url) && <a key={i} href={web(item.url)}>{item.platform} ↗</a>)}</div>
         {live && <button onClick={() => onOpenExchange()} data-action="lead">Exchange details <ArrowUpRight /></button>}
       </section>
-      {staff && company && <section><h2>{company.name}</h2><p>{company.about || company.tagline}</p></section>}
+      {!toolsOnly && staff && company && <section><h2>{company.name}</h2><p>{company.about || company.tagline}</p></section>}
       {org && !!company?.people?.length && <section><h2>Meet our team</h2>
         {company.people.filter(x => x.isPublic !== false).map((person,i) => <div key={i} className="sig-row">
           {media(person.photoUrl) && <img src={media(person.photoUrl)} alt="" />}

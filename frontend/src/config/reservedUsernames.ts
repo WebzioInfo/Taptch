@@ -39,6 +39,7 @@ export const RESERVED_USERNAMES = new Set<string>([
   'product',
   'nfc',
   'nfc-cards',
+  'shop',
   'journey',
   'profile-setup',
   'templates',

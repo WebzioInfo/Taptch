@@ -69,7 +69,7 @@ describe('Stitch Landing Page Redesign (HomePage)', () => {
     expect(text).toContain('A printed card can’t be edited.');
     expect(text).toContain('Small things that quietly do the work.');
     expect(text).toContain('Pick the face people meet first.');
-    expect(text).toContain('Dark Premium');
+    expect(text).toContain('Onyx');
     expect(text).toContain('Matte. Minimal. Memorable.');
     expect(text).toContain('Pick a plan. Pay by the year.');
     expect(text).toContain('₹1,499');
@@ -86,7 +86,7 @@ describe('Stitch Landing Page Redesign (HomePage)', () => {
     expect(headerText).not.toContain('Order NFC Card');
 
     const links = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'));
-    expect(links).toContain('/nfc-cards');
+    expect(links).toContain('/shop');
     expect(links).toContain('/templates');
     expect(links).toContain('/pricing');
     expect(links).toContain('/login');
@@ -98,7 +98,7 @@ describe('Stitch Landing Page Redesign (HomePage)', () => {
     renderHome('/');
     await flush();
     const expected = [
-      ['Shop Cards', '/nfc-cards'],
+      ['Shop', '/shop'],
       ['Benefits', '/benefits'],
       ['Plans', '/pricing'],
     ];
@@ -182,7 +182,7 @@ describe('Stitch Landing Page Redesign (HomePage)', () => {
       (profBtn as HTMLButtonElement).click();
     });
     await flush();
-    expect(container.textContent).toContain('Dark Premium');
+    expect(container.textContent).toContain('Onyx');
 
     // Pricing accessible carousel, tabs, counter & arrow buttons
     const pricingRegion = container.querySelector('#pricing [role="region"][aria-label="Pricing plans"]');

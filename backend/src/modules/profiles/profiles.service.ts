@@ -1513,7 +1513,7 @@ return updated;
 }
 
   async getCompanyVCardBySlug(slug: string): Promise<{ filename: string; vcard: string }> {
-    const profile: any = await this.findBySlug(slug);
+    const profile: any = await this.findPublicCard(slug);
     const company: any = profile?.company || {};
     const companyName = (company.name || profile.displayName || 'Company').trim();
     const logoBase64Jpeg = await fetchLogoBase64Jpeg(company.logoUrl || profile.avatarUrl);

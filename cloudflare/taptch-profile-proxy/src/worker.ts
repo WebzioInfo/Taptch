@@ -57,6 +57,7 @@ export const RESERVED_USERNAMES = new Set<string>([
   'product',
   'nfc',
   'nfc-cards',
+  'shop',
   'journey',
   'profile-setup',
   'templates',
@@ -125,6 +126,10 @@ export function classifyRequest(url: URL): RouteDecision {
   }
 
   const pathname = url.pathname;
+
+  if (url.hostname === 'www.taptch.com' && /^\/(?:shop|nfc-cards|templates|pricing|benefits|sitemap\.xml|robots\.txt|llms\.txt)?(?:\/|$)/.test(pathname)) {
+    return { action: 'proxy', reason: 'spa_asset' };
+  }
 
   // Preserve Coming Soon homepage and its assets/SEO files + block /sw.js from interfering
   if (

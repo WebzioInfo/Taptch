@@ -27,7 +27,7 @@ const PVC_CARDS = [
     name: 'Matte Black PVC',
     desc: 'Soft-touch architectural matte finish',
     image: '/images/stitch/stitch_asset_1.jpg',
-    href: '/nfc-cards?material=pvc&finish=black',
+    href: '/shop?material=pvc&finish=black',
     colSpan: 'lg:col-span-7',
     imgClass: 'aspect-[16/10]',
   },
@@ -35,7 +35,7 @@ const PVC_CARDS = [
     name: 'Chalk White PVC',
     desc: 'Crisp mineral white tactile surface',
     image: '/images/stitch/stitch_asset_2.jpg',
-    href: '/nfc-cards?material=pvc&finish=white',
+    href: '/shop?material=pvc&finish=white',
     colSpan: 'lg:col-span-5',
     imgClass: 'h-full min-h-64',
   },
@@ -46,7 +46,7 @@ const METAL_CARDS = [
     name: 'Brushed Black Metal',
     desc: 'Precision-milled anodized stainless steel',
     image: '/images/stitch/stitch_asset_3.jpg',
-    href: '/nfc-cards?material=metal&finish=black',
+    href: '/shop?material=metal&finish=black',
     colSpan: 'lg:col-span-7',
     imgClass: 'aspect-[4/3]',
   },
@@ -54,7 +54,7 @@ const METAL_CARDS = [
     name: 'Brushed Silver Metal',
     desc: 'Raw machined satin steel',
     image: '/images/stitch/stitch_asset_4.jpg',
-    href: '/nfc-cards?material=metal&finish=silver',
+    href: '/shop?material=metal&finish=silver',
     colSpan: 'lg:col-span-5',
     imgClass: 'h-full min-h-64',
   },
@@ -62,7 +62,7 @@ const METAL_CARDS = [
     name: 'Brushed Gold Metal',
     desc: 'Satin champagne-gold finish',
     image: '/images/stitch/stitch_asset_5.jpg',
-    href: '/nfc-cards?material=metal&finish=gold',
+    href: '/shop?material=metal&finish=gold',
     colSpan: 'lg:col-span-5',
     imgClass: 'aspect-[4/3]',
   },
@@ -70,7 +70,7 @@ const METAL_CARDS = [
     name: 'Rose Gold Metal',
     desc: 'Warm brushed copper-rose steel',
     image: '/images/stitch/stitch_asset_6.jpg',
-    href: '/nfc-cards?material=metal&finish=rose%20gold',
+    href: '/shop?material=metal&finish=rose%20gold',
     colSpan: 'lg:col-span-7',
     imgClass: 'aspect-[16/10]',
   },
@@ -255,7 +255,7 @@ export function HomePage() {
                   </h3>
                 </div>
                 <Link
-                  to="/nfc-cards?material=pvc"
+                  to="/shop?material=pvc"
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[6px] border border-[#DCE2EA] bg-[#FFFFFF] text-[#202C3F] text-[14px] font-semibold hover:border-[#202C3F] transition-colors self-start sm:self-auto"
                 >
                   <span>Explore Collection</span>
@@ -309,7 +309,7 @@ export function HomePage() {
                   </h3>
                 </div>
                 <Link
-                  to="/nfc-cards?material=metal"
+                  to="/shop?material=metal"
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[6px] bg-[#202C3F] text-[#FFFFFF] text-[14px] font-semibold hover:bg-[#253144] transition-colors self-start sm:self-auto"
                 >
                   <span>Explore Collection</span>
@@ -497,7 +497,7 @@ export function HomePage() {
           </div>
           <div className="shrink-0">
             <Link
-              to="/nfc-cards"
+              to="/shop"
               className="min-h-[44px] inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-[6px] bg-[#FFFFFF] text-[#202C3F] text-[14px] font-semibold hover:bg-[#EBF1FF] transition-colors"
             >
               <span>Get Your Taptch</span>

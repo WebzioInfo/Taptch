@@ -199,7 +199,7 @@ export function CardDetailsModal({
         </div>
 
         <Link
-          to={`/nfc-cards/${encodeURIComponent(product.slug || product.id)}`}
+          to={`/shop/${encodeURIComponent(product.slug || product.id)}`}
           className="text-[12px] font-medium text-[#9CA3AF] hover:text-[#FFFFFF] underline underline-offset-4 w-fit mx-auto"
         >
           View full specifications &rsaquo;

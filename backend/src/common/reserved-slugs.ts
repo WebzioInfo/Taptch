@@ -19,6 +19,7 @@ export const RESERVED_SLUGS = new Set<string>([
   'uploads',
   'nfc-shop',
   'nfc-cards',
+  'shop',
   'nfc-business-card',
   'cards',
   'leads',

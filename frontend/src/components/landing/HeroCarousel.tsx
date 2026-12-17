@@ -272,7 +272,7 @@ export function HeroCarousel() {
 
         <div className="w-full max-w-xs sm:max-w-none sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-1">
           <Link
-            to="/nfc-cards"
+            to="/shop"
             className="group min-h-[44px] inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-[6px] bg-[#FFFFFF] text-[#202C3F] text-[14px] font-semibold hover:bg-[#EBF1FF] transition-colors duration-200 shadow-sm"
           >
             <span>Explore Cards</span>

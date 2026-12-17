@@ -160,7 +160,7 @@ export const STANDARD_TEMPLATES: StandardTemplateDefinition[] = [
   {
     id: 'cinematic-noir',
     slug: 'cinematic-noir',
-    name: 'Cinematic Digital Profile',
+    name: 'Noir',
     description:
       'Dark editorial portrait profile with animated curtain intro, film grain vignette, numbered ventures roster, and instant UPI/vCard terminal.',
     category: 'luxury',
@@ -185,7 +185,7 @@ export const STANDARD_TEMPLATES: StandardTemplateDefinition[] = [
   {
     id: 'dark-premium',
     slug: 'dark-premium',
-    name: 'Dark Premium',
+    name: 'Onyx',
     description:
       'Near-black architectural layout with restrained champagne gold accent, bold Plus Jakarta Sans typography, and high-contrast contact rows.',
     category: 'luxury',
@@ -210,7 +210,7 @@ export const STANDARD_TEMPLATES: StandardTemplateDefinition[] = [
   {
     id: 'corporate-blue',
     slug: 'corporate-blue',
-    name: 'Corporate Blue',
+    name: 'Cobalt',
     description: 'Confident · Cover band & sticky bar',
     category: 'corporate',
     templateType: 'BUSINESS',
@@ -224,7 +224,7 @@ export const STANDARD_TEMPLATES: StandardTemplateDefinition[] = [
   {
     id: 'terracotta-craft',
     slug: 'terracotta-craft',
-    name: 'Terracotta Craft',
+    name: 'Clay',
     description: 'Warm · D2C & local brand',
     category: 'creative',
     templateType: 'BUSINESS',
@@ -238,7 +238,7 @@ export const STANDARD_TEMPLATES: StandardTemplateDefinition[] = [
   {
     id: 'obsidian-split',
     slug: 'obsidian-split',
-    name: 'Obsidian Split',
+    name: 'Obsidian',
     description: 'Bold · Asymmetric & lime accent',
     category: 'minimal',
     templateType: 'BUSINESS',
@@ -280,7 +280,7 @@ export const STANDARD_TEMPLATES: StandardTemplateDefinition[] = [
   {
     id: 'indigo-banner',
     slug: 'indigo-banner',
-    name: 'Indigo Banner',
+    name: 'Indigo',
     description:
       'Crisp white card topped with a bold indigo banner, overlapping square portrait, swipeable venture cards, and 2x2 contact tiles.',
     category: 'corporate',
@@ -305,7 +305,7 @@ export const STANDARD_TEMPLATES: StandardTemplateDefinition[] = [
   {
     id: 'terracotta-hero',
     slug: 'terracotta-hero',
-    name: 'Terracotta Hero',
+    name: 'Sienna',
     description:
       'Warm sandstone editorial profile with a 4:5 hero portrait, overlapping cream sheet, vertical venture timeline, and sticky action bar.',
     category: 'luxury',
@@ -330,7 +330,7 @@ export const STANDARD_TEMPLATES: StandardTemplateDefinition[] = [
   {
     id: 'teal-bento',
     slug: 'teal-bento',
-    name: 'Teal Bento',
+    name: 'Lagoon',
     description:
       'Deep botanical teal 2-column bento grid with coral accents, modular tiles for ventures and contacts, and crisp Sora typography.',
     category: 'creative',

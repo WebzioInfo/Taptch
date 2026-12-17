@@ -27,7 +27,7 @@ export function NfcPreviewStudio({
   const [selectedTemplate, setSelectedTemplate] = useState<'cinematic-noir'>(initialTemplate);
 
   const templates = [
-    { id: 'cinematic-noir' as const, index: '01', label: 'Cinematic Digital Profile' },
+    { id: 'cinematic-noir' as const, index: '01', label: 'Noir' },
   ];
 
   const layoutProps = {

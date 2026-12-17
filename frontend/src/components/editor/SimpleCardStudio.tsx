@@ -336,10 +336,10 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
       return;
     }
     if (product?.slug) {
-      navigate(`/nfc-cards/${encodeURIComponent(product.slug)}`);
+      navigate(`/shop/${encodeURIComponent(product.slug)}`);
       return;
     }
-    navigate('/nfc-cards');
+    navigate('/shop');
   };
 
   return (
@@ -471,7 +471,7 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => navigate(product?.slug ? `/nfc-cards/${encodeURIComponent(product.slug)}` : '/nfc-cards')}
+              onClick={() => navigate(product?.slug ? `/shop/${encodeURIComponent(product.slug)}` : '/shop')}
               className="text-xs font-medium text-[#000000] hover:underline underline-offset-4 shrink-0 cursor-pointer"
             >
               Change

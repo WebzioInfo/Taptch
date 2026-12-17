@@ -212,7 +212,7 @@ export function CompanyIronwoodTemplate({ profile }: CompanyIronwoodTemplateProp
               {savedToast ? (
                 <>
                   <Check className="w-4 h-4 shrink-0" />
-                  <span>Saved to contacts</span>
+                  <span>Open the contact file to save</span>
                 </>
               ) : (
                 <>
@@ -787,7 +787,7 @@ export function CompanyIronwoodTemplate({ profile }: CompanyIronwoodTemplateProp
           className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-[var(--ironwood-primary)] text-[var(--ironwood-on-primary)] text-[13px] font-medium shadow-md flex items-center gap-2"
         >
           <Check className="w-4 h-4" />
-          <span>Saved to contacts</span>
+          <span>Open the contact file to save</span>
         </div>
       )}
     </div>

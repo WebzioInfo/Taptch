@@ -14,9 +14,41 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/nfc-cards",
+      "destination": "/shop",
+      "permanent": true
+    },
+    {
+      "source": "/nfc-cards/:slug",
+      "destination": "/shop/:slug",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|products/|favicon\\.ico|favicon-16x16\\.png|favicon-32x32\\.png|apple-touch-icon\\.png|manifest\\.webmanifest|sw\\.js).*)",
+      "source": "/",
+      "destination": "/discovery-home.html"
+    },
+    {
+      "source": "/shop",
+      "destination": "/discovery-shop.html"
+    },
+    {
+      "source": "/templates",
+      "destination": "/discovery-templates.html"
+    },
+    {
+      "source": "/benefits",
+      "destination": "/discovery-benefits.html"
+    },
+    {
+      "source": "/pricing",
+      "destination": "/discovery-pricing.html"
+    },
+    {
+      "source": "/((?!robots\\.txt|sitemap\\.xml|llms\\.txt|api/|assets/|products/|favicon\\.ico|favicon-16x16\\.png|favicon-32x32\\.png|apple-touch-icon\\.png|manifest\\.webmanifest|sw\\.js).*)",
       "destination": "/index.html"
     }
   ]

@@ -8,7 +8,7 @@ describe('Dark Premium Template (Personal & Business)', () => {
   it('is registered in STANDARD_TEMPLATES as a shared public template for both personal and business accounts', () => {
     const entry = STANDARD_TEMPLATES.find((t) => t.id === 'dark-premium');
     expect(entry).toBeDefined();
-    expect(entry?.name).toBe('Dark Premium');
+    expect(entry?.name).toBe('Onyx');
     expect(entry?.supportedProfileTypes).toEqual(['personal', 'business']);
     expect(canonicalTemplateId('dark-premium', 'personal')).toBe('dark-premium');
     expect(canonicalTemplateId('dark-premium', 'business')).toBe('dark-premium');

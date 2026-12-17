@@ -140,7 +140,7 @@ export function TemplatesPage() {
     if (session?.user?.id) navigate('/profile-setup?template=' + encodeURIComponent(id));
     else {
       savePendingPurchaseIntent({ selectedProfileTemplateId: id, source: 'templates' });
-      navigate('/nfc-cards');
+      navigate('/shop');
     }
   }
 

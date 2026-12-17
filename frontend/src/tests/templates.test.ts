@@ -8,8 +8,8 @@ import {
 import { brandConfig, defaultBrandConfig } from '../config/brand';
 
 describe('TAPTCH Templates & Design System', () => {
-    it('should register active templates including 5 personal, 3 business-only, and 2 company-only templates', () => {
-      expect(STANDARD_TEMPLATES.length).toBe(10);
+    it('should register active templates including 7 personal, 5 staff and 4 company templates', () => {
+      expect(STANDARD_TEMPLATES.length).toBe(16);
       const templateIds = STANDARD_TEMPLATES.map((t) => t.id);
       expect(templateIds).toEqual([
         'cinematic-noir',
@@ -22,16 +22,17 @@ describe('TAPTCH Templates & Design System', () => {
         'indigo-banner',
         'terracotta-hero',
         'teal-bento',
+        'personal-lumen', 'personal-orbit', 'company-atlas', 'company-grove', 'staff-slate', 'staff-pulse',
       ]);
-      expect(STANDARD_TEMPLATES[0].name).toBe('Cinematic Digital Profile');
+      expect(STANDARD_TEMPLATES[0].name).toBe('Noir');
       expect(STANDARD_TEMPLATES[0].supportedProfileTypes).toEqual(['personal']);
-      expect(STANDARD_TEMPLATES[1].name).toBe('Dark Premium');
+      expect(STANDARD_TEMPLATES[1].name).toBe('Onyx');
       expect(STANDARD_TEMPLATES[1].supportedProfileTypes).toEqual(['personal']);
-      expect(STANDARD_TEMPLATES[2].name).toBe('Corporate Blue');
+      expect(STANDARD_TEMPLATES[2].name).toBe('Cobalt');
       expect(STANDARD_TEMPLATES[2].supportedProfileTypes).toEqual(['business']);
-      expect(STANDARD_TEMPLATES[3].name).toBe('Terracotta Craft');
+      expect(STANDARD_TEMPLATES[3].name).toBe('Clay');
       expect(STANDARD_TEMPLATES[3].supportedProfileTypes).toEqual(['business']);
-      expect(STANDARD_TEMPLATES[4].name).toBe('Obsidian Split');
+      expect(STANDARD_TEMPLATES[4].name).toBe('Obsidian');
       expect(STANDARD_TEMPLATES[4].supportedProfileTypes).toEqual(['business']);
     });
 
@@ -45,6 +46,7 @@ describe('TAPTCH Templates & Design System', () => {
         'indigo-banner',
         'terracotta-hero',
         'teal-bento',
+        'personal-lumen', 'personal-orbit',
       ]);
 
       const businessTemplates = STANDARD_TEMPLATES.filter(
@@ -53,7 +55,7 @@ describe('TAPTCH Templates & Design System', () => {
       expect(businessTemplates.map((t) => t.id)).toEqual([
         'corporate-blue',
         'terracotta-craft',
-        'obsidian-split',
+        'obsidian-split', 'staff-slate', 'staff-pulse',
       ]);
 
       const companyTemplates = STANDARD_TEMPLATES.filter(
@@ -61,7 +63,7 @@ describe('TAPTCH Templates & Design System', () => {
       );
       expect(companyTemplates.map((t) => t.id)).toEqual([
         'company-meridian',
-        'company-ironwood',
+        'company-ironwood', 'company-atlas', 'company-grove',
       ]);
       expect(companyTemplates.every((t) => t.supportedProfileTypes.length === 1 && t.supportedProfileTypes[0] === 'company')).toBe(true);
     });

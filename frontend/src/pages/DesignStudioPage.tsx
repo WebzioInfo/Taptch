@@ -402,7 +402,7 @@ export const DesignStudioPage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => navigate('/nfc-cards')}
+              onClick={() => navigate('/shop')}
               className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />

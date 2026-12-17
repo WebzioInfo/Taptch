@@ -178,7 +178,7 @@ export function LandingWalletShowcase() {
               </div>
               <p className="mt-2.5 text-xs font-medium text-[#64748B]">
                 Select any card inside the wallet to inspect its finish, or{' '}
-                <Link to="/nfc-cards" className="underline hover:text-[#202C3F]">
+                <Link to="/shop" className="underline hover:text-[#202C3F]">
                   browse the full catalogue
                 </Link>
                 .

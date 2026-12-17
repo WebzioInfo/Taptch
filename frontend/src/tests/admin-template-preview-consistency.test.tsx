@@ -12,14 +12,14 @@ const ALL_TEMPLATES: Array<{
   templateType: 'PERSONAL' | 'BUSINESS';
   templateSource: 'builtin' | 'custom_html';
 }> = [
-  { id: 'cinematic-noir', name: 'Cinematic Digital Profile', templateType: 'PERSONAL', templateSource: 'builtin' },
-  { id: 'dark-premium', name: 'Dark Premium', templateType: 'PERSONAL', templateSource: 'builtin' },
-  { id: 'indigo-banner', name: 'Indigo Banner', templateType: 'PERSONAL', templateSource: 'custom_html' },
-  { id: 'teal-bento', name: 'Teal Bento', templateType: 'PERSONAL', templateSource: 'custom_html' },
-  { id: 'terracotta-hero', name: 'Terracotta Hero', templateType: 'PERSONAL', templateSource: 'custom_html' },
-  { id: 'corporate-blue', name: 'Corporate Blue', templateType: 'BUSINESS', templateSource: 'builtin' },
-  { id: 'terracotta-craft', name: 'Terracotta Craft', templateType: 'BUSINESS', templateSource: 'builtin' },
-  { id: 'obsidian-split', name: 'Obsidian Split', templateType: 'BUSINESS', templateSource: 'builtin' },
+  { id: 'cinematic-noir', name: 'Noir', templateType: 'PERSONAL', templateSource: 'builtin' },
+  { id: 'dark-premium', name: 'Onyx', templateType: 'PERSONAL', templateSource: 'builtin' },
+  { id: 'indigo-banner', name: 'Indigo', templateType: 'PERSONAL', templateSource: 'custom_html' },
+  { id: 'teal-bento', name: 'Lagoon', templateType: 'PERSONAL', templateSource: 'custom_html' },
+  { id: 'terracotta-hero', name: 'Sienna', templateType: 'PERSONAL', templateSource: 'custom_html' },
+  { id: 'corporate-blue', name: 'Cobalt', templateType: 'BUSINESS', templateSource: 'builtin' },
+  { id: 'terracotta-craft', name: 'Clay', templateType: 'BUSINESS', templateSource: 'builtin' },
+  { id: 'obsidian-split', name: 'Obsidian', templateType: 'BUSINESS', templateSource: 'builtin' },
   { id: 'industrial-manufacturing', name: 'Industrial', templateType: 'BUSINESS', templateSource: 'builtin' },
   { id: 'retail-shopping', name: 'Retail', templateType: 'BUSINESS', templateSource: 'builtin' },
   { id: 'food-restaurant', name: 'Food & Hospitality', templateType: 'BUSINESS', templateSource: 'builtin' },

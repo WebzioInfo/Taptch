@@ -205,7 +205,7 @@ export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProp
                 <UserPlus className="w-4 h-4 shrink-0" />
               )}
               <span className="text-[11px] font-medium leading-none">
-                {savedToast ? 'Saved' : 'Save'}
+                {savedToast ? 'Opening' : 'Save'}
               </span>
             </button>
 
@@ -756,7 +756,7 @@ export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProp
           className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-[6px] bg-[var(--meridian-primary)] text-[var(--meridian-on-primary)] text-[13px] font-medium shadow-md flex items-center gap-2"
         >
           <Check className="w-4 h-4" />
-          <span>Saved to contacts</span>
+          <span>Open the contact file to save</span>
         </div>
       )}
     </div>
