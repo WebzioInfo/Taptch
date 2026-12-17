@@ -54,7 +54,7 @@
     },
     {
       "source": "/((?!robots\\.txt|sitemap\\.xml|llms\\.txt|api/|assets/|products/|favicon\\.ico|favicon-16x16\\.png|favicon-32x32\\.png|apple-touch-icon\\.png|manifest\\.webmanifest|sw\\.js).*)",
-      "destination": "/index.html"
+      "destination": "/app-shell.html"
     }
   ]
 }

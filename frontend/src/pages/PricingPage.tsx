@@ -15,7 +15,7 @@ export function PricingPage() {
   const [params, setParams] = useSearchParams();
   const business = params.get('for') === 'business' || (!params.has('for') && session?.user?.accountType === 'business');
   const plans = PRICING_PLANS.filter(p => p.id === 'free' || (business ? p.id === 'business' : p.id === 'professional'));
-  const builder = business && session?.user?.accountType === 'business' ? '/builder/new?mode=company' : '/builder/new';
+  const builder = business && session?.user?.accountType !== 'personal' ? '/builder/new?mode=company' : '/builder/new';
   return <div className="bg-white text-[#172234]">
     <div className="mx-auto max-w-[1100px] px-4 py-10 sm:px-8 sm:py-16">
       <header className="text-center">
@@ -36,7 +36,7 @@ export function PricingPage() {
             <h2 className="text-2xl font-medium tracking-tight">{plan.name}</h2>
             <div className="my-6 flex items-baseline gap-3"><strong className="text-5xl font-medium tracking-[-.055em]">{free ? plan.price : 'Enquire'}</strong>
               <span className="text-sm">{free ? plan.billingPeriod : 'Annual plan'}</span></div>
-            <p className="leading-relaxed">{plan.description}</p>
+            <p className="leading-relaxed">{free && business ? 'Create a profile for your business and share it with a link or QR code.' : plan.description}</p>
             <ul className="my-7 space-y-3 border-t border-current/20 pt-6">
               {plan.features.map(f => <li key={f} className="flex items-start gap-3 text-sm"><Check size={17} aria-hidden className="shrink-0"/>{f}</li>)}
             </ul>

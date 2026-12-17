@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 const pages = JSON.parse(fs.readFileSync('src/config/discovery.json','utf8'));
 const shell = fs.readFileSync('dist/index.html','utf8');
+// Vercel serves index.html before matching a root rewrite. Keep the neutral shell for deep links.
+fs.writeFileSync('dist/app-shell.html', shell);
 const site = 'https://www.taptch.com';
 const image = site + '/assets/products/premium-product-lineup.webp';
 const escape = text => text.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
@@ -26,6 +28,7 @@ for (const [path,[title,summary]] of Object.entries(pages)) {
   const html = shell.replace(/<title>.*?<\/title>/,'').replace(/<meta name="description"[^>]*>/,'')
     .replace('</head>',head+'\n</head>')
     .replace('<div id="root"></div>', '<div id="root"><main><h1>'+escape(title)+'</h1><p>'+escape(summary)+'</p><nav>'+links+'</nav></main></div>');
+  if (path === '/') fs.writeFileSync('dist/index.html', html);
   fs.writeFileSync('dist/discovery-'+(path.slice(1)||'home')+'.html',html);
 }
 fs.writeFileSync('dist/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+Object.keys(pages).map(p=>'<url><loc>'+site+p+'</loc></url>').join('\n')+'\n</urlset>');
