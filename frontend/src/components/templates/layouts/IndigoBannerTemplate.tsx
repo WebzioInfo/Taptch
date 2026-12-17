@@ -262,7 +262,7 @@ export function IndigoBannerTemplate({
                 <button
                   type="button"
                   onClick={onDownloadVCard}
-                  className="flex-1 h-12 rounded-[14px] bg-[#4338CA] text-white font-semibold text-[15px] whitespace-nowrap flex items-center justify-center gap-2 hover:opacity-95 transition-opacity cursor-pointer"
+                  className="flex-1 h-12 rounded-[14px] bg-[#4338CA] text-white font-semibold text-[15px] leading-tight flex items-center justify-center gap-2 hover:opacity-95 transition-opacity cursor-pointer"
                 >
                   <UserPlus className="w-4 h-4 shrink-0" />
                   <span>Save Contact</span>

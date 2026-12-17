@@ -1,0 +1,93 @@
+/* Scope sizing to the actual card column, including the studio's phone frame. */
+[data-profile-layout] {
+  overflow-wrap: anywhere;
+  --profile-width: 430px;
+}
+[data-profile-layout] > :is(.meridian-root,.ironwood-root) > article {
+  max-width:480px;
+  margin-inline:auto;
+  min-width:0;
+}
+[data-profile-layout]:is([data-profile-layout="company-meridian"],[data-profile-layout="company-ironwood"]) {
+  --profile-width:480px;
+}
+[data-profile-layout="dark-premium"] { --profile-width:400px; }
+[data-profile-layout] .tpl-dark-premium .card-container {
+  max-width:var(--profile-width);
+  margin-inline:auto;
+}
+[data-profile-layout] .cn-hero-title-group { container-type:inline-size; width:100%; }
+[data-profile-layout] .profile-actions {
+  grid-auto-flow:column;
+  grid-template-columns:none;
+  grid-auto-columns:minmax(0,1fr);
+  container-type:inline-size;
+}
+[data-profile-layout] .profile-actions a {
+  min-width:0;
+  min-height:46px;
+  height:auto;
+  padding-block:7px;
+}
+[data-profile-layout] .profile-actions svg { flex:none; }
+[data-profile-layout] .tc-root main > :first-child {
+  height:100%;
+  min-height:0;
+  object-position:50% 30%;
+}
+[data-profile-layout] :is(.ta-root,.tb-root,.tc-root) main {
+  min-width:0;
+  container-type:inline-size;
+}
+[data-profile-layout] :is(.meridian-root,.ironwood-root) header { container-type:inline-size; }
+[data-profile-layout] :is(.meridian-root,.ironwood-root) header h1 { text-wrap:balance; }
+[data-profile-layout] :is(.meridian-root,.ironwood-root,.ta-root,.tb-root,.tc-root) a.truncate {
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+[data-profile-layout] > .profile-more {
+  width:100%;
+  max-width:var(--profile-width);
+  margin-inline:auto;
+  background:var(--bg-page,#f4f6f9);
+  color:var(--color-text-main,#182331);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.profile-more > summary {
+  background:var(--bg-card,#fff);
+  border-block:1px solid var(--color-border,#dce1e7);
+  list-style-position:inside;
+}
+.profile-more > summary:focus-visible { outline:2px solid currentColor; outline-offset:-4px; }
+@container (max-width:330px) {
+  [data-profile-layout] .profile-actions a {
+    flex-direction:column;
+    font-size:13px;
+    gap:4px;
+    line-height:1.2;
+  }
+  [data-profile-layout] .meridian-root header .grid-flow-col:has(> :nth-child(4)) {
+    grid-auto-flow:row;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  [data-profile-layout] :is(.ta-root,.tb-root) button:has(> span) {
+    font-size:14px;
+    gap:5px;
+  }
+  [data-profile-layout] .tc-root main > header { padding:12px; }
+  [data-profile-layout] .tc-root main > header h1 { font-size:17px; }
+}
+@media (min-width: 640px) {
+  [data-profile-layout]:is([data-profile-layout="corporate-blue"],[data-profile-layout="terracotta-craft"],[data-profile-layout="obsidian-split"]) > :first-child > main {
+    max-width:var(--profile-width);
+  }
+}
+
+[data-profile-layout] .tc-root main[data-long-name] > :first-child,
+[data-profile-layout] .tc-root main[data-long-name] > header { grid-column:1 / -1; }
+[data-profile-layout] .tc-root main[data-long-name] > :first-child {
+  height:auto;
+  aspect-ratio: 1.6;
+  object-position:50% 25%;
+}
+[data-profile-layout] .tc-root main[data-long-name] h1 { font-size:22px; }

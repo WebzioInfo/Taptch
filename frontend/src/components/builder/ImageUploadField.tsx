@@ -102,6 +102,7 @@ export function ImageUploadField({
   const [isUploading, setIsUploading] = React.useState(false);
   const [uploadProgress, setUploadProgress] = React.useState<number>(0);
   const [previewSrc, setPreviewSrc] = React.useState<string>(value);
+  const [uploadError, setUploadError] = React.useState<string | null>(null);
   const [urlError, setUrlError] = React.useState<string | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [copied, setCopied] = React.useState(false);
@@ -157,6 +158,7 @@ export function ImageUploadField({
     const tempObjectUrl = URL.createObjectURL(file);
     objectUrlRef.current = tempObjectUrl;
     setPreviewSrc(tempObjectUrl);
+    setUploadError(null);
     setIsUploading(true);
     setUploadProgress(25);
 
@@ -187,7 +189,9 @@ export function ImageUploadField({
     } catch (err) {
       revokeTempUrl();
       setPreviewSrc(value);
-      setUrlError(err instanceof Error ? err.message : 'Image upload failed. Please try again.');
+      setUploadError((err as { statusCode?: number })?.statusCode === 503
+        ? 'Image storage is unavailable. Paste a public HTTPS image link below or try again later.'
+        : err instanceof Error ? err.message : 'Image upload failed. Please try again.');
     } finally {
       setIsUploading(false);
       setUploadProgress(0);
@@ -199,6 +203,7 @@ export function ImageUploadField({
     e.target.value = '';
     if (!file) return;
 
+    setUploadError(null);
     setUrlError(null);
     setLoadError(null);
     setCopyError(null);
@@ -250,6 +255,7 @@ export function ImageUploadField({
     if (nextRaw.trim() && !isValidImageUrl(nextRaw)) {
       setUrlError('Enter a valid http:// or https:// image URL.');
     } else {
+      setUploadError(null);
       setUrlError(null);
     }
   };
@@ -282,6 +288,7 @@ export function ImageUploadField({
   const handleRemove = () => {
     const previousUrl = value;
     revokeTempUrl();
+    setUploadError(null);
     setUrlError(null);
     setLoadError(null);
     setCopyError(null);
@@ -293,10 +300,10 @@ export function ImageUploadField({
     }
   };
 
-  const activeError = urlError || loadError || copyError;
+  const activeError = uploadError || urlError || loadError || copyError;
 
   return (
-    <div className={`min-w-0 ${compact ? 'space-y-2.5' : 'rounded-2xl bg-[#F3F4F6] p-5 sm:p-6 space-y-4'}`}>
+    <div className={`@container min-w-0 ${compact ? 'space-y-2.5' : 'rounded-2xl bg-[#F3F4F6] p-5 sm:p-6 space-y-4'}`}>
       <div className="flex items-center justify-between gap-2">
           <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
             {label}
@@ -391,7 +398,7 @@ export function ImageUploadField({
               </div>
             )}
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-0">
+            <div className="flex flex-col @lg:flex-row items-stretch @lg:items-center gap-2 min-w-0">
               <div className="relative flex-1 min-w-0">
                 <LinkIcon className="w-3.5 h-3.5 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
                 <Input

@@ -1,3 +1,4 @@
+import './profile-layout.css';
 import { Code, SignatureProfile } from './SignatureProfile';
 import { STANDARD_TEMPLATES, SIGNATURE_TEMPLATES } from '../../modules/templates/constants';
 'use client';
@@ -526,10 +527,10 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
   }, [profile.themeConfig, resolvedTemplateId, defaultPalette]);
 
   return (
-    <div key={resolvedTemplateId} className="w-full relative min-h-full transition-colors duration-150" style={themeStyles}>
+    <div key={resolvedTemplateId} data-profile-layout={resolvedTemplateId} className="w-full relative min-h-full transition-colors duration-150" style={themeStyles}>
       {renderLayout()}
-      {legacyDesign && <details className="mx-auto max-w-2xl pb-28">
-        <summary className="cursor-pointer bg-slate-900 px-5 py-4 text-center font-medium text-white">Contact, QR code &amp; more</summary>
+      {legacyDesign && <details className="profile-more">
+        <summary className="cursor-pointer px-5 py-4 text-center font-medium">Contact, QR code &amp; more</summary>
         <SignatureProfile {...layoutProps} design={legacyDesign} toolsOnly />
       </details>}
 

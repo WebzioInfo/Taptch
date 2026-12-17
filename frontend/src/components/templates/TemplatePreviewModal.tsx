@@ -279,15 +279,15 @@ export function TemplatePreviewModal({
       </header>
 
       {/* Main Preview Stage */}
-      <main className="flex-1 bg-neutral-950 p-4 sm:p-6 flex items-center justify-center overflow-auto">
+      <main className="flex-1 min-h-0 bg-neutral-950 p-2 sm:p-6 flex items-center justify-center overflow-auto">
         {previewDevice === 'mobile' && (
-          <div className="w-[360px] h-[720px] rounded-[36px] border-[8px] border-neutral-800 bg-black shadow-2xl overflow-hidden flex flex-col relative shrink-0 ring-1 ring-white/10">
+          <div className="w-[360px] max-w-full max-h-full h-[720px] rounded-[36px] border-[8px] border-neutral-800 bg-black shadow-2xl overflow-hidden flex flex-col relative shrink-0 ring-1 ring-white/10">
             {/* Camera Pill */}
             <div className="h-5 bg-neutral-950 flex items-center justify-center shrink-0 z-20">
               <div className="w-16 h-3.5 bg-neutral-900 rounded-full" />
             </div>
             {/* Screen Content */}
-            <div className="flex-1 overflow-y-auto bg-neutral-950">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-neutral-950">
               <ProfileRenderer profile={renderData} />
             </div>
             {/* Home Bar */}
@@ -298,18 +298,18 @@ export function TemplatePreviewModal({
         )}
 
         {previewDevice === 'tablet' && (
-          <div className="w-[720px] max-w-full h-[780px] rounded-[28px] border-[8px] border-neutral-800 bg-black shadow-2xl overflow-hidden flex flex-col relative shrink-0 ring-1 ring-white/10">
+          <div className="w-[720px] max-w-full h-[780px] max-h-full rounded-[28px] border-[8px] border-neutral-800 bg-black shadow-2xl overflow-hidden flex flex-col relative shrink-0 ring-1 ring-white/10">
             <div className="h-4 bg-neutral-950 flex items-center justify-center shrink-0">
               <div className="w-2 h-2 rounded-full bg-neutral-900" />
             </div>
-            <div className="flex-1 overflow-y-auto bg-neutral-950">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-neutral-950">
               <ProfileRenderer profile={renderData} />
             </div>
           </div>
         )}
 
         {previewDevice === 'desktop' && (
-          <div className="w-full max-w-4xl h-[780px] rounded-xl border border-neutral-800 bg-neutral-900 shadow-2xl overflow-hidden flex flex-col ring-1 ring-white/10">
+          <div className="w-full max-w-4xl h-[780px] max-h-full rounded-xl border border-neutral-800 bg-neutral-900 shadow-2xl overflow-hidden flex flex-col ring-1 ring-white/10">
             {/* Browser Header Bar */}
             <div className="h-8 bg-neutral-800 px-3 flex items-center gap-2 border-b border-neutral-700 shrink-0">
               <div className="flex gap-1.5">
@@ -322,7 +322,7 @@ export function TemplatePreviewModal({
               </div>
             </div>
             {/* Desktop Screen Content */}
-            <div className="flex-1 overflow-y-auto bg-neutral-950">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-neutral-950">
               <ProfileRenderer profile={renderData} />
             </div>
           </div>

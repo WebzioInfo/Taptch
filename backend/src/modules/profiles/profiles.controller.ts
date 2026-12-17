@@ -23,6 +23,8 @@ import { ProfilesService } from './profiles.service';
 import { LeadsService } from '../leads/leads.service';
 import type { ActorContext } from '../../common/types';
 
+const hiddenIds = z.array(z.string().trim().min(1).max(64)).max(1000).optional();
+
 const profileMutationSchema = z.object({
   profileType: z.enum(['personal', 'business']).optional(),
   businessProfileType: z.enum(['business_person', 'company']).optional(),
@@ -71,7 +73,12 @@ const profileMutationSchema = z.object({
   phoneExtension: z.string().max(6).nullable().optional(),
   personalSocials: z.array(z.record(z.unknown())).optional(),
   locationOverride: z.string().max(255).nullable().optional(),
-  visibility: z.record(z.boolean()).optional(),
+  visibility: z.object({
+    hiddenContactIds: hiddenIds,
+    hiddenPersonIds: hiddenIds,
+    hiddenBranchIds: hiddenIds,
+    hiddenVentureIds: hiddenIds,
+  }).catchall(z.boolean()).optional(),
 });
 
 const updateSectionsSchema = z.object({

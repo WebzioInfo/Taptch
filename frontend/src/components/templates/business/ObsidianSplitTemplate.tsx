@@ -101,7 +101,7 @@ export const ObsidianSplitTemplate: React.FC<{ profile: ProfileRenderData }> = (
             <span>Save Contact</span>
           </button>
           {(d.phone || d.whatsapp || d.email) && (
-            <div className="grid grid-cols-3 gap-2">
+            <div className="profile-actions grid grid-cols-3 gap-2">
               {d.phone && (
                 <a
                   href={`tel:${d.phone}`}

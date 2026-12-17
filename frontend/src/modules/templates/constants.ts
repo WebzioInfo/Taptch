@@ -407,12 +407,13 @@ export const TEMPLATE_PREVIEW_PLACEHOLDER: TemplatePreviewPlaceholder = {
 
 export function getTemplateDefaultThemeConfig(templateId?: string | null): ThemeColorsConfig {
   const norm = (templateId || 'cinematic-noir').toLowerCase().trim();
-  const colors = SIGNATURE_TEMPLATES.find(t => t.id === norm)?.defaultColors;
+  if (Object.hasOwn(DEFAULT_THEME_PALETTES, norm)) return { ...DEFAULT_THEME_PALETTES[norm] };
+  const colors = STANDARD_TEMPLATES.find(t => t.id === norm)?.defaultColors;
   if (colors) return {
     primary: colors.primary, accent: colors.primary, secondary: colors.text, heading: colors.text,
     background: colors.background, text: colors.text, cardBackground: colors.surface,
-    buttonBackground: colors.primary, buttonText: colors.text.startsWith('#f') ? '#13171b' : '#ffffff',
+    buttonBackground: colors.primary, buttonText: colors.text.toLowerCase().startsWith('#f') ? '#13171b' : '#ffffff',
     border: colors.primary + '33',
   };
-  return { ...(DEFAULT_THEME_PALETTES[norm] || CINEMATIC_DEFAULT_PALETTE) };
+  return { ...CINEMATIC_DEFAULT_PALETTE };
 }

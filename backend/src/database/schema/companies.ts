@@ -33,6 +33,11 @@ export interface ProfileVisibilityConfig {
   showGst: boolean;
   showDepartments?: boolean;
   showPeople?: boolean;
+  showDirectCoordinates?: boolean;
+  hiddenContactIds?: string[];
+  hiddenPersonIds?: string[];
+  hiddenBranchIds?: string[];
+  hiddenVentureIds?: string[];
 }
 
 export const DEFAULT_PROFILE_VISIBILITY: ProfileVisibilityConfig = {

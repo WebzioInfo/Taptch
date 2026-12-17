@@ -193,6 +193,7 @@ export function BuilderPage() {
   const [saveStatusText, setSaveStatusText] = useState<'Ready' | 'Saved' | 'Draft saved'>('Ready');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({});
   const [isUsernameAvailable, setIsUsernameAvailable] = useState<boolean>(true);
+  const createdDraft = useRef<{ id:string; slug:string } | null>(null);
   const inFlightRef = useRef(false);
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -504,7 +505,7 @@ export function BuilderPage() {
         } else if (
           mode === 'publish' &&
           !profile?.usernameLocked &&
-          cleanSlug !== (profile?.slug || '').toLowerCase() &&
+          cleanSlug !== (profile?.slug || createdDraft.current?.slug || '').toLowerCase() &&
           !isUsernameAvailable
         ) {
           nextErrors.slug = 'Please choose an available username before publishing.';
@@ -629,13 +630,14 @@ export function BuilderPage() {
           }),
       };
 
-      let profileId = id;
+      let profileId = isNew ? createdDraft.current?.id : id;
       let savedProfile: any = null;
-      if (isNew) {
+      if (isNew && !profileId) {
         savedProfile = await ApiClient.post('/api/v1/profiles', payload);
         profileId = savedProfile?.id;
+        if (profileId) createdDraft.current = { id: profileId, slug: cleanSlug };
       } else {
-        savedProfile = await ApiClient.patch(`/api/v1/profiles/${id}`, payload);
+        savedProfile = await ApiClient.patch(`/api/v1/profiles/${profileId}`, payload);
       }
       if (isCompanyMode && updateCompanyDetailsToo && companyData?.company) {
         await ApiClient.put('/api/v1/company', {
@@ -711,7 +713,16 @@ export function BuilderPage() {
         setFieldErrors((prev) => ({ ...prev, ...apiErrs }));
       }
       if (mode !== 'autosave') {
-        showNotification(buildProfileSaveErrorNotification(err, userAccountType, isNew));
+        const notice = buildProfileSaveErrorNotification(err, userAccountType, isNew);
+        const first = Object.entries(apiErrs)[0];
+        if (first) {
+          const [field, message] = first;
+          notice.message = field + ' · ' + message;
+          if (['slug','displayName','assignedTeamMemberId','designation'].includes(field)) setActiveTab('identity');
+          if (['directPhone','workEmail','website','phone','email'].includes(field)) setActiveTab('contact');
+          if (field === 'visibility' && profileType === 'business') setActiveTab('visibility');
+        }
+        showNotification(notice);
       }
     },
   });
@@ -901,8 +912,8 @@ const livePreviewData: any =
               name: displayName || companyData?.company?.name,
               tagline: headline || companyData?.company?.tagline,
               about: bio || companyData?.company?.about,
-              logoUrl: avatarUrl || companyData?.company?.logoUrl,
-              coverUrl: coverUrl || companyData?.company?.coverUrl,
+              logoUrl: avatarUrl || null,
+              coverUrl: coverUrl || null,
               mainPhone: directPhone || companyData?.company?.mainPhone,
               secondaryPhone: companySecondaryPhone || companyData?.company?.secondaryPhone,
               whatsapp: whatsapp || companyData?.company?.whatsapp,
@@ -1850,14 +1861,16 @@ return (
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <Label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                    Profile Handle / URL (/b/{slug || 'company'}) *
-                  </Label>
                   <UsernameInput
                     value={slug}
-                    onChange={setSlug}
+                    originalUsername={profile?.slug || createdDraft.current?.slug}
+                    hasError={Boolean(fieldErrors.slug)}
+                    onChange={value => {
+                      setSlug(value);
+                      setFieldErrors(prev => ({ ...prev, slug: undefined }));
+                    }}
                     isLocked={Boolean(profile?.usernameLocked)}
-                    onAvailabilityChange={(avail) => setIsUsernameAvailable(avail)}
+                    onAvailabilityChange={setIsUsernameAvailable}
                   />
                   {fieldErrors.slug && <p className="text-xs text-[#ba1a1a]">{fieldErrors.slug}</p>}
                 </div>
@@ -2049,7 +2062,7 @@ return (
                       if (fieldErrors.slug) setFieldErrors((prev) => ({ ...prev, slug: undefined }));
                     }}
                     isLocked={Boolean(profile?.usernameLocked)}
-                    originalUsername={profile?.slug}
+                    originalUsername={profile?.slug || createdDraft.current?.slug}
                     onAvailabilityChange={setIsUsernameAvailable}
                   />
                   {fieldErrors.slug && (
@@ -2562,7 +2575,7 @@ return (
                         setFieldErrors((prev) => ({ ...prev, slug: undefined }));
                       }
                     }}
-                    originalUsername={profile?.slug}
+                    originalUsername={profile?.slug || createdDraft.current?.slug}
                     isLocked={Boolean(profile?.usernameLocked)}
                     label="Username *"
                     placeholder="john"

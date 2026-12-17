@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   STANDARD_TEMPLATES,
+  getTemplateDefaultThemeConfig,
   TEMPLATE_PREVIEW_PLACEHOLDER,
   canAccessTemplate,
   PLAN_TIER_RANK,
@@ -8,6 +9,15 @@ import {
 import { brandConfig, defaultBrandConfig } from '../config/brand';
 
 describe('TAPTCH Templates & Design System', () => {
+    it('keeps company and staff contact panels in their own palette', () => {
+      for (const template of STANDARD_TEMPLATES.filter(t => t.templateType !== 'PERSONAL')) {
+        const palette = getTemplateDefaultThemeConfig(template.id);
+        expect(palette.background).toBe(template.defaultColors.background);
+        expect(palette.cardBackground).toBe(template.defaultColors.surface);
+        expect(palette.text).toBe(template.defaultColors.text);
+      }
+    });
+
     it('should register active templates including 7 personal, 5 staff and 4 company templates', () => {
       expect(STANDARD_TEMPLATES.length).toBe(16);
       const templateIds = STANDARD_TEMPLATES.map((t) => t.id);

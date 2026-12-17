@@ -27,12 +27,13 @@ export function UsernameInput({
   onAvailabilityChange,
   hasError = false,
 }: UsernameInputProps) {
+  const inputId = React.useId();
   const [status, setStatus] = useState<'idle' | 'checking' | 'available' | 'unavailable'>('idle');
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const cleanValue = value.toLowerCase().trim();
   const baseUrl = env.nfcPublicBaseUrl || 'https://taptch.com';
-  const publicUrl = cleanValue ? `${baseUrl}/${cleanValue}` : `${baseUrl}/username`;
+  const prefix = baseUrl.replace(/^https?:\/\//, '').replace(/\/+$/, '') + '/';
 
   useEffect(() => {
     if (isLocked) {
@@ -104,7 +105,7 @@ export function UsernameInput({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <label className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
+        <label htmlFor={inputId} className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
           {label}
         </label>
         {isLocked && (
@@ -116,7 +117,7 @@ export function UsernameInput({
       </div>
 
       <div
-        className={`flex items-center justify-between rounded-lg px-3 h-9 ${
+        className={`username-control flex items-center justify-between rounded-xl px-3 min-h-12 focus-within:ring-2 focus-within:ring-[#285484] ${
           isLocked
             ? 'bg-[#e7e8e9] opacity-80'
             : hasError || status === 'unavailable'
@@ -127,7 +128,15 @@ export function UsernameInput({
         }`}
       >
         <div className="flex items-center w-full min-w-0">
+          <span aria-hidden="true" className="shrink-0 text-sm text-slate-500">{prefix}</span>
           <input
+            id={inputId}
+            aria-describedby={feedback ? inputId + '-feedback' : undefined}
+            aria-invalid={hasError || status === 'unavailable'}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            autoComplete="off"
             type="text"
             value={value}
             disabled={isLocked}
@@ -139,7 +148,7 @@ export function UsernameInput({
             }}
             placeholder={placeholder}
             aria-label="Profile Username"
-            className="w-full py-1 text-[13px] font-medium text-[#202C3F] bg-transparent border-0 shadow-none focus:outline-none focus:ring-0 focus:shadow-none disabled:cursor-not-allowed"
+            className="username-value min-w-0 flex-1 py-1 text-base font-medium text-[#202C3F] bg-transparent border-0 shadow-none focus:outline-none focus:ring-0 focus:shadow-none disabled:cursor-not-allowed"
           />
         </div>
         <div className="flex items-center shrink-0 ml-2">
@@ -152,7 +161,7 @@ export function UsernameInput({
 
       {/* Availability Feedback */}
       {feedback && (
-        <div className="flex items-center justify-end px-1 text-xs">
+        <div id={inputId + '-feedback'} role="status" className="flex items-center px-1 text-xs">
           <span
             className={
               status === 'unavailable'

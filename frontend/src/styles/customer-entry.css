@@ -10,7 +10,7 @@
 .customer-entry > h3:not(:first-child) { border-top: 1px solid #e0e6ed; padding-top: 24px; }
 .customer-entry > p { font-size: 14px; color: #526175; line-height: 1.5; }
 .customer-entry label { font-size: 14px; font-weight: 500; letter-spacing: normal; text-transform: none; }
-.customer-entry :is(input:not([type=checkbox],[type=radio],[type=file],[type=color],[type=range]),select,textarea) {
+.customer-entry :is(input:not(.username-value,[type=checkbox],[type=radio],[type=file],[type=color],[type=range]),select,textarea) {
   min-height: 48px;
   border-radius: 12px;
   background: #f6f8fa;
@@ -20,3 +20,13 @@
 }
 .customer-entry :is(input,select,textarea):focus-visible { outline: 2px solid #285484; outline-offset: 2px; background: white; }
 .customer-entry :is(input,textarea)::placeholder { color: #697888; }
+
+.username-control input {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  padding-inline: 0;
+  outline: none;
+  box-shadow: none;
+}
+.customer-entry .username-control input:focus-visible { outline: none; background: transparent; }

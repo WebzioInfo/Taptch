@@ -38,7 +38,17 @@ export function normalizeVisibility(
   fallback: ProfileVisibilityConfig = DEFAULT_PROFILE_VISIBILITY,
 ): ProfileVisibilityConfig {
   const src = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const ids = (key: 'hiddenContactIds' | 'hiddenPersonIds' | 'hiddenBranchIds' | 'hiddenVentureIds') => {
+    const list = src[key] ?? fallback[key];
+    return Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string') : [];
+  };
   return {
+    hiddenContactIds: ids('hiddenContactIds'),
+    hiddenPersonIds: ids('hiddenPersonIds'),
+    hiddenBranchIds: ids('hiddenBranchIds'),
+    hiddenVentureIds: ids('hiddenVentureIds'),
+    showDirectCoordinates: src.showDirectCoordinates === undefined
+      ? fallback.showDirectCoordinates ?? true : Boolean(src.showDirectCoordinates),
     showAbout: src.showAbout !== undefined ? Boolean(src.showAbout) : fallback.showAbout,
     showBranches: src.showBranches !== undefined ? Boolean(src.showBranches) : fallback.showBranches,
     showVentures: src.showVentures !== undefined ? Boolean(src.showVentures) : fallback.showVentures,
@@ -289,11 +299,30 @@ export async function validateBusinessProfileForPublish(
       field: 'companyId',
       message: 'Complete your company profile first before publishing.',
     });
+  } else if (profile.businessProfileType === 'company') {
+    const fields = profile.customFields?.companyOverride as Record<string, unknown> | undefined;
+    const contact = ['mainPhone', 'generalEmail', 'website', 'whatsapp'].some(key => {
+      const value = fields?.[key] !== undefined ? fields[key] : company[key as keyof typeof company];
+      return typeof value === 'string' && value.trim().length > 0;
+    });
+    if (!contact) errors.push({ field: 'directPhone', message: 'Add a company phone, WhatsApp, email or website before publishing.' });
   } else if (!company.mainPhone && !company.generalEmail && !company.website) {
     errors.push({
       field: 'companyId',
       message: 'Company must have at least one of main phone, general email, or website.',
     });
+  }
+
+  // A company page has no employee assignment, designation or personal contacts.
+  if (profile.businessProfileType === 'company') {
+    const name = profile.displayName?.trim() || '';
+    if (name.length < 2 || name.length > 128) {
+      errors.push({ field: 'displayName', message: 'Enter a company name of 2–128 characters.' });
+    }
+    const slug = validateEmployeeSlug(profile.slug);
+    if (!slug.ok) errors.push({ field: 'slug', message: slug.message || 'Invalid username.' });
+    if (errors.length) throwFieldValidationErrors(errors);
+    return;
   }
 
   // 2. Employee full name 2-80
@@ -356,6 +385,11 @@ export async function composePublicBusinessSnapshot(
   profile: typeof schema.profiles.$inferSelect,
   baseSnapshot: Record<string, any>,
 ): Promise<Record<string, any>> {
+  // Only the filtered company fields belong in the public snapshot.
+  if (baseSnapshot.customFields?.companyOverride) {
+    const { companyOverride: _private, ...publicFields } = baseSnapshot.customFields;
+    baseSnapshot = { ...baseSnapshot, customFields: publicFields };
+  }
   if (!profile.companyId) {
     // Legacy business profile without companyId: preserve exact existing rendering, still strip internal fields
     const { employeeCode: _ec, ...rest } = baseSnapshot;
@@ -484,9 +518,9 @@ export async function composePublicBusinessSnapshot(
   const effectiveAbout =
     (isCompanyMode && companyOverride?.about !== undefined ? companyOverride.about : company.about) || null;
   const effectiveLogoUrl =
-    (isCompanyMode && (companyOverride?.logoUrl || profile.avatarUrl)) || company.logoUrl || null;
+    isCompanyMode && companyOverride?.logoUrl !== undefined ? companyOverride.logoUrl : (isCompanyMode && profile.avatarUrl) || company.logoUrl || null;
   const effectiveCoverUrl =
-    (isCompanyMode && (companyOverride?.coverUrl || profile.coverUrl)) || company.coverUrl || null;
+    isCompanyMode && companyOverride?.coverUrl !== undefined ? companyOverride.coverUrl : (isCompanyMode && profile.coverUrl) || company.coverUrl || null;
   const effectiveMainPhone =
     (isCompanyMode && companyOverride?.mainPhone !== undefined ? companyOverride.mainPhone : company.mainPhone) || null;
   const effectiveSecondaryPhone =
@@ -523,16 +557,16 @@ export async function composePublicBusinessSnapshot(
     ? companyOverride.socialLinks
     : company.socialLinks;
   const hiddenContactIds = new Set<string>(
-    Array.isArray((vis as any).hiddenContactIds) ? (vis as any).hiddenContactIds : [],
+    Array.isArray(vis.hiddenContactIds) ? vis.hiddenContactIds : [],
   );
   const hiddenPersonIds = new Set<string>(
-    Array.isArray((vis as any).hiddenPersonIds) ? (vis as any).hiddenPersonIds : [],
+    Array.isArray(vis.hiddenPersonIds) ? vis.hiddenPersonIds : [],
   );
   const hiddenBranchIds = new Set<string>(
-    Array.isArray((vis as any).hiddenBranchIds) ? (vis as any).hiddenBranchIds : [],
+    Array.isArray(vis.hiddenBranchIds) ? vis.hiddenBranchIds : [],
   );
   const hiddenVentureIds = new Set<string>(
-    Array.isArray((vis as any).hiddenVentureIds) ? (vis as any).hiddenVentureIds : [],
+    Array.isArray(vis.hiddenVentureIds) ? vis.hiddenVentureIds : [],
   );
 
   const effectiveBranches = (

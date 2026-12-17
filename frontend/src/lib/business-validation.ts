@@ -149,6 +149,11 @@ export function extractApiFieldErrors(err: unknown): FieldErrorMap {
   const out: FieldErrorMap = {};
   if (!err || typeof err !== 'object') return out;
   const anyErr = err as { errors?: Array<{ field?: string; message?: string }>; details?: any };
+  if (anyErr.details && typeof anyErr.details === 'object') {
+    for (const [key, messages] of Object.entries(anyErr.details)) {
+      if (Array.isArray(messages) && typeof messages[0] === 'string') out[key] = messages[0];
+    }
+  }
   const list = Array.isArray(anyErr.errors)
     ? anyErr.errors
     : Array.isArray(anyErr.details?.errors)

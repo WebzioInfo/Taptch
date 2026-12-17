@@ -275,7 +275,7 @@
   accent-color: #202C3F;
 }
 
-[data-studio="true"] input:focus,
+[data-studio="true"] input:focus:not(.username-control input),
 [data-studio="true"] textarea:focus,
 [data-studio="true"] select:focus {
   border-color: #202C3F !important;

@@ -121,6 +121,7 @@ export function TealBentoTemplate({ profile, onDownloadVCard }: TemplateLayoutPr
       }`}
     >
       <main
+        data-long-name={primaryName.length > 22 || undefined}
         className={`w-full max-w-[430px] bg-[#0A2927] p-4 py-7 grid grid-cols-2 gap-3 content-start ${
           isEmbedded ? 'min-h-full' : 'min-h-screen sm:min-h-0 sm:rounded-[28px]'
         }`}
@@ -288,7 +289,7 @@ export function TealBentoTemplate({ profile, onDownloadVCard }: TemplateLayoutPr
                   <span className="text-[12px] font-medium text-[#8FB3AC] shrink-0">
                     {row.label}
                   </span>
-                  <span className="text-[14px] font-semibold text-[#E9F5F2] truncate">
+                  <span className="text-[14px] font-semibold text-[#E9F5F2] min-w-0 text-right">
                     {row.value}
                   </span>
                 </RowTag>

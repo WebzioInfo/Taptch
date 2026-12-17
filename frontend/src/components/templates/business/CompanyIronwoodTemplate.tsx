@@ -39,6 +39,7 @@ interface CompanyIronwoodTemplateProps {
 }
 
 export function CompanyIronwoodTemplate({ profile }: CompanyIronwoodTemplateProps) {
+  const [failedLogo, setFailedLogo] = React.useState('');
   const d = React.useMemo(() => normalizeBusinessProfile(profile), [profile]);
   const p = profile as Record<string, any>;
   const comp = (p.company || {}) as Record<string, any>;
@@ -170,10 +171,11 @@ export function CompanyIronwoodTemplate({ profile }: CompanyIronwoodTemplateProp
             d.coverUrl ? '-mt-8 relative z-10' : 'pt-8'
           }`}
         >
-          {d.logoUrl ? (
+          {d.logoUrl && failedLogo !== d.logoUrl ? (
             <div className="w-16 h-16 rounded-full border border-[var(--ironwood-outline)] bg-white overflow-hidden flex items-center justify-center mb-4">
               <img
                 src={d.logoUrl}
+                onError={() => setFailedLogo(d.logoUrl)}
                 alt={d.companyName || 'Company logo'}
                 className="w-full h-full object-contain p-1.5"
               />

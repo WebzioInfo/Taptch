@@ -39,6 +39,7 @@ interface CompanyMeridianTemplateProps {
 }
 
 export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProps) {
+  const [failedLogo, setFailedLogo] = React.useState('');
   const d = React.useMemo(() => normalizeBusinessProfile(profile), [profile]);
   const p = profile as Record<string, any>;
   const comp = (p.company || {}) as Record<string, any>;
@@ -162,10 +163,11 @@ export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProp
 
         {/* Header: Small round logo ABOVE company name, left-aligned */}
         <header className="px-5 pt-6 pb-5 border-b border-[var(--meridian-outline)] text-left">
-          {d.logoUrl ? (
+          {d.logoUrl && failedLogo !== d.logoUrl ? (
             <div className="w-12 h-12 rounded-full border border-[var(--meridian-outline)] bg-white overflow-hidden flex items-center justify-center mb-3.5">
               <img
                 src={d.logoUrl}
+                onError={() => setFailedLogo(d.logoUrl)}
                 alt={d.companyName || 'Company logo'}
                 className="w-full h-full object-contain p-1"
               />

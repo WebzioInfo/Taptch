@@ -229,6 +229,9 @@
 }
 
 .tpl-dark-premium .btn-secondary {
+  padding-inline: 8px;
+  gap: 6px;
+  white-space: nowrap;
   background-color: var(--dp-bg-surface);
   color: var(--dp-color-text-main);
   border: 1px solid var(--dp-color-border);

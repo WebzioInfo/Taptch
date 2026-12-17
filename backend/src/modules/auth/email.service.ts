@@ -30,6 +30,27 @@ export class EmailService {
     return this.transporter;
   }
 
+  async sendPasswordResetConfirmation(to: string): Promise<void> {
+    const subject = 'Your Taptch password was reset';
+    const message = 'You can now sign in with your new password. If you made this change, no further action is needed.';
+    const warning = 'If you didn’t reset your password, use Forgot password on the Taptch sign-in page immediately and contact support@taptch.com.';
+    const info = await this.getTransporter().sendMail({
+      from: process.env.EMAIL_FROM?.trim() || process.env.SMTP_USER?.trim(),
+      to,
+      subject,
+      text: [subject, message, warning].join('\n\n'),
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:32px 24px;color:#111;line-height:1.6">
+          <h2 style="margin:0 0 12px;font-size:20px">${subject}</h2>
+          <p style="font-size:15px;color:#444">${message}</p>
+          <p style="background:#f5f5f5;border-radius:10px;padding:16px;font-size:14px">${warning}</p>
+        </div>`,
+    });
+    if (info.rejected?.length) {
+      throw new ServiceUnavailableException('Password reset confirmation was rejected.');
+    }
+  }
+
   async sendOtpEmail(
     to: string,
     code: string,

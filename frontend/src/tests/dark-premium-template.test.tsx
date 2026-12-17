@@ -4,12 +4,13 @@ import { renderToString } from 'react-dom/server';
 import { ProfileRenderer, canonicalTemplateId } from '../components/templates/ProfileRenderer';
 import { STANDARD_TEMPLATES, getTemplateDefaultThemeConfig } from '../modules/templates/constants';
 
-describe('Dark Premium Template (Personal & Business)', () => {
-  it('is registered in STANDARD_TEMPLATES as a shared public template for both personal and business accounts', () => {
+describe('Onyx template and legacy business profiles', () => {
+  it('offers Onyx for personal profiles while preserving older business links', () => {
     const entry = STANDARD_TEMPLATES.find((t) => t.id === 'dark-premium');
     expect(entry).toBeDefined();
     expect(entry?.name).toBe('Onyx');
-    expect(entry?.supportedProfileTypes).toEqual(['personal', 'business']);
+    expect(entry?.templateType).toBe('PERSONAL');
+    expect(entry?.supportedProfileTypes).toEqual(['personal']);
     expect(canonicalTemplateId('dark-premium', 'personal')).toBe('dark-premium');
     expect(canonicalTemplateId('dark-premium', 'business')).toBe('dark-premium');
 

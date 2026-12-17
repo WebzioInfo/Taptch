@@ -37,7 +37,7 @@ export const CorporateBlueTemplate: React.FC<{ profile: ProfileRenderData }> = (
       className="bg-[#FFFFFF] text-[#0F172A] antialiased min-h-screen w-full relative"
       style={{ fontFamily: "'Source Sans 3', sans-serif" }}
     >
-      <main className="w-full max-w-[390px] mx-auto pb-24">
+      <main className="w-full max-w-[390px] mx-auto pb-0">
         {/* Blue Cover Band */}
         <div className="h-28 w-full bg-[#1D4ED8] relative overflow-hidden">
           <div
@@ -93,7 +93,7 @@ export const CorporateBlueTemplate: React.FC<{ profile: ProfileRenderData }> = (
 
           {/* Secondary Actions (Primary Save Contact is Sticky Bottom Bar) */}
           {(d.phone || d.whatsapp || d.email) && (
-            <section className="grid grid-cols-3 gap-2.5">
+            <section className="profile-actions grid grid-cols-3 gap-2.5">
               {d.phone && (
                 <a
                   href={`tel:${d.phone}`}

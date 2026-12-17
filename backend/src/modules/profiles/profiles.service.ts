@@ -835,7 +835,7 @@ export class ProfilesService {
               phoneExtension: empNormalized?.phoneExtension ?? null,
               personalSocials: empNormalized?.personalSocials ?? [],
               locationOverride: empNormalized?.locationOverride ?? null,
-              visibility: normalizeVisibility(empNormalized?.visibility),
+              visibility: normalizeVisibility(data.visibility),
             }
             : {}),
         })
@@ -1124,8 +1124,8 @@ export class ProfilesService {
               ...(empNormalized?.locationOverride !== undefined
                 ? { locationOverride: empNormalized.locationOverride }
                 : {}),
-              ...(empNormalized?.visibility !== undefined
-                ? { visibility: empNormalized.visibility }
+              ...(data.visibility !== undefined
+                ? { visibility: normalizeVisibility(data.visibility, existing.visibility) }
                 : {}),
             }
             : {}),

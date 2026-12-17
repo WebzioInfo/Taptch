@@ -565,10 +565,12 @@ export class AuthService {
       .limit(1);
 
     if (existingCred) {
-      await this.dbService.db
+      const [updated] = await this.dbService.db
         .update(schema.accounts)
         .set({ password: hashedPassword, updatedAt: new Date() })
-        .where(eq(schema.accounts.id, existingCred.id));
+        .where(eq(schema.accounts.id, existingCred.id))
+        .returning({ id: schema.accounts.id });
+      if (!updated) throw new BadRequestException('Unable to reset password. Request a new code.');
     } else {
       await this.dbService.db.insert(schema.accounts).values({
         id: crypto.randomUUID(),
@@ -577,6 +579,13 @@ export class AuthService {
         providerId: 'credential',
         password: hashedPassword,
       });
+    }
+
+    // The credential is already committed. Delivery errors must not prompt a second reset.
+    try {
+      await this.emailService.sendPasswordResetConfirmation(normalizedEmail);
+    } catch {
+      this.logger.error('Password reset confirmation delivery failed.');
     }
 
     return { ok: true };

@@ -52,6 +52,7 @@ export function SignatureProfile({ profile: p, design, onOpenExchange, onDownloa
   const link = typeof window === 'undefined' ? '' : window.location.origin + (live ? '/' + encodeURIComponent(p.slug) : '/templates/' + design.id);
   const endpoint = (import.meta.env.VITE_API_URL || '').replace(/\/(api\/?)?$/, '') + '/api/v1/public/visiting-card/' + encodeURIComponent(p.slug);
   const contactEndpoint = org ? endpoint.replace('/visiting-card/', '/company-profile/') : endpoint;
+  const showContact = !org || p.visibility?.showDirectCoordinates !== false;
   const phones = [...new Set([p.phone, company?.mainPhone, company?.secondaryPhone, ...lines(extra.phones)].filter(Boolean))];
   const emails = [...new Set([p.email, company?.generalEmail, ...(company?.additionalEmails || []), ...lines(extra.emails)].filter(Boolean))];
   const websites = [...new Set([p.website, company?.website, ...lines(extra.websites)].map(web).filter(Boolean))];
@@ -66,6 +67,7 @@ export function SignatureProfile({ profile: p, design, onOpenExchange, onDownloa
   const payee = String(p.upiPayeeName || p.customFields?.upiPayeeName || p.displayName);
   const payment = p.showUpi !== false && p.customFields?.showUpi !== false && /^[\w.-]{2,256}@[a-zA-Z]{2,64}$/.test(upi)
     ? 'upi://pay?pa=' + encodeURIComponent(upi) + '&pn=' + encodeURIComponent(payee) + '&cu=INR' : '';
+  const [failedAvatar, setFailedAvatar] = useState('');
   const avatar = media(org ? company?.logoUrl || p.avatarUrl : (staff && p.employeeAvatarUrl) || p.avatarUrl);
   const title = org ? company?.name || p.displayName : p.displayName;
   const hours = extra.hours || p.workingHours;
@@ -85,8 +87,8 @@ export function SignatureProfile({ profile: p, design, onOpenExchange, onDownloa
     <div className="sig-wrap">
       {!toolsOnly && <header className="sig-head">
         <div className="sig-banner">{media(p.coverUrl) && <img src={media(p.coverUrl)} alt="" />}</div>
-        <div className="sig-identity">
-          {avatar ? <img className="sig-face" src={avatar} alt="" /> :
+        <div className="sig-identity" data-long-name={title.length > 22 || undefined}>
+          {avatar && avatar !== failedAvatar ? <img onError={() => setFailedAvatar(avatar)} className="sig-face" src={avatar} alt="" /> :
             <span className="sig-face">{title.split(/\s+/).slice(0,2).map(x => x[0]).join('')}</span>}
           <div>
             {staff && <small>{company?.name}</small>}
@@ -111,10 +113,10 @@ export function SignatureProfile({ profile: p, design, onOpenExchange, onDownloa
       <section>
         <h2>Get in touch</h2>
         {toolsOnly && <button data-action="save" onClick={onDownloadVCard}><UserPlus />Save contact</button>}
-        {phones.map(phone => <a key={phone} href={'tel:' + phone!.replace(/[^+0-9]/g,'')} data-action="phone"><Phone />{phone}</a>)}
-        {emails.map(email => <a key={email} href={'mailto:' + email} data-action="email"><Mail />{email}</a>)}
-        {websites.map(url => <a key={url} href={url}><ArrowUpRight />{url.replace(/^https?:\/\//,'')}</a>)}
-        {address && <a href={maps(address)}><ArrowUpRight />{address} · Directions</a>}
+        {showContact && phones.map(phone => <a key={phone} href={'tel:' + phone!.replace(/[^+0-9]/g,'')} data-action="phone"><Phone />{phone}</a>)}
+        {showContact && emails.map(email => <a key={email} href={'mailto:' + email} data-action="email"><Mail />{email}</a>)}
+        {showContact && websites.map(url => <a key={url} href={url}><ArrowUpRight />{url.replace(/^https?:\/\//,'')}</a>)}
+        {showContact && address && <a href={maps(address)}><ArrowUpRight />{address} · Directions</a>}
         {web(extra.booking) && <a href={web(extra.booking)}>Book an appointment <ArrowUpRight /></a>}
         {web(extra.reviews) && <a href={web(extra.reviews)}>Leave a Google review <ArrowUpRight /></a>}
         <div className="sig-links">{p.socialLinks?.map((item,i) => web(item.url) && <a key={i} href={web(item.url)}>{item.platform} ↗</a>)}</div>

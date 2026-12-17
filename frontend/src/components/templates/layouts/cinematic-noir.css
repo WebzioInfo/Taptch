@@ -361,7 +361,9 @@
 
 .cinematic-noir-root .cn-hero-display-name {
   font-family: var(--cn-font-serif);
-  font-size: clamp(2.35rem, 9.5vw, 3.35rem);
+  font-size: clamp(1.9rem, 10.5cqw, 3rem);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   line-height: 0.98;
   font-weight: 400;
   letter-spacing: 0.02em;
@@ -444,6 +446,7 @@
 }
 
 .cinematic-noir-root .cn-caption-card {
+  container-type:inline-size;
   width: 100%;
   background-color: var(--cn-bg-surface);
   border: 1px solid var(--cn-hairline);
@@ -459,6 +462,7 @@
 }
 
 .cinematic-noir-root .cn-caption-col {
+  flex:1 1 0;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -1124,4 +1128,11 @@
   .cinematic-noir-root .cn-intro-overlay {
     display: none !important;
   }
+}
+
+@container (max-width: 295px) {
+  .cinematic-noir-root .cn-caption-row { flex-direction: column; align-items: stretch; }
+  .cinematic-noir-root .cn-caption-col { flex: auto; }
+  .cinematic-noir-root .cn-caption-separator { height:1px; width:100%; }
+  .cinematic-noir-root .cn-caption-value { white-space:normal; }
 }

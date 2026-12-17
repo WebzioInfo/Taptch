@@ -150,7 +150,7 @@ export function TerracottaHeroTemplate({ profile, onDownloadVCard }: TemplateLay
         )}
 
         {/* Overlapping Rounded Sheet */}
-        <div className="-mt-7 rounded-t-[28px] bg-[#FFF8F0] relative z-10 px-6 pt-8 pb-24 flex flex-col gap-7 flex-1">
+        <div className="-mt-7 rounded-t-[28px] bg-[#FFF8F0] relative z-10 px-6 pt-8 pb-7 flex flex-col gap-7 flex-1">
           {/* Centered Header */}
           <header className="flex flex-col items-center text-center gap-3 w-full">
             <div className="flex flex-col items-center gap-1 w-full">

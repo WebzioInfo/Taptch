@@ -1,3 +1,4 @@
+import { ProfilesController } from '../modules/profiles/profiles.controller';
 import { beforeAll, afterAll, expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
@@ -89,3 +90,34 @@ it('creates all six drafts, pairing each staff member with the correct business'
   }
   expect(owners.size).toBe(4);
 }, 30000);
+
+it('publishes a company page without employee fields and preserves visibility on edits', async () => {
+  const userId = 'test-company-admin';
+  const owner = { ...actor, userId };
+  await db.insert(schema.users).values({ id:userId, name:'Studio', email:'studio@example.invalid', accountType:'business' });
+  await db.insert(schema.companies).values({ id:'studio-company', businessAccountId:userId, name:'Studio', generalEmail:'info@example.invalid' });
+  const controller = new ProfilesController(profiles, {} as any);
+  const visibility = {
+    showDirectCoordinates:false, hiddenContactIds:['private'], hiddenPersonIds:[],
+    hiddenBranchIds:[], hiddenVentureIds:[], showPeople:true,
+  };
+  const body = {
+    profileType:'business', businessProfileType:'company', displayName:'Studio', slug:'studio-test',
+    templateId:'company-meridian', headline:null, assignedTeamMemberId:null, designation:null,
+    directPhone:null, workEmail:'info@example.invalid', visibility,
+    customFields:{signature:{},companyOverride:{name:'Studio', generalEmail:'info@example.invalid',
+      contacts:[{ id:'private', label:'Hidden', phone:'+447700900077' }] }},
+  };
+  await expect(controller.createProfile(owner,{...body,visibility:{hiddenPersonIds:[false]}})).rejects.toThrow(/validation/);
+  const draft = await controller.createProfile(owner,body);
+  expect(draft.visibility).toMatchObject(visibility);
+  await controller.updateProfile(owner,draft.id,{visibility:{showPeople:false}});
+  const published = await controller.publishProfile(owner,draft.id);
+  expect(published.status).toBe('PUBLISHED');
+  expect(published.visibility).toMatchObject({...visibility,showPeople:false});
+  expect(published.publishedJson?.customFields).not.toHaveProperty('companyOverride');
+  expect(published.publishedJson?.businessProfileType).toBe('company');
+  expect((published.publishedJson?.company as any)?.contacts || []).toHaveLength(0);
+  const staff = await controller.createProfile(owner,{...body,slug:'studio-staff',templateId:'staff-slate',businessProfileType:'business_person',designation:'Designer'});
+  await expect(controller.publishProfile(owner,staff.id)).rejects.toThrow(/team member/i);
+},30000);
