@@ -284,7 +284,7 @@ export function DashboardPage() {
                 <span>Upgrade plan ({profiles.length}/{maxProfiles})</span>
               </Link>
             ) : accountType === 'business' ? (
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-3">
                 <Link
                   to="/builder/new"
                   className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium hover:bg-[#151E2C] active:scale-[0.98] transition-all"
@@ -294,10 +294,9 @@ export function DashboardPage() {
                 </Link>
                 <Link
                   to="/builder/new?mode=company"
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full border border-[#202C3F] bg-white text-[#202C3F] text-sm font-medium hover:bg-[#f3f4f6] active:scale-[0.98] transition-all"
+                  className="inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 rounded-full border border-[#D4D6DC] bg-white text-[#202C3F] text-sm font-medium hover:bg-[#f3f4f6] active:scale-[0.98] transition-all"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>Create Company Profile</span>
+                  <span>Company Profile</span>
                 </Link>
               </div>
             ) : (
@@ -397,22 +396,13 @@ export function DashboardPage() {
               links with a single contactless tap.
             </p>
             {accountType === 'business' ? (
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <Link
-                  to="/builder/new"
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium hover:bg-[#151E2C] transition-colors"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Create New Business Profile</span>
-                </Link>
-                <Link
-                  to="/builder/new?mode=company"
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-full border border-[#202C3F] bg-white text-[#202C3F] text-sm font-medium hover:bg-[#f3f4f6] transition-colors"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Create Company Profile</span>
-                </Link>
-              </div>
+              <Link
+                to="/builder/new"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-3 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium hover:bg-[#151E2C] transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Create New Business Profile</span>
+              </Link>
             ) : (
               <Link
                 to="/builder/new"

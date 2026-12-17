@@ -588,12 +588,7 @@ export function CompanyPage() {
     }
   };
 
-  const statusIndicator = saveCompanyMutation.isPending ? (
-    <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[#5A5D65]">
-      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-      <span>Saving...</span>
-    </span>
-  ) : statusBanner?.type === 'error' ? (
+  const statusIndicator = saveCompanyMutation.isPending ? null : statusBanner?.type === 'error' ? (
     <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[#DC2626]">
       <span className="w-2 h-2 rounded-full bg-[#DC2626]" />
       <span>Save failed</span>

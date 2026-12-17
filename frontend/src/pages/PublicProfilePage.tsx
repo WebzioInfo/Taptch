@@ -24,9 +24,14 @@ export interface PublicProfilePageProps {
 }
 
 export function PublicProfilePage({ slugOverride }: PublicProfilePageProps = {}) {
-  const { slug } = useParams<{ slug: string }>();
+  const { slug, companySlug, staffSlug } = useParams<{
+    slug?: string;
+    companySlug?: string;
+    staffSlug?: string;
+  }>();
   const location = useLocation();
-  const cleanSlug = (slugOverride || slug || '').trim().toLowerCase();
+  const cleanCompanySlug = (companySlug || '').trim().toLowerCase();
+  const cleanSlug = (slugOverride || staffSlug || slug || '').trim().toLowerCase();
   const isEmbed = new URLSearchParams(location.search).get('embed') === '1';
   const embedWrapperRef = useRef<HTMLDivElement | null>(null);
   const isReserved = !cleanSlug || isReservedUsername(cleanSlug);
@@ -39,7 +44,7 @@ export function PublicProfilePage({ slugOverride }: PublicProfilePageProps = {})
     error,
     refetch,
   } = useQuery<any>({
-    queryKey: ['public-profile', cleanSlug],
+    queryKey: ['public-profile', cleanCompanySlug || null, cleanSlug],
     queryFn: async ({ signal }) => {
       const timeoutController = new AbortController();
       const timeoutId = window.setTimeout(() => timeoutController.abort(), 10000);
@@ -47,7 +52,10 @@ export function PublicProfilePage({ slugOverride }: PublicProfilePageProps = {})
       signal?.addEventListener('abort', onParentAbort, { once: true });
 
       try {
-        return await ApiClient.get<any>(`/api/v1/profiles/by-slug/${encodeURIComponent(cleanSlug)}`, {
+        const endpoint = cleanCompanySlug
+          ? `/api/v1/profiles/by-slug/${encodeURIComponent(cleanCompanySlug)}/${encodeURIComponent(cleanSlug)}`
+          : `/api/v1/profiles/by-slug/${encodeURIComponent(cleanSlug)}`;
+        return await ApiClient.get<any>(endpoint, {
           signal: timeoutController.signal,
         });
       } finally {

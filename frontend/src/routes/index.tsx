@@ -308,6 +308,9 @@ export const router = createBrowserRouter([
       { path: '/nfc/:token', element: <NfcResolvePage /> },
       { path: '/claim/:token', element: <RegisterPage /> },
 
+      // Nested Company Staff Profile (www.taptch.com/[companyName]/[staffName])
+      { path: '/:companySlug/:staffSlug', element: <PublicProfilePage /> },
+
       // Universal Public Profile & Root NFC Card Resolution (/:cardId — must be last before fallback)
       { path: '/:cardId', element: <NfcResolvePage /> },
 

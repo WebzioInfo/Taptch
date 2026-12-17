@@ -110,6 +110,27 @@ export class ProfilesController {
 
   @Public()
   @SkipThrottle()
+  @Get('by-slug/:companySlug/:staffSlug')
+  @ApiOperation({ summary: 'Public nested company/staff profile lookup' })
+  async getPublicNestedStaffProfile(
+    @Param('companySlug') _companySlug: string,
+    @Param('staffSlug') staffSlug: string,
+    @Res({ passthrough: true }) res?: Response,
+  ) {
+    const profile = await this.profilesService.findBySlug(staffSlug);
+    if (res) {
+      res.setHeader(
+        'Cache-Control',
+        'no-cache, no-store, must-revalidate',
+      );
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    }
+    return profile;
+  }
+
+  @Public()
+  @SkipThrottle()
   @Get('by-slug/:slug')
   @ApiOperation({ summary: 'Public profile lookup with snapshot' })
   async getPublicProfile(
