@@ -133,8 +133,7 @@ export function CompanyIronwoodTemplate({ profile }: CompanyIronwoodTemplateProp
 
   const showUpi = profile.showUpi !== false && Boolean(d.upiId);
   const metaParts = [d.industry, d.foundedYear ? `Est. ${d.foundedYear}` : ''].filter(Boolean);
-  const isAboutLong = d.about.length > 180;
-  const visibleAbout = isAboutLong && !aboutExpanded ? `${d.about.slice(0, 180).trimEnd()}…` : d.about;
+  const visibleAbout = d.about;
   const mapsHref = d.address ? buildGoogleMapsHref(d.address) : '';
   const showDirectCoords =
     vis.showDirectCoordinates !== false && Boolean(d.address || d.phone || d.email || d.website);
@@ -168,11 +167,11 @@ export function CompanyIronwoodTemplate({ profile }: CompanyIronwoodTemplateProp
         {/* Centered Editorial Header */}
         <header
           className={`px-5 pb-6 border-b border-[var(--ironwood-primary)]/25 text-center flex flex-col items-center ${
-            d.coverUrl ? '-mt-8 relative z-10' : 'pt-8'
+            d.coverUrl ? '-mt-10 relative z-10' : 'pt-8'
           }`}
         >
           {d.logoUrl && failedLogo !== d.logoUrl ? (
-            <div className="w-16 h-16 rounded-full border border-[var(--ironwood-outline)] bg-white overflow-hidden flex items-center justify-center mb-4">
+            <div className="w-20 h-20 rounded-full border border-[var(--ironwood-outline)] ring-4 ring-[var(--ironwood-surface)] shadow-md bg-white overflow-hidden flex items-center justify-center mb-4">
               <img
                 src={d.logoUrl}
                 onError={() => setFailedLogo(d.logoUrl)}
@@ -181,7 +180,7 @@ export function CompanyIronwoodTemplate({ profile }: CompanyIronwoodTemplateProp
               />
             </div>
           ) : d.companyName ? (
-            <div className="w-16 h-16 rounded-full bg-[var(--ironwood-primary)] text-[var(--ironwood-on-primary)] flex items-center justify-center text-lg font-semibold mb-4">
+            <div className="w-20 h-20 rounded-full ring-4 ring-[var(--ironwood-surface)] shadow-md bg-[var(--ironwood-primary)] text-[var(--ironwood-on-primary)] flex items-center justify-center text-lg font-semibold mb-4">
               {getInitials(d.companyName)}
             </div>
           ) : null}

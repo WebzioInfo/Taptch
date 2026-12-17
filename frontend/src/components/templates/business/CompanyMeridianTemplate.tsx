@@ -133,8 +133,7 @@ export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProp
 
   const showUpi = profile.showUpi !== false && Boolean(d.upiId);
   const metaParts = [d.industry, d.foundedYear ? `Est. ${d.foundedYear}` : ''].filter(Boolean);
-  const isAboutLong = d.about.length > 180;
-  const visibleAbout = isAboutLong && !aboutExpanded ? `${d.about.slice(0, 180).trimEnd()}…` : d.about;
+  const visibleAbout = d.about;
   const mapsHref = d.address ? buildGoogleMapsHref(d.address) : '';
   const showDirectCoords =
     vis.showDirectCoordinates !== false && Boolean(d.address || d.phone || d.email || d.website);
@@ -161,19 +160,19 @@ export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProp
           </div>
         )}
 
-        {/* Header: Small round logo ABOVE company name, left-aligned */}
-        <header className="px-5 pt-6 pb-5 border-b border-[var(--meridian-outline)] text-left">
+        {/* Header: Round logo overlapping cover when present, left-aligned */}
+        <header className={`px-5 pb-5 border-b border-[var(--meridian-outline)] text-left ${d.coverUrl ? '-mt-8 relative z-10' : 'pt-6'}`}>
           {d.logoUrl && failedLogo !== d.logoUrl ? (
-            <div className="w-12 h-12 rounded-full border border-[var(--meridian-outline)] bg-white overflow-hidden flex items-center justify-center mb-3.5">
+            <div className="w-16 h-16 rounded-full border border-[var(--meridian-outline)] ring-4 ring-[var(--meridian-surface)] shadow-sm bg-white overflow-hidden flex items-center justify-center mb-3.5">
               <img
                 src={d.logoUrl}
                 onError={() => setFailedLogo(d.logoUrl)}
                 alt={d.companyName || 'Company logo'}
-                className="w-full h-full object-contain p-1"
+                className="w-full h-full object-contain p-1.5"
               />
             </div>
           ) : d.companyName ? (
-            <div className="w-12 h-12 rounded-full bg-[var(--meridian-primary)] text-[var(--meridian-on-primary)] flex items-center justify-center text-sm font-semibold tracking-tight mb-3.5">
+            <div className="w-16 h-16 rounded-full ring-4 ring-[var(--meridian-surface)] shadow-sm bg-[var(--meridian-primary)] text-[var(--meridian-on-primary)] flex items-center justify-center text-base font-semibold tracking-tight mb-3.5">
               {getInitials(d.companyName)}
             </div>
           ) : null}
