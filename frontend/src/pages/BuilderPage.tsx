@@ -1125,7 +1125,7 @@ const tabList =
       { id: 'theme', label: '1. Theme & Style', shortLabel: 'Theme & Style', icon: Palette },
       { id: 'identity', label: '2. Identity', shortLabel: 'Identity', icon: User },
       { id: 'contact', label: '3. Contact', shortLabel: 'Contact', icon: Phone },
-      { id: 'socials', label: '4. Personal Links & Bio', shortLabel: 'Personal Links & Bio', icon: Share2 },
+      { id: 'socials', label: isCompanyMode ? '4. Company links' : '4. Personal Links & Bio', shortLabel: isCompanyMode ? 'Company links' : 'Personal Links & Bio', icon: Share2 },
       { id: 'visibility', label: '5. Visibility', shortLabel: 'Visibility', icon: Eye },
     ]
     : [
@@ -1812,7 +1812,7 @@ return (
                       Company profile
                     </h2>
                     <p className="text-[13px] text-[#5A5D65] mt-1">
-                      Auto-filled from your Company profile. Edits apply only to this profile unless you enable syncing below.
+                      Choose how your company appears on the card. Turn on syncing below to update your company details too.
                     </p>
                   </div>
                   {companyData?.company && (
@@ -1877,15 +1877,13 @@ return (
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <ImageUploadField
-                    label="Company Logo"
+                    label="Company logo"
                     value={avatarUrl}
                     onChange={setAvatarUrl}
                     category="logo"
-                    enableCrop
-                    cropAspectRatio={avatarCropSpec.aspectRatio}
                   />
                   <ImageUploadField
-                    label="Cover Image"
+                    label="Cover image"
                     value={coverUrl}
                     onChange={setCoverUrl}
                     category="cover"
@@ -2799,10 +2797,10 @@ return (
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="flex flex-col gap-1.5">
                 {/* <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#4B4B4B]">
-                          {profileType === 'business' ? '04 — Personal Links & Bio' : '03 — Network Presence'}
+                          {profileType === 'business' ? isCompanyMode ? '04 — Company links' : '04 — Personal Links & Bio' : '03 — Network Presence'}
                         </span> */}
                 <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#202C3F]">
-                  {profileType === 'business' ? 'Personal Links & Bio' : 'Social & Channel Links'}
+                  {profileType === 'business' ? isCompanyMode ? 'Company links' : 'Personal Links & Bio' : 'Social & Channel Links'}
                 </h2>
 
               </div>

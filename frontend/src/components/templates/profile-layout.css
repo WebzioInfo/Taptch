@@ -4,12 +4,12 @@
   --profile-width: 430px;
 }
 [data-profile-layout] > :is(.meridian-root,.ironwood-root) > article {
-  max-width:480px;
+  max-width:560px;
   margin-inline:auto;
   min-width:0;
 }
 [data-profile-layout]:is([data-profile-layout="company-meridian"],[data-profile-layout="company-ironwood"]) {
-  --profile-width:480px;
+  --profile-width:560px;
 }
 [data-profile-layout="dark-premium"] { --profile-width:400px; }
 [data-profile-layout] .tpl-dark-premium .card-container {
@@ -45,20 +45,6 @@
   white-space:normal;
   overflow-wrap:anywhere;
 }
-[data-profile-layout] > .profile-more {
-  width:100%;
-  max-width:var(--profile-width);
-  margin-inline:auto;
-  background:var(--bg-page,#f4f6f9);
-  color:var(--color-text-main,#182331);
-  padding-bottom:env(safe-area-inset-bottom);
-}
-.profile-more > summary {
-  background:var(--bg-card,#fff);
-  border-block:1px solid var(--color-border,#dce1e7);
-  list-style-position:inside;
-}
-.profile-more > summary:focus-visible { outline:2px solid currentColor; outline-offset:-4px; }
 @container (max-width:330px) {
   [data-profile-layout] .profile-actions a {
     flex-direction:column;
@@ -91,3 +77,41 @@
   object-position:50% 25%;
 }
 [data-profile-layout] .tc-root main[data-long-name] h1 { font-size:22px; }
+
+[data-profile-layout] :is(.meridian-root,.ironwood-root) > article { container-type:inline-size; }
+.company-artwork {
+  width:100%;
+  height:auto;
+  max-height:42cqw;
+  object-fit:cover;
+}
+[data-profile-layout] .meridian-root > article {
+  border-radius:clamp(0px, calc(100vw - 560px), 22px);
+  box-shadow:0 12px 48px #1422390a;
+}
+.meridian-root header h1 { font-size:clamp(20px,6cqw,28px); }
+.meridian-root .company-actions { grid-auto-columns:minmax(0,1fr); }
+.meridian-root .company-actions > :first-child { grid-column:1/-1; }
+.meridian-root .company-actions { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.meridian-root .company-actions:has(> :last-child:nth-child(3)) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.meridian-root .company-actions:has(> :last-child:nth-child(-n+2)) { grid-template-columns:1fr; }
+.meridian-root .company-actions > :is(a,button) {
+  min-height:46px;
+  flex-direction:row;
+  flex-wrap:wrap;
+  border-radius:12px;
+}
+.meridian-root .company-actions span { font-size:13px; }
+.meridian-root .company-channels > div > svg {
+  padding:8px;
+  width:34px;
+  height:34px;
+  background:var(--meridian-surface-low);
+  border-radius:10px;
+}
+.meridian-root article > section > h2 {
+  text-transform:none;
+  letter-spacing:-.02em;
+  font-size:17px;
+  color:var(--meridian-ink);
+}

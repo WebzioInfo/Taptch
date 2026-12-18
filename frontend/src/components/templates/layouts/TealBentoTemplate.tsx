@@ -1,3 +1,4 @@
+import { ProfileExtras } from '../ProfileExtras';
 import * as React from 'react';
 import {
   MapPin,
@@ -368,6 +369,7 @@ export function TealBentoTemplate({ profile, onDownloadVCard }: TemplateLayoutPr
           </section>
         )}
 
+        <ProfileExtras />
         <footer className="col-span-2 pt-3 text-center">
           <p className="text-[12px] text-[#8FB3AC]">Powered by taptch.</p>
         </footer>

@@ -1,3 +1,4 @@
+import { ProfileExtrasContext } from './ProfileExtras';
 import './profile-layout.css';
 import { Code, SignatureProfile } from './SignatureProfile';
 import { STANDARD_TEMPLATES, SIGNATURE_TEMPLATES } from '../../modules/templates/constants';
@@ -528,11 +529,11 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
 
   return (
     <div key={resolvedTemplateId} data-profile-layout={resolvedTemplateId} className="w-full relative min-h-full transition-colors duration-150" style={themeStyles}>
-      {renderLayout()}
-      {legacyDesign && <details className="profile-more">
-        <summary className="cursor-pointer px-5 py-4 text-center font-medium">Contact, QR code &amp; more</summary>
+      <ProfileExtrasContext.Provider value={legacyDesign ? (
         <SignatureProfile {...layoutProps} design={legacyDesign} toolsOnly />
-      </details>}
+      ) : null}>
+        {renderLayout()}
+      </ProfileExtrasContext.Provider>
 
       {/* QR Code Modal */}
       {showQrModal && (

@@ -1,3 +1,4 @@
+import { ProfileExtras } from '../ProfileExtras';
 'use client';
 
 import * as React from 'react';
@@ -150,29 +151,13 @@ export function CompanyIronwoodTemplate({ profile }: CompanyIronwoodTemplateProp
   return (
     <div className={outerClass}>
       <article className={articleClass}>
-        {/* Tall Full-Bleed Cover with Gradient Fade Mask */}
         {d.coverUrl && (
-          <div className="relative w-full h-48 bg-[var(--ironwood-surface-low)] overflow-hidden">
-            <img
-              src={d.coverUrl}
-              alt={d.companyName ? `${d.companyName} cover` : 'Company cover'}
-              className="w-full h-full object-cover block"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent via-[var(--ironwood-surface)]/45 to-[var(--ironwood-surface)]"
-            />
-          </div>
+          <img key={d.coverUrl} src={d.coverUrl} alt="" className="company-artwork"
+            onError={event => { event.currentTarget.hidden = true; }} />
         )}
-
-        {/* Centered Editorial Header */}
-        <header
-          className={`px-5 pb-6 border-b border-[var(--ironwood-primary)]/25 text-center flex flex-col items-center ${
-            d.coverUrl ? '-mt-10 relative z-10' : 'pt-8'
-          }`}
-        >
+        <header className="px-5 py-6 border-b border-[var(--ironwood-primary)]/25 text-center flex flex-col items-center">
           {d.logoUrl && failedLogo !== d.logoUrl ? (
-            <div className="w-20 h-20 rounded-full border border-[var(--ironwood-outline)] ring-4 ring-[var(--ironwood-surface)] shadow-md bg-white overflow-hidden flex items-center justify-center mb-4">
+            <div className="w-20 h-20 rounded-2xl border border-[var(--ironwood-outline)] ring-4 ring-[var(--ironwood-surface)] shadow-md bg-white overflow-hidden flex items-center justify-center mb-4">
               <img
                 src={d.logoUrl}
                 onError={() => setFailedLogo(d.logoUrl)}
@@ -409,7 +394,7 @@ export function CompanyIronwoodTemplate({ profile }: CompanyIronwoodTemplateProp
         {showDirectCoords && (
           <section className="px-5 py-6 border-b border-[var(--ironwood-primary)]/25">
             <h2 className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--ironwood-primary)] mb-3">
-              Direct Coordinates
+              Contact details
             </h2>
             <div className="divide-y divide-[var(--ironwood-outline-variant)] text-[14px]">
               {d.address && (
@@ -776,6 +761,7 @@ export function CompanyIronwoodTemplate({ profile }: CompanyIronwoodTemplateProp
         )}
 
         {/* Footer */}
+        <ProfileExtras />
         <footer className="mt-auto px-5 py-5 text-center text-[11px] text-[var(--ironwood-ink-muted)]">
           Powered by {brandConfig.name}
         </footer>

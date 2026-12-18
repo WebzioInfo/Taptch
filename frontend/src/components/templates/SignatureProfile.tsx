@@ -56,6 +56,14 @@ export function SignatureProfile({ profile: p, design, onOpenExchange, onDownloa
   const phones = [...new Set([p.phone, company?.mainPhone, company?.secondaryPhone, ...lines(extra.phones)].filter(Boolean))];
   const emails = [...new Set([p.email, company?.generalEmail, ...(company?.additionalEmails || []), ...lines(extra.emails)].filter(Boolean))];
   const websites = [...new Set([p.website, company?.website, ...lines(extra.websites)].map(web).filter(Boolean))];
+  // Legacy layouts already display primary contact channels and social links.
+  const morePhones = toolsOnly ? phones.filter(x => x !== p.phone && x !== company?.mainPhone) : phones;
+  const moreEmails = toolsOnly ? emails.filter(x => x !== p.email && x !== company?.generalEmail) : emails;
+  const moreSites = toolsOnly ? websites.filter(x => x !== web(p.website) && x !== web(company?.website)) : websites;
+  const hasContacts = showContact && (morePhones.length || moreEmails.length || moreSites.length || (!toolsOnly && (p.location || p.address || company?.address)));
+  const exchange = live && design.id !== 'cinematic-noir';
+  const nativeCatalogue = toolsOnly && (org || staff || design.id === 'dark-premium');
+  const nativePayment = toolsOnly && design.id !== 'dark-premium';
   const wa = (p.whatsapp || company?.whatsapp || '').replace(/\D/g, '');
   const whatsapp = (text: string) => 'https://wa.me/' + wa + '?text=' + encodeURIComponent(text);
   const address = p.location || p.address || company?.address;
@@ -79,14 +87,14 @@ export function SignatureProfile({ profile: p, design, onOpenExchange, onDownloa
   };
   useEffect(() => { record('view'); }, [p.slug, live]);
 
-  return <article data-design={design.id} data-font={extra.font} className="signature"
+  return <article data-design={design.id} data-font={extra.font} className={toolsOnly ? "signature sig-tools" : "signature"}
     onClickCapture={e => {
       const target = (e.target as HTMLElement).closest('a,button,summary');
       if (target) record(target.getAttribute('data-action') || 'click');
     }}>
     <div className="sig-wrap">
       {!toolsOnly && <header className="sig-head">
-        <div className="sig-banner">{media(p.coverUrl) && <img src={media(p.coverUrl)} alt="" />}</div>
+        <div className="sig-banner">{media(p.coverUrl) && <img src={media(p.coverUrl)} alt="" onError={e => { e.currentTarget.hidden = true; }} />}</div>
         <div className="sig-identity" data-long-name={title.length > 22 || undefined}>
           {avatar && avatar !== failedAvatar ? <img onError={() => setFailedAvatar(avatar)} className="sig-face" src={avatar} alt="" /> :
             <span className="sig-face">{title.split(/\s+/).slice(0,2).map(x => x[0]).join('')}</span>}
@@ -110,20 +118,19 @@ export function SignatureProfile({ profile: p, design, onOpenExchange, onDownloa
         <span role="status">{copied}</span>
       </header>}
       {!toolsOnly && p.bio && <section><h2>{org ? 'About us' : 'About me'}</h2><p>{p.bio}</p></section>}
-      <section>
+      {!!(hasContacts || web(extra.booking) || web(extra.reviews) || exchange || (!toolsOnly && p.socialLinks?.length)) && <section>
         <h2>Get in touch</h2>
-        {toolsOnly && <button data-action="save" onClick={onDownloadVCard}><UserPlus />Save contact</button>}
-        {showContact && phones.map(phone => <a key={phone} href={'tel:' + phone!.replace(/[^+0-9]/g,'')} data-action="phone"><Phone />{phone}</a>)}
-        {showContact && emails.map(email => <a key={email} href={'mailto:' + email} data-action="email"><Mail />{email}</a>)}
-        {showContact && websites.map(url => <a key={url} href={url}><ArrowUpRight />{url.replace(/^https?:\/\//,'')}</a>)}
-        {showContact && address && <a href={maps(address)}><ArrowUpRight />{address} · Directions</a>}
+        {showContact && morePhones.map(phone => <a key={phone} href={'tel:' + phone!.replace(/[^+0-9]/g,'')} data-action="phone"><Phone />{phone}</a>)}
+        {showContact && moreEmails.map(email => <a key={email} href={'mailto:' + email} data-action="email"><Mail />{email}</a>)}
+        {showContact && moreSites.map(url => <a key={url} href={url}><ArrowUpRight />{url.replace(/^https?:\/\//,'')}</a>)}
+        {!toolsOnly && showContact && address && <a href={maps(address)}><ArrowUpRight />{address} · Directions</a>}
         {web(extra.booking) && <a href={web(extra.booking)}>Book an appointment <ArrowUpRight /></a>}
         {web(extra.reviews) && <a href={web(extra.reviews)}>Leave a Google review <ArrowUpRight /></a>}
-        <div className="sig-links">{p.socialLinks?.map((item,i) => web(item.url) && <a key={i} href={web(item.url)}>{item.platform} ↗</a>)}</div>
-        {live && <button onClick={() => onOpenExchange()} data-action="lead">Exchange details <ArrowUpRight /></button>}
-      </section>
+        <div className="sig-links">{!toolsOnly && p.socialLinks?.map((item,i) => web(item.url) && <a key={i} href={web(item.url)}>{item.platform} ↗</a>)}</div>
+        {exchange && <button onClick={() => onOpenExchange()} data-action="lead">Exchange details <ArrowUpRight /></button>}
+      </section>}
       {!toolsOnly && staff && company && <section><h2>{company.name}</h2><p>{company.about || company.tagline}</p></section>}
-      {org && !!company?.people?.length && <section><h2>Meet our team</h2>
+      {!toolsOnly && org && p.visibility?.showPeople !== false && !!company?.people?.length && <section><h2>Meet our team</h2>
         {company.people.filter(x => x.isPublic !== false).map((person,i) => <div key={i} className="sig-row">
           {media(person.photoUrl) && <img src={media(person.photoUrl)} alt="" />}
           <div><strong>{person.name}</strong><p>{person.position}</p>
@@ -131,9 +138,9 @@ export function SignatureProfile({ profile: p, design, onOpenExchange, onDownloa
             {person.email && <a href={'mailto:' + person.email}>{person.email}</a>}</div>
         </div>)}
       </section>}
-      {company?.contacts?.filter(c => c.isPublic !== false).map((c,i) => <section key={i}><h2>{c.label}</h2>
+      {!(toolsOnly && org) && p.visibility?.showDepartments !== false && company?.contacts?.filter(c => c.isPublic !== false).map((c,i) => <section key={i}><h2>{c.label}</h2>
         <a href={'tel:' + c.phone}>{c.phone}</a>{c.email && <a href={'mailto:' + c.email}>{c.email}</a>}</section>)}
-      {!!p.catalogue?.length && <section><h2>Products &amp; services</h2>
+      {!nativeCatalogue && !!p.catalogue?.length && <section><h2>Products &amp; services</h2>
         {p.catalogue.map(item => <div className="sig-row" key={item.id}>
           {media(item.imageUrl) && <img src={media(item.imageUrl)} alt="" />}
           <div><strong>{item.title}</strong><p>{item.description}</p>
@@ -158,12 +165,11 @@ export function SignatureProfile({ profile: p, design, onOpenExchange, onDownloa
         {extra.bankRequest && <a href={whatsapp('Please share your bank account and IFSC details for a transfer.')}>Request bank details ↗</a>}
       </section>}
       {extra.bank && <TransferViewer key={extra.bank.data} locked={extra.bank} />}
-      {payment && <section><h2>UPI payment</h2><p>{payee} · {upi}</p>
+      {!nativePayment && payment && <section><h2>UPI payment</h2><p>{payee} · {upi}</p>
         <Code value={payment} label="Scan to pay by UPI" /><a href={payment}>Open UPI app ↗</a></section>}
-      <section><details><summary><QrCode />Share profile QR</summary>
+      <section className="sig-share"><h2><QrCode />Share this profile</h2>
         <Code value={link + '?via=qr'} label="Profile QR code" /><a href={link}>{link}</a>
         <div className="sig-links"><a href={'sms:?body=' + encodeURIComponent(link)}>SMS</a><a href={'mailto:?body=' + encodeURIComponent(link)}>Email</a></div>
-      </details>
       {live && <a data-action="pdf" href={endpoint + '/pdf'}><Download />Download visiting card PDF</a>}</section>
     </div>
   </article>;

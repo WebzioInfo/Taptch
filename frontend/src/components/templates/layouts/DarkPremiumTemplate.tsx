@@ -1,3 +1,4 @@
+import { ProfileExtras } from '../ProfileExtras';
 import * as React from 'react';
 import { MapPin, Phone, Bookmark, ExternalLink } from 'lucide-react';
 import { WhatsAppIcon } from '@/lib/social-icons';
@@ -442,6 +443,7 @@ export function DarkPremiumTemplate({ profile, onDownloadVCard }: TemplateLayout
               </div>
             </section>
           )}
+        <ProfileExtras />
         </main>
       </div>
     </div>

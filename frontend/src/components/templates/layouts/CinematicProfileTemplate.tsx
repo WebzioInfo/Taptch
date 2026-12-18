@@ -1,3 +1,4 @@
+import { ProfileExtras } from '../ProfileExtras';
 import * as React from 'react';
 import QRCode from 'qrcode';
 import { MapPin, ExternalLink } from 'lucide-react';
@@ -611,6 +612,7 @@ export function CinematicProfileTemplate({
             </div>
           </section>
 
+          <ProfileExtras />
           {/* 5. Cinematic Production Slate Footer */}
           {showFooterSlate && (
             <footer className="cn-colophon-footer">

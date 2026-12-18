@@ -1,3 +1,4 @@
+import { ProfileExtras } from '../ProfileExtras';
 import * as React from 'react';
 import {
   MapPin,
@@ -532,6 +533,7 @@ export function IndigoBannerTemplate({
             </section>
           )}
 
+          <ProfileExtras />
           <footer className="pt-2 text-center">
             <p className="text-[12px] text-[#5F6178]">Powered by taptch.</p>
           </footer>

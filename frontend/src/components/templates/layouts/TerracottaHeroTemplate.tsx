@@ -1,3 +1,4 @@
+import { ProfileExtras } from '../ProfileExtras';
 import * as React from 'react';
 import {
   Phone,
@@ -360,6 +361,7 @@ export function TerracottaHeroTemplate({ profile, onDownloadVCard }: TemplateLay
             </section>
           )}
 
+          <ProfileExtras />
           <footer className="pt-2 text-center">
             <p className="text-[12px] text-[#7A6558]">Powered by taptch.</p>
           </footer>

@@ -320,11 +320,13 @@ export function ImageUploadField({
           )}
       </div>
 
-      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 min-w-0">
+      <div className={`flex flex-col items-start gap-4 min-w-0 ${!compact && (category === 'logo' || category === 'cover') ? 'items-center' : '@sm:flex-row @sm:items-center'}`}>
         {/* Live Thumbnail Preview */}
         <div
           className={`${compact
               ? 'w-12 h-12 rounded-xl'
+              : category === 'cover' ? 'w-full h-24 rounded-xl'
+              : category === 'logo' ? 'w-24 h-24 rounded-xl'
               : category === 'avatar'
                 ? 'w-20 h-20 rounded-full shadow-[0_12px_28px_-8px_rgba(12,12,13,0.18)]'
                 : 'w-16 h-16 rounded-2xl'
@@ -334,7 +336,7 @@ export function ImageUploadField({
             <img
               src={previewSrc}
               alt={label}
-              className="w-full h-full object-cover"
+              className={category === 'logo' ? 'w-full h-full object-contain bg-white p-2' : category === 'cover' ? 'w-full h-full object-contain bg-white' : 'w-full h-full object-cover'}
               onError={() => {
                 if (!isUploading) {
                   setLoadError('Unable to load image from this URL.');
@@ -354,6 +356,9 @@ export function ImageUploadField({
         </div>
 
         {/* Upload Button + Progress + URL Input & Copy Action */}
+        {!compact && (category === 'cover' || category === 'logo') && (
+          <p className="text-xs text-slate-600">{category === 'logo' ? 'A square logo works best.' : 'Use a wide banner (2.4:1). Keep text near the centre.'}</p>
+        )}
         <div className="flex-1 w-full min-w-0 space-y-2.5">
           <div className="flex flex-wrap items-center gap-2.5">
             <input

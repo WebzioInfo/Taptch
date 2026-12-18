@@ -74,3 +74,15 @@
   .signature[data-design=staff-slate] .sig-identity[data-long-name] { display:block; }
   .signature[data-design=staff-slate] .sig-identity[data-long-name] > div { padding-top:12px; }
 }
+
+.signature.sig-tools { grid-column:1/-1; width:100%; min-width:0; padding:0; background:transparent; }
+.sig-tools .sig-wrap { max-width:none; padding:14px; }
+.sig-tools section { border:1px solid var(--color-border); border-radius:18px; }
+.sig-tools h2 { font-size:19px; }
+.signature .sig-share h2 { display:flex; align-items:center; gap:10px; }
+.signature .sig-share > a, .sig-share .sig-links { justify-content:center; text-align:center; }
+.sig-share .sig-links a { flex:1; }
+.signature[data-design^=company-] .sig-banner:has(img) { height:auto; background:var(--bg-card); }
+.signature[data-design^=company-] .sig-banner img { height:auto; max-height:42cqw; object-fit:cover; }
+.signature[data-design^=company-] .sig-banner:has(img) + .sig-identity { margin-top:20px; }
+.signature[data-design^=company-] img.sig-face { padding:9px; object-fit:contain; background:white; border-radius:20px; }

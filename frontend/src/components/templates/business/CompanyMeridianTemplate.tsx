@@ -1,3 +1,4 @@
+import { ProfileExtras } from '../ProfileExtras';
 'use client';
 
 import * as React from 'react';
@@ -150,21 +151,14 @@ export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProp
   return (
     <div className={outerClass}>
       <article className={articleClass}>
-        {/* Full-bleed Cover Banner */}
         {d.coverUrl && (
-          <div className="w-full h-32 bg-[var(--meridian-surface-low)] overflow-hidden">
-            <img
-              src={d.coverUrl}
-              alt={d.companyName ? `${d.companyName} cover` : 'Company cover'}
-              className="w-full h-full object-cover block"
-            />
-          </div>
+          <img key={d.coverUrl} src={d.coverUrl} alt="" className="company-artwork"
+            onError={event => { event.currentTarget.hidden = true; }} />
         )}
-
-        {/* Header: Round logo overlapping cover when present, left-aligned */}
-        <header className={`px-5 pb-5 border-b border-[var(--meridian-outline)] text-left ${d.coverUrl ? '-mt-8 relative z-10' : 'pt-6'}`}>
+        <header className="p-5 border-b border-[var(--meridian-outline)] text-left">
+          <div className="flex items-center gap-4">
           {d.logoUrl && failedLogo !== d.logoUrl ? (
-            <div className="w-16 h-16 rounded-full border border-[var(--meridian-outline)] ring-4 ring-[var(--meridian-surface)] shadow-sm bg-white overflow-hidden flex items-center justify-center mb-3.5">
+            <div className="w-16 h-16 rounded-2xl border border-[var(--meridian-outline)] ring-4 ring-[var(--meridian-surface)] shadow-sm bg-white overflow-hidden flex items-center justify-center shrink-0">
               <img
                 src={d.logoUrl}
                 onError={() => setFailedLogo(d.logoUrl)}
@@ -173,11 +167,12 @@ export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProp
               />
             </div>
           ) : d.companyName ? (
-            <div className="w-16 h-16 rounded-full ring-4 ring-[var(--meridian-surface)] shadow-sm bg-[var(--meridian-primary)] text-[var(--meridian-on-primary)] flex items-center justify-center text-base font-semibold tracking-tight mb-3.5">
+            <div className="w-16 h-16 rounded-full ring-4 ring-[var(--meridian-surface)] shadow-sm bg-[var(--meridian-primary)] text-[var(--meridian-on-primary)] flex items-center justify-center text-base font-semibold tracking-tight shrink-0">
               {getInitials(d.companyName)}
             </div>
           ) : null}
 
+          <div className="min-w-0">
           {d.companyName && (
             <h1 className="text-[22px] leading-[1.2] font-semibold tracking-[-0.02em] text-[var(--meridian-ink)] break-words">
               {d.companyName}
@@ -194,8 +189,9 @@ export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProp
             </p>
           )}
 
-          {/* 4 Equal Compact Action Tiles */}
-          <div className="mt-5 grid grid-flow-col auto-cols-fr gap-2">
+          </div>
+          </div>
+          <div className="company-actions mt-5 grid gap-2">
             <button
               type="button"
               onClick={handleSaveContact}
@@ -207,7 +203,7 @@ export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProp
                 <UserPlus className="w-4 h-4 shrink-0" />
               )}
               <span className="text-[11px] font-medium leading-none">
-                {savedToast ? 'Opening' : 'Save'}
+                {savedToast ? 'Opening' : 'Save contact'}
               </span>
             </button>
 
@@ -389,9 +385,9 @@ export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProp
         {showDirectCoords && (
           <section className="px-5 py-4 border-b border-[var(--meridian-outline)]">
             <h2 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--meridian-ink-muted)] mb-2">
-              Direct Coordinates
+              Contact details
             </h2>
-            <div className="divide-y divide-[var(--meridian-outline-variant)] text-[13px]">
+            <div className="company-channels divide-y divide-[var(--meridian-outline-variant)] text-sm">
               {d.address && (
                 <div className="py-2.5 flex items-start gap-2.5">
                   <MapPin className="w-4 h-4 shrink-0 mt-0.5 text-[var(--meridian-ink-muted)]" />
@@ -745,6 +741,7 @@ export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProp
         )}
 
         {/* Footer */}
+        <ProfileExtras />
         <footer className="mt-auto px-5 py-4 text-center text-[11px] text-[var(--meridian-ink-muted)]">
           Powered by {brandConfig.name}
         </footer>

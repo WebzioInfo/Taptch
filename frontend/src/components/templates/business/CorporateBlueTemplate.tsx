@@ -1,3 +1,4 @@
+import { ProfileExtras } from '../ProfileExtras';
 import React, { useState } from 'react';
 import type { ProfileRenderData } from '../ProfileRenderer';
 import {
@@ -441,6 +442,7 @@ export const CorporateBlueTemplate: React.FC<{ profile: ProfileRenderData }> = (
             </section>
           )}
 
+          <ProfileExtras />
           <footer className="pt-2 text-center">
             <p className="text-[11px] font-semibold uppercase tracking-widest text-[#475569]">
               Powered by TAPTCH
