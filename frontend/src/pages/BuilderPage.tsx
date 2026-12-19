@@ -1677,32 +1677,60 @@ return (
                             </div>
                           </div>
                         ) : (
-                          <>
-                            <TemplatePaletteSwatch
-                              templateId={tpl.id}
-                              slug={tpl.slug}
-                              defaultColors={tpl.defaultColors}
-                              overrideColors={rawCustom}
-                              size="lg"
-                            />
-
-                            {/* Compact Template Metadata */}
-                            <div className="mt-2.5 flex flex-col gap-0.5 min-w-0">
-                              <div className="flex items-center justify-between gap-2 min-w-0">
-                                <span className="text-[14px] font-semibold text-[#202C3F] truncate">
-                                  {tpl.name}
-                                </span>
-                                <span className="px-2 py-0.5 rounded-full bg-[#e7e8e9] text-[#4B4B4B] text-xs font-medium uppercase tracking-[0.04em] shrink-0">
-                                  {(tpl.requiredPlanId || 'Free').toUpperCase()}
-                                </span>
+                          <div
+                            className="w-full h-[140px] rounded-xl border p-3.5 flex flex-col justify-between transition-colors"
+                            style={{
+                              backgroundColor: bgColor || '#FFFFFF',
+                              borderColor: accentColor ? `${accentColor}33` : '#E5E7EB',
+                            }}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-center gap-1.5">
+                                <div
+                                  className="w-10 h-10 rounded-lg border flex items-center justify-center text-[15px] font-bold"
+                                  style={{
+                                    backgroundColor: surfaceColor || '#F3F4F6',
+                                    borderColor: textColor ? `${textColor}20` : '#E5E7EB',
+                                    color: textColor || '#0F172A',
+                                  }}
+                                >
+                                  Aa
+                                </div>
+                                <div
+                                  className="w-10 h-10 rounded-lg flex items-center justify-center text-[15px] font-bold"
+                                  style={{
+                                    backgroundColor: accentColor || '#202C3F',
+                                    color: bgColor || '#FFFFFF',
+                                  }}
+                                >
+                                  Aa
+                                </div>
                               </div>
-                              <div className="flex items-center gap-1.5 text-xs text-[#4B4B4B] min-w-0">
-                                {/* <span className="capitalize font-medium shrink-0">{tpl.category}</span> */}
-                                {/* <span aria-hidden="true">·</span> */}
-                                {/* <span className="truncate">{tpl.description}</span> */}
-                              </div>
+                              <span
+                                className="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase"
+                                style={{
+                                  backgroundColor: accentColor ? `${accentColor}22` : '#E7E8E9',
+                                  color: accentColor || '#4B4B4B',
+                                }}
+                              >
+                                {(tpl.requiredPlanId || 'Free').toUpperCase()}
+                              </span>
                             </div>
-                          </>
+                            <div className="min-w-0">
+                              <p
+                                className="text-[14px] font-bold leading-tight truncate"
+                                style={{ color: textColor || '#0F172A' }}
+                              >
+                                {tpl.name}
+                              </p>
+                              <p
+                                className="text-[11px] mt-0.5 truncate opacity-75"
+                                style={{ color: textColor || '#475569' }}
+                              >
+                                {tpl.description || (tpl.category ? `${tpl.category} template` : 'Visual identity template')}
+                              </p>
+                            </div>
+                          </div>
                         )}
                       </button>
                     );
