@@ -67,7 +67,9 @@ async function createConfiguredApp() {
   const defaultOrigins = [
     'https://www.taptch.com',
     'https://taptch.com',
+    'https://beta.taptch.com',
     'https://taptch.webziotech.in',
+    'https://taptch.vercel.app',
     'https://shop.taptch.com',
     'https://app.taptch.com',
     'http://localhost:5173',

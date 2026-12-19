@@ -86,6 +86,11 @@ export class AuthController {
         return parsed.protocol === 'https:';
       }
 
+      // Check Vercel frontend domain
+      if (hostname === 'taptch.vercel.app') {
+        return parsed.protocol === 'https:';
+      }
+
         // Check local development only when not in production
         if (!isProd && (hostname === 'localhost' || hostname === '127.0.0.1')) {
           return true;

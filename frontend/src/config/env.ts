@@ -9,7 +9,12 @@ function resolveApiUrl(): string {
   // Automatic runtime detection for production domains
   if (typeof window !== 'undefined') {
     const host = window.location.hostname.toLowerCase();
-    if (host === 'taptch.com' || host.endsWith('.taptch.com') || host.endsWith('webziotech.in')) {
+    if (
+      host === 'taptch.com' ||
+      host.endsWith('.taptch.com') ||
+      host.endsWith('webziotech.in') ||
+      host === 'taptch.vercel.app'
+    ) {
       return 'https://api.taptch.com';
     }
   }
