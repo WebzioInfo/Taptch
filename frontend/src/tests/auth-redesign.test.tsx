@@ -291,7 +291,7 @@ describe('Auth Redesign & AccountTypeModal Flow', () => {
     await flush();
     expect(container.textContent).toContain("Your email isn't verified yet.");
     const sendNewBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Send a new code'),
+      b.textContent?.includes('Verify now'),
     ) as HTMLButtonElement;
     expect(sendNewBtn).toBeTruthy();
 

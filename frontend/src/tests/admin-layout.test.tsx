@@ -64,7 +64,7 @@ import { AppLayout } from '../layouts/AppLayout';
   expect(html).toContain('Purchase NFC Cards');
   expect(html).toContain('My NFC Cards');
   expect(html).toContain('Orders');
-  expect(html).not.toContain('ADMIN CONSOLE');
+  expect(html).not.toContain('Admin Console');
   expect(html).not.toContain('href="/admin/users"');
 });
 
@@ -75,7 +75,7 @@ import { AppLayout } from '../layouts/AppLayout';
     });
 
   const html = renderLayout('/admin/users');
-  expect(html).toContain('ADMIN CONSOLE');
+  expect(html).toContain('Admin Console');
   expect(html).toContain('Overview');
   expect(html).toContain('Profiles');
   expect(html).toContain('NFC Cards');

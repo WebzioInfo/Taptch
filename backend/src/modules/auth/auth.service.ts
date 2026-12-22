@@ -581,6 +581,11 @@ export class AuthService {
       });
     }
 
+    // Invalidate all existing sessions for this user after a password reset
+    await this.dbService.db
+      .delete(schema.sessions)
+      .where(eq(schema.sessions.userId, user.id));
+
     // The credential is already committed. Delivery errors must not prompt a second reset.
     try {
       await this.emailService.sendPasswordResetConfirmation(normalizedEmail);

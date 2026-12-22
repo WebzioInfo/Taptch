@@ -56,7 +56,7 @@ describe('Account Type UI Integration (Personal, Business & Admin)', () => {
       </QueryClientProvider>,
     );
     expect(persHtml).toContain('Personal Account');
-    expect(persHtml).toContain('Create New Profile');
+    expect(persHtml).toContain('Create my profile');
   });
 
   it('BuilderPage renders Business Profile creation form for Business accounts and Personal form for Personal accounts', () => {
@@ -81,9 +81,9 @@ describe('Account Type UI Integration (Personal, Business & Admin)', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    expect(bizBuilderHtml).toContain('Business / Company Name *');
-    expect(bizBuilderHtml).toContain('5. Products &amp; Menu');
-    expect(bizBuilderHtml).not.toContain('Education (Optional)');
+    expect(bizBuilderHtml).toContain('Staff profile');
+    expect(bizBuilderHtml).toContain('5. Visibility');
+    expect(bizBuilderHtml).not.toContain('Education Line');
 
     qc.setQueryData(['auth', 'session'], {
       user: {
@@ -105,9 +105,9 @@ describe('Account Type UI Integration (Personal, Business & Admin)', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    expect(persBuilderHtml).toContain('Full Display Name *');
-    expect(persBuilderHtml).toContain('Education (Optional)');
-    expect(persBuilderHtml).not.toContain('5. Products &amp; Menu');
+    expect(persBuilderHtml).toContain('Personal profile');
+    expect(persBuilderHtml).toContain('Education Line');
+    expect(persBuilderHtml).not.toContain('5. Visibility');
   });
 
   it('AdminUsersPage renders Account Type column, BUSINESS/PERSONAL badges, and accountType filter', () => {

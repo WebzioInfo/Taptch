@@ -14,9 +14,9 @@ describe('Cloudflare Worker — Public Profile & Coming Soon Routing Rules', () 
   });
 
   it('preserves Coming Soon homepage, CSS, JS, favicon, SEO files, and /sw.js', () => {
+    expect(classifyRequest(new URL('https://www.taptch.com/'))).toEqual({ action: 'proxy', reason: 'spa_asset' });
     const comingSoonPaths = [
       'https://taptch.com/',
-      'https://www.taptch.com/',
       'https://taptch.com/style.css',
       'https://taptch.com/script.js',
       'https://taptch.com/favicon.ico',

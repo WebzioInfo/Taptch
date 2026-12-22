@@ -41,9 +41,14 @@ describe('Shipping Admin & Checkout UI', () => {
       defaultOptions: { queries: { retry: false, gcTime: 0 } },
     });
     vi.mocked(ApiClient.get).mockResolvedValue([]);
+    queryClient.setQueryData(['admin-shipping-settings'], { shippingEnabled: false });
   });
 
-  it('renders AdminShippingPage with configuration header and Reset to Defaults action', () => {
+  it.each([true, false])('checks Reset to Defaults visibility with management permission %s', (allowed) => {
+    queryClient.setQueryData(['admin', 'rbac', 'me'], {
+      role: 'admin',
+      permissions: allowed ? ['settings.manage'] : [],
+    });
     const html = renderToString(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={['/admin/shipping']}>
@@ -53,7 +58,7 @@ describe('Shipping Admin & Checkout UI', () => {
     );
 
     expect(html).toContain('Shipping &amp; Delivery');
-    expect(html).toContain('Reset to Defaults');
+    expect(html.includes('Reset to Defaults')).toBe(allowed);
   });
 
   it('renders CheckoutPage with Shipping & Delivery row and loading skeleton before pricing loads', () => {

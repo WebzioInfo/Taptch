@@ -129,7 +129,7 @@ describe('CompanyPage & Business Validation', () => {
     });
 
     const saveBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Save Company Details'),
+      b.textContent?.includes('Save & Continue'),
     );
     expect(saveBtn).toBeTruthy();
     await act(async () => {

@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import * as gateway from '../modules/orders/razorpay.client';
 import * as crypto from 'crypto';
-import { BadRequestException } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import { CardsService } from '../modules/cards/cards.service';
 import { OrdersService } from '../modules/orders/orders.service';
 import { AdminService } from '../modules/admin/admin.service';
@@ -26,7 +27,7 @@ describe('Phase 0.2 Final Integrity Hardening', () => {
   });
 
   describe('Cancelled & Refunded NFC Card Protection', () => {
-    it('returns unavailable from resolvePublicNfcToken for REVOKED, CANCELLED, and REFUNDED purchased cards', async () => {
+    it('blocks revoked cards as suspended and cancelled or refunded orders as unavailable', async () => {
       const makeCardsService = (purchasedCard: any, parentOrder: any) => {
         const mockDb: any = {
           db: {
@@ -52,7 +53,8 @@ describe('Phase 0.2 Final Integrity Hardening', () => {
         { orderStatus: 'CANCELLED', paymentStatus: 'PENDING' },
       );
       expect(await revokedSvc.resolvePublicNfcToken('tok_rev')).toEqual({
-        status: 'unavailable',
+        status: 'suspended',
+        message: 'This card is currently suspended.',
         destinationType: null,
         destinationUrl: null,
       });
@@ -108,37 +110,36 @@ describe('Phase 0.2 Final Integrity Hardening', () => {
       const cardsService = new CardsService(mockDb);
       await expect(
         cardsService.attachProfileToPurchasedCard(userActor, 'pc_revoked', 'prof_1'),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ForbiddenException);
 
       await expect(
         cardsService.setPurchasedCardDestination(userActor, 'pc_revoked', {
           destinationType: 'none',
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('cancelOrder revokes pre-fulfillment purchased_cards without deleting records', async () => {
       const cardUpdates: any[] = [];
+      const order = {
+        id: 'ord_pre', userId: userActor.userId, orderStatus: 'ORDER_CONFIRMED', paymentStatus: 'COD_PENDING',
+      };
       const mockDb: any = {
         withActor: vi.fn(async (_actor: any, fn: (tx: any) => Promise<any>) => {
           const tx = {
             select: () => ({
-              from: () => ({
-                where: () => ({
-                  limit: async () => [
-                    {
-                      id: 'ord_pre',
-                      userId: userActor.userId,
-                      orderStatus: 'ORDER_CONFIRMED',
-                      paymentStatus: 'COD_PENDING',
-                    },
-                  ],
-                }),
+              from: (table: unknown) => ({
+                where: () => {
+                  if (table === schema.orders) return { limit: async () => [order] };
+                  if (table === schema.users) return { limit: async () => [{ accountType: 'business' }] };
+                  return Object.assign([], { orderBy: async () => [] });
+                },
               }),
             }),
             update: (table: any) => ({
               set: (vals: any) => ({
                 where: () => {
+                  if (table === schema.orders) Object.assign(order, vals);
                   if (table === schema.purchasedCards) {
                     cardUpdates.push(vals);
                     return Promise.resolve([]);
@@ -227,10 +228,20 @@ describe('Phase 0.2 Final Integrity Hardening', () => {
   });
 
   describe('Concurrent Payment Verification', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllEnvs();
+    });
     it('prevents duplicate payment records and status history under simultaneous verifyPayment calls', async () => {
-      process.env.RAZORPAY_KEY_SECRET = 'rzp_conc_secret';
+      vi.stubEnv('RAZORPAY_KEY_ID', 'rzp_test_concurrency');
+      vi.stubEnv('RAZORPAY_MODE', 'test');
+      vi.stubEnv('RAZORPAY_KEY_SECRET', 'rzp_conc_secret');
       const rzpOrderId = 'order_conc_1';
       const rzpPaymentId = 'pay_conc_1';
+      const fetch = vi.fn().mockResolvedValue({
+        id: rzpPaymentId, order_id: rzpOrderId, status: 'captured', amount: 186800, currency: 'INR',
+      });
+      vi.spyOn(gateway, 'createRazorpayClient').mockReturnValue({ payments: { fetch } } as ReturnType<typeof gateway.createRazorpayClient>);
       const sig = crypto
         .createHmac('sha256', 'rzp_conc_secret')
         .update(`${rzpOrderId}|${rzpPaymentId}`)
@@ -261,6 +272,9 @@ describe('Phase 0.2 Final Integrity Hardening', () => {
                   where: () => {
                     if (table === schema.orderItems) {
                       return Promise.resolve([]);
+                    }
+                    if (table === schema.payments) {
+                      return { limit: async () => [{ gatewayOrderId: rzpOrderId }] };
                     }
                     const q: any = {
                       for: () => ({
@@ -329,6 +343,8 @@ describe('Phase 0.2 Final Integrity Hardening', () => {
       expect(r1.paymentStatus).toBe('PAID');
       expect(r2.paymentStatus).toBe('PAID');
       expect(state.paymentUpdates).toBe(1);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(fetch).toHaveBeenCalledWith(rzpPaymentId);
       expect(state.historyInserts).toBe(1);
     });
   });

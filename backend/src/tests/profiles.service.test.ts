@@ -28,6 +28,7 @@ describe('Taptch Digital Profiles Engine — ProfilesService', () => {
         select: vi.fn().mockReturnThis(),
         from: vi.fn().mockReturnThis(),
         where: vi.fn().mockReturnThis(),
+        for: vi.fn().mockResolvedValue([]),
         orderBy: vi.fn().mockResolvedValue([]),
         limit: vi.fn().mockResolvedValue([]),
         insert: vi.fn().mockReturnThis(),
@@ -164,6 +165,7 @@ describe('Taptch Digital Profiles Engine — ProfilesService', () => {
       // The count query selects profiles with ne(status, 'DELETED') and ne(status, 'ARCHIVED')
       // Simulate that user had 1 deleted profile, so active count is 0
       mockDbService.db.where.mockReturnValueOnce(Promise.resolve([])); // 0 active profiles
+      mockDbService.db.for.mockReturnValueOnce({ limit: async () => [{ id: mockActor.userId }] });
 
       const res = await customService.create(mockActor, {
         displayName: 'Allowed Profile',
@@ -413,6 +415,9 @@ describe('Taptch Digital Profiles Engine — ProfilesService', () => {
 
       mockDbService.withActor.mockImplementation(async (_actor: any, fn: (tx: any) => Promise<any>) => {
         const tx: any = {
+          select: () => ({ from: () => ({ where: () => ({
+            limit: async () => [{ activeProfileId: dbProfile.id }],
+          }) }) }),
           update: () => ({
             set: () => ({
               where: () => ({

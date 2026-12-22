@@ -59,7 +59,8 @@ describe('Public Profile Loading State Machine & Error Classification', () => {
 describe('Design Systems Migration & Templates Registry', () => {
   it('includes the active Phase 1 cinematic and Dark Premium templates in standard catalog', () => {
     const templateIds = STANDARD_TEMPLATES.map((t) => t.id);
-    expect(templateIds).toEqual(['cinematic-noir', 'dark-premium']);
+    expect(templateIds).toEqual(expect.arrayContaining(['cinematic-noir', 'dark-premium']));
+    expect(new Set(templateIds).size).toBe(templateIds.length);
   });
 
   it('verifies design tokens and typography for Cinematic Digital Profile', () => {

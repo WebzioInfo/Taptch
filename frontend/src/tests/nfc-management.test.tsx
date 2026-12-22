@@ -6,7 +6,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CardsPage } from '../pages/CardsPage';
 import { NfcResolvePage } from '../pages/NfcResolvePage';
 import { validateUsernameFormat, isReservedUsername } from '../config/reservedUsernames';
-import { buildCardUrl } from '../lib/card-url';
 
 describe('Customer NFC Card Management & Username-Based Public URLs', () => {
   let qc: QueryClient;
@@ -35,7 +34,8 @@ describe('Customer NFC Card Management & Username-Based Public URLs', () => {
     expect(html).toContain('Order your first card');
   });
 
-  it('CardsPage renders profile-based NFC URLs (https://taptch.com/{username}) and legacy migration notice', () => {
+  it('CardsPage shows assigned and unassigned business cards without exposing legacy URLs', () => {
+    qc.setQueryData(['auth', 'session'], { user: { accountType: 'business' } });
     qc.setQueryData(['cards', 'purchased'], [
       {
         id: 'pc_1',
@@ -83,7 +83,9 @@ describe('Customer NFC Card Management & Username-Based Public URLs', () => {
     expect(plainHtml).toContain('Total purchased');
     expect(plainHtml).toContain('PVC NFC Card — Black');
     expect(plainHtml).toContain('Metal NFC Card — Black');
-    expect(plainHtml).toContain(buildCardUrl('abc123def456'));
+    expect(plainHtml).toContain('Change profile');
+    expect(plainHtml).toContain('Select profile');
+    expect(plainHtml).not.toContain('https://alexcompany.com/');
     expect(plainHtml).toContain('@john');
     expect(plainHtml).toContain('No profile attached yet');
     expect(plainHtml).not.toContain('Custom URL');

@@ -60,7 +60,7 @@ it('blocks paused accounts, counts successful creations and aggregates traffic',
   await admin.saveResellerLimit(actor.userId, actor, {...limit, enabled:true});
   const created = await profiles.create(actor, data);
   expect(created.templateId).toBe(data.templateId);
-  expect((await admin.resellerLimit(actor.userId))?.used).toBe(1);
+  expect(await admin.resellerLimit(actor.userId)).toMatchObject({ used: 1 });
   await expect(profiles.findPublicCard(data.slug)).rejects.toThrow(/unavailable/);
   await db.update(schema.profiles).set({ status: 'PUBLISHED' }).where(eq(schema.profiles.id, created.id));
   for (let i=0; i<2; i++) await profiles.recordProfileAction(data.slug,'view','qr');

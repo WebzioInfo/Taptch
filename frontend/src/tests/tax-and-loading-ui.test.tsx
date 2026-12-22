@@ -41,9 +41,14 @@ describe('AdminTaxPage & Checkout Pricing Loading States', () => {
       defaultOptions: { queries: { retry: false, gcTime: 0 } },
     });
     vi.mocked(ApiClient.get).mockResolvedValue([]);
+    queryClient.setQueryData(['admin-tax-settings'], { gstEnabled: false });
   });
 
-  it('renders AdminTaxPage with GST configuration header and Reset to Defaults action', () => {
+  it.each([true, false])('checks Reset to Defaults visibility with management permission %s', (allowed) => {
+    queryClient.setQueryData(['admin', 'rbac', 'me'], {
+      role: 'admin',
+      permissions: allowed ? ['settings.manage'] : [],
+    });
     const html = renderToString(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={['/admin/tax']}>
@@ -53,7 +58,7 @@ describe('AdminTaxPage & Checkout Pricing Loading States', () => {
     );
 
     expect(html).toContain('Tax &amp; GST Settings');
-    expect(html).toContain('Reset to Defaults');
+    expect(html.includes('Reset to Defaults')).toBe(allowed);
   });
 
   it('renders loading skeletons on CheckoutPage while pricing is loading and never shows fallback ₹1,499', () => {

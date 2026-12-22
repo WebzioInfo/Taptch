@@ -250,6 +250,10 @@ export class CardsService {
       const [updated] = await tx
         .update(schema.purchasedCards)
         .set({
+          ...(body.featureFlags !== undefined ? { featureFlags: body.featureFlags } : {}),
+          ...(body.customDestinationUrl !== undefined
+            ? { customDestinationUrl: body.customDestinationUrl }
+            : {}),
           updatedAt: new Date(),
         })
         .where(eq(schema.purchasedCards.id, purchasedCardId))
@@ -1230,9 +1234,9 @@ export class CardsService {
       const isMatch = await this.dbService.db.transaction(async (tx) => {
         // Lock the card row to serialize concurrent activation attempts for the same card
         await tx
-          .select({ id: schema.purchasedCards.id })
-          .from(schema.purchasedCards)
-          .where(eq(schema.purchasedCards.id, card.id))
+          .select({ id: schema.cards.id })
+          .from(schema.cards)
+          .where(eq(schema.cards.id, card.id))
           .for('update');
 
         const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);

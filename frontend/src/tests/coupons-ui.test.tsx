@@ -42,7 +42,11 @@ describe('Coupon Admin & Checkout UI', () => {
     vi.mocked(ApiClient.get).mockResolvedValue([]);
   });
 
-  it('renders AdminCouponsPage with management header and Create Coupon action', () => {
+  it.each([true, false])('checks Create Coupon visibility with management permission %s', (allowed) => {
+    queryClient.setQueryData(['admin', 'rbac', 'me'], {
+      role: 'admin',
+      permissions: allowed ? ['products.manage'] : [],
+    });
     const html = renderToString(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={['/admin/coupons']}>
@@ -52,7 +56,7 @@ describe('Coupon Admin & Checkout UI', () => {
     );
 
     expect(html).toContain('Coupon Management');
-    expect(html).toContain('Create Coupon');
+    expect(html.includes('Create Coupon')).toBe(allowed);
   });
 
   it('renders CheckoutPage with Promo / Coupon Code input and Apply button', () => {

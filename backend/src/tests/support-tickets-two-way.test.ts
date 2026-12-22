@@ -7,6 +7,7 @@ import path from 'path';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import * as schema from '../database/schema';
 import { SupportService } from '../modules/support/support.service';
+import { NotificationsService } from '../modules/notifications/notifications.service';
 import { AdminService } from '../modules/admin/admin.service';
 import { ActivityLogService } from '../modules/admin/activity-log.service';
 import type { ActorContext } from '../common/types';
@@ -33,8 +34,14 @@ describe('Two-Way Support Ticket & Customer Communication System', () => {
 
     const dbService = { db } as any;
     const redisStub = { get: async () => null, set: async () => undefined, del: async () => undefined } as any;
-    supportService = new SupportService(dbService);
-    adminService = new AdminService(dbService, redisStub, new ActivityLogService(dbService));
+    const notifications = new NotificationsService(
+      dbService,
+      { sendToUserSubscriptions: async () => undefined } as any,
+      { sendToUser: () => undefined } as any,
+    );
+    supportService = new SupportService(dbService, notifications);
+    adminService = new AdminService(dbService, redisStub, new ActivityLogService(dbService),
+      undefined, undefined, notifications);
 
     await db.insert(schema.users).values([
       { id: 'usr_sup_1', name: 'Asha Rao', email: 'asha@taptch.test', systemRole: 'user', status: 'active' },
@@ -60,7 +67,7 @@ describe('Two-Way Support Ticket & Customer Communication System', () => {
       .select()
       .from(schema.userNotifications)
       .where(eq(schema.userNotifications.userId, 'adm_sup_1'));
-    expect(adminNotifs.length).toBeGreaterThanOrEqual(1);
+    expect(adminNotifs).toContainEqual(expect.objectContaining({ type: 'ADMIN_NEW_TICKET', resourceId: ticketId }));
 
     // 2. Customer 2 cannot read or reply to Customer 1's ticket
     await expect(supportService.getUserTicketById(cust2, ticketId)).rejects.toThrow(ForbiddenException);
@@ -84,7 +91,7 @@ describe('Two-Way Support Ticket & Customer Communication System', () => {
       .select()
       .from(schema.userNotifications)
       .where(eq(schema.userNotifications.userId, 'usr_sup_1'));
-    expect(custNotifs.some((n: any) => n.type === 'support_ticket_reply')).toBe(true);
+    expect(custNotifs).toContainEqual(expect.objectContaining({ type: 'TICKET_ADMIN_REPLY', resourceId: ticketId }));
 
     const custList = await supportService.getUserTickets(cust1);
     expect(custList.stats.awaitingCustomer).toBe(1);

@@ -1,4 +1,5 @@
 import React from 'react';
+import { SIX_PRODUCTS } from './card-products.fixture';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
@@ -19,6 +20,7 @@ function renderWithProviders(ui: React.ReactElement, route = '/') {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  if (route === '/shop') queryClient.setQueryData(['public', 'products'], SIX_PRODUCTS);
   return renderToString(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
@@ -33,9 +35,11 @@ describe('Customer Purchase Journey & Public Exploration', () => {
 
   it('renders public NFC Cards catalog with all 6 independent products without authentication', () => {
     const html = renderWithProviders(<NfcCardsPage />, '/shop');
-    expect(html).toContain('NFC Card Catalogue');
-    expect(html).toContain('PVC NFC Cards');
-    expect(html).toContain('Metal NFC Cards');
+    expect(html).toContain('NFC business cards');
+    expect(html.match(/<article/g)).toHaveLength(6);
+    const text = html.replace(/<[^>]+>/g, '');
+    expect(text).toContain('PVC NFC Cards (2)');
+    expect(text).toContain('Metal NFC Cards (4)');
     expect(html).toContain('PVC NFC Card — Black');
     expect(html).toContain('PVC NFC Card — White');
     expect(html).toContain('Metal NFC Card — Black');

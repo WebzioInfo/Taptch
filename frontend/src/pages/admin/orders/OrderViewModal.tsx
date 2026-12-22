@@ -417,6 +417,10 @@ export function OrderViewModal({
     (raw?.assignedCards as OrderDetailsData['cards']) ||
     []) as NonNullable<OrderDetailsData['cards']>;
   const normalizedStatus = (order?.orderStatus || '').toUpperCase();
+  const paymentReference = order?.razorpayPaymentId || order?.paymentReference || order?.payment?.gatewayPaymentId;
+  const cardProfiles = new Map(items.flatMap(item =>
+    (item.cards ?? []).map(card => [card.id, card.profile] as const),
+  ));
   const canUpdateFulfillment =
     canManage &&
     Boolean(order) &&
@@ -547,17 +551,21 @@ export function OrderViewModal({
                     Allocated NFC Cards ({cards.length})
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    {cards.map((c) => (
-                      <span
-                        key={c.id}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 font-mono text-[11px] text-[#111111]"
-                      >
-                        {c.cardCode || c.id.slice(0, 8)}
-                        <span className="text-[10px] text-[#64748B]">
-                          · {formatOrderStatusLabel(c.status)}
+                    {cards.map((c) => {
+                      const profile = c.profile === undefined ? cardProfiles.get(c.id) : c.profile;
+                      return (
+                        <span
+                          key={c.id}
+                          className="inline-flex flex-wrap items-center gap-1.5 break-all rounded-lg bg-white px-2.5 py-1 font-mono text-[11px] text-[#111111]"
+                        >
+                          {c.cardCode || c.id.slice(0, 8)}
+                          <span className="text-[10px] text-[#64748B]">
+                            · {formatOrderStatusLabel(c.status)}
+                          </span>
+                          {profile?.slug && <span>{profile.displayName} (/{profile.slug})</span>}
                         </span>
-                      </span>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -584,6 +592,9 @@ export function OrderViewModal({
                 </div>
                 <div className="text-sm font-medium text-[#111111]">
                   {order.customerName || order.user?.name || '—'}
+                  {order.user?.accountType && (
+                    <span className="ml-2 text-xs capitalize text-[#64748B]">{order.user.accountType}</span>
+                  )}
                 </div>
                 <div className="font-mono text-xs text-[#3B475B]">
                   {order.customerEmail || order.user?.email || '—'}
@@ -607,9 +618,9 @@ export function OrderViewModal({
                     RZP Order: {order.razorpayOrderId}
                   </div>
                 )}
-                {order.razorpayPaymentId && (
-                  <div className="font-mono text-[11px] text-[#3B475B]">
-                    RZP Payment: {order.razorpayPaymentId}
+                {paymentReference && (
+                  <div className="break-all font-mono text-[11px] text-[#3B475B]">
+                    Payment reference: {paymentReference}
                   </div>
                 )}
               </section>
@@ -631,6 +642,7 @@ export function OrderViewModal({
                     <div>
                       {order.shippingAddress.city}, {order.shippingAddress.state}{' '}
                       {order.shippingAddress.postalCode}
+                      {order.shippingAddress.country && ` · ${order.shippingAddress.country}`}
                     </div>
                   </div>
                 ) : (
@@ -655,6 +667,12 @@ export function OrderViewModal({
                       {formatCurrencyInr(order.subtotalAmount ?? order.subtotal ?? order.totalAmount)}
                     </span>
                   </div>
+                  {Number(order.discountAmount) > 0 && (
+                    <div className="flex justify-between text-[#3B475B]">
+                      <span>Discount</span>
+                      <span className="font-mono">−{formatCurrencyInr(order.discountAmount)}</span>
+                    </div>
+                  )}
                   {order.taxAmount != null && (
                     <div className="flex justify-between text-[#3B475B]">
                       <span>Tax</span>

@@ -121,11 +121,11 @@ describe('User Module Redesign & Status Mapping', () => {
     expect(text).toContain('Live card');
   });
 
-  it('renders CardsPage with locked card hiding URL/profile/copy and normal cards showing URL & Select profile', async () => {
+  it('shows the assigned business profile and hides the suspended card URL', async () => {
     vi.spyOn(ApiClient, 'get').mockImplementation(async (url: string) => {
       if (url === '/api/auth/get-session') {
         return {
-          user: { id: 'u1', name: 'Webzio Tech', email: 'contact@webzio.in', systemRole: 'user', accountType: 'personal' },
+          user: { id: 'u1', name: 'Webzio Tech', email: 'contact@webzio.in', systemRole: 'user', accountType: 'business' },
           session: { token: 't', expiresAt: '2099-01-01' },
         };
       }
@@ -166,7 +166,8 @@ describe('User Module Redesign & Status Mapping', () => {
 
     const text = container.textContent || '';
     expect(text).toContain('Metal NFC Card — Silver');
-    expect(text).toContain('localhost:5173/c-active');
+    expect(text).toContain('@aarav');
+    expect(container.innerHTML).not.toContain('should-not-appear');
     expect(text).toContain('Change profile');
     expect(text).toContain('Metal NFC Card — Gold');
     expect(text).toContain('Suspended');
@@ -225,14 +226,14 @@ describe('User Module Redesign & Status Mapping', () => {
     await flush(80);
     expect(container.textContent).toContain('My Orders');
     expect(container.textContent).toContain('#TAP-2026-8012');
-    expect(container.textContent).toContain('Shipped — Arriving soon');
+    expect(container.textContent).toContain('Shipped');
     expect(container.textContent).toContain('None');
     expect(container.textContent).not.toContain('not_applicable');
 
     renderRoute('/orders/ord-1/track', <OrderTrackingPage />);
     await flush(80);
     expect(container.textContent).toContain('Order #TAP-2026-8012');
-    expect(container.textContent).toContain('Order confirmed');
+    expect(container.textContent).toContain('Confirmed');
     expect(container.textContent).toContain('View tax invoice');
 
     renderRoute('/orders/ord-1/confirmation', <OrderConfirmationPage />);

@@ -97,7 +97,7 @@ describe('BuilderPage Save Draft / Publish idle state', () => {
     expect(html).toContain('3. Social Channels');
     expect(html).toContain('4. Ventures');
     expect(html).toContain('role="switch"');
-    expect(html).toContain('Cinematic Intro Curtain');
+    expect(html).toContain('aria-label="Education Line"');
     expect(html).toContain('Production Slate Footer');
   });
 });

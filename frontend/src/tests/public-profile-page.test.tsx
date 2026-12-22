@@ -31,10 +31,12 @@ describe('PublicProfilePage — Minimal 404, Error Handling & Visibility', () =>
   });
 
   it('renders "Profile unavailable" for unpublished/DRAFT profiles without exposing private fields', () => {
-    qc.setQueryData(['public-profile', 'draft-user'], {
+    qc.setQueryData(['public-profile', null, 'draft-user'], {
       id: 'p1',
       slug: 'draft-user',
       status: 'DRAFT',
+      displayName: 'Private Draft',
+      email: 'private@example.test',
     });
 
     const html = renderToString(
@@ -48,11 +50,13 @@ describe('PublicProfilePage — Minimal 404, Error Handling & Visibility', () =>
     );
 
     expect(html).toContain('Profile unavailable');
+    expect(html).not.toContain('Private Draft');
+    expect(html).not.toContain('private@example.test');
     expect(html).toContain('Go to Taptch');
   });
 
   it('renders published profile cleanly when cached data is present', () => {
-    qc.setQueryData(['public-profile', 'sinan'], {
+    qc.setQueryData(['public-profile', null, 'sinan'], {
       id: '47fc972f-32e1-48f8-8755-5c4ea3b4845a',
       slug: 'sinan',
       displayName: 'Muhammed',
@@ -91,7 +95,7 @@ describe('PublicProfilePage — Minimal 404, Error Handling & Visibility', () =>
 
   it('renders complete saved user data (bio, ventures, locations, websites, education, socials, UPI) in Cinematic template', () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    qc.setQueryData(['public-profile', 'rohan-kapoor'], {
+    qc.setQueryData(['public-profile', null, 'rohan-kapoor'], {
       id: 'prof-rohan-1',
       slug: 'rohan-kapoor',
       displayName: 'Rohan Kapoor',
@@ -157,7 +161,7 @@ describe('PublicProfilePage — Minimal 404, Error Handling & Visibility', () =>
 
   it('resolves relative /api/v1/uploads/file/... avatarUrl to an absolute URL using API base URL', () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    qc.setQueryData(['public-profile', 'sdf'], {
+    qc.setQueryData(['public-profile', null, 'sdf'], {
       id: '50ee4289-0653-4a7c-b1db-05405d3fbe9e',
       slug: 'sdf',
       displayName: 'dafs',
@@ -190,7 +194,7 @@ describe('PublicProfilePage — Minimal 404, Error Handling & Visibility', () =>
 
   it('renders each user own chosen template independently without defaulting business profiles to cinematic-noir', () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    qc.setQueryData(['public-profile', 'user-cinematic'], {
+    qc.setQueryData(['public-profile', null, 'user-cinematic'], {
       id: 'p-a',
       slug: 'user-cinematic',
       displayName: 'Alice Personal',
@@ -202,7 +206,7 @@ describe('PublicProfilePage — Minimal 404, Error Handling & Visibility', () =>
       catalogue: [],
       sections: [],
     });
-    qc.setQueryData(['public-profile', 'user-corporate'], {
+    qc.setQueryData(['public-profile', null, 'user-corporate'], {
       id: 'p-b',
       slug: 'user-corporate',
       displayName: 'Acme Corp',
@@ -214,7 +218,7 @@ describe('PublicProfilePage — Minimal 404, Error Handling & Visibility', () =>
       catalogue: [],
       sections: [],
     });
-    qc.setQueryData(['public-profile', 'shareef'], {
+    qc.setQueryData(['public-profile', null, 'shareef'], {
       id: 'p-shareef',
       slug: 'shareef',
       displayName: 'Shareef Business',
@@ -267,7 +271,7 @@ describe('PublicProfilePage — Minimal 404, Error Handling & Visibility', () =>
     const cloudinaryUrl =
       'https://res.cloudinary.com/demo-cloud/image/upload/v173000/taptch/user1/avatars/avatar.webp';
 
-    qc.setQueryData(['public-profile', 'cloud-user'], {
+    qc.setQueryData(['public-profile', null, 'cloud-user'], {
       id: 'p-cloud-1',
       slug: 'cloud-user',
       displayName: 'Cloud User',

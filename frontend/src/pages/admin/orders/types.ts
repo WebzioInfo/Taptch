@@ -6,6 +6,7 @@ export interface AdminOrderCardChip {
   cardUrl?: string | null;
   redirectToken?: string | null;
   profileUsername?: string | null;
+  profile?: { displayName?: string | null; slug?: string | null } | null;
 }
 
 export interface AdminOrderRow {
@@ -21,6 +22,7 @@ export interface AdminOrderRow {
     email?: string | null;
     phone?: string | null;
     phoneNumber?: string | null;
+    accountType?: string | null;
   } | null;
   productName: string | null;
   quantity: number;
@@ -103,6 +105,8 @@ export interface OrderDetailsData {
     shippingCost?: number | string | null;
     discountAmount?: number | string | null;
     paymentMethod?: string | null;
+    paymentReference?: string | null;
+    payment?: { gatewayPaymentId?: string | null } | null;
     razorpayOrderId?: string | null;
     razorpayPaymentId?: string | null;
     courierName?: string | null;
@@ -130,6 +134,7 @@ export interface OrderDetailsData {
     status: string;
     material?: string | null;
     profileSlug?: string | null;
+    profile?: AdminOrderCardChip['profile'];
     profileUsername?: string | null;
     nfcUrl?: string | null;
     cardUrl?: string | null;

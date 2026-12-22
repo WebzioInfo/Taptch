@@ -67,7 +67,7 @@ describe('Phase 2: Admin Dashboard, User Management & Profile Management (Unit &
               };
             }
             if (table === schema.profiles) {
-              return Promise.resolve([{ totalProfiles: 5, publishedProfiles: 4, unpublishedProfiles: 1 }]);
+              return { where: async () => [{ totalProfiles: 5, publishedProfiles: 4, unpublishedProfiles: 1 }] };
             }
             if (table === schema.auditLogs) {
               return {

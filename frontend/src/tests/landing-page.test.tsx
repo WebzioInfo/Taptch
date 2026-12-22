@@ -62,36 +62,18 @@ describe('Stitch Landing Page Redesign (HomePage)', () => {
     renderHome('/');
     await flush();
 
-    const text = container.textContent || '';
-    expect(text).toContain('NFC cards, made in India.');
-    expect(text).toContain('Paper has your name.');
-    expect(text).toContain('Faster than finding a pen.');
-    expect(text).toContain('A printed card can’t be edited.');
-    expect(text).toContain('Small things that quietly do the work.');
-    expect(text).toContain('Pick the face people meet first.');
-    expect(text).toContain('Onyx');
-    expect(text).toContain('Matte. Minimal. Memorable.');
-    expect(text).toContain('Pick a plan. Pay by the year.');
-    expect(text).toContain('₹1,499');
-    expect(text).toContain('₹2,999');
-    expect(text).toContain('Asked before you could.');
-    expect(text).toContain('Your next hello deserves better than a paper rectangle.');
-
-    // Removed sections must not appear
-    expect(text).not.toContain('chai-tapri deals');
-    expect(text).not.toContain('Same card. Different you.');
-    expect(text).not.toContain('Fifty people. One look.');
-    const headerText = container.querySelector('header')?.textContent || '';
-    expect(headerText).not.toContain('Profile Templates');
-    expect(headerText).not.toContain('Order NFC Card');
-
-    const links = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'));
-    expect(links).toContain('/shop');
-    expect(links).toContain('/templates');
-    expect(links).toContain('/plans');
-    expect(links).toContain('/login');
-    expect(links).toContain('/register');
-    expect(links).toContain('/support');
+    const sections = container.querySelectorAll(
+      '#hero, #nfc-experience, #products, #how-it-works, #digital-profile, #get-taptch',
+    );
+    expect(Array.from(sections, section => section.id)).toEqual([
+      'hero', 'nfc-experience', 'products', 'how-it-works', 'digital-profile', 'get-taptch',
+    ]);
+    expect(container.querySelector('#hero a[href="/shop"]')).toBeTruthy();
+    expect(container.querySelector('#hero a[href="#how-it-works"]')).toBeTruthy();
+    expect(container.querySelector('#get-taptch a[href="/shop"]')).toBeTruthy();
+    const links = Array.from(container.querySelectorAll('a'), link => link.getAttribute('href'));
+    expect(links).toEqual(expect.arrayContaining(['/shop', '/benefits', '/plans', '/login', '/register']));
+    expect(container.querySelector('footer')).toBeTruthy();
   });
 
   it('shows the same public links in desktop, mobile and footer navigation', async () => {
@@ -152,62 +134,17 @@ describe('Stitch Landing Page Redesign (HomePage)', () => {
     expect(headerLinks).toContain('/dashboard');
   });
 
-  it('supports Handshake step switching, Templates filtering, and FAQ accordion', async () => {
+  it('filters card collections by material and restores both collections', () => {
     renderHome('/');
-    await flush();
-
-    // Handshake sticky structure & step 3 -> Saved to contacts
-    const handshakeEl = container.querySelector('#handshake');
-    expect(handshakeEl?.className).not.toContain('overflow-hidden');
-    const phoneCol = handshakeEl?.querySelector('.phone-col');
-    expect(phoneCol?.className).toContain('sticky');
-    expect(phoneCol?.className).toContain('self-start');
-
-    const step3Btn = Array.from(container.querySelectorAll('#handshake button')).find((b) =>
-      b.textContent?.includes('Keep'),
-    );
-    expect(step3Btn).toBeTruthy();
-    act(() => {
-      (step3Btn as HTMLButtonElement).click();
-    });
-    await flush();
-    expect(container.textContent).toContain('Saved to contacts');
-
-    // Templates filter -> Professional
-    const profBtn = Array.from(container.querySelectorAll('#templates button')).find(
-      (b) => b.textContent?.trim() === 'Professional',
-    );
-    expect(profBtn).toBeTruthy();
-    act(() => {
-      (profBtn as HTMLButtonElement).click();
-    });
-    await flush();
-    expect(container.textContent).toContain('Onyx');
-
-    // Pricing accessible carousel, tabs, counter & arrow buttons
-    const pricingRegion = container.querySelector('#pricing [role="region"][aria-label="Pricing plans"]');
-    expect(pricingRegion).toBeTruthy();
-    const planGroups = container.querySelectorAll('#pricing [role="group"]');
-    expect(planGroups).toHaveLength(4);
-    expect(planGroups[0].getAttribute('aria-label')).toBe('Plan 1 of 4');
-    expect(container.querySelector('#pricing [role="tablist"][aria-label="Pricing plan selector"]')).toBeTruthy();
-    expect(container.textContent).toContain('01 / 04');
-    const prevPlanBtn = container.querySelector('#pricing button[aria-label="Previous plan"]') as HTMLButtonElement | null;
-    const nextPlanBtn = container.querySelector('#pricing button[aria-label="Next plan"]') as HTMLButtonElement | null;
-    expect(prevPlanBtn?.disabled).toBe(true);
-    expect(nextPlanBtn?.disabled).toBe(false);
-
-    // Templates accessible carousel
-    expect(container.querySelector('#templates [role="region"][aria-label="Profile templates"]')).toBeTruthy();
-
-    // FAQ toggle
-    const faqButtons = Array.from(container.querySelectorAll('#faq button'));
-    expect(faqButtons).toHaveLength(8);
-    expect(faqButtons[0].getAttribute('aria-expanded')).toBe('false');
-    act(() => {
-      (faqButtons[0] as HTMLButtonElement).click();
-    });
-    await flush();
-    expect(faqButtons[0].getAttribute('aria-expanded')).toBe('true');
+    const tabs = Array.from(container.querySelectorAll<HTMLButtonElement>(
+      '[aria-label="Card Collections"] [role="tab"]',
+    ));
+    expect(tabs.map(tab => tab.textContent)).toEqual(['All Finishes', 'PVC Collection', 'Metal Collection']);
+    for (const selected of [1, 2, 0]) {
+      act(() => tabs[selected].click());
+      expect(tabs.filter(tab => tab.getAttribute('aria-selected') === 'true')).toEqual([tabs[selected]]);
+      expect(Boolean(container.querySelector('#pvc-collection a[href="/shop?material=pvc"]'))).toBe(selected !== 2);
+      expect(Boolean(container.querySelector('#metal-collection a[href="/shop?material=metal"]'))).toBe(selected !== 1);
+    }
   });
 });

@@ -75,6 +75,7 @@ describe('Phase 3A AdminOrdersPage', () => {
       page: 1,
       pageSize: 20,
     });
+    vi.mocked(ApiClient.get).mockResolvedValueOnce({ id: 'ord_1', orderNumber: 'ORD-1001', orderStatus: 'ORDER_CONFIRMED', paymentStatus: 'PAID' });
     const patchSpy = vi.spyOn(ApiClient, 'patch').mockResolvedValue({ success: true });
 
     renderWithQuery(<AdminOrdersPage />);
@@ -92,14 +93,14 @@ describe('Phase 3A AdminOrdersPage', () => {
     const dialog = document.body.querySelector('[role="dialog"]');
     expect(dialog).toBeTruthy();
     expect(dialog?.textContent).toContain('Update Order #ORD-1001');
-    expect(dialog?.textContent).toContain('Current Stage');
+    expect(dialog?.textContent).toContain('Current stage');
     expect(dialog?.textContent).toContain('Confirmed');
-    expect(dialog?.textContent).toContain('Next Permitted Stage');
-    expect(dialog?.textContent).toContain('Processing (In Production)');
+    expect(dialog?.textContent).toContain('Next step');
+    expect(dialog?.textContent).toContain('Processing');
 
     // Move button is disabled until confirmation checkbox is checked
     const moveBtn = Array.from(dialog!.querySelectorAll('button')).find((b) =>
-      b.textContent?.includes('Move to Processing (In Production)'),
+      b.textContent?.includes('Move to Processing'),
     ) as HTMLButtonElement;
     expect(moveBtn).toBeTruthy();
     expect(moveBtn.disabled).toBe(true);
@@ -275,12 +276,12 @@ describe('Phase 3A AdminOrdersPage', () => {
     renderWithQuery(<AdminOrdersPage />);
     await flush();
 
-    const viewBtn = Array.from(container.querySelectorAll('button')).find((b) =>
-      b.textContent?.trim() === 'View',
+    const orderRow = Array.from(container.querySelectorAll<HTMLTableRowElement>('tbody tr')).find((b) =>
+      b.textContent?.includes('ORD-9001'),
     );
-    expect(viewBtn).toBeTruthy();
+    expect(orderRow).toBeTruthy();
     act(() => {
-      viewBtn!.click();
+      orderRow!.click();
     });
     await flush();
 
@@ -298,14 +299,15 @@ describe('Phase 3A AdminOrdersPage', () => {
     expect(modalText).toContain('Matte Black PVC Card');
     expect(modalText).toContain('TP-GOLD-01');
     expect(modalText).toContain('Priya Essar (/priya-essar)');
-    expect(modalText).toContain('Pending Allocation');
+    expect(modalText).toContain('Unassigned');
     expect(modalText).toContain('Razorpay');
     expect(modalText).toContain('pay_Rzp123');
-    expect(modalText).toContain('42 MG Road, Bengaluru, Karnataka, 560001 · India');
+    expect(modalText).toContain('42 MG Road');
+    expect(modalText).toContain('Bengaluru, Karnataka 560001 · India');
     expect(modalText).toContain('BlueDart');
     expect(modalText).toContain('BD-9988');
     expect(modalText).toContain('3,000');
-    expect(modalText).toContain('298');
+    expect(modalText).toContain('Discount−₹298');
     expect(modalText).toContain('540');
     expect(modalText).toContain('3,341');
 

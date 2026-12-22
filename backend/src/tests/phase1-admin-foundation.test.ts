@@ -256,9 +256,11 @@ describe('Phase 1: Admin Foundation (RBAC, Activity Logs, Admin Management)', ()
       const txInserts: any[] = [];
       const mockTx: any = {
         select: () => ({
-          from: () => ({
-            where: () => ({
-              limit: async () => [{ id: 'u_1' }],
+          from: (table: unknown) => ({
+            where: () => table === schema.tenantSubscriptions ? [] : ({
+              limit: async () => table === schema.plans
+                ? [{ id: 'micro', name: 'Micro', accountType: 'personal', isActive: true }]
+                : [{ id: 'u_1', accountType: 'personal' }],
             }),
           }),
         }),

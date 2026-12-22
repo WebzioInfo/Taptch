@@ -111,11 +111,19 @@ describe('Post-Purchase Profile Setup & Card Allocations (Tests A-E)', () => {
       profileType: 'personal',
     });
 
-    // 2nd profile blocked by Personal account 1-profile entitlement
+    // Personal accounts currently allow three profiles, including drafts.
+    for (const index of [2, 3]) {
+      await profilesService.create(actor, {
+        displayName: `Personal Profile ${index}`,
+        slug: `personal-buyer-prof-${index}`,
+        templateId: 'obsidian-luxury',
+        profileType: 'personal',
+      });
+    }
     await expect(
       profilesService.create(actor, {
-        displayName: 'Second Personal Profile',
-        slug: 'personal-buyer-prof-2',
+        displayName: 'Fourth Personal Profile',
+        slug: 'personal-buyer-prof-4',
         templateId: 'obsidian-luxury',
       }),
     ).rejects.toThrow(ForbiddenException);
@@ -128,7 +136,7 @@ describe('Post-Purchase Profile Setup & Card Allocations (Tests A-E)', () => {
     const disconnected = await cardsService.disconnectProfileFromPurchasedCard(actor, purchased[0].id);
     expect(disconnected.profileAssignmentStatus).toBe('AWAITING_PROFILE');
     expect(disconnected.profileId).toBeNull();
-    expect(await profilesService.findAllForActor(actor)).toHaveLength(1);
+    expect(await profilesService.findAllForActor(actor)).toHaveLength(3);
 
     // Re-attach profile to purchased card
     const reattached = await cardsService.attachProfileToPurchasedCard(actor, purchased[0].id, prof.id);

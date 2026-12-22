@@ -123,7 +123,8 @@ describe.skipIf(!hasDb)('Profile Templates Stitch API & Caching Integration', ()
     // Warm public cache
     const pubList1 = await templatesService.findAll({ accountType: 'personal' });
     expect(pubList1.some((t) => t.id === created.id)).toBe(true);
-    expect(cacheStore.has('public_templates:account:personal')).toBe(true);
+    const personalCacheKey = 'public_templates:v3:account:personal';
+    expect(cacheStore.has(personalCacheKey)).toBe(true);
 
     // Edit source -> creates v2 draft while keeping v1 published
     const updatedV2 = await adminService.updateTemplate(
@@ -136,7 +137,7 @@ describe.skipIf(!hasDb)('Profile Templates Stitch API & Caching Integration', ()
       adminActor,
     );
     expect(updatedV2.currentVersion).toBe(2);
-    expect(cacheStore.has('public_templates:account:personal')).toBe(false);
+    expect(cacheStore.has(personalCacheKey)).toBe(false);
 
     // Publish v2
     const publishedV2 = await adminService.publishTemplate(created.id, 2, adminActor);
@@ -168,6 +169,12 @@ describe.skipIf(!hasDb)('Profile Templates Stitch API & Caching Integration', ()
     // Public list excludes soft-deleted template
     const pubListAfterDelete = await templatesService.findAll({ accountType: 'personal' });
     expect(pubListAfterDelete.some((t) => t.id === created.id)).toBe(false);
-    expect(PUBLIC_TEMPLATES_CACHE_KEYS.length).toBe(5);
+    expect([...PUBLIC_TEMPLATES_CACHE_KEYS].sort()).toEqual([
+      'public_templates:v3:all',
+      ...['personal', 'business', 'company'].flatMap(account => [
+        `public_templates:v3:account:${account}`,
+        `public_templates:v3:type:${account.toUpperCase()}`,
+      ]),
+    ].sort());
   });
 });

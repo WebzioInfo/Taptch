@@ -22,6 +22,7 @@ describe('Temporary Personal Profile Limit (3 profiles, plan limits bypassed)', 
       select: vi.fn().mockImplementation(() => ({
         from: () => ({
           where: () => ({
+            orderBy: () => ({ limit: async () => [] }),
             limit: () =>
               Promise.resolve([
                 accountType === 'business'

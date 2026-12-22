@@ -58,6 +58,8 @@ describe('NFC Resolution & Card Lifecycle Real PGlite Integration Tests', () => 
       {
         id: 'cust_nfc_1',
         name: 'Customer NFC',
+        // Per-card assignments and reassignment are business account features.
+        accountType: 'business',
         email: 'cust-nfc@taptch.test',
         systemRole: 'user',
         status: 'active',
@@ -169,6 +171,27 @@ describe('NFC Resolution & Card Lifecycle Real PGlite Integration Tests', () => 
       if (prevBase === undefined) delete process.env.PUBLIC_BASE_URL;
       else process.env.PUBLIC_BASE_URL = prevBase;
     }
+  });
+
+  it('personal cards follow the active profile and stop routing when it becomes a draft', async () => {
+    const ownerId = 'personal_nfc';
+    const token = 'personal01';
+    await db.insert(schema.users).values({
+      id: ownerId, name: 'Personal', email: 'personal@taptch.test', accountType: 'personal',
+    });
+    await db.insert(schema.purchasedCards).values({
+      id: 'pc_personal', userId: ownerId, unitIndex: 1, redirectToken: token, status: 'ASSIGNED',
+    });
+    const resolve = () => cardsService.resolvePublicNfcToken(token);
+    expect(await resolve()).toMatchObject({ status: 'no_active_profile', destinationUrl: null });
+    await db.insert(schema.profiles).values({
+      id: 'personal_active', ownerId, displayName: 'Personal', slug: 'personal-test',
+      profileType: 'personal', status: 'PUBLISHED', templateId: 'cinematic-noir',
+    });
+    await db.update(schema.users).set({ activeProfileId: 'personal_active' }).where(eq(schema.users.id, ownerId));
+    expect(await resolve()).toMatchObject({ status: 'active', destinationUrl: '/personal-test' });
+    await db.update(schema.profiles).set({ status: 'DRAFT' }).where(eq(schema.profiles.id, 'personal_active'));
+    expect(await resolve()).toMatchObject({ status: 'no_active_profile', destinationUrl: null });
   });
 
   it('3 & 8: Production URL generation and legacy redirectToken resolution work cleanly', async () => {

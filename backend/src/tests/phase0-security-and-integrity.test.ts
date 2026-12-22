@@ -327,14 +327,23 @@ describe('Phase 0 Security & Data Integrity Verification', () => {
 
   // ── TASK 3: Secure NFC Card Claiming ──────────────────────────────────────
   describe('Task 3: CardsService.linkCardToProfile activation security', () => {
+    beforeEach(() => {
+      vi.stubEnv('ACTIVATION_CODE_SALT', 'test-only-activation-salt');
+    });
+    afterEach(() => vi.unstubAllEnvs());
+
     function makeCardsService(cardRow: any, recentFailureCount = 0) {
       const attempts: any[] = [];
       const assignments: any[] = [];
       const mockDb: any = {
         db: {
+          transaction: (run: (tx: any) => Promise<unknown>) => run(mockDb.db),
           select: () => ({
             from: (table: any) => ({
               where: () => {
+                if (table === schema.cards) {
+                  return { for: async () => [cardRow] };
+                }
                 if (table === schema.activationAttempts) {
                   return Promise.resolve(
                     Array.from({ length: recentFailureCount }, (_, i) => ({ id: `f_${i}` })),
