@@ -2,7 +2,7 @@ import { isValidUpiId, resolveProfileUpi } from './layouts/template-helpers';
 import { TransferViewer } from '../TransferDetails';
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { ArrowUpRight, Download, Mail, MessageCircle, Phone, Share2, UserPlus } from 'lucide-react';
+import { ArrowUpRight, Check, Copy, Download, Mail, MessageCircle, Phone, QrCode, Share2, UserPlus } from 'lucide-react';
 import type { StandardTemplateDefinition } from '../../modules/templates/constants';
 import type { ProfileRenderData } from './ProfileRenderer';
 import type { SignatureData } from '../builder/SignatureFields';
@@ -40,15 +40,84 @@ function youtube(value?: string) {
     ['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(url.hostname) ? url.searchParams.get('v') : null;
   return id && /^[\w-]{11}$/.test(id) ? 'https://www.youtube-nocookie.com/embed/' + id : '';
 }
-export function Code({ value, label }: { value: string; label: string }) {
-  const [src, setSrc] = useState('');
+export function Code({ value, label, logoUrl }: { value: string; label: string; logoUrl?: string }) {
+  const [modules, setModules] = useState<{ size: number; data: Uint8Array } | null>(null);
+
   useEffect(() => {
-    let active = true;
-    setSrc('');
-    QRCode.toDataURL(value, { width: 320, margin: 4 }).then(data => { if (active) setSrc(data); }).catch(() => {});
-    return () => { active = false; };
+    try {
+      const qr = QRCode.create(value, { errorCorrectionLevel: 'H' });
+      setModules({ size: qr.modules.size, data: qr.modules.data });
+    } catch {
+      setModules(null);
+    }
   }, [value]);
-  return src ? <img className="sig-qr" src={src} alt={label} /> : null;
+
+  if (!modules) return null;
+
+  const { size, data } = modules;
+  const pad = 2;
+  const viewSize = size + pad * 2;
+  const centerStart = Math.floor(size * 0.36);
+  const centerEnd = Math.ceil(size * 0.64);
+
+  const isFinderArea = (r: number, c: number) =>
+    (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+
+  const isCenterLogoArea = (r: number, c: number) =>
+    Boolean(logoUrl) && r >= centerStart && r < centerEnd && c >= centerStart && c < centerEnd;
+
+  const dots: React.ReactElement[] = [];
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (isFinderArea(r, c) || isCenterLogoArea(r, c)) continue;
+      if (!data[r * size + c]) continue;
+      dots.push(
+        <rect
+          key={`${r}-${c}`}
+          x={c + pad + 0.08}
+          y={r + pad + 0.08}
+          width={0.84}
+          height={0.84}
+          rx={0.34}
+          ry={0.34}
+          fill="#FFFFFF"
+        />,
+      );
+    }
+  }
+
+  const renderFinder = (x: number, y: number, key: string) => (
+    <g key={key} transform={`translate(${x + pad}, ${y + pad})`}>
+      <rect x={0.25} y={0.25} width={6.5} height={6.5} rx={1.6} ry={1.6} fill="none" stroke="#FFFFFF" strokeWidth={0.95} />
+      <rect x={1.9} y={1.9} width={3.2} height={3.2} rx={0.85} ry={0.85} fill="#FFFFFF" />
+    </g>
+  );
+
+  return (
+    <div className="relative inline-flex items-center justify-center rounded-2xl bg-[#0B0D12] p-3.5 shadow-lg border border-white/10">
+      <svg
+        role="img"
+        aria-label={label}
+        viewBox={`0 0 ${viewSize} ${viewSize}`}
+        width={192}
+        height={192}
+        style={{ width: 192, height: 192, minWidth: 192, minHeight: 192, display: 'block' }}
+      >
+        <rect width={viewSize} height={viewSize} fill="#0B0D12" />
+        {renderFinder(0, 0, 'tl')}
+        {renderFinder(size - 7, 0, 'tr')}
+        {renderFinder(0, size - 7, 'bl')}
+        {dots}
+      </svg>
+      {logoUrl && (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div className="w-12 h-12 rounded-xl bg-white p-1.5 shadow-md flex items-center justify-center overflow-hidden">
+            <img src={logoUrl} alt="" className="w-full h-full object-contain" />
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function SignatureProfile({ profile: p, design, onDownloadVCard, toolsOnly }: {
@@ -70,6 +139,12 @@ export function SignatureProfile({ profile: p, design, onDownloadVCard, toolsOnl
   const endpoint = (import.meta.env.VITE_API_URL || '').replace(/\/(api\/?)?$/, '') + '/api/v1/public/visiting-card/' + encodeURIComponent(p.slug);
   const contactEndpoint = org ? endpoint.replace('/visiting-card/', '/company-profile/') : endpoint;
   const showContact = !org || p.visibility?.showDirectCoordinates !== false;
+  const socials = (Array.isArray(p.socialLinks) ? p.socialLinks : [])
+    .filter((s: any) => s && s.url)
+    .map((s: any) => ({
+      platform: String(s.platform || 'Link'),
+      url: String(s.url).trim(),
+    }));
   const phones = [...new Set([p.phone, company?.mainPhone, company?.secondaryPhone, ...lines(extra.phones)].filter(Boolean))];
   const emails = [...new Set([p.email, company?.generalEmail, ...(company?.additionalEmails || []), ...lines(extra.emails)].filter(Boolean))];
   const websites = [...new Set([p.website, company?.website, ...lines(extra.websites)].map(web).filter(Boolean))];
@@ -148,10 +223,19 @@ export function SignatureProfile({ profile: p, design, onDownloadVCard, toolsOnl
           {showContact && emails.map(email => <a key={email} href={'mailto:' + email} data-action="email"><Mail />{email}</a>)}
           {showContact && websites.map(url => <a key={url} href={url}><ArrowUpRight />{url.replace(/^https?:\/\//,'')}</a>)}
           {!toolsOnly && showContact && address && <a href={maps(address)}><ArrowUpRight />{address} · Directions</a>}
-          {socials.map(({ platform, url }, index) => <a key={index} href={url}>{platform} ↗</a>)}
         </div>}
         <span role="status">{copied}</span>
       </header>}
+      {socials.length > 0 && (
+        <section>
+          <h2>Social Channels</h2>
+          <div className="sig-links">
+            {socials.map(({ platform, url }, index) => (
+              <a key={index} href={url} target="_blank" rel="noreferrer">{platform} ↗</a>
+            ))}
+          </div>
+        </section>
+      )}
       {showEducation && education && <section><h2>Education</h2><p>{education}</p></section>}
       {showHighlights && !!p.highlights?.length && (
         <section><h2>Highlights</h2><ul className="list-disc space-y-1 pl-5">
@@ -186,9 +270,13 @@ export function SignatureProfile({ profile: p, design, onDownloadVCard, toolsOnl
         {p.catalogue.map(item => <div className="sig-row" key={item.id}>
           {media(item.imageUrl) && <img src={media(item.imageUrl)} alt="" />}
           <div><strong>{item.title}</strong><p>{item.description}</p>
-            {item.price && <b>{item.currency || '₹'} {item.price}</b>}
-            {web(item.actionUrl) && <a href={web(item.actionUrl)}>{item.actionLabel || 'View details'} ↗</a>}
-            {wa && <a data-action="whatsapp" href={whatsapp('Hello, I am interested in ' + item.title + '.')}>Ask on WhatsApp ↗</a>}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
+              {item.price && <b className="shrink-0">{item.currency || '₹'} {item.price}</b>}
+              <div className="flex flex-wrap items-center gap-2">
+                {web(item.actionUrl) && <a href={web(item.actionUrl)}>{item.actionLabel || 'View details'} ↗</a>}
+                {wa && <a data-action="whatsapp" href={whatsapp('Hello, I am interested in ' + item.title + '.')}>Ask on WhatsApp ↗</a>}
+              </div>
+            </div>
           </div>
         </div>)}
       </section>}
@@ -225,6 +313,111 @@ export function SignatureProfileTools({ profile, link, showPayment = true }: {
 }) {
   const extra = (profile.customFields?.signature || {}) as SignatureData;
   const [shareOpen, setShareOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      // Fallback ignored
+    }
+  };
+  const handleDownloadQr = async () => {
+    try {
+      const qr = QRCode.create(link + '?via=qr', { errorCorrectionLevel: 'H' });
+      const { size, data } = qr.modules;
+      const outSize = 640;
+      const pad = 48;
+      const cell = (outSize - pad * 2) / size;
+      const centerStart = Math.floor(size * 0.36);
+      const centerEnd = Math.ceil(size * 0.64);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = outSize;
+      canvas.height = outSize;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const drawRoundRect = (x: number, y: number, w: number, h: number, r: number) => {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      };
+
+      // Rounded dark background card
+      ctx.fillStyle = '#0B0D12';
+      drawRoundRect(0, 0, outSize, outSize, 40);
+      ctx.fill();
+
+      const isFinder = (r: number, c: number) =>
+        (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+      const isCenter = (r: number, c: number) =>
+        r >= centerStart && r < centerEnd && c >= centerStart && c < centerEnd;
+
+      // Rounded white data dots
+      ctx.fillStyle = '#FFFFFF';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (isFinder(r, c) || isCenter(r, c) || !data[r * size + c]) continue;
+          const x = pad + c * cell + cell * 0.08;
+          const y = pad + r * cell + cell * 0.08;
+          const s = cell * 0.84;
+          drawRoundRect(x, y, s, s, cell * 0.34);
+          ctx.fill();
+        }
+      }
+
+      // Rounded corner finder eyes
+      const drawFinder = (col: number, row: number) => {
+        const x = pad + col * cell;
+        const y = pad + row * cell;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = cell * 0.95;
+        drawRoundRect(x + cell * 0.25, y + cell * 0.25, cell * 6.5, cell * 6.5, cell * 1.6);
+        ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        drawRoundRect(x + cell * 1.9, y + cell * 1.9, cell * 3.2, cell * 3.2, cell * 0.85);
+        ctx.fill();
+      };
+      drawFinder(0, 0);
+      drawFinder(size - 7, 0);
+      drawFinder(0, size - 7);
+
+      // Centered white rounded badge
+      const badgeSize = (centerEnd - centerStart) * cell * 0.82;
+      const bx = (outSize - badgeSize) / 2;
+      const by = (outSize - badgeSize) / 2;
+      ctx.fillStyle = '#FFFFFF';
+      drawRoundRect(bx, by, badgeSize, badgeSize, 22);
+      ctx.fill();
+
+      // Draw Taptch logo inside center badge
+      await new Promise<void>((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const innerPad = badgeSize * 0.16;
+          ctx.drawImage(img, bx + innerPad, by + innerPad, badgeSize - innerPad * 2, badgeSize - innerPad * 2);
+          resolve();
+        };
+        img.onerror = () => resolve();
+        img.src = '/assets/brand/taptch-logo-black.png';
+      });
+
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `${profile.slug || 'profile'}-qr.png`;
+      a.click();
+    } catch {
+      // Ignore QR generation error
+    }
+  };
   const live = !profile.isDemo && !profile.isEmbedded && Boolean(profile.slug);
   const whatsapp = (profile.whatsapp || profile.company?.whatsapp || '').replace(/\D/g, '');
   const { upiId: upi, upiQrDataUrl: qr, upiPayeeName: payee } = resolveProfileUpi(profile);
@@ -249,23 +442,62 @@ export function SignatureProfileTools({ profile, link, showPayment = true }: {
       </section>
     )}
     <section className="sig-share">
-      <button
-        type="button"
-        data-action="share"
-        onClick={() => setShareOpen((open) => !open)}
-        aria-expanded={shareOpen}
-        className="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
-      >
-        <span className="inline-flex items-center gap-2 font-medium"><Share2 aria-hidden="true" className="h-4 w-4" />Share this profile</span>
-        <span className="text-xs opacity-70">{shareOpen ? 'Hide' : 'Share'}</span>
-      </button>
+      <div className="flex w-full items-center justify-between gap-2">
+        <button
+          type="button"
+          data-action="share"
+          onClick={() => setShareOpen((open) => !open)}
+          aria-expanded={shareOpen}
+          className="inline-flex cursor-pointer items-center gap-2 font-medium text-left"
+        >
+          <Share2 aria-hidden="true" className="h-4 w-4" />
+          <span>Share this profile</span>
+        </button>
+        <button
+          type="button"
+          data-action="qr"
+          onClick={() => setQrOpen((open) => !open)}
+          aria-expanded={qrOpen}
+          className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium opacity-75 hover:opacity-100 transition-opacity"
+        >
+          <QrCode aria-hidden="true" className="h-3.5 w-3.5" />
+          <span>{qrOpen ? 'Hide QR' : 'Show QR'}</span>
+        </button>
+      </div>
       {shareOpen && <>
-        <a href={link}>{link}</a>
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-current/15 px-3 py-2">
+          <a href={link} className="min-w-0 truncate text-xs font-medium">{link}</a>
+          <button
+            type="button"
+            onClick={handleCopyLink}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-current/20 px-2.5 py-1 text-[11px] font-medium hover:opacity-80 transition-opacity"
+          >
+            {copiedLink ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+            <span>{copiedLink ? 'Copied' : 'Copy'}</span>
+          </button>
+        </div>
         <div className="sig-links">
           <a href={'sms:?body=' + encodeURIComponent(link)}>SMS</a>
           <a href={'mailto:?body=' + encodeURIComponent(link)}>Email</a>
         </div>
       </>}
+      {qrOpen && (
+        <div className="flex flex-col items-center gap-3 pt-1">
+          <Code
+            value={link + '?via=qr'}
+            label="Profile QR code"
+            logoUrl="/assets/brand/taptch-logo-black.png"
+          />
+          <button
+            type="button"
+            onClick={handleDownloadQr}
+            className="inline-flex items-center gap-2 rounded-full border border-current/20 px-4 py-2 text-xs font-medium cursor-pointer hover:opacity-80 transition-opacity"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Download QR Code</span>
+          </button>
+        </div>
+      )}
       {live && <a data-action="pdf" href={endpoint + '/pdf'}><Download />Download visiting card PDF</a>}
     </section>
   </>;

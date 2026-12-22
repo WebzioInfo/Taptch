@@ -317,6 +317,35 @@ export function IndigoBannerTemplate({
             )}
           </header>
 
+          {/* Social Channels (immediately after About / Bio) */}
+          {socialLinks.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <h2 className="text-[12px] font-bold uppercase tracking-wider text-[#5F6178]">
+                Social Channels
+              </h2>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {socialLinks.map((s, idx) => {
+                  const cfg = getSocialPlatform(s.platform);
+                  const built = s.username ? buildSocialProfileUrl(s.platform, s.username) : null;
+                  const href = normalizeExternalUrl(built?.url || s.url);
+                  if (!href) return null;
+                  return (
+                    <a
+                      key={`${s.platform}-${idx}`}
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={cfg?.name || s.platform}
+                      className="w-11 h-11 rounded-full bg-[#F1F1FA] text-[#4338CA] flex items-center justify-center hover:bg-[#4338CA] hover:text-white transition-colors"
+                    >
+                      {getSocialPlatformIcon(s.platform, 'w-4 h-4', 16)}
+                    </a>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {/* Swipeable Ventures Carousel */}
           {businesses.length > 0 && (
             <section className="flex flex-col gap-3">
@@ -444,35 +473,6 @@ export function IndigoBannerTemplate({
                   );
                 })}
               </ul>
-            </section>
-          )}
-
-          {/* Social Channels */}
-          {socialLinks.length > 0 && (
-            <section className="flex flex-col gap-3">
-              <h2 className="text-[12px] font-bold uppercase tracking-wider text-[#5F6178]">
-                Social Channels
-              </h2>
-              <div className="flex flex-wrap items-center gap-2.5">
-                {socialLinks.map((s, idx) => {
-                  const cfg = getSocialPlatform(s.platform);
-                  const built = s.username ? buildSocialProfileUrl(s.platform, s.username) : null;
-                  const href = normalizeExternalUrl(built?.url || s.url);
-                  if (!href) return null;
-                  return (
-                    <a
-                      key={`${s.platform}-${idx}`}
-                      href={href}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={cfg?.name || s.platform}
-                      className="w-11 h-11 rounded-full bg-[#F1F1FA] text-[#4338CA] flex items-center justify-center hover:bg-[#4338CA] hover:text-white transition-colors"
-                    >
-                      {getSocialPlatformIcon(s.platform, 'w-4 h-4', 16)}
-                    </a>
-                  );
-                })}
-              </div>
             </section>
           )}
 
