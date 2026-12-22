@@ -1,51 +1,114 @@
+import { ChevronDown } from 'lucide-react';
 import { TransferEditor, type LockedDetails } from '../TransferDetails';
 import { ImageUploadField } from './ImageUploadField';
 
 const fields = {
-  phones: 'Additional phone numbers with country code',
+  phones: 'Additional phone numbers',
   emails: 'Additional email addresses',
   websites: 'Additional website links',
-  brochures: 'PDF brochure links',
-  hours: 'Business hours and breaks',
-  message: 'Default WhatsApp enquiry',
   booking: 'Appointment booking link',
   reviews: 'Google review link',
+  brochures: 'PDF brochure links',
   video: 'YouTube video link',
+  hours: 'Business hours and breaks',
   gst: 'GSTIN',
+  message: 'Default WhatsApp message',
 };
 type Field = keyof typeof fields;
 export type SignatureData = Partial<Record<Field, string>> & {
   font?: 'serif' | 'sans'; gallery?: string[]; bankRequest?: boolean; bank?: LockedDetails;
 };
 
+const groups = [
+  { title: 'Booking, Google reviews and contact links', keys: ['phones', 'emails', 'websites', 'booking', 'reviews'] },
+  { title: 'Photo gallery and media', keys: ['video', 'brochures'] },
+  { title: 'Business details', keys: ['hours', 'gst'] },
+] as const;
+
+const singleLine = new Set<Field>(['booking', 'reviews', 'video', 'gst']);
+const inputClass = 'mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base font-normal';
+
 export function SignatureFields({ value, change }: {
   value: SignatureData; change: (data: SignatureData) => void;
 }) {
   const gallery = value.gallery || [];
-  return <details className="rounded-2xl border border-slate-200 bg-white p-5">
-    <summary className="cursor-pointer font-medium">Contact, media and booking options</summary>
-    <p className="mt-3 text-sm">Published fields are public. Use one entry per line for lists and full https:// links. Never enter bank credentials.</p>
-    <div className="grid gap-4 mt-4">
-      <TransferEditor locked={value.bank} change={bank => change({ ...value, bank })} />
-      <label>Type style
-        <select className="block border rounded-lg p-2" value={value.font || ''} onChange={e => change({ ...value, font: (e.target.value || undefined) as SignatureData['font'] })}>
-          <option value="">Template default</option><option value="serif">Serif</option><option value="sans">Sans serif</option>
-        </select>
+  const renderField = (key: Field) => {
+    const props = {
+      className: inputClass,
+      maxLength: key === 'gst' ? 15 : key === 'brochures' ? 6000 : key === 'hours' ? 1000 : 500,
+      value: value[key] || '',
+      onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+        change({ ...value, [key]: event.target.value }),
+    };
+    return (
+      <label key={key} className="block text-sm font-medium">
+        {fields[key]}
+        {singleLine.has(key) ? (
+          <input {...props} type={key === 'gst' ? 'text' : 'url'} autoCapitalize="off" />
+        ) : <textarea {...props} rows={2} />}
       </label>
-      {(Object.keys(fields) as Field[]).map(key => <label key={key} className="text-sm font-medium">{fields[key]}
-        <textarea className="mt-1 w-full border rounded-lg p-3 font-normal" rows={['gst','reviews','booking','video'].includes(key) ? 1 : 2}
-          maxLength={key === 'gst' ? 15 : 500} value={value[key] || ''} onChange={e => change({ ...value, [key]: e.target.value })} />
-      </label>)}
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!value.bankRequest} onChange={e => change({ ...value, bankRequest: e.target.checked })} />
-        Allow bank detail requests through WhatsApp</label>
-      <h3>Photo gallery</h3>
-      {Array.from({ length: Math.min(gallery.length + 1, 12) }, (_, i) =>
-        <ImageUploadField key={i} label={'Photo ' + (i + 1)} value={gallery[i] || ''} category="product" compact
-          onChange={url => {
-            const next = [...gallery];
-            next[i] = url;
-            change({ ...value, gallery: next.filter(Boolean) });
-          }} />)}
-    </div>
-  </details>;
+    );
+  };
+
+  return (
+    <section aria-labelledby="optional-profile-details" className="grid gap-2">
+      <h2 id="optional-profile-details" className="mt-2 text-lg font-semibold">Optional profile details</h2>
+      {groups.map(({ title, keys }) => (
+        <details key={title} className="group rounded-2xl border border-slate-200 bg-white">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
+            {title}
+            <ChevronDown aria-hidden="true" className="h-4 w-4 motion-safe:transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="grid gap-4 border-t border-slate-100 p-4">
+            {title !== 'Business details' && <p className="text-xs text-slate-600">Use full https:// links and one entry per line in list fields.</p>}
+            {keys.map(renderField)}
+            {title === 'Photo gallery and media' && Array.from({ length: Math.min(gallery.length + 1, 12) }, (_, index) => (
+              <ImageUploadField
+                key={index}
+                label={'Gallery photo ' + (index + 1)}
+                value={gallery[index] || ''}
+                category="product"
+                compact
+                onChange={(url) => {
+                  const next = [...gallery];
+                  next[index] = url;
+                  change({ ...value, gallery: next.filter(Boolean) });
+                }}
+              />
+            ))}
+          </div>
+        </details>
+      ))}
+      <details className="group rounded-2xl border border-slate-200 bg-white">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
+          Style and WhatsApp message
+          <ChevronDown aria-hidden="true" className="h-4 w-4 motion-safe:transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="grid gap-4 border-t border-slate-100 p-4">
+          <label className="text-sm font-medium">
+            Type style
+            <select className={inputClass} value={value.font || ''} onChange={(event) => change({ ...value, font: (event.target.value || undefined) as SignatureData['font'] })}>
+              <option value="">Template default</option>
+              <option value="serif">Serif</option>
+              <option value="sans">Sans serif</option>
+            </select>
+          </label>
+          {renderField('message')}
+        </div>
+      </details>
+      <details className="group rounded-2xl border border-slate-200 bg-white">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
+          Payment details
+          <ChevronDown aria-hidden="true" className="h-4 w-4 motion-safe:transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="grid gap-4 border-t border-slate-100 p-4">
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" checked={!!value.bankRequest} onChange={(event) => change({ ...value, bankRequest: event.target.checked })} />
+            Allow bank detail requests through WhatsApp
+          </label>
+          <TransferEditor locked={value.bank} change={(bank) => change({ ...value, bank })} />
+        </div>
+      </details>
+    </section>
+  );
 }

@@ -434,47 +434,38 @@ export function DashboardPage() {
                   return (
                     <div
                       key={p.id}
-                      className="py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      className="space-y-4 py-5 sm:py-6"
                     >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-baseline gap-2.5">
-                          <h2 className="text-base sm:text-lg font-medium text-[#202C3F] truncate">
-                            {p.displayName || 'Untitled Profile'}
-                          </h2>
-                          {accountType === 'business' && (
-                            <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${
-                                p.businessProfileType === 'company'
-                                  ? 'bg-[#202C3F] text-white'
-                                  : 'bg-[#e7e8e9] text-[#202C3F]'
+                      <div className={`flex gap-3 sm:gap-4 ${accountType === 'business' ? 'items-center' : 'flex-col sm:flex-row sm:items-center'}`}>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-baseline gap-2.5">
+                            <h2 className="text-base sm:text-lg font-medium text-[#202C3F] truncate">
+                              {p.displayName || 'Untitled Profile'}
+                            </h2>
+                            {accountType === 'business' && (
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                                  p.businessProfileType === 'company'
+                                    ? 'bg-[#202C3F] text-white'
+                                    : 'bg-[#e7e8e9] text-[#202C3F]'
+                                }`}
+                              >
+                                {p.businessProfileType === 'company' ? 'Company' : 'Person'}
+                              </span>
+                            )}
+                            <span className="break-all font-mono text-xs text-[#3B475B]">/{p.slug}</span>
+                            <StatusDot
+                              tone={isPublished ? 'green' : 'muted'}
+                              label={isPublished ? 'Published' : 'Draft'}
+                            />
+                          </div>
+                          <p
+                            className={`text-sm mt-0.5 truncate ${p.headline ? 'text-[#3B475B]' : 'text-[#858384] italic'
                               }`}
-                            >
-                              {p.businessProfileType === 'company' ? 'Company' : 'Person'}
-                            </span>
-                          )}
-                          <span className="text-xs font-mono text-[#3B475B]">/{p.slug}</span>
+                          >
+                            {p.headline || 'Add a headline'}
+                          </p>
                         </div>
-                        <p
-                          className={`text-sm mt-0.5 truncate ${p.headline ? 'text-[#3B475B]' : 'text-[#858384] italic'
-                            }`}
-                        >
-                          {p.headline || 'Add a headline'}
-                        </p>
-                        {isPublished && STANDARD_TEMPLATES.some(t => t.id === p.templateId) && <ProfileMetrics id={p.id} />}
-                        <div className="sm:hidden mt-2.5">
-                          <StatusDot
-                            tone={isPublished ? 'green' : 'muted'}
-                            label={isPublished ? 'Published' : 'Draft'}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="hidden sm:flex items-center justify-center w-36 shrink-0">
-                        <StatusDot
-                          tone={isPublished ? 'green' : 'muted'}
-                          label={isPublished ? 'Published' : 'Draft'}
-                        />
-                      </div>
 
                         {/* Mobile overflow menu for business rows (<= 768px) */}
                         {accountType === 'business' && (
@@ -504,7 +495,7 @@ export function DashboardPage() {
                                     onClick={() => setMobileMenuId(null)}
                                     className="flex items-center px-3.5 min-h-[44px] text-[#0B0B0C] hover:bg-[#f7f7f8]"
                                   >
-                                    Live card
+                                    View profile
                                   </a>
                                 )}
                                 <button
@@ -523,7 +514,7 @@ export function DashboardPage() {
                           </div>
                         )}
 
-                        <div className={`${accountType === 'business' ? 'hidden sm:flex' : 'flex'} items-center gap-3 shrink-0`}>
+                        <div className={`${accountType === 'business' ? 'hidden sm:flex' : 'flex'} flex-wrap items-center gap-2 sm:shrink-0 sm:gap-3`}>
                           {!isPublished && (
                             <button
                               type="button"
@@ -597,13 +588,18 @@ export function DashboardPage() {
                               rel="noreferrer"
                               className="inline-flex items-center gap-1 min-h-[44px] px-2 text-sm font-medium text-[#202C3F] hover:opacity-70 transition-opacity"
                             >
-                              <span>Live card</span>
-                              <span className="font-editorial-inline italic text-base">&#8599;</span>
+                              <span>View profile</span>
+                              <span aria-hidden="true" className="font-editorial-inline italic text-base">&#8599;</span>
                             </a>
                           )}
                         </div>
                       </div>
-                      );
+
+                      {isPublished && STANDARD_TEMPLATES.some((template) => template.id === p.templateId) && (
+                        <ProfileMetrics id={p.id} />
+                      )}
+                    </div>
+                  );
             })}
                     </div>
                   )

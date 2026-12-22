@@ -202,7 +202,7 @@ export function LandingWalletShowcase() {
                 `/studio/${selectedCard.id}?finish=${encodeURIComponent(selectedFinish)}&qty=${qty}`,
               )
             }
-            onAddToCart={() =>
+            onCheckout={() =>
               navigate(
                 `/checkout?productId=${selectedCard.id}&finish=${encodeURIComponent(selectedFinish)}&qty=${qty}`,
               )

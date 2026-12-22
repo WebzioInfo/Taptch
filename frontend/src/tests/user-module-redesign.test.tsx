@@ -118,7 +118,7 @@ describe('User Module Redesign & Status Mapping', () => {
     expect(text).toContain('/aarav');
     expect(text).toContain('Published');
     expect(text).toContain('Draft');
-    expect(text).toContain('Live card');
+    expect(text).toContain('View profile');
   });
 
   it('shows the assigned business profile and hides the suspended card URL', async () => {

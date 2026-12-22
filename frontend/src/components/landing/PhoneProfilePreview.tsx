@@ -221,32 +221,13 @@ export function PhoneProfilePreview() {
             />
           </div>
         </div>
-
-        {/* "NFC Profile Opened" chip overlapping lower-left bezel edge outside the screen */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-10 -left-12 z-30 hidden items-center gap-3 rounded-[12px] border border-[#A4AFC2]/30 bg-[#202C3F] px-3.5 py-2.5 text-[#F3F4F6] shadow-[0_12px_28px_rgba(32,44,63,0.22)] md:flex"
-        >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-[#F3F4F6]/10">
-            <Wifi className="h-4 w-4 rotate-90 text-[#A4AFC2]" />
-          </div>
-          <div>
-            <p className="text-[12px] font-semibold leading-tight text-[#F3F4F6]">
-              NFC Profile Opened
-            </p>
-            <p className="font-mono text-[11px] text-[#A4AFC2]">
-              taptch.com{PHONE_PREVIEW_PROFILE_PATH}
-            </p>
-          </div>
-        </div>
       </div>
 
       {/* Unobtrusive scroll hint beneath phone */}
       <div
         aria-hidden="true"
-        className={`mt-3 inline-flex items-center gap-1 font-mono text-[11px] text-[#202C3F]/60 transition-opacity duration-300 motion-reduce:transition-none ${
-          hasScrolledInside ? 'opacity-0' : 'opacity-100'
-        }`}
+        className={`mt-3 inline-flex items-center gap-1 font-mono text-[11px] text-[#202C3F]/60 transition-opacity duration-300 motion-reduce:transition-none ${hasScrolledInside ? 'opacity-0' : 'opacity-100'
+          }`}
       >
         <span>Scroll</span>
         <ChevronDown className="h-3 w-3" />

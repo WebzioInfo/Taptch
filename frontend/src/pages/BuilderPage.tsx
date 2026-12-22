@@ -1,6 +1,8 @@
 import { SignatureFields, type SignatureData } from '../components/builder/SignatureFields';
 import '../styles/customer-entry.css';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import * as PreviewDialog from '@radix-ui/react-dialog';
+import { DialogOverlay } from '../components/ui/dialog';
 import QRCode from 'qrcode';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -76,12 +78,21 @@ export function BuilderPage() {
 
   // Active editor tab (start on Step 1 — Theme & Style)
   const [activeTab, setActiveTab] = useState<'theme' | 'identity' | 'contact' | 'socials' | 'visibility' | 'businesses' | 'catalogue'>('theme');
+  const mobileStepRef = useRef<HTMLElement>(null);
+  const previousStepRef = useRef(activeTab);
+  useEffect(() => {
+    if (previousStepRef.current === activeTab) return;
+    previousStepRef.current = activeTab;
+    const step = mobileStepRef.current;
+    if (!step?.getClientRects().length) return;
+    step.focus({ preventScroll: true });
+    step.scrollIntoView?.({ block: 'start' });
+  }, [activeTab]);
   // Mobile preview toggle (when on mobile screen, toggle between form and phone view)
   const [mobileView, setMobileView] = useState<'editor' | 'preview'>('editor');
   // Live Web Look Modal for Instant Mobile Preview
   const [isLookModalOpen, setIsLookModalOpen] = useState(false);
   // Mobile Step Switcher Dropdown
-  const [isMobileStepSwitcherOpen, setIsMobileStepSwitcherOpen] = useState(false);
 
   // Account type auto-resolution
   const userAccountType = (session?.user?.accountType || 'personal') as 'personal' | 'business';
@@ -113,7 +124,6 @@ export function BuilderPage() {
   const [showIntroOverlay, setShowIntroOverlay] = useState(true);
   const [showVentures, setShowVentures] = useState(true);
   const [showEducation, setShowEducation] = useState(true);
-  const [showUpi, setShowUpi] = useState(true);
   const [signature, setSignature] = useState<SignatureData>({});
   const [showFooterSlate, setShowFooterSlate] = useState(true);
   const [themeColors, setThemeColors] = useState<Record<string, string>>(() =>
@@ -374,9 +384,6 @@ export function BuilderPage() {
       if (profile.customFields?.showEducation !== undefined) {
         setShowEducation(profile.customFields.showEducation !== false);
       }
-      if (profile.customFields?.showUpi !== undefined) {
-        setShowUpi(profile.customFields.showUpi !== false);
-      }
       if (profile.customFields?.showFooterSlate !== undefined) {
         setShowFooterSlate(profile.customFields.showFooterSlate !== false);
       }
@@ -586,7 +593,6 @@ export function BuilderPage() {
           showIntroOverlay,
           showVentures,
           showEducation,
-          showUpi,
           showFooterSlate,
           ...(isCompanyMode
             ? {
@@ -719,7 +725,7 @@ export function BuilderPage() {
           const [field, message] = first;
           notice.message = field + ' · ' + message;
           if (['slug','displayName','assignedTeamMemberId','designation'].includes(field)) setActiveTab('identity');
-          if (['directPhone','workEmail','website','phone','email'].includes(field)) setActiveTab('contact');
+          if (['directPhone','workEmail','website','phone','email'].includes(field)) setActiveTab(profileType === 'business' ? 'contact' : 'identity');
           if (field === 'visibility' && profileType === 'business') setActiveTab('visibility');
         }
         showNotification(notice);
@@ -811,7 +817,6 @@ export function BuilderPage() {
       showIntroOverlay,
       showVentures,
       showEducation,
-      showUpi,
       showFooterSlate,
       skipIntro: true,
     },
@@ -898,7 +903,6 @@ const livePreviewData: any =
           upiId,
           upiPayeeName,
           upiQrDataUrl,
-          showUpi,
           templateId,
           themeConfig: themeColors,
           visibility,
@@ -1030,7 +1034,7 @@ if (isLoading) {
     <div
       data-theme="light"
       data-studio="true"
-      className="min-h-screen bg-[#F3F4F6] text-[#202C3F] font-['Geist',sans-serif] flex flex-col"
+      className="min-h-dvh bg-[#F3F4F6] text-[#202C3F] font-['Geist',sans-serif] flex flex-col"
     >
       <header className="sticky top-0 z-40 h-14 lg:h-16 bg-[#F3F4F6]/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
         <div className="h-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-12 flex items-center justify-between gap-4">
@@ -1139,9 +1143,6 @@ const missingCompanyName =
   profileType === 'business' && !companyLoading && !companyData?.company?.name?.trim();
 
 const currentStepIndex = Math.max(0, tabList.findIndex((t) => t.id === activeTab));
-const activeTabObj = tabList[currentStepIndex] ?? tabList[0];
-const activeTabShort = activeTabObj?.shortLabel ?? 'Edit';
-const progressPercent = Math.round(((currentStepIndex + 1) / tabList.length) * 100);
 const prevTab = currentStepIndex > 0 ? tabList[currentStepIndex - 1] : null;
 const nextTab = currentStepIndex < tabList.length - 1 ? tabList[currentStepIndex + 1] : null;
 
@@ -1169,6 +1170,7 @@ const filteredTemplates = availableTemplates.filter((tpl: any) => {
 const hasValidationErrors = Boolean(fieldErrors.displayName || fieldErrors.slug);
 
 return (
+  <PreviewDialog.Root open={isLookModalOpen} onOpenChange={setIsLookModalOpen}>
   <div
     data-theme="light"
     data-studio="true"
@@ -1194,14 +1196,14 @@ return (
           <div className="min-w-0">
             <div className="flex items-baseline gap-2 min-w-0">
               <h1 className="text-[15px] sm:text-base font-semibold tracking-[-0.01em] text-[#202C3F] truncate">
-                {displayName || 'New Profile Studio'}
+                {displayName || 'Create profile'}
               </h1>
               {slug && (
                 <a
                   href={`/${slug}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-0.5 text-xs text-[#4B4B4B] hover:text-[#202C3F] font-mono shrink-0 transition-colors"
+                  className="hidden sm:inline-flex items-center gap-0.5 text-xs text-[#4B4B4B] hover:text-[#202C3F] font-mono shrink-0 transition-colors"
                 >
                   <span>/{slug}</span>
                   <ExternalLink className="w-3 h-3 hidden sm:inline" />
@@ -1216,7 +1218,7 @@ return (
 
         {/* Right Header: Autosave status + Desktop Save Draft / Publish */}
         <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-          <div className="flex items-center">
+          <div className="hidden items-center sm:flex" role="status">
             {isAutosaving ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F3F4F6] text-xs font-medium text-[#4B4B4B]">
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[#202C3F]" />
@@ -1236,6 +1238,22 @@ return (
                 <span>{saveStatusText}</span>
               </span>
             )}
+          </div>
+
+          <div className="flex items-center gap-1.5 lg:hidden">
+            <PreviewDialog.Trigger asChild>
+              <button type="button" className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-xs font-medium hover:bg-[#E5E7EB]">
+                <Eye aria-hidden="true" className="h-4 w-4" /> Preview
+              </button>
+            </PreviewDialog.Trigger>
+            <button
+              type="button"
+              onClick={() => handleSaveAction('draft')}
+              disabled={isBusy}
+              className="min-h-11 rounded-full bg-white px-2.5 text-xs font-medium hover:bg-[#E5E7EB] disabled:opacity-50"
+            >
+              {isSavingDraft ? 'Saving…' : 'Save draft'}
+            </button>
           </div>
 
           {/* Desktop Actions (>= lg) */}
@@ -1308,7 +1326,7 @@ return (
     )}
 
     {/* Main Studio Content */}
-    <main className="w-full flex-1">
+    <main className="w-full flex-1 pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-0">
       <div className="max-w-[1440px] mx-auto w-full px-4 sm:px-6 lg:px-12 xl:px-20 py-4 lg:py-6">
         {/* Context Line */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 lg:pb-5">
@@ -1362,83 +1380,26 @@ return (
           </div>
         )}
 
-        {/* Mobile Stepper & Expandable Step Switcher (< lg) */}
-        <div className="lg:hidden pb-5 relative">
-          <div className="flex items-center justify-between gap-2 mb-1.5">
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={() => setIsMobileStepSwitcherOpen((prev) => !prev)}
-              aria-expanded={isMobileStepSwitcherOpen}
-              className="inline-flex items-center gap-2 min-h-[44px] pr-2 text-left text-xs font-medium uppercase tracking-[0.04em] text-[#202C3F] disabled:opacity-50 cursor-pointer"
-            >
-              <span>
-                Step {currentStepIndex + 1} of {tabList.length} · {activeTabShort}
-              </span>
-              <ChevronDown
-                className={`w-4 h-4 text-[#4B4B4B] transition-transform duration-200 ${isMobileStepSwitcherOpen ? 'rotate-180' : ''
-                  }`}
-              />
-            </button>
-            <span className="text-xs font-medium text-[#4B4B4B]">{progressPercent}%</span>
-          </div>
-
-          {/* Segmented Progress Line */}
-          <div
-            className="grid gap-1.5 w-full"
-            style={{ gridTemplateColumns: `repeat(${tabList.length}, minmax(0, 1fr))` }}
+        <nav
+          ref={mobileStepRef}
+          tabIndex={-1}
+          aria-label="Profile creation steps"
+          className="mb-4 scroll-mt-[calc(4rem+env(safe-area-inset-top))] rounded-2xl border border-[#DCE2EA] bg-white p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#202C3F] lg:hidden"
+        >
+          <label htmlFor="mobile-profile-step" className="mb-1.5 block text-xs font-medium text-[#3B475B]">
+            Step {currentStepIndex + 1} of {tabList.length}
+          </label>
+          <select
+            id="mobile-profile-step"
+            aria-label="Jump to profile step"
+            value={activeTab}
+            disabled={isBusy}
+            onChange={(event) => setActiveTab(event.target.value as typeof activeTab)}
+            className="min-h-11 w-full rounded-xl border border-[#DCE2EA] bg-[#F3F4F6] px-3 text-base font-medium text-[#202C3F] disabled:opacity-50"
           >
-            {tabList.map((tab, idx) => {
-              const isFilled = idx <= currentStepIndex;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  disabled={isBusy}
-                  aria-label={tab.label}
-                  onClick={() => {
-                    setActiveTab(tab.id as any);
-                    setIsMobileStepSwitcherOpen(false);
-                  }}
-                  className="py-2 flex items-center focus:outline-none cursor-pointer disabled:opacity-50"
-                >
-                  <span
-                    className={`w-full h-1.5 rounded-full transition-colors ${isFilled ? 'bg-[#202C3F]' : 'bg-[#DCE2EA]'
-                      }`}
-                  />
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Mobile Step Switcher Dropdown */}
-          {isMobileStepSwitcherOpen && (
-            <div className="mt-2 p-2 rounded-2xl bg-[#ffffff] shadow-xl flex flex-col gap-1 z-30 relative">
-              {tabList.map((tab, idx) => {
-                const isCurrent = idx === currentStepIndex;
-                const isCompleted = idx < currentStepIndex;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => {
-                      setActiveTab(tab.id as any);
-                      setIsMobileStepSwitcherOpen(false);
-                    }}
-                    className={`w-full min-h-[44px] px-4 py-2.5 rounded-xl flex items-center justify-between text-left text-[15px] transition-colors cursor-pointer ${isCurrent
-                      ? 'bg-[#202C3F] text-[#ffffff] font-medium'
-                      : 'text-[#202C3F] hover:bg-[#F3F4F6]'
-                      }`}
-                  >
-                    <span>{tab.label}</span>
-                    {isCompleted && <Check className="w-4 h-4 shrink-0" />}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+            {tabList.map(({ id, shortLabel }) => <option key={id} value={id}>{shortLabel}</option>)}
+          </select>
+        </nav>
 
         {/* Desktop Segmented Stepper (>= lg) */}
         <nav aria-label="Studio Progress" className="hidden lg:block pb-6">
@@ -1483,9 +1444,9 @@ return (
         {/* Main Two-Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* Left Column: Form & Controls */}
-          <div className="lg:col-span-7 max-w-[680px] w-full flex flex-col gap-4 pb-10 lg:pb-6">
+          <div className="min-w-0 lg:col-span-7 max-w-[680px] w-full flex flex-col gap-4 pb-4 lg:pb-6 [&_input:not([type=checkbox]):not([type=radio])]:max-lg:text-base [&_textarea]:max-lg:text-base">
             {/* Step Top Navigation (Back / Next) */}
-            <div className="flex items-center justify-end gap-2">
+            <div className="hidden items-center justify-end gap-2 lg:flex">
               {prevTab && (
                 <button
                   type="button"
@@ -1523,21 +1484,38 @@ return (
               </div>
             )}
 
-            {activeTab === 'theme' && STANDARD_TEMPLATES.some(t => t.id === templateId) && (
-              <SignatureFields value={signature} change={setSignature} />
-            )}
             {/* STEP 1: THEME & STYLE */}
             {activeTab === 'theme' && (
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
                   <h2 className="text-[22px] sm:text-[28px] leading-tight font-semibold tracking-[-0.02em] text-[#202C3F]">
-                    Step 1 — Select Visual Identity Template
+                    Choose a template
                   </h2>
 
                 </div>
 
+                <details className="rounded-xl border border-slate-200 bg-white p-4">
+                  <summary className="cursor-pointer font-medium">Customise template colours</summary>
+                  <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {Object.entries({
+                      background: 'Page', cardBackground: 'Cards', text: 'Body text', heading: 'Headings',
+                      primary: 'Brand', secondary: 'Secondary brand', accent: 'Accent', border: 'Borders',
+                      buttonBackground: 'Buttons', buttonText: 'Button text',
+                    }).map(([key, label]) => (
+                      <label key={key} className="flex min-h-11 items-center gap-2 text-sm">
+                        <input type="color" className="h-9 w-10 cursor-pointer"
+                          value={/^#[0-9a-f]{6}$/i.test(themeColors[key]) ? themeColors[key] : /^#[0-9a-f]{8}$/i.test(themeColors[key]) ? themeColors[key].slice(0, 7) : '#808080'}
+                          onChange={event => { const colour = event.currentTarget.value; setThemeColors(previous => ({ ...previous, [key]: colour, paletteMode: 'custom' })); }} />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                  <button type="button" className="mt-3 min-h-11 underline" onClick={() => setThemeColors(getTemplateDefaultThemeConfig(templateId))}>
+                    Restore template colours
+                  </button>
+                </details>
                 {/* Compact Colour-Combo Swatch Picker: 3 in a row on desktop, horizontal scroll with peek on mobile */}
-                <div className="flex sm:grid sm:grid-cols-3 gap-3 overflow-x-auto sm:overflow-visible snap-x snap-mandatory py-1 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-none">
+                <div className="grid grid-cols-2 gap-3 py-1 sm:grid-cols-3">
                   {filteredTemplates.map((tpl: any) => {
                     const canonical = canonicalTemplateId(tpl.id);
                     const isSelected =
@@ -1559,8 +1537,9 @@ return (
                       <button
                         key={tpl.id}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => handleSelectTheme(tpl.id)}
-                        className={`relative group text-left flex flex-col p-2.5 rounded-xl w-[240px] shrink-0 sm:w-auto sm:shrink snap-start transition-all duration-150 focus:outline-none cursor-pointer ${isSelected
+                        className={`relative group text-left flex flex-col min-w-0 rounded-xl p-1.5 transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 cursor-pointer sm:p-2.5 ${isSelected
                           ? 'ring-2 ring-[#202C3F] bg-[#ffffff]'
                           : 'bg-[#F3F4F6] hover:ring-1 hover:ring-[#64748B]'
                           }`}
@@ -1573,19 +1552,19 @@ return (
 
                         {tpl.id === 'corporate-blue' ? (
                           <div
-                            className="w-full h-[140px] bg-white rounded-xl border border-[#DCE5F2] p-3.5 flex flex-col justify-between"
+                            className="w-full h-[116px] sm:h-[140px] bg-white rounded-xl border border-[#DCE5F2] p-2 sm:p-3.5 flex flex-col justify-between"
                             style={{ fontFamily: "'Source Sans 3', sans-serif" }}
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex items-center gap-1.5">
                                 <div
-                                  className="w-10 h-10 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center text-[16px] font-bold text-[#0F172A]"
+                                  className="w-7 h-7 sm:h-10 sm:w-10 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center text-[16px] font-bold text-[#0F172A]"
                                   style={{ fontFamily: "'Outfit', sans-serif" }}
                                 >
                                   Aa
                                 </div>
                                 <div
-                                  className="w-10 h-10 rounded-lg bg-[#1D4ED8] flex items-center justify-center text-[15px] font-bold text-white"
+                                  className="w-7 h-7 sm:h-10 sm:w-10 rounded-lg bg-[#1D4ED8] flex items-center justify-center text-[15px] font-bold text-white"
                                   style={{ fontFamily: "'Outfit', sans-serif" }}
                                 >
                                   Aa
@@ -1609,7 +1588,7 @@ return (
                           </div>
                         ) : tpl.id === 'terracotta-craft' ? (
                           <div
-                            className="w-full h-[140px] bg-[#FAF3EA] rounded-xl border border-[#E5D7C5] p-3.5 flex flex-col justify-between"
+                            className="w-full h-[116px] sm:h-[140px] bg-[#FAF3EA] rounded-xl border border-[#E5D7C5] p-2 sm:p-3.5 flex flex-col justify-between"
                             style={{ fontFamily: "'DM Sans', sans-serif" }}
                           >
                             <div className="flex items-start justify-between gap-2">
@@ -1642,19 +1621,19 @@ return (
                           </div>
                         ) : tpl.id === 'obsidian-split' ? (
                           <div
-                            className="w-full h-[140px] bg-[#09090B] rounded-xl border border-[#27272A] p-3.5 flex flex-col justify-between"
+                            className="w-full h-[116px] sm:h-[140px] bg-[#09090B] rounded-xl border border-[#27272A] p-2 sm:p-3.5 flex flex-col justify-between"
                             style={{ fontFamily: "'Work Sans', sans-serif" }}
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex items-center gap-1.5">
                                 <div
-                                  className="w-10 h-10 rounded-lg bg-[#18181B] border border-[#27272A] flex items-center justify-center text-[15px] font-extrabold text-[#FAFAFA]"
+                                  className="w-7 h-7 sm:h-10 sm:w-10 rounded-lg bg-[#18181B] border border-[#27272A] flex items-center justify-center text-[15px] font-extrabold text-[#FAFAFA]"
                                   style={{ fontFamily: "'Syne', sans-serif" }}
                                 >
                                   Aa
                                 </div>
                                 <div
-                                  className="w-10 h-10 rounded-lg bg-[#A3E635] flex items-center justify-center text-[15px] font-extrabold text-[#09090B]"
+                                  className="w-7 h-7 sm:h-10 sm:w-10 rounded-lg bg-[#A3E635] flex items-center justify-center text-[15px] font-extrabold text-[#09090B]"
                                   style={{ fontFamily: "'Syne', sans-serif" }}
                                 >
                                   Aa
@@ -1678,7 +1657,7 @@ return (
                           </div>
                         ) : (
                           <div
-                            className="w-full h-[140px] rounded-xl border p-3.5 flex flex-col justify-between transition-colors"
+                            className="w-full h-[116px] sm:h-[140px] rounded-xl border p-2 sm:p-3.5 flex flex-col justify-between transition-colors"
                             style={{
                               backgroundColor: bgColor || '#FFFFFF',
                               borderColor: accentColor ? `${accentColor}33` : '#E5E7EB',
@@ -1687,7 +1666,7 @@ return (
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex items-center gap-1.5">
                                 <div
-                                  className="w-10 h-10 rounded-lg border flex items-center justify-center text-[15px] font-bold"
+                                  className="w-7 h-7 sm:h-10 sm:w-10 rounded-lg border flex items-center justify-center text-[15px] font-bold"
                                   style={{
                                     backgroundColor: surfaceColor || '#F3F4F6',
                                     borderColor: textColor ? `${textColor}20` : '#E5E7EB',
@@ -1779,12 +1758,6 @@ return (
                           },
                         ]
                         : []),
-                      {
-                        label: 'UPI Payment Card',
-                        desc: 'Instant QR and handle for seamless settlements',
-                        checked: showUpi,
-                        setter: setShowUpi,
-                      },
                       ...(profileType === 'personal'
                         ? [
                           {
@@ -2278,7 +2251,6 @@ return (
                           (locationOverride || companyData?.company?.addressLine1)?.trim(),
                         );
                         const hasGst = Boolean(companyData?.company?.gstNumber?.trim());
-                        const hasUpi = Boolean(upiId.trim());
 
                         const toggleHiddenId = (
                           listKey: 'hiddenContactIds' | 'hiddenPersonIds' | 'hiddenBranchIds' | 'hiddenVentureIds',
@@ -2430,14 +2402,6 @@ return (
                                   ? `${configuredHoursCount} day${configuredHoursCount === 1 ? '' : 's'} configured`
                                   : 'No data added yet',
                               addLink: { to: '/dashboard/company', label: 'Edit company' },
-                            },
-                            {
-                              key: 'showUpi',
-                              label: 'UPI Payment',
-                              hasData: hasUpi,
-                              checked: showUpi,
-                              onToggle: () => setShowUpi((prev) => !prev),
-                              desc: hasUpi ? `UPI ID: ${upiId}` : 'No data added yet',
                             },
                             {
                               key: 'showGst',
@@ -2792,6 +2756,8 @@ return (
                     />
                   </div>
                 </div>
+
+                <p className="text-xs text-[#4B4B4B]">Your UPI QR appears on the public profile when you add a valid UPI ID.</p>
 
                 {upiQrError && (
                   <p className="text-xs text-[#ba1a1a] flex items-center gap-1.5">
@@ -3350,6 +3316,7 @@ return (
           </div>
         )}
 
+        {activeTab === 'socials' && <SignatureFields value={signature} change={setSignature} />}
       </div>
 
       {/* Right Column: Sticky Live Smartphone Preview (Desktop >= lg) */}
@@ -3363,125 +3330,60 @@ return (
           </div >
       </main >
 
-  {/* Mobile Fixed Bottom Action Bar (< lg) */ }
-  < div className = "lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#F3F4F6]/90 backdrop-blur-xl px-4 py-3 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.06)]" >
-    <div className="flex items-center gap-2 max-w-lg mx-auto">
-      <button
-        type="button"
-        onClick={() => setIsLookModalOpen(true)}
-        className="min-h-[44px] px-3.5 rounded-full bg-[#E5E7EB] hover:bg-[#DCE2EA] text-[#202C3F] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors shrink-0 cursor-pointer"
-      >
-        <Eye className="w-4 h-4" />
-        <span>Preview</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => handleSaveAction('draft')}
-        disabled={isBusy}
-        className="flex-1 min-h-[44px] px-3.5 rounded-full bg-[#e7e8e9] hover:bg-[#DCE2EA] text-[#202C3F] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-      >
-        {isSavingDraft ? (
-          <>
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            <span>Saving...</span>
-          </>
-        ) : (
-          <span>Save Draft</span>
-        )}
-      </button>
-
-      <button
-        type="button"
-        onClick={() => handleSaveAction('publish')}
-        disabled={isBusy || missingCompanyName}
-        title={missingCompanyName ? 'Complete your company profile first' : undefined}
-        className="flex-1 min-h-[44px] px-4 rounded-full bg-[#202C3F] hover:bg-[#151E2C] text-[#ffffff] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-      >
-        {isPublishing ? (
-          <>
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            <span>Publishing...</span>
-          </>
-        ) : (
-          <span>Publish</span>
-        )}
-      </button>
-    </div>
-      </div >
-
-  {/* Mobile Full-Height Preview Bottom Sheet */ }
-{
-  isLookModalOpen && (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div
-        className="absolute inset-0"
-        onClick={() => setIsLookModalOpen(false)}
-      />
-
-      <div className="relative z-10 w-full sm:max-w-md h-[94dvh] sm:h-[85vh] bg-[#ffffff] text-[#202C3F] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden">
-        <div className="w-full flex justify-center pt-3 pb-1 shrink-0 bg-[#F3F4F6]">
-          <div className="w-10 h-1 rounded-full bg-[#CBD5E1]" />
-        </div>
-
-        <div className="px-5 py-3 bg-[#F3F4F6] border-b border-[#DCE2EA] flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-2 h-2 rounded-full bg-[#202C3F] shrink-0" />
-            <span className="text-xs font-medium uppercase tracking-[0.04em] text-[#202C3F]">
-              Live Smartphone Preview
-            </span>
-            <span className="text-xs text-[#4B4B4B] font-mono truncate">
-              /{slug || 'preview'}
-            </span>
-          </div>
-
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#DCE2EA] bg-white px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:hidden">
+      <div className="mx-auto flex max-w-lg items-center gap-2">
+        {prevTab && (
           <button
             type="button"
-            onClick={() => setIsLookModalOpen(false)}
-            className="w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-[#4B4B4B] hover:bg-[#e7e8e9] hover:text-[#202C3F] transition-colors cursor-pointer"
-            title="Close Preview"
-            aria-label="Close Preview"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <div className="flex-1 overflow-y-auto bg-black scrollbar-none">
-          <ProfileRenderer key={templateId} profile={livePreviewData} />
-        </div>
-
-        <div className="p-3.5 bg-[#F3F4F6] border-t border-[#DCE2EA] flex items-center justify-between gap-2.5 shrink-0 pb-safe">
-          <button
-            type="button"
-            onClick={() => setIsLookModalOpen(false)}
-            className="flex-1 min-h-[44px] px-4 rounded-full bg-[#e7e8e9] hover:bg-[#DCE2EA] text-[#202C3F] text-xs font-medium transition-colors text-center cursor-pointer"
-          >
-            Back to Editing
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setIsLookModalOpen(false);
-              handleSaveAction('publish');
-            }}
             disabled={isBusy}
-            className="flex-1 min-h-[44px] px-5 rounded-full bg-[#202C3F] hover:bg-[#151E2C] text-[#ffffff] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+            onClick={() => setActiveTab(prevTab.id as typeof activeTab)}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#DCE2EA] px-4 text-sm font-medium disabled:opacity-50"
           >
-            {isPublishing ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Publishing...</span>
-              </>
-            ) : (
-              <span>Publish</span>
-            )}
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" /> Back
           </button>
-        </div>
+        )}
+        <button
+          type="button"
+          aria-label={nextTab ? 'Continue to ' + nextTab.shortLabel : undefined}
+          disabled={isBusy || (!nextTab && missingCompanyName)}
+          onClick={() => {
+            if (nextTab) setActiveTab(nextTab.id as typeof activeTab);
+            else handleSaveAction('publish');
+          }}
+          className="min-h-11 flex-1 rounded-full bg-[#202C3F] px-4 text-sm font-medium text-white hover:bg-[#151E2C] disabled:opacity-50"
+        >
+          {nextTab ? 'Continue' : isPublishing ? 'Publishing…' : 'Publish profile'}
+        </button>
       </div>
     </div>
-  )
-}
-    </div >
-  );
+
+    <PreviewDialog.Portal>
+      <DialogOverlay className="bg-black/60" />
+      <PreviewDialog.Content
+        aria-describedby={undefined}
+        className="fixed inset-x-0 bottom-0 z-50 mx-auto flex h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white text-[#202C3F] shadow-2xl sm:bottom-auto sm:top-1/2 sm:h-[85dvh] sm:-translate-y-1/2 sm:rounded-3xl"
+      >
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#DCE2EA] bg-[#F3F4F6] px-4 py-2">
+          <PreviewDialog.Title className="text-sm font-semibold">Profile preview</PreviewDialog.Title>
+          <PreviewDialog.Close asChild>
+            <button type="button" aria-label="Close preview" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#E5E7EB]">
+              <X aria-hidden="true" className="h-5 w-5" />
+            </button>
+          </PreviewDialog.Close>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <ProfileRenderer key={templateId} profile={livePreviewData} />
+        </div>
+        <div className="shrink-0 border-t border-[#DCE2EA] bg-white px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+          <PreviewDialog.Close asChild>
+            <button type="button" className="min-h-11 w-full rounded-full bg-[#202C3F] px-4 text-sm font-medium text-white">
+              Back to editing
+            </button>
+          </PreviewDialog.Close>
+        </div>
+      </PreviewDialog.Content>
+    </PreviewDialog.Portal>
+  </div>
+  </PreviewDialog.Root>
+);
 }

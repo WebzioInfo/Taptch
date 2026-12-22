@@ -12,7 +12,7 @@ export function resolveMediaUrl(raw?: string | null): string | undefined {
     return trimmed;
   }
   // Bundled gallery and product artwork lives on the frontend origin.
-  if (/^\/(images|assets|products)\//.test(trimmed)) return trimmed;
+  if (/^\/(images|assets|products)\//.test(trimmed) || trimmed === '/avatar.svg') return trimmed;
   if (trimmed.startsWith('/') && env.apiUrl) {
     return `${env.apiUrl}${trimmed}`;
   }

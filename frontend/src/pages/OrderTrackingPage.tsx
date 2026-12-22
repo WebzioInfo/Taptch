@@ -808,7 +808,7 @@ export function OrderTrackingPage() {
               to="/dashboard/my-nfc-cards"
               className="min-h-[40px] px-5 rounded-full bg-[#E5E7EB] hover:bg-[#DCE2EA] text-xs font-medium text-[#202C3F] inline-flex items-center"
             >
-              {order.profile ? 'Manage card' : 'Attach profile'}
+              Go to My NFC Cards
             </Link>
           </div>
 

@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useUpiQrDataUrl } from './layouts/template-helpers';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   buildIsolatedPreviewSrcDoc,
   type CompiledTemplatePackage,
@@ -12,9 +13,7 @@ interface CustomHtmlTemplateRendererProps {
 }
 
 /**
- * Renders a compiled HTML+CSS profile template using the exact same isolated
- * iframe srcDoc pipeline as Admin Template Preview so typography, CSS rules,
- * media queries, and placeholders render identically everywhere.
+ * Renders a compiled profile in an isolated iframe using the admin preview pipeline.
  */
 export function CustomHtmlTemplateRenderer({
   compiledPackage,
@@ -23,45 +22,19 @@ export function CustomHtmlTemplateRenderer({
 }: CustomHtmlTemplateRendererProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [frameHeight, setFrameHeight] = useState<number>(720);
-  const [upiQrDataUrl, setUpiQrDataUrl] = useState<string | null>(null);
 
   const isSampleUpi = Boolean((profile.customFields as { isSampleUpi?: boolean } | null)?.isSampleUpi);
   const upiId =
-    profile.customFields?.showUpi === false ? '' : (profile.customFields?.upiId || '').trim();
+    (profile.customFields?.upiId || '').trim();
   const upiPayeeName =
     (profile.customFields?.upiPayeeName || '').trim() || profile.displayName || 'Payee';
 
-  useEffect(() => {
-    if (!upiId || isSampleUpi) {
-      setUpiQrDataUrl(null);
-      return;
-    }
-    let cancelled = false;
-    const uri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(upiPayeeName)}&cu=INR`;
-    import('qrcode')
-      .then((QRCode) =>
-        QRCode.toDataURL(uri, {
-          width: 240,
-          margin: 1,
-          color: { dark: '#111111', light: '#FFFFFF' },
-        }),
-      )
-      .then((url) => {
-        if (!cancelled) setUpiQrDataUrl(url);
-      })
-      .catch(() => {
-        if (!cancelled) setUpiQrDataUrl(null);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [upiId, upiPayeeName, isSampleUpi]);
+  const upiQrDataUrl = useUpiQrDataUrl(isSampleUpi || profile.upiQrDataUrl ? '' : upiId, upiPayeeName);
 
   const enrichedProfile = useMemo(
     () => ({
       ...profile,
-      upiQrDataUrl: upiQrDataUrl || profile.upiQrDataUrl || null,
+      upiQrDataUrl: profile.upiQrDataUrl || upiQrDataUrl || null,
     }),
     [profile, upiQrDataUrl],
   );
@@ -77,6 +50,12 @@ export function CustomHtmlTemplateRenderer({
     try {
       const doc = iframe.contentDocument;
       if (!doc) return;
+      const exchangeHeading = /^(get in touch|exchange (?:contact )?details|contact exchange)[.!?]?$/i;
+      doc.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((heading) => {
+        if (!exchangeHeading.test(heading.textContent?.trim() || '')) return;
+        (heading.closest('section, [role="region"]') || heading).remove();
+      });
+      doc.querySelectorAll('form').forEach((form) => form.remove());
       const measured = Math.max(
         doc.documentElement?.scrollHeight || 0,
         doc.body?.scrollHeight || 0,

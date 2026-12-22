@@ -1,3 +1,4 @@
+import { useUpiQrDataUrl } from '../layouts/template-helpers';
 import { ProfileExtras } from '../ProfileExtras';
 'use client';
 
@@ -17,8 +18,6 @@ import {
   Clock,
   QrCode,
   FileText,
-  ChevronDown,
-  ChevronUp,
 } from 'lucide-react';
 import type { ProfileRenderData } from '../ProfileRenderer';
 import {
@@ -42,6 +41,8 @@ interface CompanyMeridianTemplateProps {
 export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProps) {
   const [failedLogo, setFailedLogo] = React.useState('');
   const d = React.useMemo(() => normalizeBusinessProfile(profile), [profile]);
+  const generatedUpiQr = useUpiQrDataUrl(d.upiQrDataUrl ? '' : d.upiId, d.upiPayeeName);
+  const upiQr = d.upiQrDataUrl || generatedUpiQr;
   const p = profile as Record<string, any>;
   const comp = (p.company || {}) as Record<string, any>;
   const vis = (p.visibility || {}) as Record<string, any>;
@@ -112,7 +113,6 @@ export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProp
     [d.businessHours],
   );
 
-  const [aboutExpanded, setAboutExpanded] = React.useState(false);
   const [savedToast, setSavedToast] = React.useState(false);
   const [copiedKey, setCopiedKey] = React.useState<string | null>(null);
 
@@ -132,10 +132,8 @@ export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProp
     }
   };
 
-  const showUpi = profile.showUpi !== false && Boolean(d.upiId);
+  const showUpi = Boolean(d.upiId);
   const metaParts = [d.industry, d.foundedYear ? `Est. ${d.foundedYear}` : ''].filter(Boolean);
-  const isAboutLong = false;
-  const visibleAbout = d.about;
   const mapsHref = d.address ? buildGoogleMapsHref(d.address) : '';
   const showDirectCoords =
     vis.showDirectCoordinates !== false && Boolean(d.address || d.phone || d.email || d.website);
@@ -158,7 +156,7 @@ export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProp
         <header className="p-5 border-b border-[var(--meridian-outline)] text-left">
           <div className="flex items-center gap-4">
           {d.logoUrl && failedLogo !== d.logoUrl ? (
-            <div className="w-16 h-16 rounded-2xl border border-[var(--meridian-outline)] ring-4 ring-[var(--meridian-surface)] shadow-sm bg-white overflow-hidden flex items-center justify-center shrink-0">
+            <div className="company-brandmark h-[72px] w-[72px] sm:h-20 sm:w-20 rounded-2xl border border-[var(--meridian-outline)] ring-4 ring-[var(--meridian-surface)] shadow-sm bg-white overflow-hidden flex items-center justify-center shrink-0">
               <img
                 src={d.logoUrl}
                 onError={() => setFailedLogo(d.logoUrl)}
@@ -167,7 +165,7 @@ export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProp
               />
             </div>
           ) : d.companyName ? (
-            <div className="w-16 h-16 rounded-full ring-4 ring-[var(--meridian-surface)] shadow-sm bg-[var(--meridian-primary)] text-[var(--meridian-on-primary)] flex items-center justify-center text-base font-semibold tracking-tight shrink-0">
+            <div className="company-brandmark h-[72px] w-[72px] sm:h-20 sm:w-20 rounded-full ring-4 ring-[var(--meridian-surface)] shadow-sm bg-[var(--meridian-primary)] text-[var(--meridian-on-primary)] flex items-center justify-center text-base font-semibold tracking-tight shrink-0">
               {getInitials(d.companyName)}
             </div>
           ) : null}
@@ -357,27 +355,8 @@ export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProp
               About
             </h2>
             <p className="text-[13px] leading-[1.6] text-[var(--meridian-ink)] whitespace-pre-line">
-              {visibleAbout}
+              {d.about}
             </p>
-            {isAboutLong && (
-              <button
-                type="button"
-                onClick={() => setAboutExpanded((prev) => !prev)}
-                className="mt-1.5 inline-flex items-center gap-1 text-[12px] font-medium text-[var(--meridian-primary)] underline underline-offset-4 cursor-pointer"
-              >
-                {aboutExpanded ? (
-                  <>
-                    <span>Read less</span>
-                    <ChevronUp className="w-3.5 h-3.5" />
-                  </>
-                ) : (
-                  <>
-                    <span>Read more</span>
-                    <ChevronDown className="w-3.5 h-3.5" />
-                  </>
-                )}
-              </button>
-            )}
           </section>
         )}
 
@@ -662,10 +641,10 @@ export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProp
               <span>UPI Payment</span>
             </h2>
             <div className="flex flex-col gap-2.5">
-              {d.upiQrDataUrl && (
+              {upiQr && (
                 <div className="flex justify-center">
                   <img
-                    src={d.upiQrDataUrl}
+                    src={upiQr}
                     alt={`UPI QR for ${d.upiId}`}
                     className="w-36 h-36 object-contain rounded-[6px] border border-[var(--meridian-outline)] bg-white p-1.5"
                   />
@@ -685,7 +664,7 @@ export function CompanyMeridianTemplate({ profile }: CompanyMeridianTemplateProp
                 </button>
               </div>
               <a
-                href={buildUpiDeepLink(d.upiId, d.companyName || 'Company')}
+                href={buildUpiDeepLink(d.upiId, d.upiPayeeName)}
                 className="w-full min-h-[40px] rounded-[6px] bg-[var(--meridian-primary)] text-[var(--meridian-on-primary)] text-[13px] font-medium flex items-center justify-center gap-2"
               >
                 <span>Pay via UPI</span>

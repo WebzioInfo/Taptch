@@ -25,7 +25,7 @@ interface CardDetailsModalProps {
   onSelectFinish: (option: FinishOption) => void;
   onChangeQty: (next: number) => void;
   onCustomize: () => void;
-  onAddToCart: () => void;
+  onCheckout: () => void;
   onClose: () => void;
 }
 
@@ -37,7 +37,7 @@ export function CardDetailsModal({
   onSelectFinish,
   onChangeQty,
   onCustomize,
-  onAddToCart,
+  onCheckout,
   onClose,
 }: CardDetailsModalProps) {
   const material = getCardMaterial(product);
@@ -191,10 +191,10 @@ export function CardDetailsModal({
           </button>
           <button
             type="button"
-            onClick={onAddToCart}
+            onClick={onCheckout}
             className="min-h-[44px] inline-flex items-center justify-center px-4 py-2.5 rounded-[8px] bg-[#FFFFFF] text-[#14171C] text-[14px] font-semibold hover:bg-[#E5E7EB] transition-colors cursor-pointer"
           >
-            Add to Cart · {formatInr(price * qty)}
+            Continue to checkout · {formatInr(price * qty)}
           </button>
         </div>
 

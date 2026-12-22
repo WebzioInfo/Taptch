@@ -750,7 +750,7 @@ export function AdminCardsPage() {
               onClick={() => setMobileFiltersOpen(false)}
               className="inline-flex h-10 items-center rounded-lg bg-[#111111] px-5 text-xs font-medium text-white"
             >
-              Apply
+              Done
             </button>
           </div>
         </div>

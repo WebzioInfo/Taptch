@@ -634,7 +634,7 @@ export function AppLayout() {
               <button
                 type="button"
                 onClick={() => navigate('/admin/roles')}
-                aria-label="Admin Help & Permissions"
+                aria-label="Roles and permissions"
                 className="w-9 h-9 rounded-full flex items-center justify-center text-[#3B475B] hover:bg-[#E5E7EB] hover:text-[#202C3F] transition-colors"
               >
                 <HelpCircle className="w-4 h-4" />

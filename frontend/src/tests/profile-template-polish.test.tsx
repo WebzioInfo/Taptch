@@ -74,8 +74,6 @@ describe('Profile Template UI Polish: WhatsApp, Social Brand Icons & Ventures', 
     const profile = makeProfile();
     const handlers = {
       onDownloadVCard: vi.fn(),
-      onOpenExchange: vi.fn(),
-      onOpenQr: vi.fn(),
       copiedUrl: false,
       onCopyLink: vi.fn(),
     };
@@ -137,8 +135,6 @@ describe('Profile Template UI Polish: WhatsApp, Social Brand Icons & Ventures', 
       <CinematicProfileTemplate
         profile={makeProfile()}
         onDownloadVCard={vi.fn()}
-        onOpenExchange={vi.fn()}
-        onOpenQr={vi.fn()}
         copiedUrl={false}
         onCopyLink={vi.fn()}
       />,
@@ -152,8 +148,6 @@ describe('Profile Template UI Polish: WhatsApp, Social Brand Icons & Ventures', 
       <CinematicProfileTemplate
         profile={makeProfile()}
         onDownloadVCard={vi.fn()}
-        onOpenExchange={vi.fn()}
-        onOpenQr={vi.fn()}
         copiedUrl={false}
         onCopyLink={vi.fn()}
       />,

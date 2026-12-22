@@ -77,7 +77,7 @@ export function SelectedCardDetails({
           className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#202C3F] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#151E2C] transition-colors cursor-pointer"
         >
           <ShoppingBag className="h-3.5 w-3.5" />
-          <span>Customize &amp; Buy Now</span>
+          <span>Customize card</span>
         </button>
       </div>
     </div>

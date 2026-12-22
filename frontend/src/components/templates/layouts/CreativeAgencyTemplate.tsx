@@ -7,11 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import {
   Download,
   Share2,
-  QrCode,
   ShieldCheck,
-  Send,
   ExternalLink,
-  ArrowRight,
   Lock,
   Palette,
   Layers,
@@ -26,13 +23,10 @@ import { SocialLinksSection } from '@/components/profile/SocialLinksSection';
 import { formatTelLink, formatWhatsAppLink } from '@/lib/contact-utils';
 import { WhatsAppIcon } from '@/lib/social-icons';
 
-import { TemplateContactForm } from '../TemplateContactForm';
 
 export function CreativeAgencyTemplate({
   profile,
   onDownloadVCard,
-  onOpenExchange,
-  onOpenQr,
   onCopyLink,
   previewPlanId,
 }: TemplateLayoutProps) {
@@ -71,17 +65,9 @@ export function CreativeAgencyTemplate({
             <div className="absolute top-4 right-4 flex gap-2">
               <button
                 type="button"
-                onClick={onOpenQr}
-                className="p-2.5 rounded-xl bg-black/50 border border-white/10 text-white hover:bg-black/70 transition-colors shadow-lg backdrop-blur-md"
-                title="View Creator QR"
-              >
-                <QrCode className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
                 onClick={onCopyLink}
                 className="p-2.5 rounded-xl bg-black/50 border border-white/10 text-white hover:bg-black/70 transition-colors shadow-lg backdrop-blur-md"
-                title="Share Creator Link"
+                title="Copy profile link"
               >
                 <Share2 className="h-4 w-4" />
               </button>
@@ -132,49 +118,42 @@ export function CreativeAgencyTemplate({
             <div className="w-full max-w-sm mt-5 space-y-2.5">
               <div className="grid grid-cols-2 gap-2.5 w-full">
                 <Button
-                  onClick={() => onOpenExchange('Project Commission / Brand Collaboration')}
-                  className="bg-purple-600 hover:bg-purple-500 text-white font-bold gap-2 text-xs h-10 px-3 shadow-lg shadow-purple-600/20"
-                >
-                  <Send className="h-4 w-4 shrink-0" />
-                  <span className="truncate">Start Project</span>
-                </Button>
-                <Button
                   variant="outline"
                   onClick={onDownloadVCard}
                   className="border-purple-500/30 bg-purple-950/40 text-purple-200 hover:bg-purple-900/50 text-xs h-10 px-3 gap-2"
                 >
                   <Download className="h-4 w-4 text-purple-400 shrink-0" />
-                  <span className="truncate">Save Profile</span>
+                  <span className="truncate">Save Contact</span>
                 </Button>
               </div>
               {(profile.phone || profile.whatsapp) && (
                 <div className="grid grid-cols-2 gap-2.5 w-full">
                   {profile.phone && formatTelLink(profile.phone) && (
-                    <a href={formatTelLink(profile.phone)!} className="w-full">
-                      <Button
-                        variant="outline"
-                        className="w-full border-purple-500/30 bg-purple-950/40 text-purple-200 hover:bg-purple-900/50 text-xs h-9 px-3 gap-1.5"
-                      >
+                    <Button asChild
+                      variant="outline"
+                      className="w-full border-purple-500/30 bg-purple-950/40 text-purple-200 hover:bg-purple-900/50 text-xs h-9 px-3 gap-1.5"
+                    >
+                      <a href={formatTelLink(profile.phone)!} className="w-full">
                         <Phone className="h-3.5 w-3.5 text-purple-400 shrink-0" />
                         <span>Call</span>
-                      </Button>
-                    </a>
+                      </a>
+                    </Button>
                   )}
                   {(profile.whatsapp || profile.phone) && formatWhatsAppLink(profile.whatsapp, profile.phone) && (
-                    <a
-                      href={formatWhatsAppLink(profile.whatsapp, profile.phone)!}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full"
+                    <Button asChild
+                      variant="outline"
+                      className="w-full border-emerald-400/40 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 text-xs h-9 px-3 gap-1.5"
                     >
-                      <Button
-                        variant="outline"
-                        className="w-full border-emerald-400/40 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 text-xs h-9 px-3 gap-1.5"
+                      <a
+                        href={formatWhatsAppLink(profile.whatsapp, profile.phone)!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full"
                       >
                         <WhatsAppIcon className="h-3.5 w-3.5 shrink-0 text-[#25D366]" aria-hidden="true" />
                         <span>WhatsApp</span>
-                      </Button>
-                    </a>
+                      </a>
+                    </Button>
                   )}
                 </div>
               )}
@@ -305,25 +284,17 @@ export function CreativeAgencyTemplate({
                   </div>
 
                   <div className="p-5 pt-0 flex items-center gap-2">
-                    <Button
-                      size="sm"
-                      onClick={() => onOpenExchange(`Project Commission: ${item.title}`)}
-                      className="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs h-9 gap-1.5"
-                    >
-                      <ArrowRight className="w-3.5 h-3.5" />
-                      <span>Commission Work</span>
-                    </Button>
                     {item.actionUrl && (
-                      <a href={item.actionUrl} target="_blank" rel="noopener noreferrer">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="border-purple-500/30 bg-purple-950/40 text-purple-200 hover:bg-purple-900 text-xs h-9 px-3"
-                          title="View Case Study"
-                        >
+                      <Button asChild
+                        variant="outline"
+                        size="sm"
+                        className="border-purple-500/30 bg-purple-950/40 text-purple-200 hover:bg-purple-900 text-xs h-9 px-3"
+                        title="View Case Study"
+                      >
+                        <a href={item.actionUrl} target="_blank" rel="noopener noreferrer">
                           <ExternalLink className="w-3.5 h-3.5" />
-                        </Button>
-                      </a>
+                        </a>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -332,21 +303,6 @@ export function CreativeAgencyTemplate({
           )}
         </div>
 
-        {/* Native Creative Commission & Project Brief Form */}
-        <TemplateContactForm
-          profileId={profile.id}
-          profileName={profile.displayName}
-          isBusiness={profile.profileType === 'business'}
-          themeStyle={{
-            accentColor: '#A855F7',
-            cardBg: 'rgba(21, 24, 51, 0.85)',
-            borderColor: 'rgba(168, 85, 247, 0.3)',
-            textColor: '#F8FAFC',
-            buttonColor: '#9333EA',
-            buttonTextColor: '#FFFFFF',
-            inputBg: 'rgba(11, 13, 27, 0.6)',
-          }}
-        />
 
         {/* Footer */}
         <footer className="w-full py-8 text-center border-t border-purple-500/20 text-xs text-purple-300/60">

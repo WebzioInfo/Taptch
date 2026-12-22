@@ -64,7 +64,7 @@
   [data-profile-layout] .tc-root main > header h1 { font-size:17px; }
 }
 @media (min-width: 640px) {
-  [data-profile-layout]:is([data-profile-layout="corporate-blue"],[data-profile-layout="terracotta-craft"],[data-profile-layout="obsidian-split"]) > :first-child > main {
+  [data-profile-layout]:is([data-profile-layout="corporate-blue"],[data-profile-layout="terracotta-craft"],[data-profile-layout="obsidian-split"]) > :not(nav) > main {
     max-width:var(--profile-width);
   }
 }
@@ -85,6 +85,13 @@
   max-height:42cqw;
   object-fit:cover;
 }
+.company-artwork:not([hidden]) + header .company-brandmark {
+  align-self:flex-start;
+  position:relative;
+  margin-top:-44px;
+  box-shadow:0 0 0 4px var(--meridian-surface, var(--ironwood-surface)), 0 8px 20px #14223926;
+}
+.ironwood-root .company-artwork:not([hidden]) + header .company-brandmark { align-self:center; }
 [data-profile-layout] .meridian-root > article {
   border-radius:clamp(0px, calc(100vw - 560px), 22px);
   box-shadow:0 12px 48px #1422390a;
@@ -115,3 +122,63 @@
   font-size:17px;
   color:var(--meridian-ink);
 }
+
+.profile-social-bar {
+  display:flex; flex-wrap:wrap; justify-content:center; gap:4px;
+  background:var(--bg-page); color:var(--color-text-main); padding:3px 12px;
+}
+.profile-social-bar a { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; }
+[data-custom-palette] > :not(nav),
+[data-custom-palette] :is(main,.page-wrapper,.card-container) { background-color:var(--bg-page) !important; color:var(--color-text-main) !important; }
+[data-custom-palette] :is(section,header,article,footer) { background-color:var(--bg-card) !important; border-color:var(--color-border) !important; }
+[data-custom-palette] :is(p,li,small,dt,dd,strong) { color:var(--color-text-main) !important; }
+[data-custom-palette] :is(h1,h2,h3,h4) { color:var(--color-text-heading) !important; }
+[data-custom-palette] a { color:var(--color-accent) !important; }
+[data-custom-palette] :is(button,[role=button],.profile-actions a,.sig-actions a) {
+  background-color:var(--color-btn-bg) !important; color:var(--color-btn-text) !important;
+  border-color:var(--color-border) !important;
+}
+[data-custom-palette] .profile-social-bar { background:linear-gradient(120deg,var(--color-primary),var(--color-secondary)); }
+[data-custom-palette] .profile-social-bar a { background:var(--bg-card); }
+[data-profile-layout] a:is([href^="https://wa.me/"],[href^="https://api.whatsapp.com/"]) {
+  display:inline-flex; align-items:center; justify-content:center; gap:.4em;
+  background:#087942 !important; color:white !important; border-radius:.65rem; padding:.45em .65em;
+}
+[data-profile-layout] a[href^="https://wa.me/"] :is(span,svg),[data-profile-layout] a[href^="https://api.whatsapp.com/"] span { color:inherit !important; }
+[data-profile-layout] a:is([href^="https://wa.me/"],[href^="https://api.whatsapp.com/"]) svg { display:none; }
+[data-profile-layout] a:is([href^="https://wa.me/"],[href^="https://api.whatsapp.com/"])::before {
+  content:""; width:1.2em; height:1.2em; flex:none; background:currentColor;
+  mask:url('/assets/whatsapp.svg') center/contain no-repeat;
+}
+
+[data-custom-palette] .ironwood-root {
+  --ironwood-primary: var(--color-primary);
+  --ironwood-on-primary: var(--color-btn-text);
+  --ironwood-secondary: var(--color-secondary);
+  --ironwood-surface: var(--bg-page);
+  --ironwood-surface-container: var(--bg-card);
+  --ironwood-surface-low: var(--bg-card);
+  --ironwood-ink: var(--color-text-main);
+  --ironwood-ink-muted: var(--color-text-muted);
+  --ironwood-outline: var(--color-border);
+  --ironwood-outline-variant: var(--color-border);
+}
+
+[data-custom-palette] .meridian-root {
+  --meridian-primary: var(--color-primary);
+  --meridian-on-primary: var(--color-btn-text);
+  --meridian-secondary: var(--color-secondary);
+  --meridian-surface: var(--bg-page);
+  --meridian-surface-container: var(--bg-card);
+  --meridian-surface-low: var(--bg-card);
+  --meridian-ink: var(--color-text-main);
+  --meridian-ink-muted: var(--color-text-muted);
+  --meridian-outline: var(--color-border);
+  --meridian-outline-variant: var(--color-border);
+}
+
+[data-custom-palette] :is(div,li,aside)[class*="bg-"]:not([class*="absolute"]) {
+  background-color:var(--bg-card) !important;
+}
+[data-custom-palette] :is(div,span)[class*="text-"] { color:inherit; }
+[data-custom-palette] :is(a,button) > span { color:inherit !important; }

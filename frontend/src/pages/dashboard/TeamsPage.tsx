@@ -446,7 +446,7 @@ export function TeamsPage() {
                               onClick={() => navigate('/dashboard')}
                               className="inline-flex items-center rounded-lg bg-[#111111] px-2.5 py-1 text-[11px] font-medium text-white"
                             >
-                              Create
+                              Go to Profiles
                             </button>
                           </div>
                         )}

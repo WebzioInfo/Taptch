@@ -282,8 +282,8 @@ export function DarkPremiumTemplate({ profile, onDownloadVCard }: TemplateLayout
             </section>
           )}
 
-          {/* Business Mode: Services & Catalogue (placed below Portfolio & Companies) */}
-          {isBusiness && catalogue.length > 0 && (
+          {/* Services & catalogue */}
+          {profile.visibility?.showCatalogue !== false && catalogue.length > 0 && (
             <section className="content-block" aria-labelledby="dp-catalogue-title">
               <div className="block-header">
                 <h2 id="dp-catalogue-title" className="block-label">

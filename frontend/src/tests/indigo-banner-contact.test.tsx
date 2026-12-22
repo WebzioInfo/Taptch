@@ -6,8 +6,6 @@ import { IndigoBannerTemplate } from '../components/templates/layouts/IndigoBann
 
 const noopProps = {
   onDownloadVCard: () => {},
-  onOpenExchange: () => {},
-  onOpenQr: () => {},
   copiedUrl: false,
   onCopyLink: () => {},
 };

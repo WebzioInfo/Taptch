@@ -31,7 +31,7 @@ describe('Customer NFC Card Management & Username-Based Public URLs', () => {
 
     expect(html).toContain('No NFC cards yet');
     expect(html).toContain('Order your first custom PVC or metal card and link it to any profile in seconds.');
-    expect(html).toContain('Order your first card');
+    expect(html).toContain('Shop NFC cards');
   });
 
   it('CardsPage shows assigned and unassigned business cards without exposing legacy URLs', () => {

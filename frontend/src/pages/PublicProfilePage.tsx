@@ -8,6 +8,7 @@ import { BrandLogo } from '../components/brand';
 import { env } from '../config/env';
 import { resolveMediaUrl } from '../lib/media-url';
 import { isReservedUsername } from '../config/reservedUsernames';
+import { applyDocumentFavicon, resolveProfileFaviconUrl } from '../lib/profileFavicon';
 import { RefreshCw } from 'lucide-react';
 import { Button } from '../components/ui/button';
 
@@ -98,6 +99,16 @@ export function PublicProfilePage({ slugOverride }: PublicProfilePageProps = {})
       company: profile.company || null,
       visibility: profile.visibility || null,
       socialLinks: profile.socialLinks || [],
+      workingHours: profile.workingHours || (typeof profile.customFields?.workingHours === 'string' ? profile.customFields.workingHours : undefined),
+      highlights: Array.isArray(profile.highlights) ? profile.highlights.filter((value: unknown) => typeof value === 'string') : undefined,
+      gallery: Array.isArray(profile.gallery) ? profile.gallery : undefined,
+      brochures: Array.isArray(profile.brochures) ? profile.brochures : undefined,
+      publicProfilePath: cleanCompanySlug
+        ? '/' + encodeURIComponent(cleanCompanySlug) + '/' + encodeURIComponent(profile.slug)
+        : undefined,
+      upiId: profile.upiId || profile.customFields?.upiId,
+      upiPayeeName: profile.upiPayeeName || profile.customFields?.upiPayeeName,
+      upiQrDataUrl: profile.upiQrDataUrl || profile.customFields?.upiQrDataUrl,
       templateId: canonicalTemplateId(profile.templateId || profile.themeId, profile.profileType),
       customTemplate: profile.customTemplate || null,
       themeConfig: profile.customThemeColors || profile.themeConfig || {},
@@ -143,7 +154,24 @@ export function PublicProfilePage({ slugOverride }: PublicProfilePageProps = {})
           configJson: s.content,
         })),
     };
-  }, [profile]);
+  }, [profile, cleanCompanySlug, isFromNfc]);
+
+  // Dynamic profile-specific browser favicon (auto-restores default Taptch icon on unmount)
+  useEffect(() => {
+    if (!renderData) return;
+    const faviconUrl = resolveProfileFaviconUrl({
+      slug: renderData.slug,
+      profileType: renderData.profileType,
+      faviconUrl: profile?.faviconUrl,
+      logoUrl: profile?.logoUrl,
+      avatarUrl: renderData.avatarUrl,
+      company: renderData.company,
+      businesses: renderData.businesses,
+      customFields: renderData.customFields,
+      updatedAt: (profile as any)?.updatedAt,
+    });
+    return applyDocumentFavicon(faviconUrl);
+  }, [renderData, profile]);
 
   // Minimal ?embed=1 iframe support: hide scrollbars, prevent desktop wheel chaining, notify parent on scroll & top contrast
   useEffect(() => {
@@ -324,7 +352,7 @@ export function PublicProfilePage({ slugOverride }: PublicProfilePageProps = {})
     profile.avatarUrl ||
     `${env.nfcPublicBaseUrl}/taptch-logo-orange.png`;
 
-  const canonicalUrl = `${env.nfcPublicBaseUrl}/${profile.slug}`;
+  const canonicalUrl = `${env.nfcPublicBaseUrl}${renderData?.publicProfilePath || '/' + encodeURIComponent(profile.slug)}`;
   const robots =
     !profile.customFields?.example && (profile.status === 'PUBLISHED' || profile.status === 'ACTIVE')
       ? 'index, follow'

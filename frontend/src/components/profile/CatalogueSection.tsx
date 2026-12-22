@@ -1,5 +1,5 @@
 import React from 'react';
-import { Send, ExternalLink, Tag } from 'lucide-react';
+import { ExternalLink, Tag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { safeTrim } from '@/lib/data-normalization';
 
@@ -19,8 +19,6 @@ export interface CatalogueSectionProps {
   catalogue?: CatalogueItemData[] | null;
   title?: string;
   subtitle?: string;
-  actionLabel?: string;
-  onOpenExchange?: (initialNote?: string) => void;
   className?: string;
   themeStyle?: {
     accentColor?: string;
@@ -50,8 +48,6 @@ export function CatalogueSection({
   catalogue,
   title = 'Products & Services',
   subtitle = 'Explore our commercial offerings, services, and solutions',
-  actionLabel = 'Request a Quote',
-  onOpenExchange,
   className = '',
   themeStyle,
   variant = 'obsidian',
@@ -78,8 +74,6 @@ export function CatalogueSection({
   const border = themeStyle?.borderColor || 'rgba(255, 255, 255, 0.12)';
   const text = themeStyle?.textColor || '#EDEDED';
   const heading = themeStyle?.headingColor || '#FFFFFF';
-  const btnBg = themeStyle?.btnBg || accent;
-  const btnText = themeStyle?.btnText || '#0A0A0C';
 
   if (variant === 'editorial') {
     return (
@@ -142,17 +136,7 @@ export function CatalogueSection({
 
               {/* BOTTOM: Action Buttons */}
               <div className="pt-2 border-t border-black/15 flex items-center justify-between gap-2 text-xs">
-                {onOpenExchange ? (
-                  <button
-                    type="button"
-                    onClick={() => onOpenExchange(`Inquiry regarding: ${item.title}`)}
-                    className="font-bold underline text-black hover:opacity-75 uppercase"
-                  >
-                    [ {actionLabel.toUpperCase()} &rarr; ]
-                  </button>
-                ) : (
-                  <span className="font-bold uppercase text-black">[ {item.title} ]</span>
-                )}
+                <span className="font-bold uppercase text-black">[ {item.title} ]</span>
                 {item.actionUrl && (
                   <a
                     href={item.actionUrl}
@@ -256,16 +240,7 @@ export function CatalogueSection({
             )}
 
             {/* BOTTOM: Action Button */}
-            <div className="pt-2 border-t flex items-center gap-2 w-full" style={{ borderColor: `${border}66` }}>
-              <Button
-                size="sm"
-                onClick={() => onOpenExchange && onOpenExchange(`Inquiry regarding: ${item.title}`)}
-                className="flex-1 text-xs h-9 font-bold gap-1.5 shadow-sm"
-                style={{ backgroundColor: btnBg, color: btnText }}
-              >
-                <Send className="w-3.5 h-3.5" />
-                <span>{actionLabel}</span>
-              </Button>
+            {item.actionUrl && <div className="pt-2 border-t flex items-center gap-2 w-full" style={{ borderColor: `${border}66` }}>
               {item.actionUrl && (
                 <a href={item.actionUrl} target="_blank" rel="noopener noreferrer">
                   <Button
@@ -279,7 +254,7 @@ export function CatalogueSection({
                   </Button>
                 </a>
               )}
-            </div>
+            </div>}
           </div>
         ))}
       </div>

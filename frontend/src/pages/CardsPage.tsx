@@ -267,7 +267,7 @@ export function CardsPage() {
             className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium hover:bg-[#151E2C] transition-colors"
           >
             <Plus className="w-4 h-4" />
-            <span>Order new card</span>
+            <span>Shop NFC cards</span>
           </Link>
         </div>
       </div >
@@ -352,7 +352,7 @@ export function CardsPage() {
                 className="inline-flex items-center justify-center gap-2 min-h-[44px] px-7 py-3 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium hover:bg-[#151E2C] transition-colors"
               >
                 <Plus className="w-4 h-4" />
-                <span>Order your first card</span>
+                <span>Shop NFC cards</span>
               </Link>
             </div>
           ) : (
@@ -723,7 +723,7 @@ export function CardsPage() {
                       className="min-h-[44px] px-7 py-2.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium disabled:bg-[#DCE2EA] disabled:text-[#858384] disabled:cursor-not-allowed flex items-center gap-2 cursor-pointer"
                     >
                       {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
-                      <span>{isSaving ? 'Saving…' : 'Save profile'}</span>
+                      <span>{isSaving ? 'Attaching…' : 'Attach profile'}</span>
                     </button>
                   </div>
                 </div>

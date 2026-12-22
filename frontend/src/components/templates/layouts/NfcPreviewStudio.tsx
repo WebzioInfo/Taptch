@@ -6,8 +6,6 @@ import './index-preview.css';
 interface NfcPreviewStudioProps {
   profile: ProfileRenderData;
   onDownloadVCard: () => void;
-  onOpenExchange: (initialNote?: string) => void;
-  onOpenQr: () => void;
   copiedUrl: boolean;
   onCopyLink: () => void;
   previewPlanId?: string;
@@ -17,8 +15,6 @@ interface NfcPreviewStudioProps {
 export function NfcPreviewStudio({
   profile,
   onDownloadVCard,
-  onOpenExchange,
-  onOpenQr,
   copiedUrl,
   onCopyLink,
   previewPlanId,
@@ -33,8 +29,6 @@ export function NfcPreviewStudio({
   const layoutProps = {
     profile: { ...profile, templateId: selectedTemplate, isEmbedded: true },
     onDownloadVCard,
-    onOpenExchange,
-    onOpenQr,
     copiedUrl,
     onCopyLink,
     previewPlanId,

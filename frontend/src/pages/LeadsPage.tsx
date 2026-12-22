@@ -246,7 +246,7 @@ export function LeadsPage() {
                 <p className="text-xs text-[#666666] max-w-sm mx-auto mt-1">
                   {search || statusFilter !== 'ALL'
                     ? 'Try adjusting your search query or status filter.'
-                    : 'When visitors fill out your contact form or exchange details, leads will populate here in real-time.'}
+                    : 'Saved leads will appear here.'}
                 </p>
             </div>
             ) : (

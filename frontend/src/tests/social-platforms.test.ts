@@ -79,8 +79,6 @@ describe('Social Channels — Complete Platform Support & URL Generation', () =>
       React.createElement(CinematicProfileTemplate, {
         profile,
         onDownloadVCard: vi.fn(),
-        onOpenExchange: vi.fn(),
-        onOpenQr: vi.fn(),
         copiedUrl: false,
         onCopyLink: vi.fn(),
       }),

@@ -6,8 +6,6 @@ import type { ProfileRenderData } from '../components/templates/ProfileRenderer'
 describe('CinematicProfileTemplate', () => {
   const baseHandlers = {
     onDownloadVCard: vi.fn(),
-    onOpenExchange: vi.fn(),
-    onOpenQr: vi.fn(),
     copiedUrl: false,
     onCopyLink: vi.fn(),
   };

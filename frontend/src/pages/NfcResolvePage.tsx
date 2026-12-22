@@ -190,7 +190,7 @@ export function NfcResolvePage({ expectedProfileType }: NfcResolvePageProps = {}
               to="/"
               className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 rounded-xl border border-[#E8E8E8] bg-white hover:bg-[#F8F9FB] text-xs font-medium text-[#171717] transition-colors"
             >
-              Explore Cards
+              Visit Taptch home
             </Link>
           </div>
         )}

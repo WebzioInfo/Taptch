@@ -1,5 +1,6 @@
 import * as React from 'react';
 import QRCode from 'qrcode';
+import type { ProfileRenderData } from '../ProfileRenderer';
 
 export function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -21,6 +22,18 @@ export function normalizeExternalUrl(raw?: string | null): string | null {
   } catch {
     return null;
   }
+}
+
+export function resolveProfileUpi(profile: ProfileRenderData) {
+  const read = (value: unknown) => typeof value === 'string' ? value.trim() : '';
+  const { customFields } = profile;
+  return {
+    upiId: read(profile.upiId) || read(customFields?.upiId),
+    upiPayeeName: read(profile.upiPayeeName) || read(customFields?.upiPayeeName)
+      || (profile.businessProfileType === 'company' ? read(profile.company?.name) : '')
+      || read(profile.displayName) || 'Payee',
+    upiQrDataUrl: read(profile.upiQrDataUrl) || read(customFields?.upiQrDataUrl),
+  };
 }
 
 export function isValidUpiId(raw?: string | null): boolean {
@@ -48,30 +61,29 @@ export function useTemplateFont(fontId: string, href: string) {
  * Generates an inline UPI QR data URL whenever a valid UPI ID is present.
  */
 export function useUpiQrDataUrl(upiId: string, payeeName: string): string | null {
-  const [dataUrl, setDataUrl] = React.useState<string | null>(null);
+  const [qr, setQr] = React.useState<{ uri: string; url: string } | null>(null);
+  const uri = isValidUpiId(upiId)
+    ? 'upi://pay?pa=' + encodeURIComponent(upiId.trim()) + '&pn=' + encodeURIComponent(payeeName.trim() || 'Payee') + '&cu=INR'
+    : '';
 
   React.useEffect(() => {
-    if (!isValidUpiId(upiId)) {
-      setDataUrl(null);
-      return;
-    }
+    if (!uri) return;
     let active = true;
-    const uri = `upi://pay?pa=${encodeURIComponent(upiId.trim())}&pn=${encodeURIComponent(payeeName.trim() || 'Payee')}&cu=INR`;
     QRCode.toDataURL(uri, {
       width: 240,
       margin: 1,
       color: { dark: '#111111', light: '#FFFFFF' },
     })
       .then((url) => {
-        if (active) setDataUrl(url);
+        if (active) setQr({ uri, url });
       })
       .catch(() => {
-        if (active) setDataUrl(null);
+        if (active) setQr(null);
       });
     return () => {
       active = false;
     };
-  }, [upiId, payeeName]);
+  }, [uri]);
 
-  return dataUrl;
+  return qr?.uri === uri ? qr.url : null;
 }

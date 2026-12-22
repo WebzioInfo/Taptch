@@ -273,50 +273,31 @@
   line-height: 1.4;
 }
 
-/* Responsive: Screens narrower than 900px */
+/* On phones the page itself is the preview scroll surface. */
 @media (max-width: 899px) {
-  .nfc-preview-studio .preview-layout {
-    display: flex;
-    flex-direction: column;
+  .nfc-preview-studio .preview-layout,
+  .nfc-preview-studio .phone-viewport-container,
+  .nfc-preview-studio .phone-mockup,
+  .nfc-preview-studio .phone-content-area {
+    display: block;
     width: 100%;
-    height: 100%;
-    padding: 12px 8px;
-  }
-
-  .nfc-preview-studio .side-panel {
-    width: 100%;
-    margin: 0 0 12px 0;
-  }
-
-  .nfc-preview-studio .side-left {
-    justify-self: auto;
-    align-items: stretch;
-  }
-
-  .nfc-preview-studio .template-list {
-    flex-direction: row;
-    overflow-x: auto;
-    padding-bottom: 4px;
-  }
-
-  .nfc-preview-studio .template-btn {
-    padding: 8px 12px;
-    font-size: 0.75rem;
-  }
-
-  .nfc-preview-studio .phone-viewport-container {
-    width: 100%;
-    height: calc(100vh - 120px);
-  }
-
-  .nfc-preview-studio .phone-mockup {
-    width: 100%;
-    height: 100%;
+    height: auto;
     max-height: none;
     aspect-ratio: auto;
-    border-radius: 24px;
+    overflow: visible;
+    padding: 0;
+    border-radius: 0;
     box-shadow: none;
-    border: 1px solid var(--border-studio);
+  }
+
+  .nfc-preview-studio .side-left,
+  .nfc-preview-studio .phone-speaker {
+    display: none;
+  }
+
+  .nfc-preview-studio .side-right {
+    width: 100%;
+    margin: 0;
+    padding: 16px;
   }
 }
-

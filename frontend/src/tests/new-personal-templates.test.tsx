@@ -156,7 +156,7 @@ describe('New Personal Templates (TA Indigo Banner, TB Terracotta Hero, TC Teal 
   );
 
   it.each(['indigo-banner', 'terracotta-hero', 'teal-bento'])(
-    'respects showVentures, showEducation, and showUpi visibility toggles in %s',
+    'preserves UPI while respecting the ventures and education visibility toggles in %s',
     (templateId) => {
       const html = renderToString(
         <ProfileRenderer
@@ -176,7 +176,7 @@ describe('New Personal Templates (TA Indigo Banner, TB Terracotta Hero, TC Teal 
       expect(html).toContain('Ananya Sharma');
       expect(html).not.toContain('Kala Studio');
       expect(html).not.toContain('National Institute of Design');
-      expect(html).not.toContain('ananya@okaxis');
+      expect(html).toContain('ananya@okaxis');
     },
   );
 

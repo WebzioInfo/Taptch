@@ -8,9 +8,7 @@ import {
   Download,
   Share2,
   Building,
-  QrCode,
   ShieldCheck,
-  Send,
   MapPin,
   Clock,
   Lock,
@@ -26,13 +24,10 @@ import { SocialLinksSection } from '@/components/profile/SocialLinksSection';
 import { formatTelLink, formatWhatsAppLink } from '@/lib/contact-utils';
 import { WhatsAppIcon } from '@/lib/social-icons';
 
-import { TemplateContactForm } from '../TemplateContactForm';
 
 export function ProfessionalServicesTemplate({
   profile,
   onDownloadVCard,
-  onOpenExchange,
-  onOpenQr,
   onCopyLink,
   previewPlanId,
 }: TemplateLayoutProps) {
@@ -73,17 +68,9 @@ export function ProfessionalServicesTemplate({
             <div className="absolute top-4 right-4 flex gap-2">
               <button
                 type="button"
-                onClick={onOpenQr}
-                className="p-2.5 rounded-xl bg-white/80 border border-[#E2DDD3] text-[#1E1E24] hover:bg-white transition-colors shadow-md backdrop-blur-sm"
-                title="View Chambers QR"
-              >
-                <QrCode className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
                 onClick={onCopyLink}
                 className="p-2.5 rounded-xl bg-white/80 border border-[#E2DDD3] text-[#1E1E24] hover:bg-white transition-colors shadow-md backdrop-blur-sm"
-                title="Share Profile Link"
+                title="Copy profile link"
               >
                 <Share2 className="h-4 w-4" />
               </button>
@@ -146,45 +133,37 @@ export function ProfessionalServicesTemplate({
                   className="bg-[#8C6D3B] hover:bg-[#73572D] text-white font-medium gap-2 text-xs h-10 px-3 shadow-md"
                 >
                   <Download className="h-4 w-4 shrink-0" />
-                  <span className="truncate">Save Counsel Card</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => onOpenExchange('Confidential Consultation Request')}
-                  className="border-[#E2DDD3] bg-[#FAF8F5] text-[#1E1E24] hover:bg-[#F0EDE6] text-xs h-10 px-3 gap-2"
-                >
-                  <Send className="h-4 w-4 text-[#8C6D3B] shrink-0" />
-                  <span className="truncate">Consultation</span>
+                  <span className="truncate">Save Contact</span>
                 </Button>
               </div>
               {(profile.phone || profile.whatsapp) && (
                 <div className="grid grid-cols-2 gap-2.5 w-full">
                   {profile.phone && formatTelLink(profile.phone) && (
-                    <a href={formatTelLink(profile.phone)!} className="w-full">
-                      <Button
-                        variant="outline"
-                        className="w-full border-[#E2DDD3] bg-white text-[#1E1E24] hover:bg-[#F0EDE6] text-xs h-9 px-3 gap-1.5"
-                      >
+                    <Button asChild
+                      variant="outline"
+                      className="w-full border-[#E2DDD3] bg-white text-[#1E1E24] hover:bg-[#F0EDE6] text-xs h-9 px-3 gap-1.5"
+                    >
+                      <a href={formatTelLink(profile.phone)!} className="w-full">
                         <Phone className="h-3.5 w-3.5 text-[#8C6D3B] shrink-0" />
                         <span>Call</span>
-                      </Button>
-                    </a>
+                      </a>
+                    </Button>
                   )}
                   {(profile.whatsapp || profile.phone) && formatWhatsAppLink(profile.whatsapp, profile.phone) && (
-                    <a
-                      href={formatWhatsAppLink(profile.whatsapp, profile.phone)!}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full"
+                    <Button asChild
+                      variant="outline"
+                      className="w-full border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs h-9 px-3 gap-1.5"
                     >
-                      <Button
-                        variant="outline"
-                        className="w-full border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs h-9 px-3 gap-1.5"
+                      <a
+                        href={formatWhatsAppLink(profile.whatsapp, profile.phone)!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full"
                       >
                         <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366] shrink-0" aria-hidden="true" />
                         <span>WhatsApp</span>
-                      </Button>
-                    </a>
+                      </a>
+                    </Button>
                   )}
                 </div>
               )}
@@ -232,13 +211,13 @@ export function ProfessionalServicesTemplate({
 
         {/* Chambers Hours & Appointment Info */}
         <div className="p-4 rounded-2xl border border-[#E2DDD3] bg-white flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-sans text-[#4A4A52]">
-          <div className="flex items-center gap-3">
+          {profile.workingHours && (<div className="flex items-center gap-3">
             <Clock className="w-4 h-4 text-[#8C6D3B] shrink-0" />
             <div>
               <span className="font-semibold text-[#1E1E24]">Consultation Hours: </span>
-              <span>{profile.workingHours || 'Mon – Fri: 09:30 – 18:30 IST (By Prior Appointment)'}</span>
+              <span>{profile.workingHours}</span>
             </div>
-          </div>
+          </div>)}
           {profile.location && (
             <div className="flex items-center gap-1 text-[#8C6D3B] font-medium">
               <MapPin className="w-3.5 h-3.5" />
@@ -309,37 +288,12 @@ export function ProfessionalServicesTemplate({
                       </p>
                     )}
                   </div>
-                  <div className="pt-2 font-sans">
-                    <Button
-                      size="sm"
-                      onClick={() => onOpenExchange(`Practice enquiry: ${item.title}`)}
-                      className="w-full bg-[#8C6D3B] hover:bg-[#73572D] text-white text-xs h-9 gap-1.5"
-                    >
-                      <Send className="w-3.5 h-3.5" />
-                      <span>Retain Counsel</span>
-                    </Button>
-                  </div>
                 </div>
               ))}
             </div>
           </div>
         )}
 
-        {/* Native Editorial Consultation & Retainer Form */}
-        <TemplateContactForm
-          profileId={profile.id}
-          profileName={profile.displayName}
-          isBusiness={profile.profileType === 'business'}
-          themeStyle={{
-            accentColor: '#8C6D3B',
-            cardBg: '#FFFFFF',
-            borderColor: '#E2DDD3',
-            textColor: '#1E1E24',
-            buttonColor: '#8C6D3B',
-            buttonTextColor: '#FFFFFF',
-            inputBg: '#FAF8F5',
-          }}
-        />
 
         {/* Footer */}
         <footer className="w-full py-8 text-center border-t border-[#E2DDD3] text-xs text-[#71717A] font-sans">

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { requestPasswordReset } from '../lib/auth/client';
 import {
   AuthLayout,
@@ -11,9 +11,10 @@ type ForgotStage = 'email' | 'sent';
 
 export function ForgotPasswordPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const [stage, setStage] = useState<ForgotStage>('email');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => (searchParams.get('email') || '').trim().toLowerCase());
   const [code, setCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -149,11 +150,29 @@ export function ForgotPasswordPage() {
             Code{' '}
             <em className="font-editorial-inline italic font-normal">on its way.</em>
           </h1>
-          <p className="text-base text-[#3B475B] mt-3 mb-9 leading-relaxed">
-            If an account exists for{' '}
-            <span className="text-[#202C3F] font-medium">{email}</span>, you&apos;ll get
-            a code in a moment.
+          <p className="text-base text-[#3B475B] mt-3 mb-5 leading-relaxed">
+            Enter the 6-digit code sent to your inbox to reset your password.
           </p>
+
+          <div className="mb-7 flex items-center justify-between gap-3 rounded-xl border border-[#CBD5E1] bg-white px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-[11px] uppercase tracking-[0.1em] text-[#64748B] font-medium">
+                Resetting password for
+              </p>
+              <p className="text-sm font-medium text-[#202C3F] truncate mt-0.5">{email}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setStage('email');
+                setCode('');
+                setErrorMessage(null);
+              }}
+              className="shrink-0 rounded-full border border-[#CBD5E1] px-3 py-1.5 text-xs font-medium text-[#202C3F] hover:bg-[#f3f4f6] transition-colors cursor-pointer"
+            >
+              Change
+            </button>
+          </div>
 
           <form
             onSubmit={(e) => {

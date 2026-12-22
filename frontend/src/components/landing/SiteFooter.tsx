@@ -91,7 +91,7 @@ export function SiteFooter() {
               </li>
               <li>
                 <Link to="/orders" className="text-[#c3c6ce] hover:text-[#ffffff] transition-colors">
-                  Order tracking
+                  Orders
                 </Link>
               </li>
               <li>

@@ -8,9 +8,7 @@ import {
   Download,
   Share2,
   Building,
-  QrCode,
   ShieldCheck,
-  Send,
   MapPin,
   Briefcase,
   Lock,
@@ -27,13 +25,10 @@ import { SocialLinksSection } from '@/components/profile/SocialLinksSection';
 import { formatTelLink, formatWhatsAppLink } from '@/lib/contact-utils';
 import { WhatsAppIcon } from '@/lib/social-icons';
 
-import { TemplateContactForm } from '../TemplateContactForm';
 
 export function ModernBusinessTemplate({
   profile,
   onDownloadVCard,
-  onOpenExchange,
-  onOpenQr,
   onCopyLink,
   previewPlanId,
 }: TemplateLayoutProps) {
@@ -82,17 +77,9 @@ export function ModernBusinessTemplate({
             <div className="absolute top-4 right-4 flex gap-2">
               <button
                 type="button"
-                onClick={onOpenQr}
-                className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-white hover:bg-slate-800 transition-colors shadow-lg"
-                title="View QR Code"
-              >
-                <QrCode className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
                 onClick={onCopyLink}
                 className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-white hover:bg-slate-800 transition-colors shadow-lg"
-                title="Share Profile Link"
+                title="Copy profile link"
               >
                 <Share2 className="h-4 w-4" />
               </button>
@@ -155,45 +142,37 @@ export function ModernBusinessTemplate({
                   className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold gap-2 text-xs h-10 px-3 shadow-lg shadow-emerald-500/20"
                 >
                   <Download className="h-4 w-4 shrink-0" />
-                  <span className="truncate">Save Profile</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => onOpenExchange('Partnership & Commercial Discussion')}
-                  className="border-emerald-400/30 bg-emerald-950/60 text-emerald-100 hover:bg-emerald-900 text-xs h-10 px-3 gap-2"
-                >
-                  <Send className="h-4 w-4 text-emerald-400 shrink-0" />
-                  <span className="truncate">Exchange Card</span>
+                  <span className="truncate">Save Contact</span>
                 </Button>
               </div>
               {(profile.phone || profile.whatsapp) && (
                 <div className="grid grid-cols-2 gap-2.5 w-full">
                   {profile.phone && formatTelLink(profile.phone) && (
-                    <a href={formatTelLink(profile.phone)!} className="w-full">
-                      <Button
-                        variant="outline"
-                        className="w-full border-emerald-500/30 bg-emerald-950/60 text-emerald-100 hover:bg-emerald-900 text-xs h-9 px-3 gap-1.5"
-                      >
+                    <Button asChild
+                      variant="outline"
+                      className="w-full border-emerald-500/30 bg-emerald-950/60 text-emerald-100 hover:bg-emerald-900 text-xs h-9 px-3 gap-1.5"
+                    >
+                      <a href={formatTelLink(profile.phone)!} className="w-full">
                         <Phone className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
                         <span>Call</span>
-                      </Button>
-                    </a>
+                      </a>
+                    </Button>
                   )}
                   {(profile.whatsapp || profile.phone) && formatWhatsAppLink(profile.whatsapp, profile.phone) && (
-                    <a
-                      href={formatWhatsAppLink(profile.whatsapp, profile.phone)!}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full"
+                    <Button asChild
+                      variant="outline"
+                      className="w-full border-emerald-400/50 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 text-xs h-9 px-3 gap-1.5"
                     >
-                      <Button
-                        variant="outline"
-                        className="w-full border-emerald-400/50 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 text-xs h-9 px-3 gap-1.5"
+                      <a
+                        href={formatWhatsAppLink(profile.whatsapp, profile.phone)!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full"
                       >
                         <WhatsAppIcon className="h-3.5 w-3.5 shrink-0 text-[#25D366]" aria-hidden="true" />
                         <span>WhatsApp</span>
-                      </Button>
-                    </a>
+                      </a>
+                    </Button>
                   )}
                 </div>
               )}
@@ -348,25 +327,17 @@ export function ModernBusinessTemplate({
                   </div>
 
                   <div className="pt-2 border-t border-emerald-500/20 flex items-center gap-2">
-                    <Button
-                      size="sm"
-                      onClick={() => onOpenExchange(`Enquiry: ${item.title}`)}
-                      className="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs h-9 gap-1.5"
-                    >
-                      <Send className="w-3.5 h-3.5" />
-                      <span>Enquire Now</span>
-                    </Button>
                     {item.actionUrl && (
-                      <a href={item.actionUrl} target="_blank" rel="noopener noreferrer">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="border-emerald-500/30 bg-emerald-950/60 text-emerald-100 hover:bg-emerald-900 text-xs h-9 px-3"
-                          title="Open Link"
-                        >
+                      <Button asChild
+                        variant="outline"
+                        size="sm"
+                        className="border-emerald-500/30 bg-emerald-950/60 text-emerald-100 hover:bg-emerald-900 text-xs h-9 px-3"
+                        title="Open Link"
+                      >
+                        <a href={item.actionUrl} target="_blank" rel="noopener noreferrer">
                           <ExternalLink className="w-3.5 h-3.5" />
-                        </Button>
-                      </a>
+                        </a>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -375,21 +346,6 @@ export function ModernBusinessTemplate({
           )}
         </div>
 
-        {/* Native Modern Business Enquiry Form */}
-        <TemplateContactForm
-          profileId={profile.id}
-          profileName={profile.displayName}
-          isBusiness={profile.profileType === 'business'}
-          themeStyle={{
-            accentColor: '#10B981',
-            cardBg: '#064E3B',
-            borderColor: 'rgba(16, 185, 129, 0.3)',
-            textColor: '#F8FAFC',
-            buttonColor: '#059669',
-            buttonTextColor: '#FFFFFF',
-            inputBg: '#022C22',
-          }}
-        />
 
         {/* Footer */}
         <footer className="w-full py-8 text-center border-t border-emerald-500/20 text-xs text-emerald-300/60">

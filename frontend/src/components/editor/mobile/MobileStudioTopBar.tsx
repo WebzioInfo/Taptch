@@ -376,8 +376,8 @@ export const MobileStudioTopBar: React.FC<MobileStudioTopBarProps> = ({
                 onClick={handleOrderNow}
                 disabled={isOrderingNow || isSaving}
                 className="h-9 px-3 flex items-center space-x-1.5 bg-[var(--accent)] active:bg-[var(--accent-hover)] text-[var(--accent-ink)] font-semibold text-xs rounded-[var(--radius-sm)] transition-colors disabled:opacity-50"
-                title="Order Now"
-                aria-label="Order Now"
+                title="Continue to checkout"
+                aria-label="Continue to checkout"
               >
                 {isOrderingNow ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent-ink)]" />
@@ -519,7 +519,7 @@ export const MobileStudioTopBar: React.FC<MobileStudioTopBarProps> = ({
                     ) : (
                       <CreditCard className="w-4 h-4 text-[var(--accent-ink)]" />
                     )}
-                    <span>Order Now (Instant Checkout)</span>
+                    <span>Continue to checkout</span>
                   </button>
 
                   <button

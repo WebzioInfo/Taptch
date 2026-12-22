@@ -1,3 +1,4 @@
+import { useUpiQrDataUrl } from '../layouts/template-helpers';
 import { ProfileExtras } from '../ProfileExtras';
 'use client';
 
@@ -17,8 +18,6 @@ import {
   Clock,
   QrCode,
   FileText,
-  ChevronDown,
-  ChevronUp,
 } from 'lucide-react';
 import type { ProfileRenderData } from '../ProfileRenderer';
 import {
@@ -42,6 +41,8 @@ interface CompanyIronwoodTemplateProps {
 export function CompanyIronwoodTemplate({ profile }: CompanyIronwoodTemplateProps) {
   const [failedLogo, setFailedLogo] = React.useState('');
   const d = React.useMemo(() => normalizeBusinessProfile(profile), [profile]);
+  const generatedUpiQr = useUpiQrDataUrl(d.upiQrDataUrl ? '' : d.upiId, d.upiPayeeName);
+  const upiQr = d.upiQrDataUrl || generatedUpiQr;
   const p = profile as Record<string, any>;
   const comp = (p.company || {}) as Record<string, any>;
   const vis = (p.visibility || {}) as Record<string, any>;
@@ -112,7 +113,6 @@ export function CompanyIronwoodTemplate({ profile }: CompanyIronwoodTemplateProp
     [d.businessHours],
   );
 
-  const [aboutExpanded, setAboutExpanded] = React.useState(false);
   const [savedToast, setSavedToast] = React.useState(false);
   const [copiedKey, setCopiedKey] = React.useState<string | null>(null);
 
@@ -132,10 +132,8 @@ export function CompanyIronwoodTemplate({ profile }: CompanyIronwoodTemplateProp
     }
   };
 
-  const showUpi = profile.showUpi !== false && Boolean(d.upiId);
+  const showUpi = Boolean(d.upiId);
   const metaParts = [d.industry, d.foundedYear ? `Est. ${d.foundedYear}` : ''].filter(Boolean);
-  const isAboutLong = false;
-  const visibleAbout = d.about;
   const mapsHref = d.address ? buildGoogleMapsHref(d.address) : '';
   const showDirectCoords =
     vis.showDirectCoordinates !== false && Boolean(d.address || d.phone || d.email || d.website);
@@ -157,7 +155,7 @@ export function CompanyIronwoodTemplate({ profile }: CompanyIronwoodTemplateProp
         )}
         <header className="px-5 py-6 border-b border-[var(--ironwood-primary)]/25 text-center flex flex-col items-center">
           {d.logoUrl && failedLogo !== d.logoUrl ? (
-            <div className="w-20 h-20 rounded-2xl border border-[var(--ironwood-outline)] ring-4 ring-[var(--ironwood-surface)] shadow-md bg-white overflow-hidden flex items-center justify-center mb-4">
+            <div className="company-brandmark h-[72px] w-[72px] sm:h-20 sm:w-20 rounded-2xl border border-[var(--ironwood-outline)] ring-4 ring-[var(--ironwood-surface)] shadow-md bg-white overflow-hidden flex items-center justify-center mb-4">
               <img
                 src={d.logoUrl}
                 onError={() => setFailedLogo(d.logoUrl)}
@@ -166,7 +164,7 @@ export function CompanyIronwoodTemplate({ profile }: CompanyIronwoodTemplateProp
               />
             </div>
           ) : d.companyName ? (
-            <div className="w-20 h-20 rounded-full ring-4 ring-[var(--ironwood-surface)] shadow-md bg-[var(--ironwood-primary)] text-[var(--ironwood-on-primary)] flex items-center justify-center text-lg font-semibold mb-4">
+            <div className="company-brandmark h-[72px] w-[72px] sm:h-20 sm:w-20 rounded-full ring-4 ring-[var(--ironwood-surface)] shadow-md bg-[var(--ironwood-primary)] text-[var(--ironwood-on-primary)] flex items-center justify-center text-lg font-semibold mb-4">
               {getInitials(d.companyName)}
             </div>
           ) : null}
@@ -366,27 +364,8 @@ export function CompanyIronwoodTemplate({ profile }: CompanyIronwoodTemplateProp
               About
             </h2>
             <p className="text-[14px] leading-[1.65] text-[var(--ironwood-ink)] whitespace-pre-line">
-              {visibleAbout}
+              {d.about}
             </p>
-            {isAboutLong && (
-              <button
-                type="button"
-                onClick={() => setAboutExpanded((prev) => !prev)}
-                className="mt-2 min-h-[36px] inline-flex items-center gap-1 text-[13px] font-medium text-[var(--ironwood-primary)] underline underline-offset-4 cursor-pointer"
-              >
-                {aboutExpanded ? (
-                  <>
-                    <span>Read less</span>
-                    <ChevronUp className="w-3.5 h-3.5" />
-                  </>
-                ) : (
-                  <>
-                    <span>Read more</span>
-                    <ChevronDown className="w-3.5 h-3.5" />
-                  </>
-                )}
-              </button>
-            )}
           </section>
         )}
 
@@ -682,10 +661,10 @@ export function CompanyIronwoodTemplate({ profile }: CompanyIronwoodTemplateProp
               <span>UPI Payment</span>
             </h2>
             <div className="flex flex-col gap-3">
-              {d.upiQrDataUrl && (
+              {upiQr && (
                 <div className="flex justify-center">
                   <img
-                    src={d.upiQrDataUrl}
+                    src={upiQr}
                     alt={`UPI QR for ${d.upiId}`}
                     className="w-40 h-40 object-contain rounded-[12px] border border-[var(--ironwood-outline)] bg-white p-2"
                   />
@@ -705,7 +684,7 @@ export function CompanyIronwoodTemplate({ profile }: CompanyIronwoodTemplateProp
                 </button>
               </div>
               <a
-                href={buildUpiDeepLink(d.upiId, d.companyName || 'Company')}
+                href={buildUpiDeepLink(d.upiId, d.upiPayeeName)}
                 className="w-full min-h-[44px] rounded-full bg-[var(--ironwood-primary)] text-[var(--ironwood-on-primary)] text-[13px] font-medium flex items-center justify-center gap-2"
               >
                 <span>Pay via UPI</span>

@@ -1,3 +1,4 @@
+import { resolveProfileUpi } from './template-helpers';
 import { ProfileExtras } from '../ProfileExtras';
 import * as React from 'react';
 import {
@@ -62,14 +63,11 @@ export function TerracottaHeroTemplate({ profile, onDownloadVCard }: TemplateLay
   const showEducation = custom.showEducation !== false;
   const education = typeof custom.education === 'string' ? custom.education.trim() : '';
 
-  const upiId = typeof custom.upiId === 'string' ? custom.upiId.trim() : '';
+  const { upiId, upiPayeeName, upiQrDataUrl: suppliedUpiQr } = resolveProfileUpi(profile);
   const hasValidUpi = isValidUpiId(upiId);
-  const upiPayeeName =
-    typeof custom.upiPayeeName === 'string' && custom.upiPayeeName.trim()
-      ? custom.upiPayeeName.trim()
-      : primaryName || 'Payee';
-  const showUpi = custom.showUpi !== false && hasValidUpi;
-  const upiQrDataUrl = useUpiQrDataUrl(showUpi ? upiId : '', upiPayeeName);
+  const showUpi = hasValidUpi;
+  const generatedUpiQr = useUpiQrDataUrl(suppliedUpiQr ? '' : upiId, upiPayeeName);
+  const upiQrDataUrl = suppliedUpiQr || generatedUpiQr;
   const [copiedUpi, setCopiedUpi] = React.useState(false);
 
   const rawSocialLinks = (profile.socialLinks || []) as Array<{ platform: string; url?: string; username?: string }>;
@@ -392,7 +390,7 @@ export function TerracottaHeroTemplate({ profile, onDownloadVCard }: TemplateLay
               target="_blank"
               rel="noreferrer"
               aria-label="WhatsApp"
-              className="w-12 h-12 rounded-full bg-[#F6EADB] text-[#B4472B] flex items-center justify-center shrink-0 hover:bg-[#F3DDD4] transition-colors"
+              className="w-12 h-12 rounded-full bg-[#25D366]/15 text-[#25D366] flex items-center justify-center shrink-0 hover:bg-[#25D366]/25 transition-colors"
             >
               <WhatsAppIcon className="w-5 h-5" />
             </a>

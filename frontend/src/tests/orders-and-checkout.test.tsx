@@ -305,11 +305,11 @@ describe('Taptch NFC Card Ordering, Checkout & Tracking Flow', () => {
   });
 
   describe('OrdersPage (Order History)', () => {
-    it('renders order history header and design new card CTA', () => {
+    it('links from order history to the NFC card shop', () => {
       const html = renderWithProviders(<OrdersPage />);
 
       expect(html).toContain('My Orders');
-      expect(html).toContain('Design new card');
+      expect(html).toMatch(/<a[^>]*href="\/shop"[^>]*>[^]*?<span>Shop NFC cards<\/span><\/a>/);
     });
   });
 

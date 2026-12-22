@@ -781,7 +781,7 @@ export function JourneyPage() {
                               }}
                               className="flex-1 text-xs bg-[#FF6A00] hover:bg-[#E85D00] text-white"
                             >
-                              Pair Card
+                              Continue to card design
                               <ArrowRight className="w-3.5 h-3.5 ml-1" />
                             </Button>
                           </div>

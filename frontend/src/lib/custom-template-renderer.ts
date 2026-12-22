@@ -213,13 +213,13 @@ export function buildTemplateDataContext(profile: CustomTemplateProfileInput): R
   const resolvedEducation =
     profile.customFields?.showEducation === false ? '' : profile.customFields?.education || '';
   const rawUpiId =
-    profile.customFields?.showUpi === false ? '' : (profile.customFields?.upiId || '').trim();
+    (profile.customFields?.upiId || '').trim();
   const resolvedPayeeName =
     (profile.customFields?.upiPayeeName || '').trim() || resolvedDisplayName || 'Payee';
   const upiUri = rawUpiId
     ? `upi://pay?pa=${encodeURIComponent(rawUpiId)}&pn=${encodeURIComponent(resolvedPayeeName)}&cu=INR`
     : '';
-  const upiQrUrl = rawUpiId && profile.upiQrDataUrl ? profile.upiQrDataUrl : '';
+  const upiQrUrl = profile.upiQrDataUrl || '';
 
   return {
     displayName: resolvedDisplayName,

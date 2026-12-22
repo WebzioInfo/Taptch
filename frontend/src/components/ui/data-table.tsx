@@ -217,7 +217,7 @@ export function DataTable<T>({
                     onClick={() => setFilterSheetOpen(false)}
                     className="w-full min-h-[44px] rounded-[8px] bg-[var(--accent)] text-white text-sm font-semibold"
                   >
-                    Apply Filters
+                    Done
                   </button>
                 </div>
               </div>

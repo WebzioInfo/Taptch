@@ -323,13 +323,9 @@ export function RegisterPage() {
                                   </form>
 
                                       <p className="text-xs text-[#64748B] text-center mt-5">
-                                        By continuing you agree to our{' '}
-                                        <Link to="/plans" className="underline underline-offset-4 hover:text-[#202C3F]">
-                                          Terms
-                                        </Link>{' '}
-                                        and{' '}
+                                        Need help creating an account?{' '}
                                         <Link to="/support" className="underline underline-offset-4 hover:text-[#202C3F]">
-                                          Privacy Policy
+                                          Contact support
                                         </Link>
                                         .
                                       </p>

@@ -266,9 +266,9 @@ export function composeBusinessProfileRenderData(
     templateId: employee.templateId || 'corporate-blue',
     themeConfig: employee.themeConfig || undefined,
     socialLinks: (employee.personalSocials || []).filter((s) => s && s.url?.trim()),
-    upiId: employee.showUpi !== false ? employee.upiId?.trim() || undefined : undefined,
-    upiPayeeName: employee.showUpi !== false ? employee.upiPayeeName?.trim() || undefined : undefined,
-    upiQrDataUrl: employee.showUpi !== false ? employee.upiQrDataUrl || undefined : undefined,
+    upiId: employee.upiId?.trim() || undefined,
+    upiPayeeName: employee.upiPayeeName?.trim() || undefined,
+    upiQrDataUrl: employee.upiQrDataUrl || undefined,
     showUpi: employee.showUpi !== false,
     businesses: vis.showVentures
       ? ventures.map((v, idx) => ({

@@ -1,3 +1,4 @@
+import { useUpiQrDataUrl } from '../layouts/template-helpers';
 import { ProfileExtras } from '../ProfileExtras';
 import React, { useState } from 'react';
 import type { ProfileRenderData } from '../ProfileRenderer';
@@ -11,6 +12,8 @@ import { CompanyDirectorySection } from './CompanyDirectorySection';
 
 export const CorporateBlueTemplate: React.FC<{ profile: ProfileRenderData }> = ({ profile }) => {
   const d = normalizeBusinessProfile(profile);
+  const generatedUpiQr = useUpiQrDataUrl(d.upiQrDataUrl ? '' : d.upiId, d.upiPayeeName);
+  const upiQr = d.upiQrDataUrl || generatedUpiQr;
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
 
@@ -327,26 +330,8 @@ export const CorporateBlueTemplate: React.FC<{ profile: ProfileRenderData }> = (
             <section>
               <div className="rounded-2xl bg-[#EFF6FF] p-4 flex items-center gap-4">
                 <div className="w-20 h-20 bg-white rounded-xl p-1.5 shrink-0 flex items-center justify-center">
-                  {d.upiQrDataUrl ? (
-                    <img src={d.upiQrDataUrl} alt="UPI QR" className="w-full h-full object-contain" />
-                  ) : (
-                    <svg viewBox="0 0 36 36" className="w-full h-full text-[#0F172A]" fill="currentColor">
-                      <rect x="2" y="2" width="10" height="10" />
-                      <rect x="4" y="4" width="6" height="6" fill="#fff" />
-                      <rect x="5" y="5" width="4" height="4" />
-                      <rect x="24" y="2" width="10" height="10" />
-                      <rect x="26" y="4" width="6" height="6" fill="#fff" />
-                      <rect x="27" y="5" width="4" height="4" />
-                      <rect x="2" y="24" width="10" height="10" />
-                      <rect x="4" y="26" width="6" height="6" fill="#fff" />
-                      <rect x="5" y="27" width="4" height="4" />
-                      <rect x="15" y="4" width="3" height="3" />
-                      <rect x="15" y="10" width="6" height="3" />
-                      <rect x="14" y="16" width="8" height="4" />
-                      <rect x="25" y="16" width="6" height="3" />
-                      <rect x="16" y="24" width="4" height="6" />
-                      <rect x="24" y="24" width="8" height="8" />
-                    </svg>
+                  {upiQr && (
+                    <img src={upiQr} alt="UPI QR" className="w-full h-full object-contain" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1 space-y-2">

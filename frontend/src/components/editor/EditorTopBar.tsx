@@ -441,7 +441,7 @@ export const EditorTopBar: React.FC<EditorTopBarProps> = ({
           ) : (
             <CreditCard className="w-4 h-4 text-[var(--accent-ink)]" />
           )}
-          <span>Order Now</span>
+          <span>Continue to checkout</span>
         </button>
       </div>
     </header>

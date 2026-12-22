@@ -173,7 +173,7 @@ export function OrderConfirmationPage() {
                     ) : (
                       <CreditCard className="w-4 h-4" />
                     )}
-                    <span>{isRetryingPayment ? 'Verifying…' : 'Complete payment'}</span>
+                    <span>{isRetryingPayment ? 'Verifying…' : 'Verify payment'}</span>
                   </button>
                 ) : (
                   <button
@@ -255,8 +255,8 @@ export function OrderConfirmationPage() {
                     Track order
                   </Link>
                   <span>&middot;</span>
-                  <Link to="/studio" className="hover:text-[#202C3F] transition-colors">
-                    Design another card
+                  <Link to="/shop" className="hover:text-[#202C3F] transition-colors">
+                    Shop NFC cards
                   </Link>
                 </div>
             </main>

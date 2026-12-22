@@ -1,3 +1,4 @@
+import { resolveProfileUpi } from './template-helpers';
 import { ProfileExtras } from '../ProfileExtras';
 import * as React from 'react';
 import {
@@ -59,14 +60,11 @@ export function TealBentoTemplate({ profile, onDownloadVCard }: TemplateLayoutPr
   const showEducation = custom.showEducation !== false;
   const education = typeof custom.education === 'string' ? custom.education.trim() : '';
 
-  const upiId = typeof custom.upiId === 'string' ? custom.upiId.trim() : '';
+  const { upiId, upiPayeeName, upiQrDataUrl: suppliedUpiQr } = resolveProfileUpi(profile);
   const hasValidUpi = isValidUpiId(upiId);
-  const upiPayeeName =
-    typeof custom.upiPayeeName === 'string' && custom.upiPayeeName.trim()
-      ? custom.upiPayeeName.trim()
-      : primaryName || 'Payee';
-  const showUpi = custom.showUpi !== false && hasValidUpi;
-  const upiQrDataUrl = useUpiQrDataUrl(showUpi ? upiId : '', upiPayeeName);
+  const showUpi = hasValidUpi;
+  const generatedUpiQr = useUpiQrDataUrl(suppliedUpiQr ? '' : upiId, upiPayeeName);
+  const upiQrDataUrl = suppliedUpiQr || generatedUpiQr;
   const [copiedUpi, setCopiedUpi] = React.useState(false);
 
   const rawSocialLinks = (profile.socialLinks || []) as Array<{ platform: string; url?: string; username?: string }>;
@@ -213,7 +211,7 @@ export function TealBentoTemplate({ profile, onDownloadVCard }: TemplateLayoutPr
               telHref ? 'col-span-1' : 'col-span-2'
             } min-h-[88px] rounded-[24px] bg-[#14443F] p-4 flex flex-col items-start justify-between gap-2 hover:opacity-90 transition-opacity`}
           >
-            <WhatsAppIcon className="w-6 h-6 text-[#FF7A59]" />
+            <WhatsAppIcon className="w-6 h-6 text-[#25D366]" />
             <span className="text-[13px] font-semibold text-[#E9F5F2]">WhatsApp</span>
           </a>
         )}

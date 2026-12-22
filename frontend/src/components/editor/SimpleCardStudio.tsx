@@ -483,38 +483,68 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
               <span className="font-label-caps text-[11px] uppercase tracking-[0.14em] text-[#5f5e61] block mb-1">
                 01 · Template
               </span>
-              <h3 className="text-base font-medium text-[#000000]">Layout &amp; typography</h3>
+              <h3 className="text-base font-medium text-[#000000]">Layout</h3>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => setTemplateStyle('executive-minimal')}
-                className={`p-3.5 rounded-xl text-left transition-colors cursor-pointer ${templateStyle === 'executive-minimal'
-                  ? 'bg-[#ffffff] ring-1 ring-[#000000]'
-                  : 'bg-[#e7e8e9]/70 hover:bg-[#e7e8e9]'
-                  }`}
+                aria-label="Executive Minimal"
+                aria-pressed={templateStyle === 'executive-minimal'}
+                className="group text-left cursor-pointer focus:outline-none"
               >
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-medium text-[#000000]">Executive Minimal</span>
-                  {templateStyle === 'executive-minimal' && <Check className="w-3.5 h-3.5 text-[#000000]" />}
+                <div
+                  className={`relative aspect-[1.6/1] w-full rounded-xl p-3 flex flex-col justify-between transition-all ${templateStyle === 'executive-minimal'
+                    ? 'bg-[#ffffff] ring-2 ring-[#111111]'
+                    : 'bg-[#f2f1ee] hover:bg-[#e9e8e4]'
+                    }`}
+                >
+                  <div
+                    className={`w-6 h-6 rounded-full border-2 ${templateStyle === 'executive-minimal' ? 'border-[#111111]' : 'border-[#9c9b97]'
+                      }`}
+                  />
+                  <div className="flex flex-col gap-1.5">
+                    <div
+                      className={`h-[2.5px] w-3/4 rounded-full ${templateStyle === 'executive-minimal' ? 'bg-[#111111]' : 'bg-[#9c9b97]'
+                        }`}
+                    />
+                    <div
+                      className={`h-[2.5px] w-1/2 rounded-full ${templateStyle === 'executive-minimal' ? 'bg-[#111111]/80' : 'bg-[#b5b4b0]'
+                        }`}
+                    />
+                  </div>
                 </div>
-                <p className="text-[11px] text-[#5f5e61] leading-snug">Clean alignment, minimal spacing</p>
+                <span className="mt-1.5 block text-[11px] font-medium text-[#202C3F]">Executive Minimal</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setTemplateStyle('signature-identity')}
-                className={`p-3.5 rounded-xl text-left transition-colors cursor-pointer ${templateStyle === 'signature-identity'
-                  ? 'bg-[#ffffff] ring-1 ring-[#000000]'
-                  : 'bg-[#e7e8e9]/70 hover:bg-[#e7e8e9]'
-                  }`}
+                aria-label="Signature Identity"
+                aria-pressed={templateStyle === 'signature-identity'}
+                className="group text-left cursor-pointer focus:outline-none"
               >
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-medium text-[#000000]">Signature Identity</span>
-                  {templateStyle === 'signature-identity' && <Check className="w-3.5 h-3.5 text-[#000000]" />}
+                <div
+                  className={`relative aspect-[1.6/1] w-full rounded-xl p-3 flex flex-col items-center justify-center gap-1.5 transition-all ${templateStyle === 'signature-identity'
+                    ? 'bg-[#ffffff] ring-2 ring-[#111111]'
+                    : 'bg-[#f2f1ee] hover:bg-[#e9e8e4]'
+                    }`}
+                >
+                  <div
+                    className={`h-[2.5px] w-2/3 rounded-full ${templateStyle === 'signature-identity' ? 'bg-[#111111]' : 'bg-[#9c9b97]'
+                      }`}
+                  />
+                  <div
+                    className={`h-[2px] w-1/4 rounded-full ${templateStyle === 'signature-identity' ? 'bg-[#111111]/50' : 'bg-[#c5c4c0]'
+                      }`}
+                  />
+                  <div
+                    className={`h-[2.5px] w-1/2 rounded-full ${templateStyle === 'signature-identity' ? 'bg-[#111111]/80' : 'bg-[#b5b4b0]'
+                      }`}
+                  />
                 </div>
-                <p className="text-[11px] text-[#5f5e61] leading-snug">Centered layout, accent line</p>
+                <span className="mt-1.5 block text-[11px] font-medium text-[#202C3F]">Signature Identity</span>
               </button>
             </div>
 
@@ -690,16 +720,16 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                     aria-pressed={isSelected}
                     onClick={() => setTextColor(preset.hex)}
                     className={`w-7 h-7 rounded-full border transition-transform cursor-pointer flex items-center justify-center ${isSelected
-                        ? 'ring-2 ring-[#202C3F] ring-offset-2 scale-105 border-[#202C3F]/40'
-                        : 'border-black/20 hover:scale-105'
+                      ? 'ring-2 ring-[#202C3F] ring-offset-2 scale-105 border-[#202C3F]/40'
+                      : 'border-black/20 hover:scale-105'
                       }`}
                     style={{ backgroundColor: preset.hex }}
                   >
                     {isSelected && (
                       <Check
                         className={`w-3.5 h-3.5 ${preset.hex.toUpperCase() === '#FFFFFF' || preset.hex.toUpperCase() === '#A7A9AC'
-                            ? 'text-[#111111]'
-                            : 'text-white'
+                          ? 'text-[#111111]'
+                          : 'text-white'
                           }`}
                       />
                     )}
@@ -812,7 +842,7 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
                 onClick={handleOrderNow}
                 className="hidden lg:flex flex-1 min-h-[48px] py-3 px-6 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] text-sm font-medium transition-all active:scale-[0.99] items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Order now</span>
+                <span>Continue to checkout</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -928,7 +958,7 @@ export const SimpleCardStudio: React.FC<SimpleCardStudioProps> = ({
           onClick={handleOrderNow}
           className="flex-1 min-h-[44px] py-2.5 px-5 rounded-full bg-[#000000] hover:bg-[#1c1b1c] text-[#ffffff] text-sm font-medium transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
         >
-          <span>Order now</span>
+          <span>Continue to checkout</span>
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>

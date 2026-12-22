@@ -101,11 +101,11 @@ export function OrdersPage() {
             <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
           </button>
           <Link
-            to="/studio"
+            to="/shop"
             className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium hover:bg-[#151E2C] transition-colors shrink-0"
           >
             <Plus className="w-4 h-4" />
-            <span>Design new card</span>
+            <span>Shop NFC cards</span>
           </Link>
         </div>
       </div>
@@ -161,11 +161,11 @@ export function OrdersPage() {
               Design your custom NFC card in the studio and place your first order.
             </p>
             <Link
-              to="/studio"
+              to="/shop"
               className="inline-flex items-center justify-center gap-2 min-h-[44px] px-7 py-3 rounded-full bg-[#202C3F] text-[#ffffff] text-sm font-medium"
             >
               <Plus className="w-4 h-4" />
-              <span>Design new card</span>
+              <span>Shop NFC cards</span>
             </Link>
           </div>
         ) : (
@@ -258,7 +258,7 @@ export function OrdersPage() {
                           onClick={(e) => e.stopPropagation()}
                           className="text-xs font-semibold text-[#202C3F] underline underline-offset-4"
                         >
-                          Pay now
+                          View payment details
                         </Link>
                       )}
                     </div>

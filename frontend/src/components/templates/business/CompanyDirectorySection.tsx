@@ -83,7 +83,7 @@ export const CompanyDirectorySection: React.FC<CompanyDirectorySectionProps> = (
                         aria-label={`WhatsApp ${c.label}`}
                         className="w-9 h-9 rounded-lg inline-flex items-center justify-center bg-[#16A34A]/10 text-[#15803D] hover:bg-[#16A34A]/20 transition-colors"
                       >
-                        <WhatsAppIcon className="w-4 h-4" />
+                        <WhatsAppIcon className="w-4 h-4 text-[#25D366]" />
                       </a>
                     )}
                   </div>
@@ -159,7 +159,7 @@ export const CompanyDirectorySection: React.FC<CompanyDirectorySectionProps> = (
                         aria-label={`WhatsApp ${person.name}`}
                         className="w-9 h-9 rounded-lg inline-flex items-center justify-center bg-[#16A34A]/10 text-[#15803D] hover:bg-[#16A34A]/20 transition-colors"
                       >
-                        <WhatsAppIcon className="w-4 h-4" />
+                        <WhatsAppIcon className="w-4 h-4 text-[#25D366]" />
                       </a>
                     )}
                   </div>

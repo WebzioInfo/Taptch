@@ -8,9 +8,7 @@ import {
   Download,
   Share2,
   Building,
-  QrCode,
   ShieldCheck,
-  Send,
   MessageCircle,
   MapPin,
   Clock,
@@ -25,13 +23,10 @@ import { SocialLinksSection } from '@/components/profile/SocialLinksSection';
 import { WhatsAppIcon } from '@/lib/social-icons';
 import { formatTelLink } from '@/lib/contact-utils';
 
-import { TemplateContactForm } from '../TemplateContactForm';
 
 export function RetailTemplate({
   profile,
   onDownloadVCard,
-  onOpenExchange,
-  onOpenQr,
   onCopyLink,
   previewPlanId,
 }: TemplateLayoutProps) {
@@ -77,17 +72,9 @@ export function RetailTemplate({
             <div className="absolute top-4 right-4 flex gap-2">
               <button
                 type="button"
-                onClick={onOpenQr}
-                className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-white hover:bg-slate-800 transition-colors shadow-lg"
-                title="View Store QR"
-              >
-                <QrCode className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
                 onClick={onCopyLink}
                 className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-white hover:bg-slate-800 transition-colors shadow-lg"
-                title="Share Store Link"
+                title="Copy profile link"
               >
                 <Share2 className="h-4 w-4" />
               </button>
@@ -147,25 +134,17 @@ export function RetailTemplate({
 
             <div className="w-full max-w-sm mt-5 space-y-2.5">
               <div className="grid grid-cols-2 gap-2.5 w-full">
-                {phoneClean ? (
-                  <a
-                    href={`https://wa.me/${phoneClean}?text=Hello%20${encodeURIComponent(profile.displayName)},%20I%20saw%20your%20collection%20on%20${brandConfig.name}.`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full"
-                  >
-                    <Button className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold gap-2 text-xs h-10 px-3 shadow-lg shadow-emerald-600/20">
+                {phoneClean && (
+                  <Button asChild className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold gap-2 text-xs h-10 px-3 shadow-lg shadow-emerald-600/20">
+                    <a
+                      href={`https://wa.me/${phoneClean}?text=Hello%20${encodeURIComponent(profile.displayName)},%20I%20saw%20your%20collection%20on%20${brandConfig.name}.`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full"
+                    >
                       <WhatsAppIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                       <span className="truncate">WhatsApp</span>
-                    </Button>
-                  </a>
-                ) : (
-                  <Button
-                    onClick={onDownloadVCard}
-                    className="w-full bg-rose-600 hover:bg-rose-500 text-white font-bold gap-2 text-xs h-10 px-3 shadow-lg shadow-rose-600/20"
-                  >
-                    <Download className="h-4 w-4 shrink-0" />
-                    <span className="truncate">Save Profile</span>
+                    </a>
                   </Button>
                 )}
                 <Button
@@ -174,20 +153,20 @@ export function RetailTemplate({
                   className="border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs h-10 px-3 gap-2"
                 >
                   <Download className="h-4 w-4 text-rose-400 shrink-0" />
-                  <span className="truncate">Save Card</span>
+                  <span className="truncate">Save Contact</span>
                 </Button>
               </div>
               {profile.phone && formatTelLink(profile.phone) && (
                 <div className="w-full">
-                  <a href={formatTelLink(profile.phone)!} className="w-full block">
-                    <Button
-                      variant="outline"
-                      className="w-full border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs h-9 px-3 gap-1.5"
-                    >
+                  <Button asChild
+                    variant="outline"
+                    className="w-full border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs h-9 px-3 gap-1.5"
+                  >
+                    <a href={formatTelLink(profile.phone)!} className="w-full block">
                       <Phone className="h-3.5 w-3.5 text-rose-400 shrink-0" />
                       <span>Call Store</span>
-                    </Button>
-                  </a>
+                    </a>
+                  </Button>
                 </div>
               )}
             </div>
@@ -311,28 +290,17 @@ export function RetailTemplate({
                       </div>
                     </div>
 
-                    <div className="p-4 pt-0">
-                      {waLink ? (
-                        <a href={waLink} target="_blank" rel="noopener noreferrer" className="w-full">
-                          <Button
-                            size="sm"
-                            className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs h-9 gap-1.5 shadow-md shadow-emerald-600/10"
-                          >
+                    {waLink && <div className="p-4 pt-0">
+                        <Button asChild
+                          size="sm"
+                          className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs h-9 gap-1.5 shadow-md shadow-emerald-600/10"
+                        >
+                          <a href={waLink} target="_blank" rel="noopener noreferrer" className="w-full">
                             <WhatsAppIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                             <span>Order via WhatsApp</span>
-                          </Button>
-                        </a>
-                      ) : (
-                        <Button
-                          size="sm"
-                          onClick={() => onOpenExchange(`Order enquiry: ${item.title}`)}
-                          className="w-full bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs h-9 gap-1.5"
-                        >
-                          <Send className="w-3.5 h-3.5" />
-                          <span>Enquire Price</span>
+                          </a>
                         </Button>
-                      )}
-                    </div>
+                    </div>}
                   </div>
                 );
               })}
@@ -341,38 +309,22 @@ export function RetailTemplate({
         </div>
 
         {/* Physical Store Location & Timing Banner */}
-        <div className="p-6 rounded-3xl border border-slate-800 bg-[#1E293B]/70 space-y-4">
+        {(profile.address || primaryBusiness?.address || profile.workingHours) && <div className="p-6 rounded-3xl border border-slate-800 bg-[#1E293B]/70 space-y-4">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <Building className="w-4 h-4 text-rose-400" />
             Visit Our Showroom & Boutique
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-slate-300">
-            <div>
+            {(profile.address || primaryBusiness?.address) && <div>
               <span className="text-slate-500 block font-semibold uppercase text-[10px]">Store Address</span>
-              <p className="mt-1 font-medium">{profile.address || primaryBusiness?.address || 'Fort Kochi, Kochi, Kerala'}</p>
-            </div>
-            <div>
+              <p className="mt-1 font-medium">{profile.address || primaryBusiness?.address}</p>
+            </div>}
+            {profile.workingHours && (<div>
               <span className="text-slate-500 block font-semibold uppercase text-[10px]">Showroom Hours</span>
-              <p className="mt-1 font-medium">{profile.workingHours || 'Mon – Sun: 10:00 – 21:30 IST'}</p>
-            </div>
+              <p className="mt-1 font-medium">{profile.workingHours}</p>
+            </div>)}
           </div>
-        </div>
-
-        {/* Native Retail Enquiry & Product Order Form */}
-        <TemplateContactForm
-          profileId={profile.id}
-          profileName={profile.displayName}
-          isBusiness={profile.profileType === 'business'}
-          themeStyle={{
-            accentColor: '#FB7185',
-            cardBg: '#1E293B',
-            borderColor: 'rgba(251, 113, 133, 0.3)',
-            textColor: '#F8FAFC',
-            buttonColor: '#F43F5E',
-            buttonTextColor: '#FFFFFF',
-            inputBg: '#0F172A',
-          }}
-        />
+        </div>}
 
         {/* Footer */}
         <footer className="w-full py-8 text-center border-t border-slate-800 text-xs text-slate-500">

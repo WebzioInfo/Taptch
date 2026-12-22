@@ -1,6 +1,6 @@
+import { resolveProfileUpi, useUpiQrDataUrl } from './template-helpers';
 import { ProfileExtras } from '../ProfileExtras';
 import * as React from 'react';
-import QRCode from 'qrcode';
 import { MapPin, ExternalLink } from 'lucide-react';
 import type { BusinessItem, ProfileRenderData } from '../ProfileRenderer';
 import { TEMPLATE_PREVIEW_PLACEHOLDER } from '@/modules/templates/constants';
@@ -11,8 +11,6 @@ import './cinematic-noir.css';
 export interface CinematicProfileTemplateProps {
   profile: ProfileRenderData;
   onDownloadVCard: () => void;
-  onOpenExchange: (initialNote?: string) => void;
-  onOpenQr: () => void;
   copiedUrl: boolean;
   onCopyLink: () => void;
   previewPlanId?: string;
@@ -141,12 +139,8 @@ export function CinematicProfileTemplate({
         ? TEMPLATE_PREVIEW_PLACEHOLDER.education
         : '';
 
-  const upiId = typeof custom.upiId === 'string' ? custom.upiId.trim() : '';
+  const { upiId, upiPayeeName, upiQrDataUrl: suppliedUpiQr } = resolveProfileUpi(profile);
   const hasValidUpi = isValidUpiId(upiId);
-  const upiPayeeName =
-    typeof custom.upiPayeeName === 'string' && custom.upiPayeeName.trim()
-      ? custom.upiPayeeName.trim()
-      : displayName;
   const upiUri = hasValidUpi
     ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(upiPayeeName)}&cu=INR`
     : '';
@@ -173,7 +167,7 @@ export function CinematicProfileTemplate({
   const showIntroOverlay = !isEmbedded && custom.showIntroOverlay !== false && custom.skipIntro !== true;
   const showVentures = custom.showVentures !== false;
   const showEducation = custom.showEducation !== false;
-  const showUpi = custom.showUpi !== false && hasValidUpi;
+  const showUpi = hasValidUpi;
   const showFooterSlate = custom.showFooterSlate !== false;
 
   // Intro curtain state
@@ -183,7 +177,8 @@ export function CinematicProfileTemplate({
 
   // UPI Modal & Toast state
   const [showUpiModal, setShowUpiModal] = React.useState(false);
-  const [upiQrDataUrl, setUpiQrDataUrl] = React.useState<string | null>(null);
+  const generatedUpiQr = useUpiQrDataUrl(showUpiModal && !suppliedUpiQr ? upiId : '', upiPayeeName);
+  const upiQrDataUrl = suppliedUpiQr || generatedUpiQr;
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
 
   const triggerToast = React.useCallback((message: string) => {
@@ -246,29 +241,6 @@ export function CinematicProfileTemplate({
   }, [showUpiModal]);
 
   // Generate dynamic UPI QR data URL whenever modal opens
-  React.useEffect(() => {
-    if (!showUpiModal || !upiId) {
-      setUpiQrDataUrl(null);
-      return;
-    }
-    const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(upiPayeeName)}&cu=INR`;
-    let active = true;
-    QRCode.toDataURL(upiUri, {
-      width: 240,
-      margin: 1,
-      color: { dark: '#0A0A0B', light: '#FFFFFF' },
-    })
-      .then((url) => {
-        if (active) setUpiQrDataUrl(url);
-      })
-      .catch(() => {
-        if (active) setUpiQrDataUrl(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [showUpiModal, upiId, upiPayeeName]);
-
   const handleCopyUpi = async () => {
     if (!upiId || typeof navigator === 'undefined') return;
     try {
@@ -282,7 +254,7 @@ export function CinematicProfileTemplate({
   const handleShareProfile = async () => {
     if (typeof window === 'undefined') return;
     const shareUrl = profile.slug
-      ? `${window.location.origin}/${profile.slug}`
+      ? `${window.location.origin}${profile.publicProfilePath || '/' + encodeURIComponent(profile.slug)}`
       : window.location.href;
 
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
@@ -299,7 +271,6 @@ export function CinematicProfileTemplate({
     }
 
     onCopyLink();
-    triggerToast('Profile link copied');
   };
 
   const hasCaptionCard = Boolean(headline || locationText);

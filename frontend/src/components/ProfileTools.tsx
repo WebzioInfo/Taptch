@@ -3,22 +3,18 @@ import {
   BarChart3,
   ChevronDown,
   Eye,
-  Globe,
   MousePointerClick,
-  QrCode,
   RefreshCw,
-  Share2,
-  Smartphone,
 } from 'lucide-react';
 import { ApiClient } from '../services/api';
 
 type Metric = { action: string; source: string; total: number };
 
 const TRAFFIC_SOURCES = [
-  { key: 'nfc', label: 'NFC', color: '#202C3F', Icon: Smartphone },
-  { key: 'qr', label: 'QR', color: '#3B82F6', Icon: QrCode },
-  { key: 'referral', label: 'Referral', color: '#0D9488', Icon: Share2 },
-  { key: 'direct', label: 'Direct', color: '#94A3B8', Icon: Globe },
+  { key: 'nfc', label: 'NFC', color: '#202C3F' },
+  { key: 'qr', label: 'QR', color: '#3B82F6' },
+  { key: 'referral', label: 'Referral', color: '#0D9488' },
+  { key: 'direct', label: 'Direct', color: '#94A3B8' },
 ] as const;
 
 export function ProfileMetrics({ id }: { id: string }) {
@@ -45,159 +41,86 @@ export function ProfileMetrics({ id }: { id: string }) {
 
   return (
     <details
-      className="group mt-3 max-w-xl rounded-xl border border-[#DCE2EA] bg-white text-sm text-[#3B475B] shadow-[0_1px_2px_rgba(32,44,63,0.04)] transition-colors open:border-[#CBD5E1]"
-      onToggle={(e) => {
-        if (e.currentTarget.open) void metrics.refetch();
+      className="group rounded-xl border border-[#DCE2EA] bg-white text-sm text-[#3B475B] open:border-[#CBD5E1]"
+      onToggle={(event) => {
+        if (event.currentTarget.open) void metrics.refetch();
       }}
     >
-      <summary className="flex min-h-[40px] cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2 select-none [&::-webkit-details-marker]:hidden">
-        <span className="flex min-w-0 items-center gap-2">
-          <BarChart3 className="h-3.5 w-3.5 shrink-0 text-[#202C3F]" strokeWidth={1.75} />
-          <span className="truncate text-[13px] font-medium text-[#202C3F]">Profile activity</span>
-          <span className="shrink-0 rounded-full border border-[#DCE2EA] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium text-[#3B475B]">
-            30 days
-          </span>
-        </span>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 rounded-xl px-3.5 py-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#202C3F] [&::-webkit-details-marker]:hidden sm:px-4">
+        <BarChart3 aria-hidden="true" className="h-4 w-4 shrink-0 text-[#202C3F]" strokeWidth={1.75} />
+        <span className="font-medium text-[#202C3F]">Profile activity</span>
+        <span className="ml-auto text-xs text-[#475569]">Last 30 days</span>
         <ChevronDown
-          className="h-4 w-4 shrink-0 text-[#64748B] transition-transform duration-200 group-open:rotate-180"
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0 text-[#64748B] motion-safe:transition-transform group-open:rotate-180"
           strokeWidth={1.75}
         />
       </summary>
 
-      <div className="border-t border-[#E8ECF2] bg-[#F8FAFC]/70 px-3.5 pb-3.5 pt-3 rounded-b-xl">
-        {metrics.isFetching ? (
-          <div className="space-y-3 animate-pulse" aria-busy="true" aria-label="Loading profile activity">
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <div className="h-[66px] rounded-lg border border-[#E8ECF2] bg-white" />
-              <div className="h-[66px] rounded-lg border border-[#E8ECF2] bg-white" />
-            </div>
-            <div className="space-y-2 rounded-lg border border-[#E8ECF2] bg-white p-3">
-              <div className="h-3 w-28 rounded bg-[#E8ECF2]" />
-              <div className="h-2 w-full rounded-full bg-[#E8ECF2]" />
-              <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
-                <div className="h-10 rounded-md bg-[#F1F5F9]" />
-                <div className="h-10 rounded-md bg-[#F1F5F9]" />
-                <div className="h-10 rounded-md bg-[#F1F5F9]" />
-                <div className="h-10 rounded-md bg-[#F1F5F9]" />
-              </div>
-            </div>
-          </div>
-        ) : metrics.isError ? (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2.5 text-xs text-[#991B1B]"
-          >
-            <span>Activity data is unavailable right now.</span>
+      <div className="rounded-b-xl border-t border-[#E8ECF2] bg-[#F8FAFC] p-3.5 sm:p-4">
+        {metrics.isError && !metrics.isFetching ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs text-[#991B1B]">
+            <span role="alert">Activity data is unavailable right now.</span>
             <button
               type="button"
               onClick={() => void metrics.refetch()}
-              className="inline-flex min-h-[30px] items-center gap-1.5 rounded-md border border-[#FECACA] bg-white px-2.5 py-1 text-xs font-medium text-[#991B1B] transition-colors hover:bg-[#FEE2E2]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[#FECACA] bg-white px-3 font-medium hover:bg-[#FEE2E2]"
             >
-              <RefreshCw className="h-3 w-3" />
+              <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
               Retry
             </button>
           </div>
+        ) : !metrics.data ? (
+          <p role="status" className="px-1 py-3 text-sm">Loading profile activity…</p>
         ) : (
-          <div className="space-y-2.5">
-            {/* A. Activity Summary */}
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <div className="rounded-lg border border-[#DCE2EA] bg-white px-3.5 py-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium uppercase tracking-[0.04em] text-[#64748B]">
-                    Total Views
-                  </span>
-                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#F1F5F9] text-[#202C3F]">
-                    <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  </span>
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <dl className="grid grid-cols-2 divide-x divide-[#E8ECF2] rounded-lg border border-[#DCE2EA] bg-white">
+              {[
+                { label: 'Total views', value: views, Icon: Eye },
+                { label: 'Total clicks', value: clicks, Icon: MousePointerClick },
+              ].map(({ label, value, Icon }) => (
+                <div key={label} className="flex min-w-0 flex-col justify-center gap-1 px-3 py-3 sm:px-4">
+                  <dt className="flex items-center gap-1.5 text-xs text-[#475569]">
+                    <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                    {label}
+                  </dt>
+                  <dd className="break-words text-xl font-semibold leading-tight text-[#202C3F] tabular-nums sm:text-2xl">
+                    {value.toLocaleString()}
+                  </dd>
                 </div>
-                <div className="mt-1 text-xl font-semibold leading-none tracking-tight text-[#202C3F] tabular-nums">
-                  {views.toLocaleString()}
-                </div>
-              </div>
+              ))}
+            </dl>
 
-              <div className="rounded-lg border border-[#DCE2EA] bg-white px-3.5 py-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium uppercase tracking-[0.04em] text-[#64748B]">
-                    Total Clicks
-                  </span>
-                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#F1F5F9] text-[#202C3F]">
-                    <MousePointerClick className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  </span>
-                </div>
-                <div className="mt-1 text-xl font-semibold leading-none tracking-tight text-[#202C3F] tabular-nums">
-                  {clicks.toLocaleString()}
-                </div>
-              </div>
-            </div>
-
-            {/* B. Traffic Source Breakdown */}
-            <div className="rounded-lg border border-[#DCE2EA] bg-white p-3">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-medium uppercase tracking-[0.04em] text-[#64748B]">
-                  Traffic Sources
-                </span>
-                <span className="text-[11px] text-[#64748B] tabular-nums">
-                  {totalSourceViews > 0
-                    ? `${totalSourceViews.toLocaleString()} view${totalSourceViews === 1 ? '' : 's'}`
-                    : 'No views yet'}
-                </span>
-              </div>
-
-              <div
-                className="flex h-2 w-full overflow-hidden rounded-full bg-[#E8ECF2]"
-                role="img"
-                aria-label={
-                  totalSourceViews > 0
-                    ? sourceCounts.map((s) => `${s.label} ${s.value}`).join(', ')
-                    : 'No traffic recorded in the last 30 days'
-                }
-              >
-                {totalSourceViews > 0 &&
-                  sourceCounts.map((s) => {
-                    if (s.value <= 0) return null;
-                    const pct = (s.value / totalSourceViews) * 100;
-                    return (
+            <div className="min-w-0 rounded-lg border border-[#DCE2EA] bg-white p-3 sm:px-4">
+              <h3 className="text-sm font-medium text-[#202C3F]">Traffic sources</h3>
+              {totalSourceViews > 0 ? (
+                <>
+                  <div aria-hidden="true" className="mt-2 flex h-2 overflow-hidden rounded-full bg-[#E8ECF2]">
+                    {sourceCounts.filter(({ value }) => value > 0).map(({ key, color, value }) => (
                       <div
-                        key={s.key}
-                        style={{ width: `${pct}%`, backgroundColor: s.color }}
-                        title={`${s.label}: ${s.value} (${Math.round(pct)}%)`}
-                        className="h-full transition-all duration-300 first:rounded-l-full last:rounded-r-full"
+                        key={key}
+                        style={{ width: `${(value / totalSourceViews) * 100}%`, backgroundColor: color }}
                       />
-                    );
-                  })}
-              </div>
-
-              <div className="mt-2.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                {sourceCounts.map(({ key, label, color, Icon, value }) => {
-                  const share =
-                    totalSourceViews > 0 ? Math.round((value / totalSourceViews) * 100) : null;
-                  return (
-                    <div
-                      key={key}
-                      className="flex items-center justify-between gap-1.5 rounded-md border border-[#E8ECF2] bg-[#F8FAFC] px-2.5 py-1.5"
-                    >
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span
-                          className="h-2 w-2 shrink-0 rounded-full"
-                          style={{ backgroundColor: color }}
-                        />
-                        <Icon className="h-3 w-3 shrink-0 text-[#64748B]" strokeWidth={1.75} />
-                        <span className="truncate text-[11px] font-medium text-[#3B475B]">
+                    ))}
+                  </div>
+                  <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
+                    {sourceCounts.map(({ key, label, color, value }) => (
+                      <div key={key} className="min-w-0">
+                        <dt className="flex items-center gap-1.5 text-xs text-[#475569]">
+                          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
                           {label}
-                        </span>
-                      </span>
-                      <span className="flex shrink-0 items-baseline gap-1 tabular-nums">
-                        <span className="text-xs font-semibold text-[#202C3F]">
-                          {value.toLocaleString()}
-                        </span>
-                        {share !== null && (
-                          <span className="text-[10px] text-[#64748B]">{share}%</span>
-                        )}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+                        </dt>
+                        <dd className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 pl-3.5 text-xs tabular-nums">
+                          <span className="font-semibold text-[#202C3F]">{value.toLocaleString()}</span>
+                          <span className="text-[#475569]">({Math.round((value / totalSourceViews) * 100)}%)</span>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </>
+              ) : (
+                <p className="mt-1 text-xs leading-relaxed text-[#475569]">No traffic sources recorded in the last 30 days.</p>
+              )}
             </div>
           </div>
         )}

@@ -942,7 +942,7 @@ export function PostPurchaseProfileSetupPage() {
                   className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#FF6A00] hover:bg-[#E85D00] text-white text-xs font-semibold"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  <span>View Live Profile</span>
+                  <span>View profile</span>
                 </a>
               )}
               {remainingUnassignedCards.length > 0 && (

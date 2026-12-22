@@ -1,3 +1,4 @@
+import { resolveProfileUpi } from './template-helpers';
 import { ProfileExtras } from '../ProfileExtras';
 import * as React from 'react';
 import {
@@ -68,14 +69,11 @@ export function IndigoBannerTemplate({
   const showEducation = custom.showEducation !== false;
   const education = typeof custom.education === 'string' ? custom.education.trim() : '';
 
-  const upiId = typeof custom.upiId === 'string' ? custom.upiId.trim() : '';
+  const { upiId, upiPayeeName, upiQrDataUrl: suppliedUpiQr } = resolveProfileUpi(profile);
   const hasValidUpi = isValidUpiId(upiId);
-  const upiPayeeName =
-    typeof custom.upiPayeeName === 'string' && custom.upiPayeeName.trim()
-      ? custom.upiPayeeName.trim()
-      : primaryName || 'Payee';
-  const showUpi = custom.showUpi !== false && hasValidUpi;
-  const upiQrDataUrl = useUpiQrDataUrl(showUpi ? upiId : '', upiPayeeName);
+  const showUpi = hasValidUpi;
+  const generatedUpiQr = useUpiQrDataUrl(suppliedUpiQr ? '' : upiId, upiPayeeName);
+  const upiQrDataUrl = suppliedUpiQr || generatedUpiQr;
   const [copiedUpi, setCopiedUpi] = React.useState(false);
   const [copiedShare, setCopiedShare] = React.useState(false);
 
@@ -151,7 +149,7 @@ export function IndigoBannerTemplate({
   const handleShareProfile = async () => {
     if (typeof window === 'undefined') return;
     const shareUrl = profile.slug
-      ? `${window.location.origin}/${profile.slug}`
+      ? `${window.location.origin}${profile.publicProfilePath || '/' + encodeURIComponent(profile.slug)}`
       : window.location.href;
 
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
@@ -170,6 +168,7 @@ export function IndigoBannerTemplate({
     try {
       if (onCopyLink) {
         onCopyLink();
+        return;
       } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
         await navigator.clipboard.writeText(shareUrl);
       }
@@ -283,7 +282,7 @@ export function IndigoBannerTemplate({
                     target="_blank"
                     rel="noreferrer"
                     aria-label="WhatsApp"
-                    className="w-12 h-12 rounded-[14px] bg-[#F1F1FA] text-[#4338CA] flex items-center justify-center shrink-0 hover:opacity-90 transition-opacity"
+                    className="w-12 h-12 rounded-[14px] bg-[#25D366]/15 text-[#25D366] flex items-center justify-center shrink-0 hover:opacity-90 transition-opacity"
                   >
                     <WhatsAppIcon className="w-5 h-5" />
                   </a>
@@ -327,7 +326,7 @@ export function IndigoBannerTemplate({
               <div
                 ref={carouselRef}
                 onScroll={handleCarouselScroll}
-                className="ta-carousel flex gap-3 overflow-x-auto -mx-6 px-6 pb-1 snap-x snap-mandatory"
+                className="ta-carousel flex gap-3 overflow-x-auto px-1 pb-1 snap-x snap-mandatory"
               >
                 {businesses.map((biz, idx) => {
                   const bizName = (biz.companyName || biz.name || '').trim();
@@ -448,6 +447,35 @@ export function IndigoBannerTemplate({
             </section>
           )}
 
+          {/* Social Channels */}
+          {socialLinks.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <h2 className="text-[12px] font-bold uppercase tracking-wider text-[#5F6178]">
+                Social Channels
+              </h2>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {socialLinks.map((s, idx) => {
+                  const cfg = getSocialPlatform(s.platform);
+                  const built = s.username ? buildSocialProfileUrl(s.platform, s.username) : null;
+                  const href = normalizeExternalUrl(built?.url || s.url);
+                  if (!href) return null;
+                  return (
+                    <a
+                      key={`${s.platform}-${idx}`}
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={cfg?.name || s.platform}
+                      className="w-11 h-11 rounded-full bg-[#F1F1FA] text-[#4338CA] flex items-center justify-center hover:bg-[#4338CA] hover:text-white transition-colors"
+                    >
+                      {getSocialPlatformIcon(s.platform, 'w-4 h-4', 16)}
+                    </a>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {/* Education */}
           {showEducation && education && (
             <section className="flex flex-col gap-3">
@@ -500,35 +528,6 @@ export function IndigoBannerTemplate({
                     <span>{copiedUpi ? 'Copied' : 'Copy UPI ID'}</span>
                   </button>
                 </div>
-              </div>
-            </section>
-          )}
-
-          {/* Social Channels */}
-          {socialLinks.length > 0 && (
-            <section className="flex flex-col gap-3">
-              <h2 className="text-[12px] font-bold uppercase tracking-wider text-[#5F6178]">
-                Social Channels
-              </h2>
-              <div className="flex flex-wrap items-center gap-2.5">
-                {socialLinks.map((s, idx) => {
-                  const cfg = getSocialPlatform(s.platform);
-                  const built = s.username ? buildSocialProfileUrl(s.platform, s.username) : null;
-                  const href = normalizeExternalUrl(built?.url || s.url);
-                  if (!href) return null;
-                  return (
-                    <a
-                      key={`${s.platform}-${idx}`}
-                      href={href}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={cfg?.name || s.platform}
-                      className="w-11 h-11 rounded-full bg-[#F1F1FA] text-[#4338CA] flex items-center justify-center hover:bg-[#4338CA] hover:text-white transition-colors"
-                    >
-                      {getSocialPlatformIcon(s.platform, 'w-4 h-4', 16)}
-                    </a>
-                  );
-                })}
               </div>
             </section>
           )}

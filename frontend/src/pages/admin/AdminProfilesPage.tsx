@@ -690,7 +690,7 @@ export function AdminProfilesPage() {
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d4d4cf] bg-[#ffffff] text-xs font-medium text-[#111111] hover:bg-[#F3F4F6]"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  Open Public Page
+                  View profile
                 </a>
 
                 {selectedProfile.status === 'SUSPENDED' ? (
@@ -776,7 +776,7 @@ export function AdminProfilesPage() {
                   }}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#d4d4cf] text-xs font-medium text-[#111111] hover:bg-[#F3F4F6] cursor-pointer"
                 >
-                  Jump to Owner
+                  Find owner in Users
                 </button>
 
                 {Array.isArray(detailQuery.data?.profile?.companyContacts) &&

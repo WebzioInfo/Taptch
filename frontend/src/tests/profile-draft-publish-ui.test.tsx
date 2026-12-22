@@ -21,7 +21,7 @@ describe('DashboardPage Draft vs Published profile actions', () => {
     });
   });
 
-  it('renders Publish button and hides Set Active and Live card for Draft profiles', () => {
+  it('renders Publish button and hides Set Active and View profile for Draft profiles', () => {
     const qc = new QueryClient();
     qc.setQueryData(
       ['profiles', 'my'],
@@ -39,10 +39,10 @@ describe('DashboardPage Draft vs Published profile actions', () => {
     expect(html).toContain('Draft');
     expect(html).toContain('Publish');
     expect(html).not.toContain('Set Active');
-    expect(html).not.toContain('Live card');
+    expect(html).not.toContain('View profile');
   });
 
-  it('renders Set Active and Live card and hides Publish for Published non-active profiles', () => {
+  it('renders Set Active and View profile and hides Publish for Published non-active profiles', () => {
     const qc = new QueryClient();
     qc.setQueryData(
       ['profiles', 'my'],
@@ -59,8 +59,7 @@ describe('DashboardPage Draft vs Published profile actions', () => {
 
     expect(html).toContain('Published');
     expect(html).toContain('Set Active');
-    expect(html).toContain('Live card');
-    expect(html).toContain('href="/alex-pub"');
+    expect(html).toMatch(/<a[^>]*href="\/alex-pub"[^>]*>\s*<span>View profile<\/span>/);
   });
 });
 

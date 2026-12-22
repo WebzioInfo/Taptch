@@ -66,7 +66,7 @@ describe('Customer Purchase Journey & Public Exploration', () => {
   it('renders My NFC Cards management shell', () => {
     const html = renderWithProviders(<CardsPage />, '/cards');
     expect(html).toContain('My NFC Cards');
-    expect(html).toContain('Order new card');
+    expect(html).toContain('Shop NFC cards');
   });
 
   it('enforces 3-state auth lifecycle and blocks unauthenticated ProtectedRoute rendering', () => {

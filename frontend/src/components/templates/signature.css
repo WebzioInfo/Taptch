@@ -84,5 +84,5 @@
 .sig-share .sig-links a { flex:1; }
 .signature[data-design^=company-] .sig-banner:has(img) { height:auto; background:var(--bg-card); }
 .signature[data-design^=company-] .sig-banner img { height:auto; max-height:42cqw; object-fit:cover; }
-.signature[data-design^=company-] .sig-banner:has(img) + .sig-identity { margin-top:20px; }
-.signature[data-design^=company-] img.sig-face { padding:9px; object-fit:contain; background:white; border-radius:20px; }
+.signature[data-design^=company-] .sig-banner:has(img:not([hidden])) + .sig-identity { margin-top:-36px; position:relative; }
+.signature[data-design^=company-] img.sig-face { width:clamp(72px,24cqw,112px); height:clamp(72px,24cqw,112px); padding:9px; object-fit:contain; background:white; border-radius:20px; box-shadow:0 0 0 3px var(--bg-card), 0 10px 24px #14223926; }

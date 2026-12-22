@@ -1,24 +1,13 @@
+import { getSocialPlatformIcon } from '@/lib/social-icons';
+import { resolveProfileUpi } from './layouts/template-helpers';
 import { ProfileExtrasContext } from './ProfileExtras';
 import './profile-layout.css';
-import { Code, SignatureProfile } from './SignatureProfile';
+import { SignatureProfile } from './SignatureProfile';
 import { STANDARD_TEMPLATES, SIGNATURE_TEMPLATES } from '../../modules/templates/constants';
 'use client';
 
 import * as React from 'react';
-import { ApiClient } from '@/services/api';
 
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-
-  CheckCircle,
-  Copy,
-  Send,
-  AlertCircle,
-  Loader2,
-  X,
-} from 'lucide-react';
 import { IndustrialTemplate } from './layouts/IndustrialTemplate';
 import { CorporateBlueTemplate } from './business/CorporateBlueTemplate';
 import { TerracottaCraftTemplate } from './business/TerracottaCraftTemplate';
@@ -166,6 +155,7 @@ export interface PublicCompanyData {
 export interface ProfileRenderData {
   id: string;
   slug: string;
+  publicProfilePath?: string;
   displayName: string;
   headline?: string | null;
   designation?: string | null;
@@ -219,25 +209,13 @@ export interface ProfileRenderData {
 }
 
 export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
-  const [showQrModal, setShowQrModal] = React.useState(false);
-  const [showExchangeModal, setShowExchangeModal] = React.useState(false);
   const [copiedUrl, setCopiedUrl] = React.useState(false);
 
-  // Exchange contact form state
-  const [exchangeName, setExchangeName] = React.useState('');
-  const [exchangeEmail, setExchangeEmail] = React.useState('');
-  const [exchangePhone, setExchangePhone] = React.useState('');
-  const [exchangeCompany, setExchangeCompany] = React.useState('');
-  const [exchangeJobTitle, setExchangeJobTitle] = React.useState('');
-  const [exchangeNotes, setExchangeNotes] = React.useState('');
-  const [exchangeLoading, setExchangeLoading] = React.useState(false);
-  const [exchangeSuccess, setExchangeSuccess] = React.useState(false);
-  const [exchangeError, setExchangeError] = React.useState<string | null>(null);
-
+  const [manualCopy, setManualCopy] = React.useState('');
   const businesses = profile.businesses || [];
   const primaryBusiness = businesses[0];
 
-  const shareUrl = (typeof window === 'undefined' ? 'https://www.taptch.com' : window.location.origin) + (profile.isEmbedded || profile.isDemo ? '/templates/' + encodeURIComponent(profile.templateId || '') : '/' + encodeURIComponent(profile.slug));
+  const shareUrl = (typeof window === 'undefined' ? 'https://www.taptch.com' : window.location.origin) + (profile.isEmbedded || profile.isDemo ? '/templates/' + encodeURIComponent(profile.templateId || '') : (profile.publicProfilePath || '/' + encodeURIComponent(profile.slug)));
   const handleDownloadVCard = () => {
     if (profile.slug && !profile.isEmbedded && !profile.isDemo) {
       const base = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
@@ -285,58 +263,13 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const handleCopyLink = () => {
-    if (typeof window !== 'undefined') {
-      const url = shareUrl;
-      navigator.clipboard.writeText(url);
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
       setCopiedUrl(true);
       setTimeout(() => setCopiedUrl(false), 2500);
-    }
-  };
-
-  const handleOpenExchange = (initialNote?: string) => {
-    if (initialNote) {
-      setExchangeNotes(initialNote);
-    }
-    setExchangeSuccess(false);
-    setExchangeError(null);
-    setShowExchangeModal(true);
-  };
-
-  const handleExchangeSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!exchangeName.trim()) return;
-
-    // If demo profile, simulate instant success without making a network request
-    if (profile.isDemo) {
-      setExchangeLoading(true);
-      setTimeout(() => {
-        setExchangeLoading(false);
-        setExchangeSuccess(true);
-      }, 500);
-      return;
-    }
-
-    setExchangeLoading(true);
-    setExchangeError(null);
-
-    try {
-      await ApiClient.post('/api/v1/leads', {
-        profileId: profile.id,
-        fullName: exchangeName.trim(),
-        email: exchangeEmail.trim() || undefined,
-        phone: exchangePhone.trim() || undefined,
-        companyName: exchangeCompany.trim() || undefined,
-        jobTitle: exchangeJobTitle.trim() || undefined,
-        message: exchangeNotes.trim() || undefined,
-        source: 'profile_exchange',
-      });
-
-      setExchangeSuccess(true);
-    } catch (err: unknown) {
-      setExchangeError(err instanceof Error ? err.message : 'Error sending contact.');
-    } finally {
-      setExchangeLoading(false);
+    } catch {
+      setManualCopy(shareUrl);
     }
   };
 
@@ -344,7 +277,9 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
   const rawTemplateNorm = (profile.templateId || '').toLowerCase().trim();
   const templateId = canonicalTemplateId(profile.templateId, profile.profileType);
   const signature = SIGNATURE_TEMPLATES.find(t => t.id === templateId);
-  const isKnownTemplate = Boolean(signature) ||
+  const customPackage = profile.customTemplate?.compiledPackage;
+  const upi = resolveProfileUpi(profile);
+  const isKnownTemplate = Boolean(signature || customPackage) ||
     templateId === 'cinematic-noir' ||
     templateId === 'dark-premium' ||
     templateId === 'indigo-banner' ||
@@ -394,14 +329,18 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
     profile.fetchStatus,
   ]);
 
+  const companyLinks = profile.visibility?.showCompanySocials === false ? [] : profile.company?.socialLinks || [];
+  const topSocials = [...new Map([...(profile.socialLinks || []), ...companyLinks]
+    .filter(item => /^https?:\/\//i.test(item.url))
+    .map(item => [item.url, item])).values()];
   const layoutProps = {
     profile: {
       ...profile,
       templateId: resolvedTemplateId,
+      businesses: profile.customFields?.showVentures === false || profile.visibility?.showVentures === false ? [] : profile.businesses,
+      catalogue: profile.visibility?.showCatalogue === false ? [] : profile.catalogue,
     },
     onDownloadVCard: handleDownloadVCard,
-    onOpenExchange: handleOpenExchange,
-    onOpenQr: () => setShowQrModal(true),
     copiedUrl,
     onCopyLink: handleCopyLink,
     previewPlanId: profile.previewPlanId,
@@ -410,14 +349,16 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
   const legacyDesign = !signature && !profile.customTemplate && STANDARD_TEMPLATES.find(t => t.id === resolvedTemplateId);
   const renderLayout = () => {
     if (signature) return <SignatureProfile {...layoutProps} design={signature} />;
-    if (profile.customTemplate?.compiledPackage) {
+    if (customPackage) {
       return (
         <CustomHtmlTemplateRenderer
-          key={`custom-${profile.customTemplate.id}-${profile.customTemplate.version || 1}`}
-          compiledPackage={profile.customTemplate.compiledPackage}
+          key={`custom-${profile.customTemplate?.id}-${profile.customTemplate?.version || 1}`}
+          compiledPackage={customPackage}
           profile={{
             ...profile,
             catalogueItems: profile.catalogue,
+            upiQrDataUrl: upi.upiQrDataUrl,
+            customFields: { ...profile.customFields, upiId: upi.upiId, upiPayeeName: upi.upiPayeeName },
           }}
         />
       );
@@ -528,172 +469,26 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
   }, [profile.themeConfig, resolvedTemplateId, defaultPalette]);
 
   return (
-    <div key={resolvedTemplateId} data-profile-layout={resolvedTemplateId} className="w-full relative min-h-full transition-colors duration-150" style={themeStyles}>
+    <div key={resolvedTemplateId} data-custom-palette={profile.themeConfig?.paletteMode === 'custom' || undefined} data-profile-layout={resolvedTemplateId} className="w-full relative min-h-full transition-colors duration-150" style={themeStyles}>
+      {manualCopy && <div className="fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-md gap-2 rounded-xl bg-white p-3 text-slate-900 shadow-xl">
+        <label className="min-w-0 flex-1 text-sm">Copy this profile link
+          <input ref={input => input?.select()} readOnly value={manualCopy} className="block w-full p-1" />
+        </label>
+        <button type="button" onClick={() => setManualCopy('')}>Done</button>
+      </div>}
+      {!!topSocials.length && <nav className="profile-social-bar" aria-label="Social profiles">
+        {topSocials.map(item => <a key={item.url} href={item.url} aria-label={item.platform} title={item.platform} target="_blank" rel="noopener noreferrer">
+          {getSocialPlatformIcon(item.platform, 'h-5 w-5', 20)}
+        </a>)}
+      </nav>}
       <ProfileExtrasContext.Provider value={legacyDesign ? (
         <SignatureProfile {...layoutProps} design={legacyDesign} toolsOnly />
       ) : null}>
         {renderLayout()}
       </ProfileExtrasContext.Provider>
 
-      {/* QR Code Modal */}
-      {showQrModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-[#121216] p-6 space-y-4 text-white relative shadow-2xl">
-            <button
-              type="button"
-              onClick={() => setShowQrModal(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-white/10 text-neutral-400 hover:text-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            <div className="text-center space-y-1">
-              <h3 className="font-bold text-lg">Scan to Connect</h3>
-              <p className="text-xs text-neutral-400">
-                Point your camera or QR reader to open this digital profile.
-              </p>
-            </div>
-            {/* High Contrast QR Frame */}
-            <div className="bg-white p-6 rounded-2xl flex items-center justify-center shadow-inner">
-              <Code label="Profile QR code" value={shareUrl + '?via=qr'} />
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleCopyLink}
-              className="w-full text-xs gap-1.5 border-white/20 hover:bg-white/10"
-            >
-              {copiedUrl ? <CheckCircle className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-              <span>{copiedUrl ? 'Copied URL!' : 'Copy Profile Link'}</span>
-            </Button>
-          </div>
-        </div>
-      )}
+      {isKnownTemplate && !signature && !legacyDesign && <SignatureProfile {...layoutProps} toolsOnly />}
 
-      {/* Reciprocal Exchange Modal */}
-      {showExchangeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
-          <div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#121216] p-6 space-y-4 text-white relative my-8 shadow-2xl">
-            <button
-              type="button"
-              onClick={() => setShowExchangeModal(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-white/10 text-neutral-400 hover:text-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
-
-            <div className="text-center space-y-1">
-              <h3 className="font-bold text-lg">Direct Enquiry &amp; Contact</h3>
-              <p className="text-xs text-neutral-400">
-                Share your details with {profile.displayName}.
-              </p>
-            </div>
-
-            {exchangeSuccess ? (
-              <div className="text-center py-6 space-y-3">
-                <CheckCircle className="h-12 w-12 text-emerald-400 mx-auto" />
-                <h4 className="font-bold text-base">Enquiry Sent Successfully!</h4>
-                <p className="text-xs text-neutral-400">
-                  {profile.displayName} has received your information.
-                </p>
-                <Button
-                  variant="gold"
-                  size="sm"
-                  onClick={() => setShowExchangeModal(false)}
-                  className="mt-4"
-                >
-                  Done
-                </Button>
-              </div>
-            ) : (
-              <form onSubmit={handleExchangeSubmit} className="space-y-3 text-xs">
-                {exchangeError && (
-                  <div className="p-2.5 rounded-lg bg-red-500/20 text-red-300 border border-red-500/30 flex items-center gap-2">
-                    <AlertCircle className="h-4 w-4 shrink-0" />
-                    <span>{exchangeError}</span>
-                  </div>
-                )}
-
-                <div>
-                  <Label className="text-[11px] text-neutral-400">Full Name *</Label>
-                  <Input
-                    value={exchangeName}
-                    onChange={(e) => setExchangeName(e.target.value)}
-                    required
-                    placeholder="e.g. Vikramaditya Rao"
-                    className="h-9 text-xs mt-1 bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus-visible:border-amber-400 caret-amber-400"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <Label className="text-[11px] text-neutral-400">Email Address</Label>
-                    <Input
-                      type="email"
-                      value={exchangeEmail}
-                      onChange={(e) => setExchangeEmail(e.target.value)}
-                      placeholder="vikram@example.com"
-                      className="h-9 text-xs mt-1 bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus-visible:border-amber-400 caret-amber-400"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-[11px] text-neutral-400">Phone / WhatsApp</Label>
-                    <Input
-                      type="tel"
-                      value={exchangePhone}
-                      onChange={(e) => setExchangePhone(e.target.value)}
-                      placeholder="+91 98765 43210"
-                      className="h-9 text-xs mt-1 bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus-visible:border-amber-400 caret-amber-400"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <Label className="text-[11px] text-neutral-400">Company / Organization</Label>
-                    <Input
-                      value={exchangeCompany}
-                      onChange={(e) => setExchangeCompany(e.target.value)}
-                      placeholder="Apex Group"
-                      className="h-9 text-xs mt-1 bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus-visible:border-amber-400 caret-amber-400"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-[11px] text-neutral-400">Job Title / Designation</Label>
-                    <Input
-                      value={exchangeJobTitle}
-                      onChange={(e) => setExchangeJobTitle(e.target.value)}
-                      placeholder="Managing Director"
-                      className="h-9 text-xs mt-1 bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus-visible:border-amber-400 caret-amber-400"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <Label className="text-[11px] text-neutral-400">Message / Request</Label>
-                  <Input
-                    value={exchangeNotes}
-                    onChange={(e) => setExchangeNotes(e.target.value)}
-                    placeholder="Requirement details or inquiry..."
-                    className="h-9 text-xs mt-1 bg-neutral-900 border-neutral-700 text-white placeholder:text-neutral-500 focus-visible:border-amber-400 caret-amber-400"
-                  />
-                </div>
-
-                <div className="pt-2">
-                  <Button
-                    type="submit"
-                    variant="gold"
-                    disabled={exchangeLoading}
-                    className="w-full text-xs gap-1.5 h-10 font-bold"
-                  >
-                    {exchangeLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                    <span>Submit Enquiry</span>
-                  </Button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

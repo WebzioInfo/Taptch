@@ -8,10 +8,8 @@ import {
   Download,
   Share2,
   Building,
-  QrCode,
   ExternalLink,
   ShieldCheck,
-  Send,
   FileText,
   Phone,
   Mail,
@@ -28,13 +26,10 @@ import { SocialLinksSection } from '@/components/profile/SocialLinksSection';
 import { formatTelLink, formatWhatsAppLink } from '@/lib/contact-utils';
 import { WhatsAppIcon } from '@/lib/social-icons';
 
-import { TemplateContactForm } from '../TemplateContactForm';
 
 export function IndustrialTemplate({
   profile,
   onDownloadVCard,
-  onOpenExchange,
-  onOpenQr,
   onCopyLink,
   previewPlanId,
 }: TemplateLayoutProps) {
@@ -74,17 +69,9 @@ export function IndustrialTemplate({
             <div className="absolute top-4 right-4 flex gap-2">
               <button
                 type="button"
-                onClick={onOpenQr}
-                className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-white hover:bg-slate-800 transition-colors shadow-lg"
-                title="View Machinery QR"
-              >
-                <QrCode className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
                 onClick={onCopyLink}
                 className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700 text-white hover:bg-slate-800 transition-colors shadow-lg"
-                title="Share Profile Link"
+                title="Copy profile link"
               >
                 <Share2 className="h-4 w-4" />
               </button>
@@ -151,45 +138,37 @@ export function IndustrialTemplate({
                   className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold gap-2 text-xs h-10 px-3 shadow-lg shadow-amber-500/20"
                 >
                   <Download className="h-4 w-4 shrink-0" />
-                  <span className="truncate">Save Card</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => onOpenExchange('Request for Quotation (RFQ) / Engineering Specs')}
-                  className="border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs h-10 px-3 gap-2"
-                >
-                  <Send className="h-4 w-4 text-amber-400 shrink-0" />
-                  <span className="truncate">Submit RFQ</span>
+                  <span className="truncate">Save Contact</span>
                 </Button>
               </div>
               {(profile.phone || profile.whatsapp) && (
                 <div className="grid grid-cols-2 gap-2.5 w-full">
                   {profile.phone && formatTelLink(profile.phone) && (
-                    <a href={formatTelLink(profile.phone)!} className="w-full">
-                      <Button
-                        variant="outline"
-                        className="w-full border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs h-9 px-3 gap-1.5"
-                      >
+                    <Button asChild
+                      variant="outline"
+                      className="w-full border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs h-9 px-3 gap-1.5"
+                    >
+                      <a href={formatTelLink(profile.phone)!} className="w-full">
                         <Phone className="h-3.5 w-3.5 text-amber-400 shrink-0" />
                         <span>Call</span>
-                      </Button>
-                    </a>
+                      </a>
+                    </Button>
                   )}
                   {(profile.whatsapp || profile.phone) && formatWhatsAppLink(profile.whatsapp, profile.phone) && (
-                    <a
-                      href={formatWhatsAppLink(profile.whatsapp, profile.phone)!}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full"
+                    <Button asChild
+                      variant="outline"
+                      className="w-full border-emerald-400/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 text-xs h-9 px-3 gap-1.5"
                     >
-                      <Button
-                        variant="outline"
-                        className="w-full border-emerald-400/30 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 text-xs h-9 px-3 gap-1.5"
+                      <a
+                        href={formatWhatsAppLink(profile.whatsapp, profile.phone)!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full"
                       >
                         <WhatsAppIcon className="h-3.5 w-3.5 shrink-0 text-[#25D366]" aria-hidden="true" />
                         <span>WhatsApp</span>
-                      </Button>
-                    </a>
+                      </a>
+                    </Button>
                   )}
                 </div>
               )}
@@ -230,15 +209,15 @@ export function IndustrialTemplate({
 
         {/* Plant Operations & Working Hours Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="p-4 rounded-2xl border border-slate-800 bg-[#1E293B]/70 flex items-center gap-3.5">
+          {profile.workingHours && (<div className="p-4 rounded-2xl border border-slate-800 bg-[#1E293B]/70 flex items-center gap-3.5">
             <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
               <Clock className="w-5 h-5" />
             </div>
             <div>
               <div className="text-[11px] text-slate-400 uppercase font-semibold">Factory Operations</div>
-              <div className="text-xs font-bold text-slate-200">{profile.workingHours || 'Mon – Sat: 08:30 – 18:00 IST'}</div>
+              <div className="text-xs font-bold text-slate-200">{profile.workingHours}</div>
             </div>
-          </div>
+          </div>)}
 
           {profile.address && (
             <div className="p-4 rounded-2xl border border-slate-800 bg-[#1E293B]/70 flex items-center gap-3.5">
@@ -339,25 +318,17 @@ export function IndustrialTemplate({
                   </div>
 
                   <div className="pt-2 border-t border-slate-800/80 flex items-center gap-2">
-                    <Button
-                      size="sm"
-                      onClick={() => onOpenExchange(`RFQ for: ${item.title}`)}
-                      className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs h-9 gap-1.5"
-                    >
-                      <Send className="w-3.5 h-3.5" />
-                      <span>Request RFQ</span>
-                    </Button>
                     {item.actionUrl && (
-                      <a href={item.actionUrl} target="_blank" rel="noopener noreferrer">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs h-9 px-3"
-                          title="View Specsheet"
-                        >
+                      <Button asChild
+                        variant="outline"
+                        size="sm"
+                        className="border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs h-9 px-3"
+                        title="View Specsheet"
+                      >
+                        <a href={item.actionUrl} target="_blank" rel="noopener noreferrer">
                           <ExternalLink className="w-3.5 h-3.5" />
-                        </Button>
-                      </a>
+                        </a>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -383,15 +354,7 @@ export function IndustrialTemplate({
                     <div className="font-semibold text-slate-200 truncate">{b.title}</div>
                     <div className="text-[10px] text-slate-400 mt-0.5">{b.fileSize || 'PDF Specsheet'}</div>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onOpenExchange(`Download request: ${b.title}`)}
-                    className="border-amber-500/30 text-amber-400 hover:bg-amber-500/10 text-xs shrink-0 h-8 gap-1"
-                  >
-                    <Download className="w-3 h-3" />
-                    <span>Download</span>
-                  </Button>
+                  {/^(https?:\/\/|\/(?!\/))/i.test(b.fileUrl) && <a href={b.fileUrl} target="_blank" rel="noreferrer" className="inline-flex items-center border-amber-500/30 text-amber-400 hover:bg-amber-500/10 text-xs shrink-0 h-8 gap-1"><Download className="w-3 h-3" />Download PDF</a>}
                 </div>
               ))}
             </div>
@@ -431,21 +394,6 @@ export function IndustrialTemplate({
           </div>
         )}
 
-        {/* Native Industrial RFQ & Procurement Form */}
-        <TemplateContactForm
-          profileId={profile.id}
-          profileName={profile.displayName}
-          isBusiness={profile.profileType === 'business'}
-          themeStyle={{
-            accentColor: '#F59E0B',
-            cardBg: '#1E293B',
-            borderColor: 'rgba(245, 158, 11, 0.3)',
-            textColor: '#F8FAFC',
-            buttonColor: '#D97706',
-            buttonTextColor: '#0F172A',
-            inputBg: '#0F172A',
-          }}
-        />
 
         {/* Footer */}
         <footer className="w-full py-8 text-center border-t border-slate-800 text-xs text-slate-500">

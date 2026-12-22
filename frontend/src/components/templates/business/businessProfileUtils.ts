@@ -1,3 +1,4 @@
+import { resolveProfileUpi } from '../layouts/template-helpers';
 import type { ProfileRenderData } from '../ProfileRenderer';
 
 export interface NormalizedBusinessProfile {
@@ -37,7 +38,9 @@ export interface NormalizedBusinessProfile {
   }>;
   businessHours: Array<{ day: string; closed: boolean; open?: string; close?: string }>;
   gstNumber: string;
+  googleReviewUrl: string;
   upiId: string;
+  upiPayeeName: string;
   upiQrDataUrl: string;
   socials: Array<{ id?: string; platform?: string; url: string }>;
 }
@@ -121,9 +124,11 @@ export function normalizeBusinessProfile(profile: ProfileRenderData): Normalized
   const gstNumber =
     vis.showGst !== false ? String(comp.gstNumber || '').trim() : '';
 
-  const showUpi = p.showUpi !== false && p.customFields?.showUpi !== false;
-  const upiId = showUpi ? String(p.upiId || '').trim() : '';
-  const upiQrDataUrl = showUpi ? String(p.upiQrDataUrl || '').trim() : '';
+  const googleReviewUrl = String(
+    comp.googleReviewUrl || p.googleReviewUrl || p.customFields?.googleReviewUrl || '',
+  ).trim();
+
+  const { upiId, upiPayeeName, upiQrDataUrl } = resolveProfileUpi(profile);
 
   const companySocials =
     vis.showCompanySocials !== false && Array.isArray(comp.socialLinks)
@@ -169,7 +174,9 @@ export function normalizeBusinessProfile(profile: ProfileRenderData): Normalized
     catalogue,
     businessHours,
     gstNumber,
+    googleReviewUrl,
     upiId,
+    upiPayeeName,
     upiQrDataUrl,
     socials,
   };

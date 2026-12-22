@@ -331,7 +331,7 @@ export function SiteNavbar() {
                 to={dashboardDestination}
                 className={`inline-flex items-center justify-center whitespace-nowrap rounded-[10px] px-4 py-1.5 text-[14px] font-medium leading-[20px] transition-opacity duration-150 ${primaryBtnClass} ${focusRingClass}`}
               >
-                Dashboard
+                My Profiles
               </Link>
               <ProfileDropdown
                 user={{
