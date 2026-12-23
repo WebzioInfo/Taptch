@@ -116,7 +116,7 @@ describe('Stitch Landing Page Redesign (HomePage)', () => {
     expect(toggleBtn?.getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('shows Dashboard link in SiteNavbar when authenticated', async () => {
+  it('shows the Profiles link in SiteNavbar when authenticated', async () => {
     vi.spyOn(ApiClient, 'get').mockImplementation(async (url: string) => {
       if (url === '/api/auth/get-session') {
         return { user: { id: 'u-1', name: 'Ananya Rao', email: 'ananya@example.com' }, session: { id: 's-1' } };
@@ -132,6 +132,7 @@ describe('Stitch Landing Page Redesign (HomePage)', () => {
     });
     const headerLinks = Array.from(container.querySelectorAll('header a')).map((a) => a.getAttribute('href'));
     expect(headerLinks).toContain('/dashboard');
+    expect(container.querySelector('header a[href="/dashboard"]')?.textContent?.trim()).toBe('Profiles');
   });
 
   it('filters card collections by material and restores both collections', () => {

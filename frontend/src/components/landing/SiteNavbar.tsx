@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { BrandLogo } from '../brand';
 import { useSession, performCompleteLogout } from '../../lib/auth/client';
-import { ProfileDropdown } from '../common/ProfileDropdown';
+import { ProfileDropdown, workspaceLinkLabel } from '../common/ProfileDropdown';
 import { NAV_LINKS } from './siteNavigation';
 
 const MOBILE_MENU_ID = 'mobile-notch-menu';
@@ -331,7 +331,7 @@ export function SiteNavbar() {
                 to={dashboardDestination}
                 className={`inline-flex items-center justify-center whitespace-nowrap rounded-[10px] px-4 py-1.5 text-[14px] font-medium leading-[20px] transition-opacity duration-150 ${primaryBtnClass} ${focusRingClass}`}
               >
-                My Profiles
+                {workspaceLinkLabel(dashboardDestination)}
               </Link>
               <ProfileDropdown
                 user={{

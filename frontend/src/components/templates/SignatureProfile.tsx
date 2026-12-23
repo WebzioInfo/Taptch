@@ -2,10 +2,11 @@ import { isValidUpiId, resolveProfileUpi } from './layouts/template-helpers';
 import { TransferViewer } from '../TransferDetails';
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { ArrowUpRight, Check, Copy, Download, Mail, MessageCircle, Phone, QrCode, Share2, UserPlus } from 'lucide-react';
+import { ArrowUpRight, Check, Copy, Download, Mail, MessageCircle, Phone, Share2, UserPlus } from 'lucide-react';
 import type { StandardTemplateDefinition } from '../../modules/templates/constants';
 import type { ProfileRenderData } from './ProfileRenderer';
 import type { SignatureData } from '../builder/SignatureFields';
+import { resolveMediaUrl } from '../../lib/media-url';
 import { ApiClient } from '../../services/api';
 import './signature.css';
 
@@ -31,7 +32,7 @@ function web(value?: string | null) {
   } catch { return ''; }
 }
 function media(value?: string | null) {
-  return value && /^\/[a-z0-9_-]/i.test(value) ? value : web(value);
+  return value && /^\/[a-z0-9_-]/i.test(value) ? resolveMediaUrl(value) || '' : web(value);
 }
 function youtube(value?: string) {
   if (!web(value)) return '';
@@ -139,12 +140,6 @@ export function SignatureProfile({ profile: p, design, onDownloadVCard, toolsOnl
   const endpoint = (import.meta.env.VITE_API_URL || '').replace(/\/(api\/?)?$/, '') + '/api/v1/public/visiting-card/' + encodeURIComponent(p.slug);
   const contactEndpoint = org ? endpoint.replace('/visiting-card/', '/company-profile/') : endpoint;
   const showContact = !org || p.visibility?.showDirectCoordinates !== false;
-  const socials = (Array.isArray(p.socialLinks) ? p.socialLinks : [])
-    .filter((s: any) => s && s.url)
-    .map((s: any) => ({
-      platform: String(s.platform || 'Link'),
-      url: String(s.url).trim(),
-    }));
   const phones = [...new Set([p.phone, company?.mainPhone, company?.secondaryPhone, ...lines(extra.phones)].filter(Boolean))];
   const emails = [...new Set([p.email, company?.generalEmail, ...(company?.additionalEmails || []), ...lines(extra.emails)].filter(Boolean))];
   const websites = [...new Set([p.website, company?.website, ...lines(extra.websites)].map(web).filter(Boolean))];
@@ -226,16 +221,6 @@ export function SignatureProfile({ profile: p, design, onDownloadVCard, toolsOnl
         </div>}
         <span role="status">{copied}</span>
       </header>}
-      {socials.length > 0 && (
-        <section>
-          <h2>Social Channels</h2>
-          <div className="sig-links">
-            {socials.map(({ platform, url }, index) => (
-              <a key={index} href={url} target="_blank" rel="noreferrer">{platform} ↗</a>
-            ))}
-          </div>
-        </section>
-      )}
       {showEducation && education && <section><h2>Education</h2><p>{education}</p></section>}
       {showHighlights && !!p.highlights?.length && (
         <section><h2>Highlights</h2><ul className="list-disc space-y-1 pl-5">
@@ -313,109 +298,15 @@ export function SignatureProfileTools({ profile, link, showPayment = true }: {
 }) {
   const extra = (profile.customFields?.signature || {}) as SignatureData;
   const [shareOpen, setShareOpen] = useState(false);
-  const [qrOpen, setQrOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [selectLink, setSelectLink] = useState(false);
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(link);
       setCopiedLink(true);
       window.setTimeout(() => setCopiedLink(false), 1800);
     } catch {
-      // Fallback ignored
-    }
-  };
-  const handleDownloadQr = async () => {
-    try {
-      const qr = QRCode.create(link + '?via=qr', { errorCorrectionLevel: 'H' });
-      const { size, data } = qr.modules;
-      const outSize = 640;
-      const pad = 48;
-      const cell = (outSize - pad * 2) / size;
-      const centerStart = Math.floor(size * 0.36);
-      const centerEnd = Math.ceil(size * 0.64);
-
-      const canvas = document.createElement('canvas');
-      canvas.width = outSize;
-      canvas.height = outSize;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      const drawRoundRect = (x: number, y: number, w: number, h: number, r: number) => {
-        ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.arcTo(x + w, y, x + w, y + h, r);
-        ctx.arcTo(x + w, y + h, x, y + h, r);
-        ctx.arcTo(x, y + h, x, y, r);
-        ctx.arcTo(x, y, x + w, y, r);
-        ctx.closePath();
-      };
-
-      // Rounded dark background card
-      ctx.fillStyle = '#0B0D12';
-      drawRoundRect(0, 0, outSize, outSize, 40);
-      ctx.fill();
-
-      const isFinder = (r: number, c: number) =>
-        (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
-      const isCenter = (r: number, c: number) =>
-        r >= centerStart && r < centerEnd && c >= centerStart && c < centerEnd;
-
-      // Rounded white data dots
-      ctx.fillStyle = '#FFFFFF';
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          if (isFinder(r, c) || isCenter(r, c) || !data[r * size + c]) continue;
-          const x = pad + c * cell + cell * 0.08;
-          const y = pad + r * cell + cell * 0.08;
-          const s = cell * 0.84;
-          drawRoundRect(x, y, s, s, cell * 0.34);
-          ctx.fill();
-        }
-      }
-
-      // Rounded corner finder eyes
-      const drawFinder = (col: number, row: number) => {
-        const x = pad + col * cell;
-        const y = pad + row * cell;
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = cell * 0.95;
-        drawRoundRect(x + cell * 0.25, y + cell * 0.25, cell * 6.5, cell * 6.5, cell * 1.6);
-        ctx.stroke();
-        ctx.fillStyle = '#FFFFFF';
-        drawRoundRect(x + cell * 1.9, y + cell * 1.9, cell * 3.2, cell * 3.2, cell * 0.85);
-        ctx.fill();
-      };
-      drawFinder(0, 0);
-      drawFinder(size - 7, 0);
-      drawFinder(0, size - 7);
-
-      // Centered white rounded badge
-      const badgeSize = (centerEnd - centerStart) * cell * 0.82;
-      const bx = (outSize - badgeSize) / 2;
-      const by = (outSize - badgeSize) / 2;
-      ctx.fillStyle = '#FFFFFF';
-      drawRoundRect(bx, by, badgeSize, badgeSize, 22);
-      ctx.fill();
-
-      // Draw Taptch logo inside center badge
-      await new Promise<void>((resolve) => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          const innerPad = badgeSize * 0.16;
-          ctx.drawImage(img, bx + innerPad, by + innerPad, badgeSize - innerPad * 2, badgeSize - innerPad * 2);
-          resolve();
-        };
-        img.onerror = () => resolve();
-        img.src = '/assets/brand/taptch-logo-black.png';
-      });
-
-      const a = document.createElement('a');
-      a.href = canvas.toDataURL('image/png');
-      a.download = `${profile.slug || 'profile'}-qr.png`;
-      a.click();
-    } catch {
-      // Ignore QR generation error
+      setSelectLink(true);
     }
   };
   const live = !profile.isDemo && !profile.isEmbedded && Boolean(profile.slug);
@@ -452,21 +343,15 @@ export function SignatureProfileTools({ profile, link, showPayment = true }: {
         >
           <Share2 aria-hidden="true" className="h-4 w-4" />
           <span>Share this profile</span>
+          <span className="ml-auto text-xs">{shareOpen ? 'Hide' : 'Share'}</span>
         </button>
-        <button
-          type="button"
-          data-action="qr"
-          onClick={() => setQrOpen((open) => !open)}
-          aria-expanded={qrOpen}
-          className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium opacity-75 hover:opacity-100 transition-opacity"
-        >
-          <QrCode aria-hidden="true" className="h-3.5 w-3.5" />
-          <span>{qrOpen ? 'Hide QR' : 'Show QR'}</span>
-        </button>
+
       </div>
       {shareOpen && <>
         <div className="flex items-center justify-between gap-2 rounded-xl border border-current/15 px-3 py-2">
-          <a href={link} className="min-w-0 truncate text-xs font-medium">{link}</a>
+          {selectLink
+            ? <input aria-label="Select and copy profile link" readOnly value={link} ref={input => input?.select()} className="min-w-0 flex-1 px-1 py-2" />
+            : <a href={link} className="min-w-0 truncate text-xs font-medium">{link}</a>}
           <button
             type="button"
             onClick={handleCopyLink}
@@ -481,23 +366,6 @@ export function SignatureProfileTools({ profile, link, showPayment = true }: {
           <a href={'mailto:?body=' + encodeURIComponent(link)}>Email</a>
         </div>
       </>}
-      {qrOpen && (
-        <div className="flex flex-col items-center gap-3 pt-1">
-          <Code
-            value={link + '?via=qr'}
-            label="Profile QR code"
-            logoUrl="/assets/brand/taptch-logo-black.png"
-          />
-          <button
-            type="button"
-            onClick={handleDownloadQr}
-            className="inline-flex items-center gap-2 rounded-full border border-current/20 px-4 py-2 text-xs font-medium cursor-pointer hover:opacity-80 transition-opacity"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>Download QR Code</span>
-          </button>
-        </div>
-      )}
       {live && <a data-action="pdf" href={endpoint + '/pdf'}><Download />Download visiting card PDF</a>}
     </section>
   </>;

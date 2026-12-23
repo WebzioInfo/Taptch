@@ -72,6 +72,12 @@ export function UserAvatarCircle({
   );
 }
 
+export function workspaceLinkLabel(destination: string) {
+  if (destination === '/admin') return 'Administration';
+  if (destination === '/admin/tickets') return 'Support tickets';
+  return 'Profiles';
+}
+
 export function ProfileDropdown({
   user,
   onLogout,
@@ -142,7 +148,7 @@ export function ProfileDropdown({
                 className="flex items-center gap-2.5 px-2.5 min-h-[40px] rounded-xl text-[13px] font-medium text-[#202C3F] hover:bg-[#F3F4F6] focus:bg-[#F3F4F6] focus:outline-none cursor-pointer transition-colors"
               >
                 <LayoutDashboard className="w-4 h-4 text-[#5F6178] shrink-0" />
-                <span>Dashboard</span>
+                <span>{workspaceLinkLabel(dashboardTo)}</span>
               </DropdownMenu.Item>
             )}
 

@@ -93,6 +93,8 @@ export function ImageUploadField({
   cropAspectLabel = '1:1 Square',
   cropMaxDimension = 1024,
 }: ImageUploadFieldProps) {
+  const imageTypes = category === 'product' ? [...ALLOWED_TYPES, 'image/gif', 'image/avif'] : ALLOWED_TYPES;
+  const formatsLabel = category === 'product' ? 'JPG, PNG, WebP, GIF, or AVIF' : 'JPG, PNG, or WebP';
   const shouldCrop = enableCrop ?? category === 'avatar';
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const objectUrlRef = React.useRef<string | null>(null);
@@ -208,8 +210,8 @@ export function ImageUploadField({
     setLoadError(null);
     setCopyError(null);
 
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      setUrlError('Unsupported file type. Please choose a JPG, JPEG, PNG, or WebP image.');
+    if (!imageTypes.includes(file.type)) {
+      setUrlError(`Choose a ${formatsLabel} image.`);
       return;
     }
 
@@ -364,7 +366,7 @@ export function ImageUploadField({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+              accept={imageTypes.join(',')}
               onChange={handleFileChange}
               className="hidden"
             />
@@ -389,7 +391,7 @@ export function ImageUploadField({
             </button>
             {!compact && (
                 <span className="text-xs text-[#4B4B4B]">
-                  JPG, PNG, or WebP (max 5 MB)
+                  {formatsLabel} (max 5 MB)
                 </span>
               )}
               </div>

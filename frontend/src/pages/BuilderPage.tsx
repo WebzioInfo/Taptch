@@ -1496,6 +1496,19 @@ return (
 
                 <details className="rounded-xl border border-slate-200 bg-white p-4">
                   <summary className="cursor-pointer font-medium">Customise template colours</summary>
+                  <div className="mt-3 flex flex-wrap gap-2" aria-label="Colour presets">
+                    {[
+                      { name: 'Ocean', background: '#eff6ff', card: '#ffffff', ink: '#172c46', brand: '#164f80', accent: '#0d5885' },
+                      { name: 'Forest', background: '#eff5ee', card: '#ffffff', ink: '#173428', brand: '#255c41', accent: '#28603e' },
+                      { name: 'Midnight', background: '#131820', card: '#222c39', ink: '#f1f5fb', brand: '#304967', accent: '#a9cdff' },
+                    ].map(preset => <button type="button" key={preset.name}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm"
+                      onClick={() => setThemeColors({ paletteMode: 'custom', background: preset.background, cardBackground: preset.card,
+                        primary: preset.brand, secondary: preset.accent, accent: preset.accent, heading: preset.ink, text: preset.ink,
+                        buttonBackground: preset.brand, buttonText: '#ffffff', border: preset.accent + '55' })}>
+                      <span className="size-4 rounded-full" style={{ backgroundColor: preset.brand }} />{preset.name}
+                    </button>)}
+                  </div>
                   <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {Object.entries({
                       background: 'Page', cardBackground: 'Cards', text: 'Body text', heading: 'Headings',
@@ -1526,12 +1539,11 @@ return (
                     const rawCustom = isSelected ? themeColors : (themeCustomizations[canonical] || {});
                     const cardColors: any = { ...defaults, ...rawCustom };
 
-                    const bgColor = tpl.defaultColors?.background || cardColors.background;
-                    const surfaceColor =
-                      tpl.defaultColors?.surface || cardColors.surface || cardColors.cardBackground;
-                    const accentColor =
-                      tpl.defaultColors?.primary || cardColors.accent || cardColors.primary;
-                    const textColor = tpl.defaultColors?.text || cardColors.text;
+                    const customPalette = rawCustom.paletteMode === 'custom';
+                    const bgColor = customPalette ? cardColors.background : tpl.defaultColors?.background || cardColors.background;
+                    const surfaceColor = customPalette ? cardColors.cardBackground : tpl.defaultColors?.surface || cardColors.cardBackground;
+                    const accentColor = customPalette ? cardColors.primary : tpl.defaultColors?.primary || cardColors.primary;
+                    const textColor = customPalette ? cardColors.text : tpl.defaultColors?.text || cardColors.text;
 
                     return (
                       <button
@@ -1550,7 +1562,7 @@ return (
                           </span>
                         )}
 
-                        {tpl.id === 'corporate-blue' ? (
+                        {!customPalette && tpl.id === 'corporate-blue' ? (
                           <div
                             className="w-full h-[116px] sm:h-[140px] bg-white rounded-xl border border-[#DCE5F2] p-2 sm:p-3.5 flex flex-col justify-between"
                             style={{ fontFamily: "'Source Sans 3', sans-serif" }}
@@ -1586,7 +1598,7 @@ return (
                               </p>
                             </div>
                           </div>
-                        ) : tpl.id === 'terracotta-craft' ? (
+                        ) : !customPalette && tpl.id === 'terracotta-craft' ? (
                           <div
                             className="w-full h-[116px] sm:h-[140px] bg-[#FAF3EA] rounded-xl border border-[#E5D7C5] p-2 sm:p-3.5 flex flex-col justify-between"
                             style={{ fontFamily: "'DM Sans', sans-serif" }}
@@ -1619,7 +1631,7 @@ return (
                               </p>
                             </div>
                           </div>
-                        ) : tpl.id === 'obsidian-split' ? (
+                        ) : !customPalette && tpl.id === 'obsidian-split' ? (
                           <div
                             className="w-full h-[116px] sm:h-[140px] bg-[#09090B] rounded-xl border border-[#27272A] p-2 sm:p-3.5 flex flex-col justify-between"
                             style={{ fontFamily: "'Work Sans', sans-serif" }}

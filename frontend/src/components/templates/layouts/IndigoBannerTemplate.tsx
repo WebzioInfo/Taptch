@@ -167,8 +167,7 @@ export function IndigoBannerTemplate({
 
     try {
       if (onCopyLink) {
-        onCopyLink();
-        return;
+        if (await onCopyLink() === false) return;
       } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
         await navigator.clipboard.writeText(shareUrl);
       }

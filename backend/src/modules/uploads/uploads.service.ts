@@ -39,9 +39,13 @@ export class UploadsService {
       throw new BadRequestException('Image dataUrl is required.');
     }
 
-    const match = dto.dataUrl.match(/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\s]+)$/i);
+    const galleryUpload = dto.category === 'product';
+    const allowedDataUrl = galleryUpload
+      ? /^data:image\/(jpeg|jpg|png|webp|gif|avif);base64,([A-Za-z0-9+/=\s]+)$/i
+      : /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\s]+)$/i;
+    const match = dto.dataUrl.match(allowedDataUrl);
     if (!match) {
-      throw new BadRequestException('Unsupported image format. Please upload JPG, JPEG, PNG, or WebP.');
+      throw new BadRequestException(galleryUpload ? 'Choose a JPG, PNG, WebP, GIF, or AVIF image.' : 'Choose a JPG, PNG, or WebP image.');
     }
 
     const rawExt = match[1].toLowerCase();
@@ -69,6 +73,7 @@ export class UploadsService {
     const uploaded = await this.cloudinaryStorage.uploadDataUrl(dto.dataUrl, {
       folder,
       publicId: assetId,
+      preserveOriginal: galleryUpload && (ext === 'gif' || ext === 'avif'),
       maxWidth: cfg.maxWidth,
       maxHeight: cfg.maxHeight,
     });

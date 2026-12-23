@@ -62,6 +62,7 @@ export function SignatureFields({ value, change }: {
           <div className="grid gap-4 border-t border-slate-100 p-4">
             {title !== 'Business details' && <p className="text-xs text-slate-600">Use full https:// links and one entry per line in list fields.</p>}
             {keys.map(renderField)}
+            {title === 'Photo gallery and media' && <p className="text-sm text-slate-600">Upload up to 12 images. JPG, PNG, WebP, GIF and AVIF are supported, up to 5 MB each.</p>}
             {title === 'Photo gallery and media' && Array.from({ length: Math.min(gallery.length + 1, 12) }, (_, index) => (
               <ImageUploadField
                 key={index}

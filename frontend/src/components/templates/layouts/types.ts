@@ -4,7 +4,7 @@ export interface TemplateLayoutProps {
   profile: ProfileRenderData;
   onDownloadVCard: () => void;
   copiedUrl: boolean;
-  onCopyLink: () => void;
+  onCopyLink: () => void | Promise<boolean>;
   previewPlanId?: string;
 }
 
