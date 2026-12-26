@@ -417,13 +417,13 @@ export function DarkPremiumTemplate({ profile, onDownloadVCard }: TemplateLayout
 
           {/* Social Links */}
           {socialLinks.length > 0 && (
-            <section className="content-block" aria-labelledby="dp-social-title">
-              <div className="block-header">
+            <section className="content-block text-center" aria-labelledby="dp-social-title">
+              <div className="block-header justify-center">
                 <h2 id="dp-social-title" className="block-label">
-                  Social Channels
+                  Follow us on
                 </h2>
               </div>
-              <div className="social-pills">
+              <div className="social-pills justify-center">
                 {socialLinks.map((link, idx) => {
                   const resolved = buildSocialProfileUrl(link.platform, link.url);
                   if (!resolved?.url) return null;

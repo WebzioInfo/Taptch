@@ -330,7 +330,7 @@ export function TerracottaHeroTemplate({ profile, onDownloadVCard }: TemplateLay
           {socialLinks.length > 0 && (
             <section className="flex flex-col gap-3">
               <h2 className="text-[12px] font-semibold uppercase tracking-wider text-[#7A6558]">
-                Social Channels
+                Follow us on
               </h2>
               <div className="grid grid-cols-3 gap-2.5">
                 {socialLinks.map((s, idx) => {

@@ -318,11 +318,11 @@ export function IndigoBannerTemplate({
 
           {/* Social Channels (immediately after About / Bio) */}
           {socialLinks.length > 0 && (
-            <section className="flex flex-col gap-3">
+            <section className="flex flex-col items-center text-center gap-3">
               <h2 className="text-[12px] font-bold uppercase tracking-wider text-[#5F6178]">
-                Social Channels
+                Follow us on
               </h2>
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
                 {socialLinks.map((s, idx) => {
                   const cfg = getSocialPlatform(s.platform);
                   const built = s.username ? buildSocialProfileUrl(s.platform, s.username) : null;

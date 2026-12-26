@@ -478,11 +478,6 @@ export function ProfileRenderer({ profile }: { profile: ProfileRenderData }) {
         </label>
         <button type="button" onClick={() => setManualCopy('')}>Done</button>
       </div>}
-      {!!topSocials.length && <nav className="profile-social-bar" aria-label="Social profiles">
-        {topSocials.map(item => <a key={item.url} href={item.url} aria-label={item.platform} title={item.platform} target="_blank" rel="noopener noreferrer">
-          {getSocialPlatformIcon(item.platform, 'h-5 w-5', 20)}
-        </a>)}
-      </nav>}
       <ProfileExtrasContext.Provider value={legacyDesign ? (
         <SignatureProfile {...layoutProps} design={legacyDesign} toolsOnly />
       ) : null}>
